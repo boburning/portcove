@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "saw-ii-flesh-blood-saw2recomp",
+    "project_url": "https://github.com/Matt-code-d/Saw2Recomp",
+    "name": "Saw II: Flesh & Blood / Saw2Recomp (Matt-code-d)",
+    "summary": "Unofficial native PC recompilation of Saw II: Flesh & Blood (Xbox 360) using ReXGlue — BYO ISO.",
+    "issue_number": 7187,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "saw-ii-flesh-and-blood",
+      "evidence_urls": ["https://github.com/Matt-code-d/Saw2Recomp"],
+      "source_editions": [
+        {
+          "id": "saw-ii-flesh-and-blood-xbox-360",
+          "title": "Saw II: Flesh & Blood (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": ["https://github.com/Matt-code-d/Saw2Recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Saw II: Flesh & Blood",
+    "artwork": {
+      "game_id": 7177,
+      "cover_id": 164589,
+      "image_id": "co3izx",
+      "image_sha256": "891b092065fd40eed6b81784c87b1703b59b2040f3ab47d72b97e2d8bd6c0d91",
+      "game_slug": "saw-ii-flesh-blood",
+      "match_kind": "underlying-game"
+    }
+  }
+}

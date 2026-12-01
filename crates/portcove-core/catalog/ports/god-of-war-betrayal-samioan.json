@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "god-of-war-betrayal-samioan",
+    "project_url": "https://github.com/samioan/gow-betrayal-remastered",
+    "name": "God of War: Betrayal / samioan",
+    "summary": "God of War: Betrayal, remastered for Windows. A native PC port of the 2007 J2ME phone game with widescreen, high frame rates and gamepad support. Bring your own .jar.",
+    "issue_number": 6607,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "god-of-war-betrayal",
+      "evidence_urls": ["https://github.com/samioan/gow-betrayal-remastered"],
+      "source_editions": []
+    },
+    "original_game_title": "God of War: Betrayal",
+    "artwork": {
+      "game_id": 21233,
+      "cover_id": 111944,
+      "image_id": "co2edk",
+      "image_sha256": "2a58252562ba4a7d2776ad2290b0b060ff34adbb620a26e443861335464082ae",
+      "game_slug": "god-of-war-betrayal",
+      "match_kind": "underlying-game"
+    }
+  }
+}

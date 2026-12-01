@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-legend-of-zelda-ocarina-of-time-switch-2",
+    "origin": {
+      "project_url": "https://github.com/leandromedeirosfelix/HarpiaBr",
+      "repository": {
+        "host": "github.com",
+        "id": "1449928508"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "ocarina-of-time-switch2-harpia",
+    "project_url": "https://github.com/leandromedeirosfelix/HarpiaBr",
+    "name": "The Legend of Zelda: Ocarina of Time (Switch 2) / Harpia",
+    "summary": "Recompilation of the Nintendo Switch 2 edition of The Legend of Zelda: Ocarina of Time for Windows. You supply your own game dump.",
+    "issue_number": 8733,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-legend-of-zelda-ocarina-of-time",
+      "evidence_urls": ["https://github.com/leandromedeirosfelix/HarpiaBr"],
+      "source_editions": []
+    },
+    "original_game_title": "The Legend of Zelda: Ocarina of Time"
+  }
+}

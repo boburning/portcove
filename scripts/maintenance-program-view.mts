@@ -110,6 +110,17 @@ export interface AuthorityKind {
 
 const coreSource = "crates/portcove-core/src";
 const typesFile = `${coreSource}/types.rs`;
+const historicalArtifactsFile = `${coreSource}/historical-artifacts.json`;
+const toolArtifactsFile = "crates/portcove-core/catalog/tool-artifacts.json";
+const catalogFile = "crates/portcove-core/catalog/catalog.json";
+/** The registry's sections, by name; each is a member the rot check requires. */
+const historicalArtifactSections = [
+  "dkr",
+  "direct",
+  "packages",
+  "cartridge",
+  "forbidden_memories_producer",
+] as const;
 
 const toPosix = (path: string) => path.split(sep).join("/");
 
@@ -161,16 +172,82 @@ function releaseRepository(port: Record<string, unknown>) {
     : undefined;
 }
 
+type CfgPredicate =
+  | { op: "all" | "any" | "not"; args: CfgPredicate[] }
+  | { op: "option"; name: string; value?: string };
+
+/** Parses a `cfg` predicate; undefined when its shape is not a cfg predicate. */
+function parseCfgPredicate(predicate: string): CfgPredicate | undefined {
+  const tokens = predicate.match(/"(?:\\.|[^"\\])*"|[A-Za-z_][A-Za-z0-9_]*|[(),=]|\S/gu) ?? [];
+  let position = 0;
+  const parse = (): CfgPredicate | undefined => {
+    const name = tokens[position++];
+    if (!name || !/^[A-Za-z_]/u.test(name)) return undefined;
+    if (tokens[position] === "=") {
+      position++;
+      const value = tokens[position++];
+      return value?.startsWith('"') ? { op: "option", name, value } : undefined;
+    }
+    if (tokens[position] !== "(") return { op: "option", name };
+    if (name !== "all" && name !== "any" && name !== "not") return undefined;
+    position++;
+    const args: CfgPredicate[] = [];
+    while (tokens[position] !== ")") {
+      const argument = parse();
+      if (!argument) return undefined;
+      args.push(argument);
+      if (tokens[position] === ",") position++;
+      else if (tokens[position] !== ")") return undefined;
+    }
+    position++;
+    return name === "not" && args.length !== 1 ? undefined : { op: name, args };
+  };
+  const parsed = parse();
+  return parsed && position === tokens.length ? parsed : undefined;
+}
+
+/** Whether every configuration that satisfies the predicate has `test` set. */
+function requiresTest(predicate: CfgPredicate): boolean {
+  switch (predicate.op) {
+    case "option":
+      return predicate.name === "test" && predicate.value === undefined;
+    case "all":
+      return predicate.args.some(requiresTest);
+    case "any":
+      return predicate.args.length > 0 && predicate.args.every(requiresTest);
+    case "not":
+      return false;
+  }
+}
+
+/** Whether a `feature = "..."` option appears outside every `not(...)`. */
+function namesFeaturePositively(predicate: CfgPredicate): boolean {
+  switch (predicate.op) {
+    case "option":
+      return predicate.name === "feature" && predicate.value !== undefined;
+    case "all":
+    case "any":
+      return predicate.args.some(namesFeaturePositively);
+    case "not":
+      return false;
+  }
+}
+
 /**
- * How a `#[cfg(...)]` predicate gates an item: `test` is exactly `cfg(test)`
- * (like a `#[test]` function) and is excluded from every inventory; `feature`
- * is any other predicate that names a Cargo feature (for example
+ * How a `#[cfg(...)]` predicate gates an item: `test` is a predicate that can
+ * only hold in a test build, because `test` is a required conjunct (exactly
+ * `cfg(test)`, `all(test, windows)`, nested `all`; like a `#[test]` function),
+ * and is excluded from every inventory; `feature` is any other predicate that
+ * names a Cargo feature outside any `not(...)` (for example
  * `any(test, feature = "...")`) and is inventoried separately; anything else
- * (platform gates, negations) is production code.
+ * (platform gates, negations such as `any(test, not(feature = "..."))`,
+ * `any(test, windows)`, predicates the parser cannot read) is production code.
  */
 export function cfgClass(predicate: string): "test" | "feature" | "production" {
   const trimmed = predicate.trim();
-  if (trimmed === "test") return "test";
+  const parsed = parseCfgPredicate(trimmed);
+  if (parsed && requiresTest(parsed)) return "test";
+  if (parsed) return namesFeaturePositively(parsed) ? "feature" : "production";
   if (!/^not\s*\(/u.test(trimmed) && /\bfeature\s*=/u.test(trimmed)) return "feature";
   return "production";
 }
@@ -253,7 +330,10 @@ function cfgItems(text: string): CfgItem[] {
  * Splits Rust source into production text and feature-gated text. Pure
  * `#[cfg(test)]` items appear in neither.
  */
-export function partitionCfgItems(text: string): { production: string; featureGated: string } {
+export function partitionCfgItems(text: string): {
+  production: string;
+  featureGated: string;
+} {
   let production = "";
   const featureGated: string[] = [];
   let index = 0;
@@ -262,10 +342,13 @@ export function partitionCfgItems(text: string): { production: string; featureGa
     if (item.gate === "feature") featureGated.push(text.slice(item.start, item.end));
     index = item.end;
   }
-  return { production: production + text.slice(index), featureGated: featureGated.join("\n") };
+  return {
+    production: production + text.slice(index),
+    featureGated: featureGated.join("\n"),
+  };
 }
 
-/** Text with exactly-`#[cfg(test)]` items removed; feature-gated items are kept. */
+/** Text with test-only (`cfgClass` "test") items removed; feature-gated items are kept. */
 export function withoutTestItems(text: string): string {
   let result = "";
   let index = 0;
@@ -285,7 +368,7 @@ interface CoreFiles {
 
 /**
  * Core Rust files by build: test-named files and directories and modules
- * declared under exactly `#[cfg(test)]` are excluded; modules declared under a
+ * declared under a test-only predicate are excluded; modules declared under a
  * feature predicate are feature-gated, with everything beneath them.
  */
 function coreRustFiles(root: string): CoreFiles {
@@ -502,6 +585,24 @@ const boundaries = (parts: readonly string[]) => {
   return result;
 };
 
+/** Production and feature-gated Core Rust text without its test items. */
+function coreTitleTexts(root: string) {
+  const { production, featureGated } = coreRustFiles(root);
+  return new Map(
+    [...production, ...featureGated]
+      .toSorted()
+      .map((file) => [file, withoutTestItems(readText(root, file) ?? "")] as const),
+  );
+}
+
+/** How many Core files use each word, which keeps common words out of family keys. */
+function coreWordFiles(texts: ReadonlyMap<string, string>) {
+  const counts = new Map<string, number>();
+  for (const text of texts.values())
+    for (const word of new Set(words(text))) counts.set(word, (counts.get(word) ?? 0) + 1);
+  return counts;
+}
+
 /**
  * Identities whose title keys a name spells. A whole key matches any
  * contiguous word group; a family key also needs its part boundaries to fall
@@ -562,7 +663,8 @@ export const authorityKinds: readonly AuthorityKind[] = [
       "Catalog generator or check scripts that select their records by a literal catalog identity or a literal upstream repository of an operational definition.",
     detector:
       "scripts/catalog-*-*.mts (not tests) containing a quoted catalog identity or operational release repository",
-    retired: false,
+    // #1422 moved these expansions into authored records or structural shorthands.
+    retired: true,
     detect(root, context) {
       const repositories = new Map<string, string[]>();
       for (const port of portRecords(context)) {
@@ -600,7 +702,7 @@ export const authorityKinds: readonly AuthorityKind[] = [
   {
     kind: "core-title-literal",
     description:
-      "Production Core Rust source that compares or binds a literal catalog identity (exactly-#[cfg(test)] code and feature-gated code excluded).",
+      "Production Core Rust source that compares or binds a literal catalog identity (test-only #[cfg(...)] code, whose predicate requires `test`, and feature-gated code excluded).",
     detector: `${coreSource}/**/*.rs production files containing a quoted catalog identity`,
     retired: false,
     detect(root, context) {
@@ -654,16 +756,8 @@ export const authorityKinds: readonly AuthorityKind[] = [
     detector: `enum variant names and *.rs file stems in ${coreSource} (production and feature-gated) matching catalog title keys`,
     retired: false,
     detect(root, context) {
-      const { production, featureGated } = coreRustFiles(root);
-      const all = [...production, ...featureGated].toSorted();
-      const texts = new Map(
-        all.map((file) => [file, withoutTestItems(readText(root, file) ?? "")] as const),
-      );
-      const coreWordFiles = new Map<string, number>();
-      for (const text of texts.values())
-        for (const word of new Set(words(text)))
-          coreWordFiles.set(word, (coreWordFiles.get(word) ?? 0) + 1);
-      const keys = titleKeys(context, coreWordFiles);
+      const texts = coreTitleTexts(root);
+      const keys = titleKeys(context, coreWordFiles(texts));
       const files = new Set<string>();
       const identities = new Set<string>();
       let entries = 0;
@@ -737,8 +831,11 @@ export const authorityKinds: readonly AuthorityKind[] = [
     kind: "provider-binding-table",
     description: "Compiled tables binding a port identity to a mod provider's game identity.",
     detector: `\`const *_BINDINGS: &[(&str, ...)]\` tables in ${coreSource}/**/*.rs`,
-    retired: false,
-    members: [{ name: "COMMUNITY_BINDINGS" }, { name: "GAMEBANANA_BINDINGS" }],
+    retired: true,
+    members: [
+      { name: "COMMUNITY_BINDINGS", retired: true },
+      { name: "GAMEBANANA_BINDINGS", retired: true },
+    ],
     detect(root, context) {
       const files: string[] = [];
       const identities = new Set<string>();
@@ -768,8 +865,9 @@ export const authorityKinds: readonly AuthorityKind[] = [
     kind: "github-mod-source-table",
     description: "Compiled reviewed GitHub mod source rows keyed by runtime repository and game.",
     detector: `\`const SOURCES: &[ReviewedSource]\` rows in ${coreSource}/github_mods.rs`,
-    retired: false,
-    members: [{ name: "SOURCES" }],
+    // #8567 moved these rows into each port's `mod_sources` catalog data.
+    retired: true,
+    members: [{ name: "SOURCES", retired: true }],
     detect(root, context) {
       const file = `${coreSource}/github_mods.rs`;
       const table = /const\s+SOURCES\s*:\s*&\[ReviewedSource\]\s*=\s*&\[([\s\S]*?)\];/u.exec(
@@ -797,11 +895,118 @@ export const authorityKinds: readonly AuthorityKind[] = [
     },
   },
   {
+    kind: "historical-artifact-registry",
+    description:
+      "Bundled frozen artifact registries read by Core: historical title rows moved out of Rust match arms and the reviewed tool artifacts.",
+    detector: `rows of ${historicalArtifactsFile} sections and ${toolArtifactsFile}; a row covers its port_id, projection or catalog release repository, else the catalog title keys its text spells`,
+    retired: false,
+    members: [
+      ...historicalArtifactSections.map((section) => ({
+        name: `historical-artifacts.json#${section}`,
+      })),
+      { name: "tool-artifacts.json" },
+    ],
+    detect(root, context) {
+      const registries: { file: string; member: string; rows: unknown[] }[] = [];
+      const historical = readText(root, historicalArtifactsFile);
+      if (historical !== undefined) {
+        const parsed: unknown = parseCatalogSource(historical);
+        if (isRecord(parsed))
+          for (const [section, value] of Object.entries(parsed))
+            registries.push({
+              file: historicalArtifactsFile,
+              member: `historical-artifacts.json#${section}`,
+              rows: Array.isArray(value) ? value : [value],
+            });
+      }
+      const tools = readText(root, toolArtifactsFile);
+      if (tools !== undefined) {
+        const parsed: unknown = parseCatalogSource(tools);
+        registries.push({
+          file: toolArtifactsFile,
+          member: "tool-artifacts.json",
+          rows: Array.isArray(parsed) ? parsed : [parsed],
+        });
+      }
+      if (!registries.length) return { files: [], entries: 0, identities: [], members: {} };
+      const repositories = new Map<string, string[]>();
+      // Core binds a historical package by its exact bytes, so a digest that a
+      // definition or a port-scoped source contract declares names its subject.
+      const digests = new Map<string, Set<string>>();
+      const bind = (map: Map<string, Set<string>>, key: string, id: string) =>
+        map.set(key, new Set([...(map.get(key) ?? []), id]));
+      for (const port of portRecords(context)) {
+        const repository = releaseRepository(port)?.toLowerCase();
+        if (repository)
+          repositories.set(repository, [
+            ...(repositories.get(repository) ?? []),
+            port.id as string,
+          ]);
+        for (const value of stringsIn(port)) bind(digests, value.toLowerCase(), port.id as string);
+      }
+      const catalog = readText(root, catalogFile);
+      const scoped = (value: unknown): void => {
+        if (Array.isArray(value)) for (const item of value) scoped(item);
+        else if (isRecord(value)) {
+          if (typeof value.port_id === "string" && context.ids.has(value.port_id))
+            for (const text of stringsIn(value)) bind(digests, text.toLowerCase(), value.port_id);
+          else for (const item of Object.values(value)) scoped(item);
+        }
+      };
+      if (catalog !== undefined) {
+        const parsed: unknown = parseCatalogSource(catalog);
+        if (isRecord(parsed)) scoped(parsed.source_catalog);
+      }
+      let keys: TitleKeys | undefined;
+      const identities = new Set<string>();
+      const unattributed: string[] = [];
+      const members: Record<string, number> = {};
+      const files = new Set<string>();
+      let entries = 0;
+      for (const { file, member, rows } of registries) {
+        members[member] = rows.length;
+        entries += rows.length;
+        if (rows.length) files.add(file);
+        // A builder pack is chosen through a definition's admitted projection,
+        // not by a title, so an unmatched tool row is counted but names no subject.
+        const titleRows = file !== toolArtifactsFile;
+        rows.forEach((row, index) => {
+          const covered = new Set<string>();
+          if (isRecord(row)) {
+            for (const field of ["port_id", "projection"])
+              if (typeof row[field] === "string" && context.ids.has(row[field]))
+                covered.add(row[field]);
+            if (typeof row.repository === "string")
+              for (const id of repositories.get(row.repository.toLowerCase()) ?? [])
+                covered.add(id);
+            if (typeof row.sha256 === "string")
+              for (const id of digests.get(row.sha256.toLowerCase()) ?? []) covered.add(id);
+            if (!covered.size && titleRows) {
+              keys ??= titleKeys(context, coreWordFiles(coreTitleTexts(root)));
+              for (const value of stringsIn(row))
+                for (const id of titleMatches(value, keys)) covered.add(id);
+            }
+          }
+          if (!covered.size && titleRows) unattributed.push(`${member}[${index}]`);
+          for (const id of covered) identities.add(id);
+        });
+      }
+      return {
+        files: [...files],
+        entries,
+        identities: sorted(identities),
+        members,
+        unattributed,
+      };
+    },
+  },
+  {
     kind: "external-mod-portals",
     description: "Reviewed per-port external mod portal bindings.",
     detector: "crates/portcove-core/catalog/external-mod-portals.json entries",
-    retired: false,
-    members: [{ name: "external-mod-portals.json" }],
+    // #8567 moved these bindings into each port's `mod_sources` catalog data.
+    retired: true,
+    members: [{ name: "external-mod-portals.json", retired: true }],
     detect(root, context) {
       const file = "crates/portcove-core/catalog/external-mod-portals.json";
       const text = readText(root, file);
@@ -1011,6 +1216,12 @@ export interface ProgramView {
       counts: Record<string, number>;
     };
     listing_only_github_packages_windows_x86_64: number;
+    /** Generated user-selected registrations: enrolled, and served by no title-specific code. */
+    generated_registrations: {
+      denominator: Ratio["denominator"];
+      enrolled: number;
+      without_title_authority: number;
+    };
     restricted_by_operation: {
       denominator: Ratio["denominator"];
       restricted_identities: number;
@@ -1108,7 +1319,10 @@ export function authorityCoverage(reports: readonly AuthorityReport[]) {
           ? [`its covering kind ${report.covered_through} is not fully derived`]
           : []),
       ];
-      unknownKinds.push({ kind: report.kind, detail: `${report.kind} ${reasons.join("; ")}.` });
+      unknownKinds.push({
+        kind: report.kind,
+        detail: `${report.kind} ${reasons.join("; ")}.`,
+      });
       continue;
     }
     for (const id of identities) covering.set(id, [...(covering.get(id) ?? []), report.kind]);
@@ -1262,6 +1476,17 @@ export function programView(inputs: ProgramViewInputs): ProgramView {
       },
       listing_only_github_packages_windows_x86_64:
         inputs.routeFit.summary.listing_only_github_packages_windows_x86_64,
+      generated_registrations: {
+        denominator: denominator("inScopeEnrolled", enrolled.length),
+        enrolled: inputs.routeFit.summary.generated_registrations,
+        without_title_authority: enrolled.filter(
+          (subject) =>
+            !subject.title_code_paths.length &&
+            inputs.routeFit.identities.some(
+              (identity) => identity.id === subject.id && identity.generated,
+            ),
+        ).length,
+      },
       restricted_by_operation: {
         denominator: denominator("identities", subjects.length),
         restricted_identities: subjects.filter((subject) => subject.restrictions.declared).length,
@@ -1309,6 +1534,7 @@ export function renderProgramView(view: ProgramView): string {
     `Program cutover view (${view.view_version}; read-only projection, not a planning authority)`,
     gateLine("Fitting coverage", view.gates.fitting),
     gateLine("Retired-authority coverage", view.gates.retired_authority),
+    `Generated registrations: ${view.metrics.generated_registrations.enrolled} enrolled, ${view.metrics.generated_registrations.without_title_authority} with no title-specific authority`,
     "Remaining actions:",
     ...Object.entries(view.remaining_actions.counts).map(([name, count]) => row(name, count)),
     "Title-specific authority kinds:",

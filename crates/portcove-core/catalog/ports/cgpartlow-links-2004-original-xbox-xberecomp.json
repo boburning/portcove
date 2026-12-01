@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "cgpartlow-links-2004-original-xbox-xberecomp",
+    "project_url": "https://github.com/cgpartlow/Links2004-XBERecomp",
+    "name": "Links 2004 (original Xbox) / cgpartlow XBERecomp",
+    "summary": "A recompilation of Links 2004 for Xbox using the XBERecomp Tool",
+    "issue_number": 5019,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "links-2004",
+      "evidence_urls": ["https://github.com/cgpartlow/Links2004-XBERecomp"],
+      "source_editions": [
+        {
+          "id": "links-2004-xbox",
+          "title": "Links 2004 (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/cgpartlow/Links2004-XBERecomp"]
+        }
+      ]
+    },
+    "original_game_title": "Links 2004",
+    "artwork": {
+      "game_id": 5902,
+      "cover_id": 513192,
+      "image_id": "coazzc",
+      "image_sha256": "7b918569d8cbf9cde222e4f73c05014a5da8d583a5003b1e7d07cad24cb9bf70",
+      "game_slug": "links-2004",
+      "match_kind": "underlying-game"
+    }
+  }
+}

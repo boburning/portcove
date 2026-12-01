@@ -1,4 +1,4 @@
-import { captureParityState } from "../../test/parity-capture";
+import { captureParityState, captureViewportScreenshot } from "../../test/parity-capture";
 import { observeCollectionLayoutReady } from "../../scripts/browser-readiness.mts";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -271,9 +271,9 @@ it.each([
       })
       .toBeGreaterThanOrEqual(160);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width + 1);
-    await page.screenshot({
-      path: `../../../../outputs/ui-refinement/continue-${theme}-${width}-100.png`,
-    });
+    await captureViewportScreenshot(
+      `../../../../outputs/ui-refinement/continue-${theme}-${width}-100.png`,
+    );
     const add = document.querySelector<HTMLButtonElement>(
       "[data-library-header] [data-add-games-trigger]",
     )!;
@@ -317,9 +317,9 @@ it.each(["dark", "light"])(
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth + 1);
     const main = document.querySelector<HTMLElement>("main[data-focus-region=workspace]")!;
     expect(main.scrollWidth).toBeLessThanOrEqual(main.clientWidth + 1);
-    await page.screenshot({
-      path: `../../../../outputs/ui-refinement/continue-${theme}-740-interface-130.png`,
-    });
+    await captureViewportScreenshot(
+      `../../../../outputs/ui-refinement/continue-${theme}-740-interface-130.png`,
+    );
     await page.getByRole("button", { name: "Filters (0)", exact: true }).click();
     await expect.element(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
     await userEvent.keyboard("{Escape}");
@@ -1689,6 +1689,105 @@ it("shares Discover membership quick views with filters while preserving search"
   await expect.poll(() => document.querySelectorAll(".discover-game").length).toBe(2);
 });
 
+it("names the selected collection and edits its existing identity without dropping membership", async () => {
+  await page.viewport(1440, 900);
+  await mount("light", "collection", 12, async () => {
+    const current = await desktopApi.organizationPreferences(1);
+    const named = await desktopApi.changeOrganization(
+      current.revision,
+      {
+        kind: "upsert_collection",
+        collection_id: "weekend",
+        name: "Weekend games",
+      },
+      1,
+    );
+    await desktopApi.changeOrganization(
+      named.revision,
+      {
+        kind: "set_collection_port",
+        collection_id: "weekend",
+        port_id: "collection-0",
+        included: true,
+      },
+      1,
+    );
+  });
+  const change = vi.spyOn(desktopApi, "changeOrganization");
+  await page.getByRole("button", { name: "Collection: Weekend games", exact: true }).click();
+  await expect
+    .element(page.getByRole("heading", { level: 1, name: "Weekend games" }))
+    .toBeVisible();
+  await expect.poll(() => document.querySelectorAll(".collection-entry").length).toBe(1);
+  await page.viewport(390, 844);
+  const edit = page.getByRole("button", { name: "Edit collection", exact: true });
+  await edit.click();
+  const dialog = page.getByRole("dialog", { name: "Edit collection" });
+  const name = dialog.getByRole("textbox", { name: "Collection name" });
+  const save = dialog.getByRole("button", { name: "Save name" });
+  await expect.element(name).toHaveFocus();
+  await expect.element(name).toHaveValue("Weekend games");
+  await expect.element(save).toBeDisabled();
+  await name.fill("é".repeat(61));
+  await expect.element(name).toHaveAttribute("aria-invalid", "true");
+  await expect.element(save).toBeDisabled();
+  await name.fill("é".repeat(60));
+  await expect.element(save).toBeEnabled();
+  await name.fill("  Weekend sessions  ");
+  change.mockRejectedValueOnce(new Error("Fixture organization write refused"));
+  await save.click();
+  await expect
+    .element(dialog.getByRole("status"))
+    .toHaveTextContent(
+      "Portcove couldn’t confirm the changes. Showing your last confirmed choices.",
+    );
+  await expect.element(name).toHaveValue("  Weekend sessions  ");
+  await expect
+    .poll(() => document.querySelector("[data-library-header] h1")?.textContent)
+    .toBe("Weekend games");
+  await save.click();
+  expect(change).toHaveBeenLastCalledWith(
+    2,
+    {
+      kind: "upsert_collection",
+      collection_id: "weekend",
+      name: "Weekend sessions",
+    },
+    1,
+  );
+  await expect.element(dialog).not.toBeInTheDocument();
+  await expect.element(edit).toHaveFocus();
+  await expect
+    .element(page.getByRole("heading", { level: 1, name: "Weekend sessions" }))
+    .toBeVisible();
+  await expect.poll(() => document.querySelectorAll(".collection-entry").length).toBe(1);
+  await expect.element(page.getByRole("button", { name: "Add games", exact: true })).toBeVisible();
+  await captureParityState("selected-collection-heading-and-actions");
+
+  await edit.click();
+  await name.fill("Unconfirmed name");
+  change.mockRejectedValueOnce(new Error("Fixture organization write refused"));
+  await save.click();
+  const confirmed = await desktopApi.organizationPreferences(1);
+  vi.spyOn(desktopApi, "organizationPreferences").mockResolvedValueOnce({
+    ...confirmed,
+    revision: confirmed.revision + 1,
+    collections: {},
+  });
+  await dialog.getByRole("button", { name: "Reload choices" }).click();
+  await expect
+    .element(dialog.getByRole("status"))
+    .toHaveTextContent(
+      "This collection is no longer available. Close the editor to return to the Library.",
+    );
+  await expect.element(name).toHaveValue("Unconfirmed name");
+  await expect.element(save).toBeDisabled();
+  expect(change).toHaveBeenCalledTimes(3);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect.element(page.getByRole("heading", { level: 1, name: "Your library" })).toHaveFocus();
+  await expect.element(edit).not.toBeInTheDocument();
+});
+
 it("creates and removes a collection through its editor while retaining a failed draft and restoring All games focus", async () => {
   await page.viewport(1440, 900);
   await mount();
@@ -1823,8 +1922,10 @@ it("keeps the confirmed favorite state during a pending and rejected write", asy
     name: "Favorite Super Mario 64 · sm64-port",
     exact: true,
   });
-  await userEvent.hover(toggle.element());
-  expect(toggle.element().matches(":hover")).toBe(true);
+  await expect.poll(observeCollectionLayoutReady).toBe(true);
+  toggle.element().scrollIntoView({ block: "center", inline: "nearest" });
+  await toggle.hover();
+  await expect.poll(() => toggle.element().matches(":hover")).toBe(true);
   await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
   await captureParityState("library-favorite-hover");
   await toggle.click();

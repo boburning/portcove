@@ -77,6 +77,34 @@ void test("maintenance registry and TOML sources retain explicit focused owners"
   assert.ok(!classifyChanges([{ status: "M", path: "docs/README.md" }]).nodeTests.has(consumer));
 });
 
+void test("bound sources and the register select the restriction register ratchet", () => {
+  const consumer = "scripts/check-document-links.test.mts";
+  for (const file of [
+    "crates/portcove-core/src/archive.rs",
+    "crates/portcove-release-tools/src/lib.rs",
+    "apps/desktop/src-tauri/src/lib.rs",
+    "apps/desktop/src/App.tsx",
+    "scripts/public-catalog.mts",
+    "scripts/browser-traces.ts",
+    "scripts/qualification/example.mts",
+    "scripts/qualification/example.rs",
+    "scripts/qualification/example.tsx",
+    "docs/RESTRICTION-REGISTER.md",
+  ])
+    for (const status of ["A", "M", "D"])
+      assert.ok(
+        classifyChanges([{ status, path: file }], { fileExists: () => false }).nodeTests.has(
+          consumer,
+        ),
+        `${status}: ${file}`,
+      );
+  assert.ok(
+    !classifyChanges([
+      { status: "M", path: "crates/portcove-core/catalog/catalog.json" },
+    ]).nodeTests.has(consumer),
+  );
+});
+
 const allFilesExist = () => true;
 
 void test("SDK and preparation changes retain accepted-observation and lineage consumers", async () => {
@@ -1754,7 +1782,8 @@ void test("native declaration inputs select their cheap consumer before Rust com
     "crates/portcove-core/src/lib.rs",
   ]) {
     const { selection } = planFor([source]);
-    assert.deepEqual([...selection.nodeTests], [contract]);
+    // Rust sources also select the restriction register ratchet.
+    assert.deepEqual([...selection.nodeTests], [contract, "scripts/check-document-links.test.mts"]);
     assert.equal(selection.scopes.has("release-tooling"), false);
   }
   assert.equal(
@@ -1803,9 +1832,11 @@ void test("all optional workspace Rust execution remains behind the existing adm
 
 void test("UI sources build and run import-related units in optional feedback", () => {
   const { plan } = planFor(["apps/desktop/src/view-model.ts"]);
+  // Desktop sources also select the restriction register ratchet (a Node test).
   assert.deepEqual(ids(plan), [
     "diff-check",
     "repository-lint",
+    "node-tests",
     "ui-content",
     "ui-build",
     "ui-related-tests",
@@ -2159,35 +2190,16 @@ void test("production controller admission source and workflow retain their requ
   }
 });
 
-void test("locked SDK and provider changes select the fixed application package acquisition", () => {
+void test("retained Windows application release modules and fixed owner changes select their ordinary contracts", () => {
   for (const file of [
-    "package.json",
-    "pnpm-lock.yaml",
-    "scripts/github-client.mts",
-    "scripts/github-artifact-download.mts",
-    "scripts/release-custody-provider.mts",
-  ]) {
-    const { selection } = planFor([file]);
-    assert.ok(selection.nodeTests.has("scripts/application-release-artifacts.test.mts"), file);
-  }
-});
-
-void test("Windows application release workflow and fixed owner changes select their ordinary contracts", () => {
-  for (const file of [
-    ".github/workflows/application-release.yml",
-    ".github/workflows/application-release-native.yml",
-    ".github/workflows/application-release-private.yml",
     "scripts/application-release-build-inputs.mts",
     "scripts/application-release-io.mts",
     "scripts/application-release-run-title.mts",
-    "scripts/application-release-transfer.mts",
-    "scripts/application-release-private.mts",
     "scripts/release-hosted-native-windows-owner-mechanism.ps1",
     "scripts/native-qualification-account.cs.txt",
   ]) {
     const { selection } = planFor([file]);
     for (const test of [
-      "scripts/application-release-native.test.mts",
       "scripts/application-release-qualification.test.mts",
       "scripts/application-release-publication.test.mts",
       "scripts/application-release-site.test.mts",
@@ -3200,6 +3212,7 @@ void test("upstream families retain shared owners and narrow planner and retaine
     "scripts/upstream-health-plan.test.mts",
     "scripts/upstream-health-planning.test.mts",
   ];
+  const listingNormalizer = "scripts/listing-observation-declaration.mts";
   const retainedArtifact = "scripts/fixtures/upstream-health-retained-artifacts.json";
   const sibling = "scripts/fixtures/upstream-health-retained-artifacts-sibling.json";
   const retainedConsumers = [
@@ -3215,6 +3228,7 @@ void test("upstream families retain shared owners and narrow planner and retaine
     "scripts/check-catalog-repositories.mts",
     "scripts/upstream-health-inputs.mts",
     "scripts/upstream-health-plan.mts",
+    listingNormalizer,
     "scripts/fixtures/upstream-observation-fixtures.mts",
     "scripts/fixtures/upstream-health-accounting-cases.json",
     "scripts/fixtures/upstream-health-pins.json",
@@ -3257,7 +3271,13 @@ void test("upstream families retain shared owners and narrow planner and retaine
             ? retainedConsumers
             : file === sibling
               ? []
-              : broad;
+              : file === listingNormalizer
+                ? [
+                    ...broad,
+                    "scripts/catalog-upstream-observer.test.mts",
+                    "scripts/catalog-source-authoring.test.mts",
+                  ]
+                : broad;
       const label = JSON.stringify(input);
       for (const required of expected) {
         assert.ok(local.nodeTests.has(required), "local " + required + ": " + label);
@@ -4680,8 +4700,6 @@ void test("GitHub dependency changes select actual SDK and REST integration cont
       "scripts/assembler-job-identity.test.mts",
       "scripts/release-hosted-native-windows-bootstrap.test.mts",
       "scripts/release-bootstrap-preparation.test.mts",
-      "scripts/application-release-budget.test.mts",
-      "scripts/application-release-native.test.mts",
       "scripts/application-release-qualification.test.mts",
       "scripts/roadmap-sdk.test.mts",
       "scripts/roadmap-provider-inventory.test.mts",
@@ -4729,7 +4747,6 @@ void test("GitHub dependency changes select actual SDK and REST integration cont
     [{ status: "M", path: "scripts/release-custody-provider.mts" }],
     { fileExists: () => false },
   );
-  assert.ok(custodyChange.nodeTests.has("scripts/application-release-native.test.mts"));
   assert.ok(custodyChange.nodeTests.has("scripts/release-bootstrap-preparation.test.mts"));
   assert.ok(custodyChange.nodeTests.has("scripts/production-controller-admission.test.mts"));
   assert.ok(custodyChange.nodeTests.has("scripts/release-metadata-context-recovery.test.mts"));

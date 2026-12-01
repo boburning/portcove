@@ -1,0 +1,39 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "imalti0r-fire-emblem-engage-switch-2-0-0-windows-native",
+    "project_url": "https://github.com/imalti0r/engage-pc-recomp",
+    "name": "Fire Emblem Engage (Switch update 2.0.0) / imalti0r Engage PC Recomp",
+    "summary": "Fire Emblem Engage 2.0.0 on Windows: TotK Recomp port with NVIDIA DLSS (DLAA/Quality/Performance/Ultra), 4K, Simplified Chinese UI",
+    "issue_number": 5010,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "fire-emblem-engage",
+      "evidence_urls": ["https://github.com/imalti0r/engage-pc-recomp"],
+      "source_editions": [
+        {
+          "id": "fire-emblem-engage-nintendo-switch",
+          "title": "Fire Emblem Engage (Nintendo Switch)",
+          "system": "nintendo-switch",
+          "evidence_urls": ["https://github.com/imalti0r/engage-pc-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Fire Emblem Engage",
+    "artwork": {
+      "game_id": 217550,
+      "cover_id": 566823,
+      "image_id": "coc5d3",
+      "image_sha256": "6adb0462c4b0856a272b9f52bf88d08e26841d4ec1522ebbf7475cd497127406",
+      "game_slug": "fire-emblem-engage",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["switch-layeredfs"],
+    "evidence_urls": [
+      "https://github.com/imalti0r/engage-pc-recomp/blob/2ecb0ec8a5ac47ea02ed070c7c42cb8f73a9d55a/README.md#L24"
+    ]
+  }
+}

@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "um-jammer-lammy",
       "evidence_urls": ["https://github.com/mstan/UmJammerLammyRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "um-jammer-lammy-playstation-scus-94448",
+          "title": "Um Jammer Lammy (PlayStation USA, SCUS-94448)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/mstan/UmJammerLammyRecomp/blob/6b81b48e0cf44aa82c0a4dc369dd020039476d14/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

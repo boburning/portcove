@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "rcostanza-resogun-ps4-cusa00038-1-10-native",
+    "project_url": "https://github.com/rcostanza/resogun-recomp",
+    "name": "Resogun (PS4 CUSA00038 update 1.10) / rcostanza native x86 compatibility",
+    "summary": "Resogun (PS4) - Recompiled to PC",
+    "issue_number": 4761,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "resogun",
+      "evidence_urls": ["https://github.com/rcostanza/resogun-recomp"],
+      "source_editions": [
+        {
+          "id": "resogun-playstation-4",
+          "title": "Resogun (PlayStation 4)",
+          "system": "playstation-4",
+          "evidence_urls": ["https://github.com/rcostanza/resogun-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Resogun",
+    "artwork": {
+      "game_id": 6007,
+      "cover_id": 109409,
+      "image_id": "co2cf5",
+      "image_sha256": "7e9cd59bf2645952d891a6f8cfde995f6e16589fa453ef218aa457755c37c8f7",
+      "game_slug": "resogun",
+      "match_kind": "underlying-game"
+    }
+  }
+}

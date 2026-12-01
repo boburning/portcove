@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "diablo-iii-reaper-of-souls-x360-boron853",
+    "project_url": "https://github.com/Boron853/Souls-of-the-Reaper",
+    "name": "Diablo III: Reaper of Souls (Xbox 360) / Souls of the Reaper",
+    "summary": "A port of Diablo 3 based on RexGlue using AI",
+    "issue_number": 8765,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "diablo-iii-reaper-of-souls",
+      "evidence_urls": ["https://github.com/Boron853/Souls-of-the-Reaper"],
+      "source_editions": []
+    },
+    "original_game_title": "Diablo III: Reaper of Souls",
+    "artwork": {
+      "game_id": 3182,
+      "cover_id": 161277,
+      "image_id": "co3gfx",
+      "image_sha256": "2f66fb8c7ad8f66641eb6021254e62478d2b96250084ace5f962fa1bd78a3146",
+      "game_slug": "diablo-iii-reaper-of-souls",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "a2-racer-davilex-native-rewrite",
+    "project_url": "https://github.com/xvilo/a2-racer-davilex-decomp",
+    "name": "A2 Racer / Davilex native rewrite",
+    "summary": "Decomp of A2 Racer",
+    "issue_number": 5811,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "a2-racer",
+      "evidence_urls": ["https://github.com/xvilo/a2-racer-davilex-decomp"],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/xvilo/a2-racer-davilex-decomp/blob/d07953064819106c6e44869c4a12c19f9dffe173/README.md#L1-L5",
+            "https://github.com/xvilo/a2-racer-davilex-decomp/blob/d07953064819106c6e44869c4a12c19f9dffe173/README.md#L16-L18",
+            "https://github.com/xvilo/a2-racer-davilex-decomp/blob/d07953064819106c6e44869c4a12c19f9dffe173/README.md#L67-L75"
+          ],
+          "system": "windows",
+          "title": "A2 Racer (Windows, Dutch CD-ROM, 1997)",
+          "id": "a2-racer-windows-dutch-cd-rom-1997"
+        }
+      ]
+    },
+    "original_game_title": "A2 Racer",
+    "artwork": {
+      "game_id": 92803,
+      "cover_id": 472640,
+      "image_id": "coa4ow",
+      "image_sha256": "175d775cba6f06ab92f3ce8fbbda05ac599b66acc274dc5162a8059bd011bc2b",
+      "game_slug": "a2-racer",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-334184-e9f3a3d3614723d338f711a802d7b4e43929536ce27823bc11befd3046c97071",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "a2-racer",
+          "source_edition_id": "a2-racer-windows-dutch-cd-rom-1997"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc75uw.png",
+        "sha256": "00b201ff547881992b5ebbea41f797e69fb1a330063dcba47a59a53da657ce34",
+        "width": 958,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/a2-racer",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 92803,
+          "record_id": 334184,
+          "kind": "screenshot",
+          "image_id": "sc75uw",
+          "game_slug": "a2-racer",
+          "alpha_channel": false
+        }
+      }
+    ]
+  }
+}

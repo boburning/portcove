@@ -1,0 +1,37 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "i-g-i-2-covert-strike-openigi",
+    "project_url": "https://github.com/OpenIGI/OpenIGI",
+    "name": "I.G.I. 2: Covert Strike / OpenIGI (OpenIGI)",
+    "summary": "OpenIGI reads the original game data from your own retail I.G.I. 2 installation. Upstream includes the sequel in its prerelease builds.",
+    "issue_number": 7395,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "i-g-i-2-covert-strike",
+      "evidence_urls": ["https://github.com/OpenIGI/OpenIGI"],
+      "source_editions": [
+        {
+          "id": "i-g-i-2-covert-strike-pc-retail",
+          "title": "I.G.I. 2: Covert Strike (PC retail installation)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L5-L13",
+            "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L83-L94",
+            "https://github.com/OpenIGI/OpenIGI/releases/tag/v0.6.9-beta.7#new"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "I.G.I. 2: Covert Strike",
+    "artwork": {
+      "game_id": 8559,
+      "cover_id": 81949,
+      "image_id": "co1r8d",
+      "image_sha256": "b5b44464f5bc11d6c4af81672b269266d95968a9a0de57b42431039cfeeb60b5",
+      "game_slug": "i-dot-g-i-dot-2-covert-strike",
+      "match_kind": "underlying-game"
+    }
+  }
+}

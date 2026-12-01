@@ -49,7 +49,25 @@
         "https://github.com/Dittobyte/Recompia",
         "https://github.com/Dittobyte/Recompia/blob/v0.15.0/launcher/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "pokemon-pokopia-nintendo-switch-2",
+          "title": "Pokémon Pokopia (Nintendo Switch 2)",
+          "system": "nintendo-switch-2",
+          "evidence_urls": [
+            "https://www.nintendo.com/en-gb/Games/Nintendo-Switch-2-games/Pokemon-Pokopia-2915161.html",
+            "https://github.com/Dittobyte/Recompia/blob/83a49b9be644025ff15bbf061fa08f1dcf359720/README.md"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 366893,
+      "cover_id": 528579,
+      "image_id": "cobbur",
+      "image_sha256": "36ed729eb15e78049e724d66964d27b014d539773e4b8a1d6cee9c9e0010befe",
+      "game_slug": "pokemon-pokopia",
+      "match_kind": "underlying-game"
     }
   }
 }

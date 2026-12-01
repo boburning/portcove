@@ -1,0 +1,37 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "jlagamer-godzilla-save-the-earth-original-xbox-xboxrecomp",
+    "project_url": "https://github.com/JLAgamer/Godzilla-Save-the-Earth-Xbox-static-recompilation",
+    "name": "Godzilla: Save the Earth (original Xbox) / JLAgamer xboxrecomp",
+    "summary": "A native Windows port of the Xbox version of Godzilla: Save the Earth (2004), made by statically recompiling the game's default.xbe into C with the xboxrecomp toolkit and running it on a Direct3D 11 renderer.",
+    "issue_number": 4944,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "godzilla-save-the-earth",
+      "evidence_urls": [
+        "https://github.com/JLAgamer/Godzilla-Save-the-Earth-Xbox-static-recompilation"
+      ],
+      "source_editions": [
+        {
+          "id": "godzilla-save-the-earth-xbox",
+          "title": "Godzilla: Save the Earth (Xbox)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/JLAgamer/Godzilla-Save-the-Earth-Xbox-static-recompilation"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Godzilla: Save the Earth",
+    "artwork": {
+      "game_id": 5847,
+      "cover_id": 229174,
+      "image_id": "co4wty",
+      "image_sha256": "f38f05c39ab93c4545233cb8ffea45322ced37a697d50f010ec383ed9b28467e",
+      "game_slug": "godzilla-save-the-earth",
+      "match_kind": "underlying-game"
+    }
+  }
+}

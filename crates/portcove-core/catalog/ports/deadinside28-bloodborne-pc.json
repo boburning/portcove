@@ -53,7 +53,18 @@
         "https://github.com/deadinside28/bloodborne_pc/blob/0fc2921c45f8ff3900f6bfa43a299e9a4f532af4/README.md",
         "https://github.com/deadinside28/bloodborne_pc"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "bloodborne-playstation-4",
+          "system": "playstation-4",
+          "title": "Bloodborne (PlayStation 4)",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/deadinside28-bloodborne-pc.json",
+            "https://github.com/deadinside28/bloodborne_pc",
+            "https://github.com/deadinside28/bloodborne_pc/blob/0fc2921c45f8ff3900f6bfa43a299e9a4f532af4/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Bloodborne"
   }

@@ -49,7 +49,16 @@
         "https://github.com/re-rac/rerac-launcher/releases/tag/v0.3.1-alpha",
         "https://github.com/re-rac/rerac"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "ratchet-and-clank-playstation-2-scus-97199-v1-00",
+          "title": "Ratchet & Clank (PlayStation 2 USA, SCUS-97199, version 1.00)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/re-rac/rerac-launcher/blob/e222caf66fcd4a600dca8e52e104085302e0a88b/README.md"
+          ]
+        }
+      ]
     }
   },
   "integration": {

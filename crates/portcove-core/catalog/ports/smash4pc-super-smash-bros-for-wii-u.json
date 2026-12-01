@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "smash4pc-super-smash-bros-for-wii-u",
+    "project_url": "https://github.com/josiahg2502-glitch/Smash4PC",
+    "name": "Super Smash Bros. for Wii U / Smash4PC",
+    "summary": "Super Smash Bros. for Wii U, natively on Windows: a static recompilation (bring your own game)",
+    "issue_number": 3706,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-smash-bros-for-wii-u",
+      "evidence_urls": ["https://github.com/josiahg2502-glitch/Smash4PC"],
+      "source_editions": [
+        {
+          "id": "super-smash-bros-for-wii-u-wii-u",
+          "title": "Super Smash Bros. for Wii U (Wii U)",
+          "system": "wii-u",
+          "evidence_urls": ["https://github.com/josiahg2502-glitch/Smash4PC"]
+        }
+      ]
+    },
+    "original_game_title": "Super Smash Bros. for Wii U",
+    "artwork": {
+      "game_id": 9602,
+      "cover_id": 94749,
+      "image_id": "co213x",
+      "image_sha256": "ea34a5049159774e7257914eb6fcbdad17ba0fc9171dd413841f6b9ad283fedd",
+      "game_slug": "super-smash-bros-for-wii-u",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -100,8 +100,7 @@ fn encode_external_catalog(catalog: &Catalog, port_id: &str) -> Result<String> {
         // Implementation explanations are directory-only too. Keep earlier strict
         // retained-listing readers compatible without changing their launch contract.
         listing.implementation = None;
-        listing.media.retain(|asset| !asset.is_typed_igdb_scene());
-        crate::catalog::listings::strip_verified_sources(&mut listing);
+        crate::catalog::listings::strip_directory_only_retained_fields(&mut listing);
         return Ok(serde_json::to_string(&RetainedUserSelectedListing {
             format: USER_SELECTED_LISTING_FORMAT.into(),
             format_version: if listing.collection_covers.is_some() {
@@ -164,8 +163,11 @@ fn decode_external_catalog(content: &str, port_id: &str) -> Result<Catalog> {
                 .listing
                 .media
                 .iter()
-                .any(crate::CatalogMediaAsset::is_typed_igdb_scene)
+                .any(crate::CatalogMediaAsset::is_directory_only)
             || crate::catalog::listings::has_verified_source_editions(&retained.listing)
+            || !retained.listing.mod_portals.is_empty()
+            || retained.listing.official_setup_id.is_some()
+            || crate::catalog::listings::has_observed_project_cover(&retained.listing)
             || retained.listing.id != port_id
         {
             return Err(PortcoveError::verification(
@@ -331,6 +333,7 @@ pub struct Library {
     pub(crate) quaddicted_backoff: crate::provider_http::ProviderBackoff,
     pub(crate) moddb_backoff: crate::provider_http::ProviderBackoff,
     pub(crate) jakmods: crate::jakmods::JakModsProviderState,
+    pub(crate) thunderstore_listings: crate::thunderstore::ListingSnapshots,
     _lease: std::sync::Arc<crate::library_access::LibraryLease>,
 }
 
@@ -584,6 +587,16 @@ const HTTP_CACHE_RECORD_RESERVE_BYTES: u64 = 4096;
 const HTTP_CACHE_MAX_AGE_SECONDS: i64 = 7 * 24 * 60 * 60;
 const HTTP_CACHE_RECORD_BYTES_SQL: &str = "length(CAST(body AS BLOB)) + 2 * length(CAST(url AS BLOB)) + COALESCE(length(CAST(etag AS BLOB)), 0) + COALESCE(length(CAST(last_modified AS BLOB)), 0) + ?1";
 
+/// Keys of saved walk progress (such as a GitLab release-history walk) kept
+/// in the conditional-request table. They are tiny, are removed when their
+/// walk finishes, and are not responses: response traffic never evicts them,
+/// so a long walk's continuation does not depend on the 64 MiB response
+/// budget. Age pruning still removes abandoned progress after seven days, and
+/// at most [`CONTINUATION_MAX_ROWS`] (newest first) are kept.
+pub(crate) const CONTINUATION_KEY_PREFIX: &str = "portcove-continuation:";
+const CONTINUATION_MAX_ROWS: i64 = 1024;
+const NOT_CONTINUATION_SQL: &str = "substr(url, 1, 22) <> 'portcove-continuation:'";
+
 fn prune_http_cache(connection: &Connection) -> Result<()> {
     prune_http_cache_with_limits(
         connection,
@@ -601,8 +614,19 @@ fn prune_http_cache_with_limits(
         "DELETE FROM github_http_cache WHERE updated_at < unixepoch() - ?1",
         [max_age_seconds],
     )?;
+    connection.execute(
+        &format!(
+            "DELETE FROM github_http_cache WHERE NOT ({NOT_CONTINUATION_SQL}) AND rowid NOT IN (
+                SELECT rowid FROM github_http_cache WHERE NOT ({NOT_CONTINUATION_SQL})
+                ORDER BY updated_at DESC, rowid DESC LIMIT ?1
+            )"
+        ),
+        [CONTINUATION_MAX_ROWS],
+    )?;
     let retained_bytes: u64 = connection.query_row(
-        &format!("SELECT COALESCE(SUM({HTTP_CACHE_RECORD_BYTES_SQL}), 0) FROM github_http_cache"),
+        &format!(
+            "SELECT COALESCE(SUM({HTTP_CACHE_RECORD_BYTES_SQL}), 0) FROM github_http_cache WHERE {NOT_CONTINUATION_SQL}"
+        ),
         [HTTP_CACHE_RECORD_RESERVE_BYTES],
         |row| row.get(0),
     )?;
@@ -611,7 +635,9 @@ fn prune_http_cache_with_limits(
     }
     // A single uncacheable response must not evict smaller useful responses.
     connection.execute(
-        &format!("DELETE FROM github_http_cache WHERE {HTTP_CACHE_RECORD_BYTES_SQL} > ?2"),
+        &format!(
+            "DELETE FROM github_http_cache WHERE {NOT_CONTINUATION_SQL} AND {HTTP_CACHE_RECORD_BYTES_SQL} > ?2"
+        ),
         params![HTTP_CACHE_RECORD_RESERVE_BYTES, max_record_bytes],
     )?;
     connection.execute(
@@ -620,7 +646,7 @@ fn prune_http_cache_with_limits(
             SELECT rowid FROM (
                 SELECT rowid, SUM({HTTP_CACHE_RECORD_BYTES_SQL}) OVER (
                     ORDER BY updated_at DESC, rowid DESC ROWS UNBOUNDED PRECEDING
-                ) AS retained_bytes FROM github_http_cache
+                ) AS retained_bytes FROM github_http_cache WHERE {NOT_CONTINUATION_SQL}
             ) WHERE retained_bytes > ?2
         )"
         ),
@@ -810,8 +836,16 @@ impl Library {
         Self::initialize(root.to_path_buf(), lease)
     }
 
-    /// Bind an existing current library without layout creation or migration.
+    /// Open an existing initialized library for read-only qualification without migration.
+    pub fn open_current_for_observation(root: &Path) -> Result<Self> {
+        Self::open_current(root, crate::library_access::LibraryAccess::Shared)
+    }
+
     pub(crate) fn open_current_for_recovery_bundle(root: &Path) -> Result<Self> {
+        Self::open_current(root, crate::library_access::LibraryAccess::Exclusive)
+    }
+
+    fn open_current(root: &Path, access: crate::library_access::LibraryAccess) -> Result<Self> {
         fn require_current(root: &Path) -> Result<()> {
             if crate::library_authority::authority(root)?.is_some() {
                 return Err(PortcoveError::conflict(
@@ -830,8 +864,7 @@ impl Library {
         crate::path::unicode(root, "recovery source library")?;
         require_current(root)?;
         let lease = std::sync::Arc::new(crate::library_access::LibraryLease::with_access(
-            root,
-            crate::library_access::LibraryAccess::Exclusive,
+            root, access,
         )?);
         require_current(root)?;
         Ok(Self {
@@ -842,6 +875,7 @@ impl Library {
             quaddicted_backoff: Default::default(),
             moddb_backoff: Default::default(),
             jakmods: Default::default(),
+            thunderstore_listings: Default::default(),
             _lease: lease,
         })
     }
@@ -859,6 +893,7 @@ impl Library {
             quaddicted_backoff: Default::default(),
             moddb_backoff: Default::default(),
             jakmods: Default::default(),
+            thunderstore_listings: Default::default(),
             _lease: lease,
         };
         library.create_layout()?;
@@ -1741,13 +1776,25 @@ impl Library {
                     a.started_at, a.finished_at, a.cancellation_phase, a.cancel_requested,
                     a.failure_json,
                     a.status = 'running' AS is_current,
-                    a.status = 'failed' AS needs_attention,
+                    -- A check a provider rate limit stopped is not checked: it
+                    -- resumes after the reset and needs nothing from the player.
+                    a.status = 'failed' AND NOT (
+                      a.operation = 'check_update'
+                      AND CASE WHEN json_valid(a.failure_json)
+                        THEN json_extract(a.failure_json, '$.presentation.presentation_key') END
+                        = 'provider_rate_limited'
+                    ) AS needs_attention,
                     EXISTS(SELECT 1 FROM lifecycle_operations AS lifecycle WHERE lifecycle.id = a.id
                       AND (lifecycle.kind <> 'acquire_update' OR json_extract(lifecycle.update_acquisition_json,'$.view.phase') <> 'acquired'))
                       AS recovery_required
              FROM activity_history AS a
              WHERE a.status = 'running'
-                OR a.status = 'failed'
+                OR (a.status = 'failed' AND NOT (
+                      a.operation = 'check_update'
+                      AND CASE WHEN json_valid(a.failure_json)
+                        THEN json_extract(a.failure_json, '$.presentation.presentation_key') END
+                        = 'provider_rate_limited'
+                    ))
                 OR EXISTS(SELECT 1 FROM lifecycle_operations AS lifecycle WHERE lifecycle.id = a.id)
                 OR a.rowid IN (SELECT rowid FROM terminal_history)
              ORDER BY a.started_at DESC, a.rowid DESC",
@@ -1938,6 +1985,62 @@ impl Library {
         Ok(snapshot)
     }
 
+    /// When each port's update check last succeeded, from the durable snapshots.
+    pub(crate) fn update_checked_at(&self) -> Result<HashMap<String, i64>> {
+        let connection = self.connection()?;
+        let mut statement =
+            connection.prepare("SELECT port_id, checked_at FROM update_snapshots")?;
+        let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        rows.collect::<rusqlite::Result<_>>().map_err(Into::into)
+    }
+
+    /// When each port's update check last reached a verdict (it succeeded, or failed
+    /// for a reason other than a provider rate limit), from the retained activity
+    /// history. A rate-limited or deferred attempt, a listing read only in part, a
+    /// cancellation and an interruption learned nothing, so they do not move the
+    /// game back in the order.
+    pub(crate) fn update_check_attempted_at(&self) -> Result<HashMap<String, i64>> {
+        let connection = self.connection()?;
+        let mut statement = connection.prepare(
+            "SELECT target_id, started_at, failure_json FROM activity_history
+             WHERE operation='check_update' AND status IN ('succeeded', 'failed')
+               AND target_id IS NOT NULL",
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, Option<String>>(2)?,
+            ))
+        })?;
+        let mut attempted = HashMap::<String, i64>::new();
+        for row in rows {
+            let (port_id, started_at, failure) = row?;
+            let no_verdict = failure
+                .as_deref()
+                .and_then(|json| serde_json::from_str::<serde_json::Value>(json).ok())
+                .is_some_and(|failure| {
+                    failure
+                        .get("presentation")
+                        .and_then(|presentation| presentation.get("presentation_key"))
+                        .and_then(serde_json::Value::as_str)
+                        .is_some_and(|key| {
+                            matches!(
+                                key,
+                                "provider_rate_limited"
+                                    | "inventory_incomplete"
+                                    | "operation_interrupted"
+                            )
+                        })
+                });
+            if !no_verdict {
+                let latest = attempted.entry(port_id).or_insert(started_at);
+                *latest = (*latest).max(started_at);
+            }
+        }
+        Ok(attempted)
+    }
+
     pub fn update_snapshot(&self, port_id: &str) -> Result<Option<UpdateSnapshot>> {
         let connection = self.connection()?;
         let stored: Option<(String, i64)> = connection
@@ -1997,6 +2100,11 @@ impl Library {
     }
 
     pub(crate) fn create_launch_session(&self, session: &LaunchSessionRecord) -> Result<()> {
+        crate::installation_reclamation::require_not_pending_reclamation(
+            self,
+            &session.port_id,
+            &session.install_id,
+        )?;
         let install_root = crate::path::unicode(&session.install_root, "install")?;
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
@@ -2091,17 +2199,20 @@ impl Library {
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
         let now = Self::now();
-        let changed = transaction.execute(
-            "UPDATE launch_sessions
-             SET outcome=?2, exit_code=?3, message=?4, updated_at=?5, finished_at=?5
-             WHERE id=?1 AND outcome IS NULL",
-            params![id, outcome.to_string(), exit_code, message, now],
-        )?;
-        if changed != 1 {
+        let port_id: Option<String> = transaction
+            .query_row(
+                "UPDATE launch_sessions
+                 SET outcome=?2, exit_code=?3, message=?4, updated_at=?5, finished_at=?5
+                 WHERE id=?1 AND outcome IS NULL RETURNING port_id",
+                params![id, outcome.to_string(), exit_code, message, now],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some(port_id) = port_id else {
             return Err(PortcoveError::state(format!(
                 "active launch session {id} was not found"
             )));
-        }
+        };
         let activity_status = match outcome {
             LaunchSessionOutcome::Succeeded => ActivityStatus::Succeeded,
             LaunchSessionOutcome::Failed => ActivityStatus::Failed,
@@ -2119,6 +2230,15 @@ impl Library {
                 ));
             }
             crate::ghostship_data_store::finish_consumption(&transaction, seal)?;
+        }
+        if let Err(error) =
+            crate::PortcoveService::settle_deferred_personal_aliases(&transaction, Some(&port_id))
+        {
+            tracing::warn!(
+                component = "catalog",
+                error_code = crate::runtime_diagnostics::code_label(error.code),
+                "Retry of a deferred personal catalog association after launch failed",
+            );
         }
         transaction.execute(
             "DELETE FROM launch_sessions
@@ -2246,6 +2366,12 @@ impl Library {
             .map_err(PortcoveError::from)?;
         transaction.commit()?;
         Ok(cached)
+    }
+
+    pub(crate) fn remove_http_cache(&self, url: &str) -> Result<()> {
+        self.connection()?
+            .execute("DELETE FROM github_http_cache WHERE url=?1", [url])?;
+        Ok(())
     }
 
     pub(crate) fn store_http_cache(
@@ -2654,6 +2780,9 @@ impl Library {
         activate: bool,
         expected_external_row_sha256: Option<&str>,
     ) -> Result<()> {
+        // Staging or activating while folders are quarantined would select a
+        // version the interrupted cleanup may still remove.
+        crate::installation_reclamation::require_no_pending_reclamation(self, &install.port_id)?;
         if activate {
             crate::profile_file_preservation::require_idle(self, &install.port_id)?;
         }
@@ -2711,7 +2840,7 @@ impl Library {
             params![install.port_id, install.channel.to_string()],
         )?;
         if activate {
-            crate::profile::follow_active_install(&transaction, install)?;
+            crate::profile::follow_active_install(self, &transaction, install)?;
             transaction.execute(
                 // A pin is bound to its channel; activation that changes the
                 // channel ends it, exactly as choosing another channel does.
@@ -2775,12 +2904,21 @@ impl Library {
     }
 
     /// Publish a prepared derivative without discarding a separately staged update.
+    ///
+    /// Rollback must keep reaching the last working version. When the replaced
+    /// active installation is the preparation's own unprepared source
+    /// (`source_unprepared`) and a rollback version already exists, that version
+    /// stays the rollback target: the unprepared source is superseded by its own
+    /// prepared copy and stays tracked like any other superseded installation.
+    /// With no earlier version, the source becomes the rollback target as before.
     pub(crate) fn register_prepared_install(
         &self,
         install: &InstallRecord,
         original_id: &str,
+        source_unprepared: bool,
     ) -> Result<()> {
         crate::profile_file_preservation::require_idle(self, &install.port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(self, &install.port_id)?;
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
         let current: Option<String> = transaction.query_row(
@@ -2797,12 +2935,16 @@ impl Library {
             ));
         }
         Self::write_install(&transaction, install, false)?;
-        crate::profile::follow_active_install(&transaction, install)?;
+        crate::profile::follow_active_install(self, &transaction, install)?;
         transaction.execute(
             "UPDATE port_settings SET
-               previous_install_id=CASE WHEN active_install_id=?2 THEN previous_install_id ELSE active_install_id END,
+               previous_install_id=CASE
+                 WHEN active_install_id=?2 THEN previous_install_id
+                 WHEN ?4 AND active_install_id=?3 AND previous_install_id IS NOT NULL
+                   THEN previous_install_id
+                 ELSE active_install_id END,
                active_install_id=?2 WHERE port_id=?1",
-            params![install.port_id, install.id],
+            params![install.port_id, install.id, original_id, source_unprepared],
         )?;
         transaction.commit()?;
         Ok(())
@@ -2899,26 +3041,42 @@ impl Library {
         port_id: &str,
         budget: &mut u64,
     ) -> Result<Option<(ExternalRuntimeRecord, Catalog)>> {
+        if *budget == 0 {
+            return Err(PortcoveError::unsupported(
+                "browsing metadata budget reached",
+            ));
+        }
+        let connection = self.connection().inspect_err(|_| {
+            *budget = budget.saturating_sub((*budget).min(MAX_RETAINED_REGISTRATION_BYTES));
+        })?;
+        Self::external_runtime_with_port_bounded_from(&connection, port_id, budget)
+    }
+
+    pub(crate) fn external_runtime_with_port_bounded_from(
+        connection: &Connection,
+        port_id: &str,
+        budget: &mut u64,
+    ) -> Result<Option<(ExternalRuntimeRecord, Catalog)>> {
         let ceiling = (*budget).min(MAX_RETAINED_REGISTRATION_BYTES);
         if ceiling == 0 {
             return Err(PortcoveError::unsupported(
                 "browsing metadata budget reached",
             ));
         }
-        let row = self.connection().and_then(|connection| Ok(connection.query_row(
+        let row = connection.query_row(
             "SELECT CASE WHEN length(CAST(record_json AS BLOB)) + length(CAST(retained_catalog_json AS BLOB)) <= ?2 THEN record_json END,
                     CASE WHEN length(CAST(record_json AS BLOB)) + length(CAST(retained_catalog_json AS BLOB)) <= ?2 THEN retained_catalog_json END
              FROM external_runtime_registrations WHERE port_id=?1",
             rusqlite::params![port_id, ceiling as i64],
             |row| Ok((row.get::<_, Option<String>>(0)?, row.get::<_, Option<String>>(1)?)),
-        ).optional()?));
+        ).optional();
         let row = match row {
             Ok(row) => row,
             Err(error) => {
                 // A prior column may already have been copied before a later
                 // column's storage-type conversion or query fails.
                 *budget = budget.saturating_sub(ceiling);
-                return Err(error);
+                return Err(error.into());
             }
         };
         let (record, catalog) = match row {
@@ -2943,6 +3101,74 @@ impl Library {
         Ok(Some((record, catalog)))
     }
 
+    pub(crate) fn has_personal_registration_candidates_from(
+        connection: &Connection,
+    ) -> Result<bool> {
+        Ok(connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM external_runtime_registrations
+                WHERE port_id GLOB 'github-[0-9]*')",
+            [],
+            |row| row.get(0),
+        )?)
+    }
+
+    pub(crate) fn personal_runtime_for_canonical_from(
+        connection: &Connection,
+        catalog: &Catalog,
+        port_id: &str,
+        budget: &mut u64,
+    ) -> Result<Option<String>> {
+        let Some(repository_id) = catalog
+            .listing(port_id)
+            .ok()
+            .and_then(crate::PortListing::observed_github_repository_id)
+        else {
+            return Ok(None);
+        };
+        let personal_id = format!("github-{repository_id}");
+        if personal_id == port_id {
+            return Ok(None);
+        }
+        let Some((record, retained)) =
+            Self::external_runtime_with_port_bounded_from(connection, &personal_id, budget)?
+        else {
+            return Ok(None);
+        };
+        let same_port = record.user_selected.is_some()
+            && catalog
+                .canonical_for_private_github_listing(retained.listing(&personal_id)?)
+                .is_some_and(|canonical| canonical.id == port_id);
+        Ok(same_port.then_some(personal_id))
+    }
+
+    pub(crate) fn require_no_associated_personal_runtime(
+        connection: &Connection,
+        catalog: &Catalog,
+        port_id: &str,
+    ) -> Result<()> {
+        let mut budget = MAX_RETAINED_REGISTRATION_BYTES;
+        if let Some(personal_id) =
+            Self::personal_runtime_for_canonical_from(connection, catalog, port_id, &mut budget)?
+        {
+            return Err(PortcoveError::conflict(
+                "This port already has a personal registration. Use it or remove the registration before selecting another installation.",
+            )
+            .detail("existing_port_id", personal_id));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn require_no_associated_personal_runtime_from_current(
+        connection: &Connection,
+        port_id: &str,
+    ) -> Result<()> {
+        if Self::has_personal_registration_candidates_from(connection)? {
+            let (catalog, _) = crate::catalog_store::load_catalog_from(connection, Self::now())?;
+            Self::require_no_associated_personal_runtime(connection, &catalog, port_id)?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn register_external_runtime(
         &self,
         record: &ExternalRuntimeRecord,
@@ -2954,18 +3180,44 @@ impl Library {
 
     pub(crate) fn register_external_runtime_finishing_setup(
         &self,
-        mut record: ExternalRuntimeRecord,
+        record: ExternalRuntimeRecord,
         retained_catalog: &Catalog,
         pending: Option<(&str, &str)>,
     ) -> Result<ExternalRuntimeRecord> {
-        if retained_catalog.listing(&record.port_id).is_err() {
-            return Err(PortcoveError::state(
-                "external runtime and retained port identities differ",
-            ));
-        }
+        self.register_external_runtime_from_selection(record, retained_catalog, pending, false)
+    }
+
+    pub(crate) fn register_personal_runtime(
+        &self,
+        record: ExternalRuntimeRecord,
+        retained_catalog: &Catalog,
+    ) -> Result<ExternalRuntimeRecord> {
+        self.register_external_runtime_from_selection(record, retained_catalog, None, true)
+    }
+
+    fn register_external_runtime_from_selection(
+        &self,
+        mut record: ExternalRuntimeRecord,
+        retained_catalog: &Catalog,
+        pending: Option<(&str, &str)>,
+        personal: bool,
+    ) -> Result<ExternalRuntimeRecord> {
+        let retained_listing = retained_catalog.listing(&record.port_id).map_err(|_| {
+            PortcoveError::state("external runtime and retained port identities differ")
+        })?;
         check_external_preferences_binding(&record, retained_catalog)?;
         let mut connection = self.connection()?;
         let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        if personal {
+            let (catalog, _) = crate::catalog_store::load_catalog_from(&transaction, Self::now())?;
+            catalog.require_personal_project_unlisted(retained_listing)?;
+            Self::require_no_legacy_personal_project_registration(&transaction, retained_listing)?;
+        } else if pending.is_none() {
+            Self::require_no_associated_personal_runtime_from_current(
+                &transaction,
+                &record.port_id,
+            )?;
+        }
         let existing: bool = transaction.query_row(
             "SELECT EXISTS(SELECT 1 FROM external_runtime_registrations WHERE port_id=?1)
                     OR EXISTS(SELECT 1 FROM installs WHERE port_id=?1)",
@@ -3021,6 +3273,32 @@ impl Library {
         }
         transaction.commit()?;
         Ok(record)
+    }
+
+    pub(crate) fn require_no_legacy_personal_project_registration(
+        connection: &Connection,
+        proposed: &crate::PortListing,
+    ) -> Result<()> {
+        let repository_id = proposed.admitted_github_repository_id().ok_or_else(|| {
+            PortcoveError::verification("personal registration requires a stable repository ID")
+        })?;
+        let mut budget = MAX_RETAINED_REGISTRATION_BYTES;
+        for id in Self::external_runtime_port_ids_from(connection)? {
+            if id == proposed.id
+                || portcove_listing_carrier::admitted_github_repository_id(&id).is_some()
+            {
+                continue;
+            }
+            if let Some((_, retained)) =
+                Self::external_runtime_with_port_bounded_from(connection, &id, &mut budget)?
+                && retained.listing(&id)?.observed_github_repository_id() == Some(repository_id)
+            {
+                return Err(PortcoveError::conflict(
+                    "This project already has a registration in this library. Keep or review that existing entry.",
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// Replace location and freshly acknowledged preferences only. Preserve the
@@ -3387,10 +3665,10 @@ impl Library {
             for row in rows {
                 let (port_id, setting, from, outcome) = row?;
                 metrics.settings_row_count += 1;
-                if let (Some(from), Some(outcome)) = (from, outcome) {
-                    if let Some(outcome) = crate::carried_files::decode_outcome(&outcome) {
-                        carry_outcomes.insert(port_id.clone(), (from, outcome));
-                    }
+                if let (Some(from), Some(outcome)) = (from, outcome)
+                    && let Some(outcome) = crate::carried_files::decode_outcome(&outcome)
+                {
+                    carry_outcomes.insert(port_id.clone(), (from, outcome));
                 }
                 settings.insert(port_id, setting);
             }
@@ -3563,6 +3841,9 @@ impl Library {
                         Err(hold) => (None, Some(hold)),
                     };
                 Ok(PortStatus {
+                    pending_reclamation: crate::installation_reclamation::pending_reclamation(
+                        self, port_id,
+                    )?,
                     carried_files,
                     acquisition: acquisitions.get(port_id).cloned(),
                     port_id: port_id.clone(),
@@ -3579,6 +3860,7 @@ impl Library {
                     successful_launches: history.map_or(0, |value| value.1.max(0) as u64),
                     readiness: None,
                     last_update_check: update_snapshots.get(port_id).cloned(),
+                    external_upstream_release: None,
                     definition_operations: Vec::new(),
                     port_actions: Vec::new(),
                 })
@@ -3719,6 +4001,7 @@ impl Library {
 
     pub fn rollback(&self, port_id: &str) -> Result<InstallRecord> {
         crate::profile_file_preservation::require_idle(self, port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(self, port_id)?;
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
         let (active_id, previous_id): (Option<String>, Option<String>) = transaction
@@ -3734,7 +4017,7 @@ impl Library {
         })?;
         let previous = Self::install_by_id(&transaction, Some(&previous_id))?
             .ok_or_else(|| PortcoveError::state("rollback target disappeared"))?;
-        crate::profile::follow_active_install(&transaction, &previous)?;
+        crate::profile::follow_active_install(self, &transaction, &previous)?;
         transaction.execute(
             "UPDATE port_settings SET active_install_id=?2, previous_install_id=?3 WHERE port_id=?1",
             params![port_id, previous_id, active_id],
@@ -3747,6 +4030,7 @@ impl Library {
         self.activate_staged_with_identity(port_id, None)
     }
 
+    #[cfg(any(windows, test))]
     pub(crate) fn activate_staged_exact(
         &self,
         previous: &InstallRecord,
@@ -3761,6 +4045,7 @@ impl Library {
         expected: Option<(&InstallRecord, &InstallRecord)>,
     ) -> Result<InstallRecord> {
         crate::profile_file_preservation::require_idle(self, port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(self, port_id)?;
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
         let staged_id: String = transaction
@@ -3791,7 +4076,7 @@ impl Library {
                 ));
             }
         }
-        crate::profile::follow_active_install(&transaction, &staged)?;
+        crate::profile::follow_active_install(self, &transaction, &staged)?;
         transaction.execute(
             "UPDATE port_settings SET
                previous_install_id = CASE WHEN active_install_id=?2 THEN previous_install_id ELSE active_install_id END,
@@ -3807,6 +4092,7 @@ impl Library {
 
     pub fn remove_port(&self, port_id: &str) -> Result<Vec<PathBuf>> {
         crate::profile_file_preservation::require_idle(self, port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(self, port_id)?;
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
         crate::retained_build::require_no_references(&transaction, port_id)?;
@@ -3818,6 +4104,8 @@ impl Library {
             rows.collect::<std::result::Result<Vec<_>, _>>()?
         };
         transaction.execute("DELETE FROM port_settings WHERE port_id=?1", [port_id])?;
+        // A reinstalled port starts without retirement history from before.
+        crate::retained_build::delete_retirements(&transaction, port_id, None)?;
         transaction.execute("DELETE FROM installs WHERE port_id=?1", [port_id])?;
         transaction.commit()?;
         Ok(paths)
@@ -3966,6 +4254,94 @@ mod tests {
                 .funding_urls
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_retained_selection_does_not_carry_current_mod_portals() {
+        let id = "mod-portal-project";
+        let links = serde_json::json!([{
+            "id":"community", "site":"community_site", "name":"Game mods",
+            "url":"https://mods.example.com/", "instructions":"Read the community instructions."
+        }]);
+        let listing: crate::PortListing = serde_json::from_value(serde_json::json!({
+            "id":id, "name":"Mod portal project", "summary":"No operational integration.",
+            "project_url":"https://example.com/upstream", "mod_portals":links.clone()
+        }))
+        .unwrap();
+        let catalog = Catalog::for_user_selected_listing(listing).unwrap();
+        let content = encode_external_catalog(&catalog, id).unwrap();
+        assert!(!content.contains("mod_portals"), "{content}");
+        let retained = decode_external_catalog(&content, id).unwrap();
+        assert!(retained.listing(id).unwrap().mod_portals.is_empty());
+
+        let mut invalid: serde_json::Value = serde_json::from_str(&content).unwrap();
+        invalid["listing"]["mod_portals"] = links;
+        assert!(decode_external_catalog(&invalid.to_string(), id).is_err());
+    }
+
+    #[test]
+    fn a_retained_selection_leaves_observed_covers_to_the_signed_directory() {
+        let id = "observed-cover-project";
+        let artwork = serde_json::json!({
+            "game_id":17, "cover_id":31, "image_id":"projectcover",
+            "image_sha256":"a".repeat(64), "game_slug":"project", "match_kind":"port",
+            "observed_github_repository_id":42
+        });
+        let listing: crate::PortListing = serde_json::from_value(serde_json::json!({
+            "id":id, "name":"Observed project", "summary":"External registration fixture.",
+            "project_url":"https://github.com/owner/game", "artwork":artwork
+        }))
+        .unwrap();
+        let catalog = Catalog::for_user_selected_listing(listing.clone()).unwrap();
+        assert_eq!(
+            catalog.listing_document().format_version,
+            crate::catalog::listings::OBSERVED_PROJECT_COVER_LISTING_FORMAT
+        );
+        let content = encode_external_catalog(&catalog, id).unwrap();
+        let decoded = decode_external_catalog(&content, id).unwrap();
+        assert!(decoded.listing(id).unwrap().artwork.is_none());
+        assert!(!content.contains("observed_github_repository_id"));
+
+        let mut invalid: serde_json::Value = serde_json::from_str(&content).unwrap();
+        invalid["listing"]["artwork"] = artwork;
+        assert!(decode_external_catalog(&invalid.to_string(), id).is_err());
+
+        let mut authored = listing;
+        authored
+            .artwork
+            .as_mut()
+            .unwrap()
+            .observed_github_repository_id = None;
+        let catalog = Catalog::for_user_selected_listing(authored.clone()).unwrap();
+        let kept = encode_external_catalog(&catalog, id).unwrap();
+        let decoded = decode_external_catalog(&kept, id).unwrap();
+        assert_eq!(decoded.listing(id).unwrap().artwork, authored.artwork);
+    }
+
+    #[test]
+    fn retained_external_selection_omits_and_refuses_current_official_setup_link() {
+        let embedded = Catalog::embedded().unwrap();
+        let id = "chameleon-twist-recompiled";
+        let target = "chameleon-twist-jp-recompiled";
+        let listing = embedded.listing(id).unwrap().clone();
+        let plain = Catalog::for_user_selected_listing(listing.clone()).unwrap();
+        let before = encode_external_catalog(&plain, id).unwrap();
+        let mut listing = listing;
+        listing.official_setup_id = Some(target.into());
+        let catalog = Catalog::for_user_selected_listing(listing).unwrap();
+        let content = encode_external_catalog(&catalog, id).unwrap();
+        assert_eq!(content, before);
+        assert!(
+            decode_external_catalog(&content, id)
+                .unwrap()
+                .listing(id)
+                .unwrap()
+                .official_setup_id
+                .is_none()
+        );
+        let mut invalid: serde_json::Value = serde_json::from_str(&content).unwrap();
+        invalid["listing"]["official_setup_id"] = serde_json::json!(target);
+        assert!(decode_external_catalog(&invalid.to_string(), id).is_err());
     }
 
     #[test]
@@ -4314,6 +4690,97 @@ mod tests {
     }
 
     #[test]
+    fn a_rate_limited_update_check_is_not_checked_rather_than_needing_attention() {
+        let temporary = tempdir().unwrap();
+        let library = Library::open(temporary.path()).unwrap();
+        let finish = |operation, port: &str, error: PortcoveError| {
+            let activity = library
+                .begin_activity(operation, ActivityTargetKind::Port, Some(port))
+                .unwrap();
+            library
+                .finish_activity_report(
+                    &activity.id,
+                    ActivityStatus::Failed,
+                    Some(&error.message),
+                    Some(&error.report()),
+                )
+                .unwrap();
+            activity.id
+        };
+        let limited = || {
+            PortcoveError::network("GitHub API returned 403").with_known_cause(
+                crate::failure::KnownFailureCause::ProviderRequest {
+                    provider: crate::failure::FailureProvider::Github,
+                    status: 403,
+                    rate_limited: true,
+                    resets_at: Some(1_900_000_000),
+                },
+            )
+        };
+        let rate_limited_check = finish(ActivityOperation::CheckUpdate, "limited", limited());
+        // A listing a rate limit cut short reads as that rate limit.
+        let limited_listing = finish(
+            ActivityOperation::CheckUpdate,
+            "limited-listing",
+            crate::failure::inventory_incomplete_after(
+                crate::failure::FailureProvider::Gitlab,
+                "release history",
+                1,
+                None,
+                limited(),
+            ),
+        );
+        // A listing that stopped for another reason (a list that never ends)
+        // stays visible: it may keep happening and needs a look.
+        let incomplete = finish(
+            ActivityOperation::CheckUpdate,
+            "incomplete",
+            crate::failure::inventory_incomplete(
+                crate::failure::FailureProvider::Gitlab,
+                "release history",
+                3,
+                Some(2),
+            ),
+        );
+        let ordinary_failure = finish(
+            ActivityOperation::CheckUpdate,
+            "gone",
+            PortcoveError::network("the repository is gone"),
+        );
+        // The same rate limit on another operation is still that operation's failure.
+        let limited_install = finish(ActivityOperation::Install, "install", limited());
+
+        let feed = library.activity_feed(50).unwrap();
+        for not_attention in [&rate_limited_check, &limited_listing] {
+            assert!(
+                !feed.attention_required_activity_ids.contains(not_attention),
+                "{not_attention}"
+            );
+            // Still in the history, presented as the rate limit.
+            let record = feed
+                .records
+                .iter()
+                .find(|record| &record.id == not_attention)
+                .unwrap();
+            assert_eq!(
+                record
+                    .failure
+                    .as_ref()
+                    .unwrap()
+                    .presentation
+                    .presentation_key,
+                "provider_rate_limited"
+            );
+        }
+        for attention in [&incomplete, &ordinary_failure, &limited_install] {
+            assert!(
+                feed.attention_required_activity_ids.contains(attention),
+                "{attention}"
+            );
+        }
+    }
+
+    #[test]
     fn activity_feed_keeps_old_current_attention_and_recovery_rows_beyond_history() {
         let temporary = tempdir().unwrap();
         let library = Library::open(temporary.path()).unwrap();
@@ -4558,6 +5025,41 @@ mod tests {
                 "https://example.test/c".to_owned(),
             ]
         );
+    }
+
+    #[test]
+    fn saved_walk_progress_survives_response_pressure_but_not_age() {
+        // A walk's continuation must not depend on the response budget: newer
+        // responses filling the budget evict older responses, never progress.
+        let temporary = tempdir().unwrap();
+        let library = Library::open(temporary.path()).unwrap();
+        let connection = library.connection().unwrap();
+        let progress = format!("{CONTINUATION_KEY_PREFIX}v1:walk");
+        let abandoned = format!("{CONTINUATION_KEY_PREFIX}v1:abandoned");
+        for (url, body, updated_at) in [
+            (abandoned.as_str(), "{}", 1_i64),
+            (progress.as_str(), "{\"next_page\":7}", 2_000_000_000_i64),
+            ("https://example.test/a", "aaaa", 2_000_000_001_i64),
+            ("https://example.test/b", "bbbb", 2_000_000_002_i64),
+        ] {
+            connection
+                .execute(
+                    "INSERT INTO github_http_cache(url, body, updated_at) VALUES (?1, ?2, ?3)",
+                    params![url, body, updated_at],
+                )
+                .unwrap();
+        }
+        let one_record =
+            HTTP_CACHE_RECORD_RESERVE_BYTES + 2 * "https://example.test/b".len() as u64 + 4;
+        prune_http_cache_with_limits(&connection, one_record, 1_000_000_000).unwrap();
+        let urls = connection
+            .prepare("SELECT url FROM github_http_cache ORDER BY url")
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(0))
+            .unwrap()
+            .collect::<std::result::Result<Vec<_>, _>>()
+            .unwrap();
+        assert_eq!(urls, vec!["https://example.test/b".to_owned(), progress]);
     }
 
     #[test]
@@ -5442,7 +5944,7 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(100));
         let result = library.try_lock_port("lighthouse", "remove");
         stop.store(true, std::sync::atomic::Ordering::Relaxed);
-        drop(result.as_ref().ok());
+        let result = result.map(drop);
         for reader in readers {
             reader.join().unwrap();
         }

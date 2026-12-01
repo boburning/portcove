@@ -40,7 +40,17 @@
       "format_version": 1,
       "id": "super-smash-bros-melee",
       "evidence_urls": ["https://github.com/GurekamDhillon/gd-melee-workspace"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "super-smash-bros-melee-gamecube-ntsc-u-v1-02",
+          "title": "Super Smash Bros. Melee (GameCube, NTSC-U v1.02)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://api.github.com/repos/GurekamDhillon/gd-melee-workspace/git/blobs/86d4c326c1f67a1c02d40f096573d539fc68c9dc",
+            "https://github.com/boburning/portcove/issues/3354"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

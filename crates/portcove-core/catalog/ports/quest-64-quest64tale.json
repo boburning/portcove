@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "quest-64-quest64tale",
+    "project_url": "https://github.com/boricuapab/quest64tale-recompiled",
+    "name": "Quest 64 / Quest64Tale",
+    "summary": "Static recompilation of Quest 64 for Windows and Linux. Requires your own copy of the original game.",
+    "issue_number": 5925,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "quest-64",
+      "evidence_urls": [
+        "https://github.com/boricuapab/quest64tale-recompiled",
+        "https://github.com/boricuapab/quest64tale-recompiled/blob/696e0bc95cd7473964e00ae9461d42d524e0a0e2/README.md#L5-L20"
+      ],
+      "source_editions": [
+        {
+          "id": "quest-64-nintendo-64",
+          "title": "Quest 64 (Nintendo 64)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/boricuapab/quest64tale-recompiled/blob/696e0bc95cd7473964e00ae9461d42d524e0a0e2/README.md#L5-L20"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Quest 64",
+    "artwork": {
+      "game_id": 3580,
+      "cover_id": 400422,
+      "image_id": "co8kyu",
+      "image_sha256": "d2ee88ac1ab1bfe7f4f56c5de0b4adaecce6c23e9292105ef382b931910d64d0",
+      "game_slug": "quest-64",
+      "match_kind": "underlying-game"
+    }
+  }
+}

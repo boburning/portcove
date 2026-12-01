@@ -55,8 +55,28 @@
         "https://github.com/Roman215/Weltall/blob/1cb16a61505ca87088105325549f218b7d8cb8dd/README.md",
         "https://github.com/Roman215/Weltall"
       ],
-      "source_editions": []
-    }
+      "source_editions": [
+        {
+          "id": "xenogears-playstation",
+          "system": "playstation",
+          "title": "Xenogears (PlayStation)",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/roman215-weltall.json",
+            "https://github.com/Roman215/Weltall",
+            "https://github.com/Roman215/Weltall/blob/1cb16a61505ca87088105325549f218b7d8cb8dd/README.md"
+          ]
+        }
+      ]
+    },
+    "mod_portals": [
+      {
+        "id": "reviewed-gamebanana",
+        "site": "community_site",
+        "name": "GameBanana",
+        "url": "https://gamebanana.com/games/26158",
+        "instructions": "GameBanana runs a mod section for this port. Check that a mod supports this port before you use it."
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,

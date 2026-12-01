@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "star-wars-rebellion-open-swr",
+    "project_url": "https://github.com/Open-SWR/Open-SWR",
+    "name": "Star Wars: Rebellion / Open-SWR",
+    "summary": "Open-SWR is an unofficial, open-source reimplementation of Star Wars: Rebellion (1998). It runs on modern systems, using the Godot engine. To play, you need your own legal copy of the original game files. Open-SWR is not affiliated with or endorsed by Lucasfilm, Disney or LucasArts.",
+    "issue_number": 5733,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "star-wars-rebellion",
+      "evidence_urls": [
+        "https://github.com/Open-SWR/Open-SWR",
+        "https://github.com/Open-SWR/Open-SWR/blob/b97ed91ca25bcb2cb11a087e0415edc2071c2e29/README.md#L5-L5"
+      ],
+      "source_editions": [
+        {
+          "id": "star-wars-rebellion-windows-pc-gog",
+          "title": "Star Wars: Rebellion (Windows PC, GOG)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/Open-SWR/Open-SWR/blob/b97ed91ca25bcb2cb11a087e0415edc2071c2e29/README.md#L5-L5"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Star Wars: Rebellion",
+    "artwork": {
+      "game_id": 151,
+      "cover_id": 118843,
+      "image_id": "co2jp7",
+      "image_sha256": "21c4929e5e34efeb844fa41989ea4c23f3c7c97463fcb9767f165ce8188c0da0",
+      "game_slug": "star-wars-rebellion",
+      "match_kind": "underlying-game"
+    }
+  }
+}

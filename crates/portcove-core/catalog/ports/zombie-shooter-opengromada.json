@@ -1,0 +1,59 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "zombie-shooter-opengromada",
+    "project_url": "https://github.com/siohaza/OpenGromada",
+    "release_url": "https://github.com/siohaza/OpenGromada/releases",
+    "restrictions": [
+      {
+        "id": "game-specific-package-unconfirmed",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "OpenGromada shares one release feed across several games. Use upstream setup until a package for this game is identified.",
+        "reconsider_when": ["reviewed-successor-release"],
+        "tracking_issue": 7392
+      },
+      {
+        "id": "alien-shooter-release-scope",
+        "effect": "hold",
+        "operations": ["download"],
+        "scope": {
+          "releases": ["0.1.0", "0.1.1"]
+        },
+        "reason": "no-useful-route",
+        "explanation": "OpenGromada 0.1.0 and 0.1.1 ship the Alien Shooter build. Follow the project's setup instructions for this game.",
+        "tracking_issue": 7392
+      }
+    ],
+    "name": "Zombie Shooter / OpenGromada (siohaza)",
+    "summary": "Reverse engineered engine powering various Sigma Games titles",
+    "issue_number": 7392,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "zombie-shooter",
+      "evidence_urls": ["https://github.com/siohaza/OpenGromada"],
+      "source_editions": [
+        {
+          "id": "zombie-shooter-pc",
+          "title": "Zombie Shooter (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/siohaza/OpenGromada/blob/9b1e839c2e220bde0765b100ee5dc06139603413/README.md",
+            "https://store.steampowered.com/app/33130/Zombie_Shooter/"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Zombie Shooter",
+    "artwork": {
+      "game_id": 16017,
+      "cover_id": 381862,
+      "image_id": "co86na",
+      "image_sha256": "5362993ad61861f38c9a65f6b276d229817c3c550c751799d48f9ddc10a57dbe",
+      "game_slug": "zombie-shooter",
+      "match_kind": "underlying-game"
+    }
+  }
+}

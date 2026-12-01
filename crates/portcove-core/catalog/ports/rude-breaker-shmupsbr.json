@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "rude-breaker-shmupsbr",
+    "project_url": "https://github.com/shmupsbr/rude-breaker",
+    "name": "Rude Breaker (PC-98) / 30th Anniversary Edition",
+    "summary": "Rude Breaker PC-98 decompilation/port",
+    "issue_number": 6805,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "rude-breaker",
+      "evidence_urls": ["https://github.com/shmupsbr/rude-breaker"],
+      "source_editions": []
+    },
+    "original_game_title": "Rude Breaker",
+    "artwork": {
+      "game_id": 190046,
+      "cover_id": 239287,
+      "image_id": "co54mv",
+      "image_sha256": "df096761a0565e04ef4bf6d2a922d15e147b62546276a223e1930936cff6775e",
+      "game_slug": "rude-breaker",
+      "match_kind": "underlying-game"
+    }
+  }
+}

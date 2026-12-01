@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "toejam-earl-iii-orko",
+    "project_url": "https://github.com/orkosoftware/tje3-recomp",
+    "name": "ToeJam & Earl III: Mission to Earth / orko",
+    "summary": "Unofficial native PC recompilation of an original Xbox game. Contains no game code or data; you need your own disc.",
+    "issue_number": 5921,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "toejam-and-earl-iii-mission-to-earth",
+      "evidence_urls": ["https://github.com/orkosoftware/tje3-recomp"],
+      "source_editions": [
+        {
+          "id": "toejam-and-earl-iii-mission-to-earth-xbox",
+          "title": "ToeJam & Earl III: Mission to Earth (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/orkosoftware/tje3-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "ToeJam & Earl III: Mission to Earth",
+    "artwork": {
+      "game_id": 6202,
+      "cover_id": 365751,
+      "image_id": "co7u7r",
+      "image_sha256": "b9a5b2fc445846c7525b3a379780e5ea3ab80553fa44974fc72b9fb4445301c9",
+      "game_slug": "toejam-earl-iii-mission-to-earth",
+      "match_kind": "underlying-game"
+    }
+  }
+}

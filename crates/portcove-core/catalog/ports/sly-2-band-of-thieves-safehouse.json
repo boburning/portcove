@@ -1,0 +1,85 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sly-2-band-of-thieves-safehouse",
+    "project_url": "https://github.com/FridiNaTor1/SafeHouse",
+    "name": "Sly 2: Band of Thieves / SafeHouse",
+    "summary": "SafeHouse is a launcher and PC port project for all the Sly Cooper games.",
+    "issue_number": 8271,
+    "listed_at": "2026-11-24",
+    "mod_portals": [
+      {
+        "id": "safehouse-modding",
+        "site": "community_site",
+        "name": "SafeHouse modding guide",
+        "url": "https://github.com/FridiNaTor1/SafeHouse/blob/main/docs/MODDING.md",
+        "instructions": "Follow the section for this game. SafeHouse manages the installation and uses its own Mods folder."
+      }
+    ],
+    "original_game": {
+      "format_version": 1,
+      "id": "sly-2-band-of-thieves",
+      "evidence_urls": [
+        "https://github.com/FridiNaTor1/SafeHouse",
+        "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+        "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+      ],
+      "source_editions": [
+        {
+          "id": "sly-2-band-of-thieves-playstation-2-usa-scus-97316",
+          "title": "Sly 2: Band of Thieves (PlayStation 2 USA, SCUS-97316)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+          ]
+        },
+        {
+          "id": "sly-2-band-of-thieves-playstation-2-europe-v1-00-sces-52529",
+          "title": "Sly 2: Band of Thieves (PlayStation 2 Europe v1.00, SCES-52529)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+          ]
+        },
+        {
+          "id": "sly-2-band-of-thieves-playstation-2-europe-v2-01-sces-52529",
+          "title": "Sly 2: Band of Thieves (PlayStation 2 Europe v2.01, SCES-52529)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+          ]
+        },
+        {
+          "id": "sly-2-band-of-thieves-playstation-2-japan-scps-15090",
+          "title": "Kaitou Sly Cooper 2 (PlayStation 2 Japan, SCPS-15090)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+          ]
+        },
+        {
+          "id": "sly-2-band-of-thieves-playstation-2-korea-scka-20044",
+          "title": "Sly 2: Band of Thieves (PlayStation 2 Korea, SCKA-20044)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/README.md",
+            "https://github.com/FridiNaTor1/SafeHouse/blob/c52fc258e5290cc27dba1542888a6d10e62ce33f/platform/install.h"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Sly 2: Band of Thieves",
+    "artwork": {
+      "game_id": 1799,
+      "cover_id": 529961,
+      "image_id": "cobcx5",
+      "image_sha256": "704b6346cb3670fd3f41ae96949181cdfc9e9c5b854f5905645dc77f5cf9ad19",
+      "game_slug": "sly-2-band-of-thieves",
+      "match_kind": "underlying-game"
+    }
+  }
+}

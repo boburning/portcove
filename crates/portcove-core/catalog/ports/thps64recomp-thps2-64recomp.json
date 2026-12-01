@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "thps64recomp-thps2-64recomp",
+    "project_url": "https://github.com/THPS64Recomp/THPS2-64Recomp",
+    "name": "Tony Hawk's Pro Skater 2 (N64) / THPS2-64Recomp (THPS64Recomp)",
+    "summary": "THPS2 64: Recompiled: a native PC port of Tony Hawk's Pro Skater 2 (N64) for macOS and Windows. Bring your own ROM.",
+    "issue_number": 9073,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "tony-hawk-s-pro-skater-2",
+      "evidence_urls": [
+        "https://github.com/THPS64Recomp/THPS2-64Recomp",
+        "https://github.com/THPS64Recomp/THPS2-64Recomp/blob/85ad51e678beb895ceaa2f338619a2156a362060/README.md#L13-L23"
+      ],
+      "source_editions": [
+        {
+          "id": "tony-hawks-pro-skater-2-nintendo-64-usa",
+          "title": "Tony Hawk's Pro Skater 2 (Nintendo 64, USA)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/THPS64Recomp/THPS2-64Recomp/blob/85ad51e678beb895ceaa2f338619a2156a362060/README.md#L13-L23"
+          ]
+        },
+        {
+          "id": "tony-hawks-pro-skater-2-nintendo-64-europe",
+          "title": "Tony Hawk's Pro Skater 2 (Nintendo 64, Europe)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/THPS64Recomp/THPS2-64Recomp/blob/85ad51e678beb895ceaa2f338619a2156a362060/README.md#L13-L23"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Tony Hawk's Pro Skater 2",
+    "artwork": {
+      "game_id": 259743,
+      "cover_id": 320872,
+      "image_id": "co6vl4",
+      "image_sha256": "d9c3616fb8887d0d99ea35471e2895db7698d8d3333b87637935440b942d3b6a",
+      "game_slug": "tony-hawks-pro-skater-2--4",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -52,7 +52,25 @@
       "evidence_urls": [
         "https://github.com/Cytlan/openbgi/blob/40b144a03e15f159cadc957387e6f94bce8de65f/README.md#running"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "sekai-to-sekai-no-mannaka-de-windows",
+          "title": "Sekai to Sekai no Mannaka de (Windows PC)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://www.lumpofsugar.co.jp/product/sekachu/",
+            "https://github.com/Cytlan/openbgi/blob/40b144a03e15f159cadc957387e6f94bce8de65f/README.md#running"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 187532,
+      "cover_id": 260369,
+      "image_id": "co5kwh",
+      "image_sha256": "81d97faa55089442a6add4a3b3ab602e575ce33c9bd72cbf1d699f9fc637989b",
+      "game_slug": "sekai-to-sekai-no-mannaka-de",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

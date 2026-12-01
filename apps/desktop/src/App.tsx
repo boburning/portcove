@@ -4,6 +4,7 @@ import {
   LibraryRecoveryBundleProvider,
 } from "./components/LibraryRecoveryBundle";
 import {
+  EditCollectionButton,
   FavoriteGameButton,
   FavoritePreferenceFailure,
 } from "./features/organization/OrganizationControls";
@@ -586,65 +587,78 @@ function workspaceSourceIntakeReturnFocus(portId: string) {
   );
 }
 
-function useWorkspace(props: WorkspaceProps) {
-  const { bootstrap, returnToSelection, consumeLibrarySelectionReturn } = props;
-  const {
-    data,
-    collection,
-    favorites,
-    organization,
-    setupSource,
-    setSetupSource,
-    operations,
-    github,
-    updates,
-    ui,
-    switchView,
-    workspace,
-    switchLibraryWithContext,
-    resetLibraryWithContext,
-    preferenceFailure,
-    saveBrowsingPreferences,
-  } = useWorkspaceLibrary(props);
-  const applicationUpdate = useApplicationUpdate();
-  const setupOriginalRequests = useRef(new LatestRequestGeneration());
-  const {
-    request: sourceIntake,
-    open: openIntake,
-    close: closeSourceIntake,
-  } = useSourceIntakeState(data.catalog, bootstrap.generation);
-  const openSourceIntake = useCallback(
-    (...args: Parameters<typeof openIntake>) => {
-      setupOriginalRequests.current.begin();
-      openIntake(...args);
-    },
-    [openIntake],
-  );
-  const selectedPort = data.statuses.some(
-    (status) => status.port_id === ui.selectedId && status.external_runtime?.user_selected,
+function checkSourceSetupHandoff(
+  request: SourceIntakeRequest,
+  registered: SourceRecord,
+  model: Pick<ReturnType<typeof useAppModel>, "port" | "status" | "source" | "bios">,
+  selectedId: string | undefined,
+  libraryGeneration: number,
+  refreshFailed: boolean,
+) {
+  const { setup, portId, generation, purpose, profile } = request;
+  const status = model.status;
+  if (
+    !setup ||
+    selectedId !== portId ||
+    model.port?.id !== portId ||
+    generation !== libraryGeneration ||
+    status?.channel !== setup.channel ||
+    status.active ||
+    status.external_runtime ||
+    refreshFailed
   )
-    ? undefined
-    : data.catalog?.ports.find((port) => port.id === ui.selectedId);
-  const appearance = useThemePreference();
-  const gameFileQuery = useGameFileFilterContext({
-    catalog: data.catalog,
-    sources: data.sources,
-    statuses: data.statuses,
-    browsing: data.browsing,
-    generation: bootstrap.generation,
-    libraryKey: bootstrap.library_root,
-  });
-  const model = useAppModel(data, ui, bootstrap.library_root, gameFileQuery);
-  const recentArtworkPort =
-    ui.view === "library" && !ui.selectedId && !favorites.only
-      ? visibleRecentPort(model.recent, organization, model.entries, model.statusMap)?.port
-      : undefined;
-  const artworkPort = selectedPort && model.entry ? model.entry : recentArtworkPort;
-  const artworkStatus = artworkPort && model.statusMap.get(artworkPort.id);
-  const artworkProfile = artworkPort?.source_profile;
-  const artworkSource = data.sources.find(({ profile_id }) => profile_id === artworkProfile);
-  const artworkRead =
-    artworkPort &&
+    return {
+      refusal: "This setup has changed. Close this check and review setup on the game page.",
+    };
+
+  const current = purpose === "bios" ? model.bios : model.source;
+  const other = purpose === "bios" ? model.source : model.bios;
+  if (
+    registered.profile_id !== profile.id ||
+    JSON.stringify(registered) !== JSON.stringify(current) ||
+    JSON.stringify(setup.other) !== JSON.stringify(other)
+  )
+    return {
+      refusal:
+        "The saved files have changed. Close this check and check the current files before continuing.",
+    };
+
+  return {
+    channel: setup.channel,
+    install: status.port_actions?.find((action) => action.action === "install"),
+  };
+}
+
+function nextSourceSetupProfile(
+  install: ReturnType<typeof checkSourceSetupHandoff>["install"],
+  purpose: SourceIntakeRequest["purpose"],
+  model: Pick<ReturnType<typeof useAppModel>, "sourceProfile" | "biosProfile">,
+) {
+  if (install?.availability !== "waiting") return;
+  if (install.reason === "missing_bios" && purpose === "game") return model.biosProfile;
+  if (install.reason === "missing_source" && purpose === "bios") return model.sourceProfile;
+}
+
+type WorkspaceLibraryState = ReturnType<typeof useWorkspaceLibrary>;
+
+function workspaceArtworkRead({
+  artworkPort,
+  artworkStatus,
+  artworkProfile,
+  artworkSource,
+  data,
+  ui,
+  generation,
+}: {
+  artworkPort: ReturnType<typeof useAppModel>["entry"];
+  artworkStatus: ReturnType<typeof useAppModel>["status"];
+  artworkProfile: string | null | undefined;
+  artworkSource: SourceRecord | undefined;
+  data: WorkspaceLibraryState["data"];
+  ui: Pick<UiState, "selectedId" | "sourcePath">;
+  generation: number;
+}) {
+  return artworkPort &&
     artworkProfile &&
     artworkSource &&
     !data.refreshFailure &&
@@ -655,8 +669,51 @@ function useWorkspace(props: WorkspaceProps) {
       : !artworkStatus?.external_runtime) &&
     (!ui.selectedId || !ui.sourcePath.trim() || ui.sourcePath === artworkSource.path) &&
     canCheckEditionArtwork(artworkPort, artworkPort.listing?.original_game)
-      ? { profileId: artworkProfile, generation: bootstrap.generation }
+    ? { profileId: artworkProfile, generation: generation }
+    : undefined;
+}
+
+function workspaceSourcePort(
+  data: WorkspaceLibraryState["data"],
+  selectedId: UiState["selectedId"],
+) {
+  return data.statuses.some(
+    (status) => status.port_id === selectedId && status.external_runtime?.user_selected,
+  )
+    ? undefined
+    : data.catalog?.ports.find((port) => port.id === selectedId);
+}
+
+function useWorkspaceSourceHealth({
+  bootstrap,
+  data,
+  ui,
+  model,
+  favorites,
+  organization,
+  operations,
+}: Pick<WorkspaceProps, "bootstrap"> &
+  Pick<WorkspaceLibraryState, "data" | "ui" | "favorites" | "organization" | "operations"> & {
+    model: ReturnType<typeof useAppModel>;
+  }) {
+  const selectedPort = workspaceSourcePort(data, ui.selectedId);
+  const recentArtworkPort =
+    ui.view === "library" && !ui.selectedId && !favorites.only
+      ? visibleRecentPort(model.recent, organization, model.entries, model.statusMap)?.port
       : undefined;
+  const artworkPort = selectedPort && model.entry ? model.entry : recentArtworkPort;
+  const artworkStatus = artworkPort && model.statusMap.get(artworkPort.id);
+  const artworkProfile = artworkPort?.source_profile;
+  const artworkSource = data.sources.find(({ profile_id }) => profile_id === artworkProfile);
+  const artworkRead = workspaceArtworkRead({
+    artworkPort,
+    artworkStatus,
+    artworkProfile,
+    artworkSource,
+    data,
+    ui,
+    generation: bootstrap.generation,
+  });
   const inspectionProfiles =
     ui.view === "settings"
       ? data.sources.map((source) => source.profile_id)
@@ -674,7 +731,7 @@ function useWorkspace(props: WorkspaceProps) {
     artworkStatus?.active?.id,
     artworkStatus?.readiness?.source,
   ].join("|");
-  const sourceHealth = useSourceHealth(
+  return useSourceHealth(
     operations.perform,
     data.sources,
     inspectionProfiles,
@@ -682,6 +739,19 @@ function useWorkspace(props: WorkspaceProps) {
     data.queryClient,
     artworkRead,
   );
+}
+
+function useWorkspaceSourceDrop({
+  bootstrap,
+  data,
+  ui,
+  model,
+  openSourceIntake,
+}: Pick<WorkspaceProps, "bootstrap"> &
+  Pick<WorkspaceLibraryState, "data" | "ui"> & {
+    model: ReturnType<typeof useAppModel>;
+    openSourceIntake: ReturnType<typeof useSourceIntakeState>["open"];
+  }) {
   const [groupDrop, setGroupDrop] = useState<{
     request: { gameId: string; paths: string[] };
     generation: number;
@@ -737,67 +807,348 @@ function useWorkspace(props: WorkspaceProps) {
       openSourceIntake(drop.portId, drop.profileId, drop.paths);
     }
   });
-  const installPlanning = useInstallPlanning(
-    model.port?.id,
-    model.status?.channel ?? model.port?.channels[0],
-    operations.perform,
-    model.port
-      ? targetInvocationContext(
-          "Review installation",
-          { kind: "port", id: model.port.id, label: gameIdentityLabel(model.port) },
-          bootstrap.generation,
-          "library",
-        )
-      : undefined,
-    model.source,
-    ui.sourcePath,
-    model.bios,
-    ui.biosPath,
+  return { nativeSourceDrag, gameSourceDropReview };
+}
+
+function renderWorkspaceExtraSetup({
+  model,
+  bootstrap,
+  operations,
+  data,
+}: Pick<WorkspaceProps, "bootstrap"> &
+  Pick<WorkspaceLibraryState, "data" | "operations"> & {
+    model: ReturnType<typeof useAppModel>;
+  }) {
+  return (
+    model.entry?.listing &&
+    !model.status?.active &&
+    !model.status?.staged &&
+    !model.status?.external_runtime && (
+      <div className="mt-6 border-t border-pc-border pt-4">
+        <SelfServiceSetup
+          devicePlatform={model.queryContext.devicePlatform}
+          libraryRoot={bootstrap.library_root ?? undefined}
+          key={`${model.entry.id}:${bootstrap.generation}`}
+          entry={model.entry}
+          status={model.status}
+          generation={bootstrap.generation}
+          perform={operations.perform}
+          onChanged={data.refreshAfterMutation}
+        />
+      </div>
+    )
   );
-  const setupReviews = useSetupReviewSelection();
-  const setupInputs = {
-    generation: bootstrap.generation,
-    game: model.source,
-    bios: model.bios,
+}
+
+type WorkspaceContentProps = Pick<WorkspaceProps, "bootstrap"> &
+  Pick<
+    WorkspaceLibraryState,
+    | "data"
+    | "collection"
+    | "organization"
+    | "favorites"
+    | "github"
+    | "updates"
+    | "switchLibraryWithContext"
+    | "resetLibraryWithContext"
+    | "setupSource"
+    | "setSetupSource"
+    | "ui"
+    | "operations"
+  > & {
+    model: ReturnType<typeof useAppModel>;
+    sourceHealth: SourceHealthState;
+    installPlanning: InstallPlanningState;
+    backups: BackupState;
+    detailBackLabel: string | undefined;
+    switchPortDetails: ReturnType<typeof useDetailWorkspaceNavigation>["replace"];
+    setPrimaryView: UiState["setView"];
+    detailOpening: ReturnType<typeof useDetailWorkspaceNavigation>["opening"];
+    closePortDetails: ReturnType<typeof useDetailWorkspaceNavigation>["close"];
+    openSourceIntake: ReturnType<typeof useSourceIntakeState>["open"];
+    setupOriginalRequests: { current: LatestRequestGeneration };
+    openHostTool: (toolId: string) => void;
+    addGamesOpen: boolean;
+    openAddGames: () => void;
+    openGameFileScan: () => void;
+    organizationViews: { library: string; catalog: string };
+    organizationKey: "library" | "catalog";
+    setOrganizationView: (value: string) => void;
+    nativeSourceDrag: ReturnType<typeof useNativeSourceDrop>;
+    gameSourceDropReview: GameSourceDropReview;
+    hostToolActions: HostToolActions;
+    applicationUpdate: ReturnType<typeof useApplicationUpdate>;
+    openPortDetails: ReturnType<typeof useDetailWorkspaceNavigation>["open"];
+    appearance: ReturnType<typeof useThemePreference>;
   };
-  usePendingSetupReview(
-    setupReviews,
-    ui.selectedId,
-    model.port?.id,
-    model.status,
-    Boolean(data.refreshFailure) ||
-      (model.port !== undefined && operations.unreadInstallPorts.has(model.port.id)),
-    installPlanning.reviewSource,
-    ui.sourcePath,
-    ui.setSourcePath,
-    setupInputs,
+
+function renderWorkspaceDetail({
+  model,
+  bootstrap,
+  ui,
+  operations,
+  sourceHealth,
+  installPlanning,
+  backups,
+  detailBackLabel,
+  switchPortDetails,
+  setPrimaryView,
+  detailOpening,
+  closePortDetails,
+  openSourceIntake,
+  setupOriginalRequests,
+  openHostTool,
+  data,
+  organization,
+  favorites,
+}: WorkspaceContentProps) {
+  const implementationControl = model.entry && (
+    <>
+      <GameAlternatives
+        port={model.entry}
+        ports={model.entries.filter(
+          (candidate) => gameGroupId(candidate) === gameGroupId(model.entry!),
+        )}
+        statuses={model.statusMap}
+        organization={organization}
+        onSelect={(portId) => switchPortDetails(portId)}
+      />
+    </>
   );
-  const backupRefreshIdentity = useMemo(
-    () => [data.catalog, model.status, data.activityFeed],
-    [data.catalog, model.status, data.activityFeed],
+  const setupAvailabilityControl = model.entry && (
+    <>
+      <OfficialDefinitionUpdates
+        portId={model.entry.id}
+        portName={model.entry.name}
+        expectedSetupId={model.entry.officialSetupId}
+        generation={bootstrap.generation}
+        busy={Boolean(operations.busy)}
+        perform={operations.perform}
+        onChanged={data.refreshAfterMutation}
+        openSettings={() => {
+          ui.setSettingsCategory("updates");
+          setPrimaryView("settings");
+          window.requestAnimationFrame(() => focusRegion("workspace"));
+        }}
+      />
+    </>
   );
-  const backups = usePortBackups(model.port?.id, undefined, backupRefreshIdentity);
-  useLibrarySelectionLanding(returnToSelection, workspace, consumeLibrarySelectionReturn);
-  const { adoptOpen, selectedId, setAdoptOpen, setSelectedId, setView } = ui;
-  const availablePortIds = useMemo(
-    () => (data.catalog ? new Set(model.entries.map((port) => port.id)) : undefined),
-    [data.catalog, model.entries],
-  );
+  if (model.entry && usesSelfServiceDetail(model.entry, model.status))
+    return (
+      <ListingDetailPanel
+        backLabel={detailBackLabel}
+        libraryRoot={bootstrap.library_root ?? undefined}
+        organization={organization}
+        openSupport={() => {
+          ui.setSettingsCategory("advanced");
+          setPrimaryView("settings");
+        }}
+        key={model.entry.id}
+        opening={detailOpening}
+        entry={model.entry}
+        groupPorts={model.entries.filter(
+          (candidate) => gameGroupId(candidate) === gameGroupId(model.entry!),
+        )}
+        implementationControl={implementationControl}
+        managementSupplement={setupAvailabilityControl}
+        favorites={favorites}
+        status={model.status}
+        generation={bootstrap.generation}
+        perform={operations.perform}
+        onChanged={data.refreshAfterMutation}
+        close={closePortDetails}
+      />
+    );
+  if (model.port)
+    return (
+      <>
+        <SelectedPortPanel
+          implementationControl={implementationControl}
+          managementSupplement={setupAvailabilityControl}
+          backLabel={detailBackLabel}
+          favorites={favorites}
+          extraFiles={renderWorkspaceExtraSetup({ model, bootstrap, operations, data })}
+          organization={organization}
+          openSupport={() => {
+            ui.setSettingsCategory("advanced");
+            setPrimaryView("settings");
+          }}
+          openActivity={() => setPrimaryView("updates")}
+          opening={detailOpening}
+          model={model}
+          ui={ui}
+          operations={operations}
+          sourceHealth={sourceHealth}
+          installPlanning={installPlanning}
+          backups={backups}
+          activities={data.activities}
+          libraryGeneration={bootstrap.generation}
+          libraryRoot={bootstrap.library_root ?? undefined}
+          refreshAfterMutation={data.refreshAfterMutation}
+          checkAgain={data.refresh}
+          openSourceIntake={openSourceIntake}
+          setupOriginalRequests={setupOriginalRequests}
+          openHostTool={openHostTool}
+          openLibraryStorage={() => {
+            ui.setSettingsCategory("library-storage");
+            setPrimaryView("settings");
+            window.requestAnimationFrame(() => focusSettingsTarget("library-storage"));
+          }}
+          close={closePortDetails}
+        />
+      </>
+    );
+}
+
+function renderWorkspaceContent(props: WorkspaceContentProps) {
+  const detail = renderWorkspaceDetail(props);
+  if (detail) return detail;
   const {
-    close: closePortDetails,
-    invalidate: invalidatePortDetails,
-    open: openPortDetails,
-    replace: switchPortDetails,
-    opening: detailOpening,
-    captureReturn: captureDetailReturn,
-  } = useDetailWorkspaceNavigation(workspace, setSelectedId, availablePortIds);
-  useStartupPlayRequest({
-    ready: Boolean(data.catalog),
-    entries: model.entries,
-    statuses: model.statusMap,
-    play: (port) => launchKnownPort(port.id, port, operations.perform, bootstrap.generation),
-    openDetails: (portId) => openPortDetails(portId),
-  });
+    model,
+    bootstrap,
+    ui,
+    operations,
+    sourceHealth,
+    setPrimaryView,
+    addGamesOpen,
+    openAddGames,
+    openGameFileScan,
+    organizationViews,
+    organizationKey,
+    setOrganizationView,
+    nativeSourceDrag,
+    gameSourceDropReview,
+    hostToolActions,
+    applicationUpdate,
+    openPortDetails,
+    data,
+    collection,
+    organization,
+    favorites,
+    github,
+    updates,
+    switchLibraryWithContext,
+    resetLibraryWithContext,
+    setupSource,
+    setSetupSource,
+    appearance,
+  } = props;
+  if (addGamesOpen && ui.view === "library") return null;
+  return (
+    <CurrentView
+      onAddGames={openAddGames}
+      onOpenGameFileScan={openGameFileScan}
+      collection={collection}
+      organization={organization}
+      organizationSelection={{
+        value: organizationViews[organizationKey],
+        onChange: setOrganizationView,
+      }}
+      favorites={favorites}
+      data={data}
+      ui={{ ...ui, setView: setPrimaryView }}
+      model={model}
+      operations={operations}
+      github={github}
+      updates={updates}
+      sourceHealth={sourceHealth}
+      appearance={appearance}
+      bootstrap={bootstrap}
+      switchLibrary={switchLibraryWithContext}
+      resetLibrary={resetLibraryWithContext}
+      nativeSourceDrag={nativeSourceDrag}
+      gameSourceDropReview={gameSourceDropReview}
+      hostToolActions={hostToolActions}
+      applicationUpdates={
+        <ApplicationUpdateSettings
+          update={applicationUpdate}
+          currentVersion={desktopPackage.version}
+          generation={bootstrap.generation}
+          disabled={Boolean(operations.busy)}
+        />
+      }
+      openPortDetails={openPortDetails}
+      setupSource={setupSource}
+      setSetupSource={setSetupSource}
+    />
+  );
+}
+
+function continueWorkspaceSourceSetup({
+  request,
+  registered,
+  model,
+  ui,
+  bootstrap,
+  data,
+  openSourceIntake,
+  closeSourceIntake,
+  setupReviews,
+  setupInputs,
+}: Pick<WorkspaceProps, "bootstrap"> &
+  Pick<WorkspaceLibraryState, "data" | "ui"> & {
+    request: SourceIntakeRequest;
+    registered: SourceRecord;
+    model: ReturnType<typeof useAppModel>;
+    openSourceIntake: ReturnType<typeof useSourceIntakeState>["open"];
+    closeSourceIntake: ReturnType<typeof useSourceIntakeState>["close"];
+    setupReviews: ReturnType<typeof useSetupReviewSelection>;
+    setupInputs: Parameters<ReturnType<typeof useSetupReviewSelection>["requestReview"]>[3];
+  }) {
+  const { portId, purpose } = request;
+  const handoff = checkSourceSetupHandoff(
+    request,
+    registered,
+    model,
+    ui.selectedId,
+    bootstrap.generation,
+    Boolean(data.refreshFailure),
+  );
+  if (handoff.refusal !== undefined) return handoff.refusal;
+  const { channel, install } = handoff;
+  const next = nextSourceSetupProfile(install, purpose, model);
+  if (next) {
+    const draft = purpose === "bios" ? ui.sourcePath : ui.biosPath;
+    if (purpose === "bios") ui.setBiosPath("");
+    else ui.setSourcePath("");
+    openSourceIntake(portId, next.id, draft.trim() ? [draft] : [], {
+      channel,
+      other: registered,
+    });
+    return;
+  }
+  if (
+    install?.availability !== "allowed" ||
+    (purpose === "game" && ui.biosPath && ui.biosPath !== model.bios?.path) ||
+    (purpose === "bios" && ui.sourcePath && ui.sourcePath !== model.source?.path)
+  )
+    return "Review the remaining setup requirements on the game page.";
+
+  ui.setSourcePath("");
+  ui.setBiosPath("");
+  closeSourceIntake();
+  setupReviews.requestReview(portId, channel, undefined, setupInputs);
+}
+
+function useWorkspaceNavigation({
+  data,
+  organization,
+  ui,
+  switchView,
+  workspace,
+  model,
+  availablePortIds,
+  detailOpening,
+  invalidatePortDetails,
+  captureDetailReturn,
+}: Pick<WorkspaceLibraryState, "data" | "organization" | "ui" | "switchView" | "workspace"> & {
+  model: ReturnType<typeof useAppModel>;
+  availablePortIds: ReadonlySet<string> | undefined;
+  detailOpening: ReturnType<typeof useDetailWorkspaceNavigation>["opening"];
+  invalidatePortDetails: ReturnType<typeof useDetailWorkspaceNavigation>["invalidate"];
+  captureDetailReturn: ReturnType<typeof useDetailWorkspaceNavigation>["captureReturn"];
+}) {
+  const { setSelectedId, setView } = ui;
   const [pendingToolId, setPendingToolId] = useState<string>();
   const [addGamesOpen, setAddGamesOpen] = useState(false);
   const [scanRequest, setScanRequest] = useState<ScanResultRequest>();
@@ -810,7 +1161,15 @@ function useWorkspace(props: WorkspaceProps) {
   }>();
   const [addGamesStarted, setAddGamesStarted] = useState(false);
   const [organizationViews, setOrganizationViews] = useState({ library: "all", catalog: "all" });
-  const organizationKey = ui.view === "catalog" ? "catalog" : "library";
+  const pageHeading = useRef<HTMLHeadingElement>(null);
+  const collectionId = organizationViews.library.startsWith("collection:")
+    ? organizationViews.library.slice("collection:".length)
+    : "";
+  const selectedCollection =
+    ui.view === "library" && collectionId
+      ? organization.snapshot?.collections[collectionId]
+      : undefined;
+  const organizationKey: "catalog" | "library" = ui.view === "catalog" ? "catalog" : "library";
   const setOrganizationView = (value: string) =>
     setOrganizationViews((current) => ({ ...current, [organizationKey]: value }));
   const selectLibraryCollection = (value: string) => {
@@ -917,6 +1276,116 @@ function useWorkspace(props: WorkspaceProps) {
     });
   };
   usePendingHostToolFocus(data, ui.view, pendingToolId, setPendingToolId);
+  return {
+    addGamesOpen,
+    scanRequest,
+    scanOrigin,
+    addGamesStarted,
+    organizationViews,
+    pageHeading,
+    collectionId,
+    selectedCollection,
+    organizationKey,
+    setOrganizationView,
+    selectLibraryCollection,
+    detailBackLabel,
+    addGamesFromSettings,
+    setPrimaryView,
+    openHostTool,
+    openAddGames,
+    openGameFileScan,
+    openSavedScanResult,
+    closeAddGames,
+  };
+}
+
+function renderWorkspacePageHeader({
+  navigation,
+  model,
+  data,
+  ui,
+  organization,
+}: Pick<WorkspaceLibraryState, "data" | "ui" | "organization"> & {
+  navigation: ReturnType<typeof useWorkspaceNavigation>;
+  model: ReturnType<typeof useAppModel>;
+}) {
+  const {
+    addGamesOpen,
+    closeAddGames,
+    scanOrigin,
+    addGamesFromSettings,
+    pageHeading,
+    selectedCollection,
+    collectionId,
+    openAddGames,
+  } = navigation;
+  return (
+    !model.entry &&
+    (addGamesOpen && ui.view === "library" ? (
+      <div className="add-games-heading grid justify-items-start gap-2">
+        <Button variant="ghost" size="sm" className="add-games-back" onClick={closeAddGames}>
+          <ArrowLeft aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
+          {scanOrigin
+            ? scanOrigin.game
+              ? "Back to game"
+              : {
+                  library: "Back to Library",
+                  catalog: "Back to Discover",
+                  updates: "Back to Activity",
+                  settings: "Back to Settings",
+                }[scanOrigin.view]
+            : addGamesFromSettings
+              ? "Back to Game files settings"
+              : "Back to Library"}
+        </Button>
+        <h1 tabIndex={-1}>Add games</h1>
+      </div>
+    ) : (
+      <PageHeader
+        view={ui.view}
+        query={ui.query}
+        setQuery={ui.setQuery}
+        portCount={model.entries.length}
+        libraryCount={data.catalog ? model.libraryCount : undefined}
+        headingRef={pageHeading}
+        collectionHeading={selectedCollection?.name}
+        collectionAction={
+          ui.view === "library" &&
+          collectionId && (
+            <EditCollectionButton
+              key={collectionId}
+              collectionId={collectionId}
+              organization={organization}
+              fallbackFocus={pageHeading}
+            />
+          )
+        }
+        onAddGames={ui.view === "library" && model.libraryCount > 0 ? openAddGames : undefined}
+      />
+    ))
+  );
+}
+
+function useWorkspaceCommands({
+  model,
+  bootstrap,
+  organization,
+  ui,
+  operations,
+  updates,
+  setPrimaryView,
+  openPortDetails,
+  switchPortDetails,
+  closePortDetails,
+}: Pick<WorkspaceProps, "bootstrap"> &
+  Pick<WorkspaceLibraryState, "organization" | "ui" | "operations" | "updates"> & {
+    model: ReturnType<typeof useAppModel>;
+    setPrimaryView: ReturnType<typeof useWorkspaceNavigation>["setPrimaryView"];
+    openPortDetails: ReturnType<typeof useDetailWorkspaceNavigation>["open"];
+    switchPortDetails: ReturnType<typeof useDetailWorkspaceNavigation>["replace"];
+    closePortDetails: ReturnType<typeof useDetailWorkspaceNavigation>["close"];
+  }) {
+  const { adoptOpen, selectedId, setAdoptOpen } = ui;
   const hiddenPortIds = organization.snapshot?.hidden_port_ids;
   const paletteGames = useMemo(
     () => withLibraryVisibility(model.searchableGames, hiddenPortIds),
@@ -1006,6 +1475,184 @@ function useWorkspace(props: WorkspaceProps) {
     setPrimaryView(destinations[(index + offset + destinations.length) % destinations.length]!);
     focusRegion("sidebar");
   });
+  return { commandSurface, controller, setPlayControl };
+}
+
+function useWorkspace(props: WorkspaceProps) {
+  const { bootstrap, returnToSelection, consumeLibrarySelectionReturn } = props;
+  const {
+    data,
+    collection,
+    favorites,
+    organization,
+    setupSource,
+    setSetupSource,
+    operations,
+    github,
+    updates,
+    ui,
+    switchView,
+    workspace,
+    switchLibraryWithContext,
+    resetLibraryWithContext,
+    preferenceFailure,
+    saveBrowsingPreferences,
+  } = useWorkspaceLibrary(props);
+  const applicationUpdate = useApplicationUpdate();
+  const setupOriginalRequests = useRef(new LatestRequestGeneration());
+  const {
+    request: sourceIntake,
+    open: openIntake,
+    close: closeSourceIntake,
+  } = useSourceIntakeState(data.catalog, bootstrap.generation);
+  const openSourceIntake = useCallback(
+    (...args: Parameters<typeof openIntake>) => {
+      setupOriginalRequests.current.begin();
+      openIntake(...args);
+    },
+    [openIntake],
+  );
+  const appearance = useThemePreference();
+  const gameFileQuery = useGameFileFilterContext({
+    catalog: data.catalog,
+    sources: data.sources,
+    statuses: data.statuses,
+    browsing: data.browsing,
+    generation: bootstrap.generation,
+    libraryKey: bootstrap.library_root,
+  });
+  const model = useAppModel(data, ui, bootstrap.library_root, gameFileQuery);
+  const sourceHealth = useWorkspaceSourceHealth({
+    bootstrap,
+    data,
+    ui,
+    model,
+    favorites,
+    organization,
+    operations,
+  });
+  const { nativeSourceDrag, gameSourceDropReview } = useWorkspaceSourceDrop({
+    bootstrap,
+    data,
+    ui,
+    model,
+    openSourceIntake,
+  });
+  const installPlanning = useInstallPlanning(
+    model.port?.id,
+    model.status?.channel ?? model.port?.channels[0],
+    operations.perform,
+    model.port
+      ? targetInvocationContext(
+          "Review installation",
+          { kind: "port", id: model.port.id, label: gameIdentityLabel(model.port) },
+          bootstrap.generation,
+          "library",
+        )
+      : undefined,
+    model.source,
+    ui.sourcePath,
+    model.bios,
+    ui.biosPath,
+  );
+  const setupReviews = useSetupReviewSelection();
+  const setupInputs = {
+    generation: bootstrap.generation,
+    game: model.source,
+    bios: model.bios,
+  };
+  usePendingSetupReview(
+    setupReviews,
+    ui.selectedId,
+    model.port?.id,
+    model.status,
+    Boolean(data.refreshFailure) ||
+      (model.port !== undefined && operations.unreadInstallPorts.has(model.port.id)),
+    installPlanning.reviewSource,
+    ui.sourcePath,
+    ui.setSourcePath,
+    setupInputs,
+  );
+  const backupRefreshIdentity = useMemo(
+    () => [data.catalog, model.status, data.activityFeed],
+    [data.catalog, model.status, data.activityFeed],
+  );
+  const backups = usePortBackups(model.port?.id, undefined, backupRefreshIdentity);
+  useLibrarySelectionLanding(returnToSelection, workspace, consumeLibrarySelectionReturn);
+  const { setSelectedId } = ui;
+  const availablePortIds = useMemo(
+    () => (data.catalog ? new Set(model.entries.map((port) => port.id)) : undefined),
+    [data.catalog, model.entries],
+  );
+  const localPortForCanonical = useMemo(
+    () =>
+      new Map(
+        model.entries.flatMap(({ id, listingStatus }) =>
+          listingStatus?.canonical_port_id ? [[listingStatus.canonical_port_id, id] as const] : [],
+        ),
+      ),
+    [model.entries],
+  );
+  const {
+    close: closePortDetails,
+    invalidate: invalidatePortDetails,
+    open: openPortDetails,
+    replace: switchPortDetails,
+    opening: detailOpening,
+    captureReturn: captureDetailReturn,
+  } = useDetailWorkspaceNavigation(
+    workspace,
+    setSelectedId,
+    availablePortIds,
+    localPortForCanonical,
+  );
+  useStartupPlayRequest({
+    ready: Boolean(data.catalog),
+    entries: model.entries,
+    statuses: model.statusMap,
+    play: (port) => launchKnownPort(port.id, port, operations.perform, bootstrap.generation),
+    openDetails: (portId) => openPortDetails(portId),
+  });
+  const navigation = useWorkspaceNavigation({
+    data,
+    organization,
+    ui,
+    switchView,
+    workspace,
+    model,
+    availablePortIds,
+    detailOpening,
+    invalidatePortDetails,
+    captureDetailReturn,
+  });
+  const {
+    addGamesOpen,
+    scanRequest,
+    addGamesStarted,
+    organizationViews,
+    organizationKey,
+    setOrganizationView,
+    selectLibraryCollection,
+    detailBackLabel,
+    setPrimaryView,
+    openHostTool,
+    openAddGames,
+    openGameFileScan,
+    openSavedScanResult,
+    closeAddGames,
+  } = navigation;
+  const { commandSurface, controller, setPlayControl } = useWorkspaceCommands({
+    model,
+    bootstrap,
+    organization,
+    ui,
+    operations,
+    updates,
+    setPrimaryView,
+    openPortDetails,
+    switchPortDetails,
+    closePortDetails,
+  });
   const hostToolActions: HostToolActions = {
     locate: async (tool: HostToolStatus) => {
       const path = await pickHostToolExecutable(tool.display_name, tool.path ?? "");
@@ -1032,36 +1679,7 @@ function useWorkspace(props: WorkspaceProps) {
   };
 
   const renderPageHeader = () =>
-    !model.entry &&
-    (addGamesOpen && ui.view === "library" ? (
-      <div className="add-games-heading grid justify-items-start gap-2">
-        <Button variant="ghost" size="sm" className="add-games-back" onClick={closeAddGames}>
-          <ArrowLeft aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
-          {scanOrigin
-            ? scanOrigin.game
-              ? "Back to game"
-              : {
-                  library: "Back to Library",
-                  catalog: "Back to Discover",
-                  updates: "Back to Activity",
-                  settings: "Back to Settings",
-                }[scanOrigin.view]
-            : addGamesFromSettings
-              ? "Back to Game files settings"
-              : "Back to Library"}
-        </Button>
-        <h1 tabIndex={-1}>Add games</h1>
-      </div>
-    ) : (
-      <PageHeader
-        view={ui.view}
-        query={ui.query}
-        setQuery={ui.setQuery}
-        portCount={model.entries.length}
-        libraryCount={data.catalog ? model.libraryCount : undefined}
-        onAddGames={ui.view === "library" && model.libraryCount > 0 ? openAddGames : undefined}
-      />
-    ));
+    renderWorkspacePageHeader({ navigation, model, data, ui, organization });
   const renderPreferenceFailure = () =>
     preferenceFailure && (
       <Notice intent="danger" className="" role="alert">
@@ -1085,214 +1703,49 @@ function useWorkspace(props: WorkspaceProps) {
         </div>
       </Notice>
     );
-  const implementationControl = model.entry && (
-    <>
-      <GameAlternatives
-        port={model.entry}
-        ports={model.entries.filter(
-          (candidate) => gameGroupId(candidate) === gameGroupId(model.entry!),
-        )}
-        statuses={model.statusMap}
-        organization={organization}
-        onSelect={(portId) => switchPortDetails(portId)}
-      />
-    </>
-  );
-  const setupAvailabilityControl = model.entry && (
-    <>
-      <OfficialDefinitionUpdates
-        portId={model.entry.id}
-        portName={model.entry.name}
-        generation={bootstrap.generation}
-        busy={Boolean(operations.busy)}
-        perform={operations.perform}
-        onChanged={data.refreshAfterMutation}
-        openSettings={() => {
-          ui.setSettingsCategory("updates");
-          setPrimaryView("settings");
-          window.requestAnimationFrame(() => focusRegion("workspace"));
-        }}
-      />
-    </>
-  );
   const renderWorkspaceView = () => (
     <CurrentGamePlayControl.Provider value={setPlayControl}>
-      {renderWorkspaceContent()}
+      {renderWorkspaceContent({
+        model,
+        bootstrap,
+        ui,
+        operations,
+        sourceHealth,
+        installPlanning,
+        backups,
+        detailBackLabel,
+        switchPortDetails,
+        setPrimaryView,
+        detailOpening,
+        closePortDetails,
+        openSourceIntake,
+        setupOriginalRequests,
+        openHostTool,
+        addGamesOpen,
+        openAddGames,
+        openGameFileScan,
+        organizationViews,
+        organizationKey,
+        setOrganizationView,
+        nativeSourceDrag,
+        gameSourceDropReview,
+        hostToolActions,
+        applicationUpdate,
+        openPortDetails,
+        data,
+        collection,
+        organization,
+        favorites,
+        github,
+        updates,
+        switchLibraryWithContext,
+        resetLibraryWithContext,
+        setupSource,
+        setSetupSource,
+        appearance,
+      })}
     </CurrentGamePlayControl.Provider>
   );
-  const renderWorkspaceContent = () =>
-    model.entry && usesSelfServiceDetail(model.entry, model.status) ? (
-      <ListingDetailPanel
-        backLabel={detailBackLabel}
-        libraryRoot={bootstrap.library_root ?? undefined}
-        organization={organization}
-        openSupport={() => {
-          ui.setSettingsCategory("advanced");
-          setPrimaryView("settings");
-        }}
-        key={model.entry.id}
-        opening={detailOpening}
-        entry={model.entry}
-        groupPorts={model.entries.filter(
-          (candidate) => gameGroupId(candidate) === gameGroupId(model.entry!),
-        )}
-        implementationControl={implementationControl}
-        managementSupplement={setupAvailabilityControl}
-        favorites={favorites}
-        status={model.status}
-        generation={bootstrap.generation}
-        perform={operations.perform}
-        onChanged={data.refreshAfterMutation}
-        close={closePortDetails}
-      />
-    ) : model.port ? (
-      <>
-        <SelectedPortPanel
-          implementationControl={implementationControl}
-          managementSupplement={setupAvailabilityControl}
-          backLabel={detailBackLabel}
-          favorites={favorites}
-          extraFiles={
-            model.entry?.listing &&
-            !model.status?.active &&
-            !model.status?.staged &&
-            !model.status?.external_runtime && (
-              <div className="mt-6 border-t border-pc-border pt-4">
-                <SelfServiceSetup
-                  devicePlatform={model.queryContext.devicePlatform}
-                  libraryRoot={bootstrap.library_root ?? undefined}
-                  key={`${model.entry.id}:${bootstrap.generation}`}
-                  entry={model.entry}
-                  status={model.status}
-                  generation={bootstrap.generation}
-                  perform={operations.perform}
-                  onChanged={data.refreshAfterMutation}
-                />
-              </div>
-            )
-          }
-          organization={organization}
-          openSupport={() => {
-            ui.setSettingsCategory("advanced");
-            setPrimaryView("settings");
-          }}
-          openActivity={() => setPrimaryView("updates")}
-          opening={detailOpening}
-          model={model}
-          ui={ui}
-          operations={operations}
-          sourceHealth={sourceHealth}
-          installPlanning={installPlanning}
-          backups={backups}
-          activities={data.activities}
-          libraryGeneration={bootstrap.generation}
-          libraryRoot={bootstrap.library_root ?? undefined}
-          refreshAfterMutation={data.refreshAfterMutation}
-          checkAgain={data.refresh}
-          openSourceIntake={openSourceIntake}
-          setupOriginalRequests={setupOriginalRequests}
-          openHostTool={openHostTool}
-          openLibraryStorage={() => {
-            ui.setSettingsCategory("library-storage");
-            setPrimaryView("settings");
-            window.requestAnimationFrame(() => focusSettingsTarget("library-storage"));
-          }}
-          close={closePortDetails}
-        />
-      </>
-    ) : addGamesOpen && ui.view === "library" ? null : (
-      <CurrentView
-        onAddGames={openAddGames}
-        onOpenGameFileScan={openGameFileScan}
-        collection={collection}
-        organization={organization}
-        organizationSelection={{
-          value: organizationViews[organizationKey],
-          onChange: setOrganizationView,
-        }}
-        favorites={favorites}
-        data={data}
-        ui={{ ...ui, setView: setPrimaryView }}
-        model={model}
-        operations={operations}
-        github={github}
-        updates={updates}
-        sourceHealth={sourceHealth}
-        appearance={appearance}
-        bootstrap={bootstrap}
-        switchLibrary={switchLibraryWithContext}
-        resetLibrary={resetLibraryWithContext}
-        nativeSourceDrag={nativeSourceDrag}
-        gameSourceDropReview={gameSourceDropReview}
-        hostToolActions={hostToolActions}
-        applicationUpdates={
-          <ApplicationUpdateSettings
-            update={applicationUpdate}
-            currentVersion={desktopPackage.version}
-            generation={bootstrap.generation}
-            disabled={Boolean(operations.busy)}
-          />
-        }
-        openPortDetails={openPortDetails}
-        setupSource={setupSource}
-        setSetupSource={setSetupSource}
-      />
-    );
-  const continueSourceSetup = (request: SourceIntakeRequest, registered: SourceRecord) => {
-    const { setup, portId, generation, purpose, profile } = request;
-    const status = model.status;
-    if (
-      !setup ||
-      ui.selectedId !== portId ||
-      model.port?.id !== portId ||
-      generation !== bootstrap.generation ||
-      status?.channel !== setup.channel ||
-      status.active ||
-      status.external_runtime ||
-      data.refreshFailure
-    )
-      return "This setup has changed. Close this check and review setup on the game page.";
-
-    const current = purpose === "bios" ? model.bios : model.source;
-    const other = purpose === "bios" ? model.source : model.bios;
-    if (
-      registered.profile_id !== profile.id ||
-      JSON.stringify(registered) !== JSON.stringify(current) ||
-      JSON.stringify(setup.other) !== JSON.stringify(other)
-    )
-      return "The saved files have changed. Close this check and check the current files before continuing.";
-
-    const install = status.port_actions?.find((action) => action.action === "install");
-    const next =
-      install?.availability === "waiting"
-        ? install.reason === "missing_bios" && purpose === "game"
-          ? model.biosProfile
-          : install.reason === "missing_source" && purpose === "bios"
-            ? model.sourceProfile
-            : undefined
-        : undefined;
-    if (next) {
-      const draft = purpose === "bios" ? ui.sourcePath : ui.biosPath;
-      if (purpose === "bios") ui.setBiosPath("");
-      else ui.setSourcePath("");
-      openSourceIntake(portId, next.id, draft.trim() ? [draft] : [], {
-        channel: setup.channel,
-        other: registered,
-      });
-      return;
-    }
-    if (
-      install?.availability !== "allowed" ||
-      (purpose === "game" && ui.biosPath && ui.biosPath !== model.bios?.path) ||
-      (purpose === "bios" && ui.sourcePath && ui.sourcePath !== model.source?.path)
-    )
-      return "Review the remaining setup requirements on the game page.";
-
-    ui.setSourcePath("");
-    ui.setBiosPath("");
-    closeSourceIntake();
-    setupReviews.requestReview(portId, setup.channel, undefined, setupInputs);
-  };
   const renderSourceIntake = () =>
     sourceIntake && (
       <SourceIntakeDialog
@@ -1301,7 +1754,19 @@ function useWorkspace(props: WorkspaceProps) {
         onAdded={data.refreshAfterMutation}
         onContinueSetup={
           sourceIntake.setup
-            ? (registered) => continueSourceSetup(sourceIntake, registered)
+            ? (registered) =>
+                continueWorkspaceSourceSetup({
+                  request: sourceIntake,
+                  registered,
+                  model,
+                  ui,
+                  bootstrap,
+                  data,
+                  openSourceIntake,
+                  closeSourceIntake,
+                  setupReviews,
+                  setupInputs,
+                })
             : undefined
         }
         returnFocus={() => workspaceSourceIntakeReturnFocus(sourceIntake.portId)}
@@ -1961,6 +2426,8 @@ function CurrentView({
         onReviewActivity={ui.setReviewedActivityId}
         outcomes={updates.outcomes}
         batchRead={updates.batchRead}
+        automaticRead={updates.automaticRead}
+        onAutomaticChecksChange={updates.setAutomaticChecks}
         busy={operations.busy}
         repair={data.doctor?.repair}
         diagnosticsRefreshing={data.diagnosticRefreshing}
@@ -2295,33 +2762,7 @@ async function savedSetupOriginals(profileId: string, generation: number) {
   return { paths, limited: matches.next_offset !== null };
 }
 
-function SelectedPortPanel({
-  implementationControl,
-  managementSupplement,
-  favorites,
-  organization,
-  openSupport,
-  extraFiles,
-  openActivity,
-  opening,
-  backLabel,
-  model,
-  ui,
-  operations,
-  sourceHealth,
-  installPlanning,
-  backups,
-  activities,
-  libraryGeneration,
-  libraryRoot,
-  refreshAfterMutation,
-  checkAgain,
-  openSourceIntake,
-  setupOriginalRequests,
-  openHostTool,
-  openLibraryStorage,
-  close,
-}: {
+type SelectedPortPanelProps = {
   implementationControl?: ReactNode;
   managementSupplement?: ReactNode;
   favorites: ReturnType<typeof useFavorites>;
@@ -2347,33 +2788,37 @@ function SelectedPortPanel({
   openHostTool: (toolId: string) => void;
   openLibraryStorage: () => void;
   close: () => void;
+};
+
+function selectedPortSourceControls({
+  model,
+  port,
+  ui,
+  operations,
+  installPlanning,
+  libraryGeneration,
+  installReadbackPending,
+  installAvailability,
+  openSourceIntake,
+  setupOriginalRequests,
+}: Pick<
+  SelectedPortPanelProps,
+  | "model"
+  | "ui"
+  | "operations"
+  | "installPlanning"
+  | "libraryGeneration"
+  | "openSourceIntake"
+  | "setupOriginalRequests"
+> & {
+  port: PortDefinition;
+  installReadbackPending: boolean;
+  installAvailability:
+    | NonNullable<
+        NonNullable<SelectedPortPanelProps["model"]["status"]>["port_actions"]
+      >[number]["availability"]
+    | undefined;
 }) {
-  const selectedRoute = model.port?.id;
-  const selectedChannel = model.status?.channel;
-  const installReadbackPending =
-    selectedRoute !== undefined && operations.unreadInstallPorts.has(selectedRoute);
-  const installAction = model.status?.port_actions?.find((action) => action.action === "install");
-  useLayoutEffect(() => {
-    const requests = setupOriginalRequests.current;
-    return () => {
-      requests.begin();
-    };
-  }, [
-    libraryGeneration,
-    selectedRoute,
-    selectedChannel,
-    model.sourceProfile?.id,
-    model.biosProfile?.id,
-    installAction?.availability,
-    installAction?.reason,
-    model.status?.active?.id,
-    model.status?.external_runtime?.id,
-    installReadbackPending,
-    setupOriginalRequests,
-    ui.sourcePath,
-    ui.biosPath,
-  ]);
-  if (!model.port) return null;
   const setSourcePath = (path: string) => {
     ui.setSourcePath(path);
     installPlanning.invalidate();
@@ -2388,26 +2833,13 @@ function SelectedPortPanel({
         );
       }
     : undefined;
-  const port = model.port;
   const status = model.status;
-  const inspectionProfile = port.source_profile ?? undefined;
-  const inspectionRead = inspectionProfile
-    ? sourceHealth.inspectionReads.get(inspectionProfile)
-    : undefined;
-  const inspection = inspectionProfile
-    ? sourceHealth.inspections.get(inspectionProfile)
-    : undefined;
-  const displayPort = model.entry ?? port;
-  const reviewedGame = model.entry?.listing?.original_game;
-  const savedSource =
-    !ui.sourcePath.trim() || ui.sourcePath === model.source?.path ? model.source : undefined;
-
   const managedSetup =
     status &&
     !installReadbackPending &&
     !status.active &&
     !status.external_runtime &&
-    (installAction?.availability === "allowed" || installAction?.availability === "waiting");
+    (installAvailability === "allowed" || installAvailability === "waiting");
   const inspectSource = (
     profile: NonNullable<typeof model.sourceProfile>,
     suggestions?: Pick<
@@ -2477,6 +2909,120 @@ function SelectedPortPanel({
         );
       }
     : undefined;
+  return {
+    setSourcePath,
+    pickSource,
+    pickSourceArchive: pickArchive,
+    pickBios,
+    inspectSource,
+    chooseSetupSource,
+  };
+}
+
+function selectedPortSourceContext(
+  model: SelectedPortPanelProps["model"],
+  port: PortDefinition,
+  sourcePath: string,
+  sourceHealth: SourceHealthState,
+) {
+  const status = model.status;
+  const inspectionProfile = port.source_profile ?? undefined;
+  const inspectionRead = inspectionProfile
+    ? sourceHealth.inspectionReads.get(inspectionProfile)
+    : undefined;
+  const inspection = inspectionProfile
+    ? sourceHealth.inspections.get(inspectionProfile)
+    : undefined;
+  const displayPort = model.entry ?? port;
+  const reviewedGame = model.entry?.listing?.original_game;
+  const savedSource =
+    !sourcePath.trim() || sourcePath === model.source?.path ? model.source : undefined;
+
+  return {
+    mediaContext:
+      !inspectionRead || inspectionRead.status === "idle" || inspectionRead.status === "current"
+        ? activeSourceHeroMediaContext(displayPort, status, savedSource, inspection, reviewedGame)
+        : {},
+    sourceInspection: inspection,
+    savedSourceCheck:
+      inspectionProfile && savedSource && canCheckEditionArtwork(displayPort, reviewedGame)
+        ? {
+            status: inspectionRead?.status ?? "idle",
+            run: () => sourceHealth.inspectSource(inspectionProfile),
+          }
+        : undefined,
+    biosInspection: port.bios_source_profile
+      ? sourceHealth.inspections.get(port.bios_source_profile)
+      : undefined,
+  };
+}
+
+function SelectedPortPanel({
+  implementationControl,
+  managementSupplement,
+  favorites,
+  organization,
+  openSupport,
+  extraFiles,
+  openActivity,
+  opening,
+  backLabel,
+  model,
+  ui,
+  operations,
+  sourceHealth,
+  installPlanning,
+  backups,
+  activities,
+  libraryGeneration,
+  libraryRoot,
+  refreshAfterMutation,
+  checkAgain,
+  openSourceIntake,
+  setupOriginalRequests,
+  openHostTool,
+  openLibraryStorage,
+  close,
+}: SelectedPortPanelProps) {
+  const selectedRoute = model.port?.id;
+  const selectedChannel = model.status?.channel;
+  const installReadbackPending =
+    selectedRoute !== undefined && operations.unreadInstallPorts.has(selectedRoute);
+  const installAction = model.status?.port_actions?.find((action) => action.action === "install");
+  useLayoutEffect(() => {
+    const requests = setupOriginalRequests.current;
+    return () => {
+      requests.begin();
+    };
+  }, [
+    libraryGeneration,
+    selectedRoute,
+    selectedChannel,
+    model.sourceProfile?.id,
+    model.biosProfile?.id,
+    installAction?.availability,
+    installAction?.reason,
+    model.status?.active?.id,
+    model.status?.external_runtime?.id,
+    installReadbackPending,
+    setupOriginalRequests,
+    ui.sourcePath,
+    ui.biosPath,
+  ]);
+  if (!model.port) return null;
+  const sourceControls = selectedPortSourceControls({
+    model,
+    port: model.port,
+    ui,
+    operations,
+    installPlanning,
+    libraryGeneration,
+    installReadbackPending,
+    installAvailability: installAction?.availability,
+    openSourceIntake,
+    setupOriginalRequests,
+  });
+  const sourceContext = selectedPortSourceContext(model, model.port, ui.sourcePath, sourceHealth);
   return (
     <DetailPanel
       backLabel={backLabel}
@@ -2532,23 +3078,10 @@ function SelectedPortPanel({
       backupReadState={backups.readState}
       retryBackupRead={backups.refresh}
       source={model.source}
-      mediaContext={
-        !inspectionRead || inspectionRead.status === "idle" || inspectionRead.status === "current"
-          ? activeSourceHeroMediaContext(displayPort, status, savedSource, inspection, reviewedGame)
-          : {}
-      }
-      sourceInspection={inspection}
-      savedSourceCheck={
-        inspectionProfile && savedSource && canCheckEditionArtwork(displayPort, reviewedGame)
-          ? {
-              status: inspectionRead?.status ?? "idle",
-              run: () => sourceHealth.inspectSource(inspectionProfile),
-            }
-          : undefined
-      }
+      {...sourceContext}
+      {...sourceControls}
       sourceProfile={model.sourceProfile}
       sourcePath={ui.sourcePath}
-      setSourcePath={setSourcePath}
       cancellableActivities={activities.filter(
         (activity) => activity.target_id === model.port?.id && activity.cancellation,
       )}
@@ -2573,19 +3106,11 @@ function SelectedPortPanel({
         return refreshAfterMutation();
       }}
       checkAgain={checkAgain}
-      pickSource={pickSource}
-      pickSourceArchive={pickArchive}
       busy={operations.busy}
       bios={model.bios}
-      biosInspection={
-        model.port.bios_source_profile
-          ? sourceHealth.inspections.get(model.port.bios_source_profile)
-          : undefined
-      }
       biosProfile={model.biosProfile}
       biosPath={ui.biosPath}
       setBiosPath={ui.setBiosPath}
-      pickBios={pickBios}
       openSourceEvidence={(evidenceId) => {
         void operations.perform(
           "open source evidence",
@@ -2593,8 +3118,6 @@ function SelectedPortPanel({
           { refresh: "none", invalidateDiagnostics: false },
         );
       }}
-      inspectSource={inspectSource}
-      chooseSetupSource={chooseSetupSource}
       openHostTool={openHostTool}
       openLibraryStorage={openLibraryStorage}
       actions={detailActions({
@@ -2840,7 +3363,12 @@ function useWorkspaceLibrary({
     data.refreshAfterMutation,
   );
   const github = useGithubAuth(operations.perform, operations.setError, bootstrap.generation);
-  const updates = useUpdateCenter(operations.perform, data.statuses);
+  const updates = useUpdateCenter(operations.perform, data.statuses, {
+    generation: bootstrap.generation,
+    ready: Boolean(data.catalog) && !data.recoveryFailure,
+    busy: Boolean(operations.busy),
+    refresh: data.refreshAfterMutation,
+  });
   const {
     ui,
     switchView,

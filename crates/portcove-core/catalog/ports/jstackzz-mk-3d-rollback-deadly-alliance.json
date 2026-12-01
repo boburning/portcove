@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "jstackzz-mk-3d-rollback-deadly-alliance",
+    "project_url": "https://github.com/Jstackzz/MK-3D-rollback",
+    "name": "Mortal Kombat: Deadly Alliance (original Xbox) / MK3D Rollback",
+    "summary": "3d mk games with roll back",
+    "issue_number": 8908,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "mortal-kombat-deadly-alliance",
+      "evidence_urls": ["https://github.com/Jstackzz/MK-3D-rollback"],
+      "source_editions": [
+        {
+          "id": "mortal-kombat-deadly-alliance-xbox-4d57000c",
+          "title": "Mortal Kombat: Deadly Alliance (Xbox, USA revision 1, 4D57000C)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/README.md#L3-L10",
+            "https://github.com/Jstackzz/MK-3D-rollback/blob/472f3f3efc331189e559d4da3d1d213773cfabc7/docs/TARGETS.md#L8-L17"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Mortal Kombat: Deadly Alliance",
+    "artwork": {
+      "game_id": 1612,
+      "cover_id": 94047,
+      "image_id": "co20kf",
+      "image_sha256": "9e0cd0984da92957410e036e7322009c1897230376c33e46e4ad36c16195e3af",
+      "game_slug": "mortal-kombat-deadly-alliance",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -12,12 +12,13 @@ import { cn } from "cn";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Radio } from "@base-ui/react/radio";
 import { controlFocus } from "./ui/control-style";
-import { ActionRow, Notice, SettingsRow } from "./ui/patterns";
+import { ActionRow, FactList, Notice, SettingsRow } from "./ui/patterns";
 import { SourceRemovalControl } from "./SourceRemoval";
 import { AutomaticSnapshotsSetting } from "./AutomaticSnapshotsSetting";
 import { DatReferenceSettings } from "./DatReferences";
 import { ReportProblem } from "./ReportProblem";
 import { SteamGridDbSettings } from "./SteamGridDbSettings";
+import { ArtworkDownloadsSetting } from "./ArtworkDownloadsSetting";
 import { SupportBundleExport } from "./SupportBundleExport";
 import { desktopApi } from "../api";
 import {
@@ -28,6 +29,7 @@ import {
   useState,
   type Dispatch,
   type ReactNode,
+  type RefObject,
   type SetStateAction,
 } from "react";
 import {
@@ -363,6 +365,9 @@ export function PageHeader({
   view,
   portCount,
   libraryCount,
+  headingRef,
+  collectionHeading,
+  collectionAction,
   onOpenCommands,
   onAddGames,
 }: {
@@ -371,6 +376,9 @@ export function PageHeader({
   setQuery: Dispatch<SetStateAction<string>>;
   portCount?: number;
   libraryCount?: number | undefined;
+  headingRef?: RefObject<HTMLHeadingElement | null>;
+  collectionHeading?: string | undefined;
+  collectionAction?: ReactNode;
   onOpenCommands?: () => void;
   onAddGames?: (() => void) | undefined;
 }) {
@@ -385,7 +393,13 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0 flex-1">
-        <h1 tabIndex={-1}>{copy.title}</h1>
+        <h1 ref={headingRef} tabIndex={-1}>
+          {collectionHeading ? (
+            <bdi className="wrap-anywhere">{collectionHeading}</bdi>
+          ) : (
+            copy.title
+          )}
+        </h1>
         {view === "library" && libraryCount !== undefined && (
           <p className="mt-2 mb-0 text-sm text-[var(--color-text-secondary)]">
             {libraryCount} {libraryCount === 1 ? "port" : "ports"} in your library
@@ -401,6 +415,7 @@ export function PageHeader({
         className="header-tools flex max-w-full min-w-0 flex-wrap items-center justify-end gap-2 max-[75rem]:ms-auto"
         data-focus-group
       >
+        {collectionAction}
         {onAddGames && (
           <Button
             data-focusable
@@ -688,6 +703,22 @@ function activityLinkLabel(activityId: string | undefined, onActivity: boolean) 
   return activityId ? "View task in Activity" : "Open Activity";
 }
 
+function failureNoticeTitle({
+  presentation,
+  committed,
+  neutral,
+  cancelled,
+  readbackOnly,
+}: ReturnType<typeof noticePresentation>) {
+  if (readbackOnly) return "The action finished, but Portcove couldn’t refresh this screen.";
+  if (committed) return "Your change was saved. Check the result before trying again.";
+  if (neutral) return "Operation cancelled";
+  if (!cancelled) return "Portcove couldn’t finish that action";
+  return presentation?.mutation_state === "recovery_required"
+    ? "Cancelled operation needs recovery review"
+    : "We couldn’t confirm that cancellation finished. Check the task in Activity before continuing.";
+}
+
 function ErrorNotice({
   error,
   clearError,
@@ -707,8 +738,8 @@ function ErrorNotice({
   openActivity?: ((id?: string) => void) | undefined;
   announceNeutral?: boolean;
 }) {
-  const { presentation, committed, neutral, summary, code, cancelled, readbackOnly } =
-    noticePresentation(error, invocation);
+  const notice = noticePresentation(error, invocation);
+  const { presentation, committed, neutral, summary, code, cancelled, readbackOnly } = notice;
   const renderFailureDetails = () => (
     <div>
       {invocation && (
@@ -716,19 +747,7 @@ function ErrorNotice({
           {invocation.context.action} · {invocation.context.target.label}
         </p>
       )}
-      <strong>
-        {readbackOnly
-          ? "The action finished, but Portcove couldn’t refresh this screen."
-          : committed
-            ? "Your change was saved. Check the result before trying again."
-            : neutral
-              ? "Operation cancelled"
-              : cancelled
-                ? presentation?.mutation_state === "recovery_required"
-                  ? "Cancelled operation needs recovery review"
-                  : "We couldn’t confirm that cancellation finished. Check the task in Activity before continuing."
-                : "Portcove couldn’t finish that action"}
-      </strong>
+      <strong>{failureNoticeTitle(notice)}</strong>
       {!((neutral || committed || cancelled) && summary === "The operation was cancelled.") && (
         <p>{summary}</p>
       )}
@@ -1635,12 +1654,28 @@ function AboutCard({
       </SettingsRow>
       <SettingsRow className="settings-field-row">
         <div className="settings-field-copy">
+          <h3>Privacy</h3>
+          <p>
+            Portcove has no analytics or tracking and never uploads diagnostics on its own. It
+            connects to the internet for catalogs, updates, downloads, artwork, mods and sign-in.
+          </p>
+        </div>
+        <ExternalLink
+          className="settings-field-control min-h-10 text-sm"
+          href="https://github.com/boburning/portcove/blob/main/docs/PRIVACY.md"
+        >
+          Read how Portcove handles your data
+        </ExternalLink>
+      </SettingsRow>
+      <SettingsRow className="settings-field-row">
+        <div className="settings-field-copy">
           <h3>Feedback</h3>
           <p>
             Tell us when something broke, or when something was hard, confusing or missing. You
-            review the pre-filled text, and nothing is sent until you choose how: from your GitHub
-            account when signed in, on GitHub, or as copied text. Folder paths and your user name
-            are replaced. Don't include original game files or saves.
+            review the pre-filled text, and nothing is sent until you choose how: as a public issue
+            from your GitHub account when signed in, on GitHub, or as copied text. Sensitive values
+            Portcove recognizes are replaced, but other paths and details can remain. Don't include
+            original game files or saves.
           </p>
         </div>
         <div className="settings-field-control justify-self-start">
@@ -2124,6 +2159,7 @@ export function SettingsView(props: SettingsViewProps) {
             </Button>
           )}
           <GithubSettings github={github} busy={busy} />
+          <ArtworkDownloadsSetting />
           <SteamGridDbSettings generation={generation} />
         </SettingsSection>
         <SettingsSection
@@ -2227,6 +2263,142 @@ function SettingsSection({
   );
 }
 
+type LibraryReview = {
+  kind: "switch" | "reset";
+  path: string;
+  inspection?: LibrarySelectionReview;
+};
+
+function libraryReviewPresentation(review: LibraryReview, currentRoot: string | undefined) {
+  const inspection = review.inspection;
+  if (inspection?.effect === "keep") {
+    return {
+      title: "This library is already selected",
+      description: "This library is open and is already the startup library.",
+    };
+  }
+  if (review.kind === "switch") {
+    const saveCurrent = inspection
+      ? inspection.effect === "change_startup"
+      : review.path === currentRoot;
+    return saveCurrent
+      ? {
+          title: "Save this library for startup?",
+          description:
+            "Portcove will keep this library open and save it for future launches. Its files and install locations stay in place.",
+          apply: "Save startup choice",
+          progress: "Saving…",
+        }
+      : {
+          title: "Switch libraries?",
+          description:
+            "Portcove will open this library and save it for future launches. Existing files stay in place. The library you open uses its own game install folder settings.",
+          apply: "Switch library",
+          progress: "Switching…",
+        };
+  }
+  const resetScope = inspection?.resets_preferences
+    ? " This also resets all host preferences, including language, favorites, and tool paths."
+    : inspection
+      ? ""
+      : " If host preferences are damaged or from a newer format, this also resets saved language and tool paths.";
+  const changeDefault = inspection?.effect === "change_startup";
+  return {
+    title: changeDefault ? "Use this library as the default?" : "Open the default library?",
+    description: changeDefault
+      ? `Portcove will keep this library open and use it as the default for future launches.${resetScope}`
+      : `Portcove will open the default library shown below and clear the saved library choice.${resetScope} Files in the current library will stay where they are. The default library uses its own game install folder settings.`,
+    apply: "Open default library",
+    progress: "Switching…",
+  };
+}
+
+function LibrarySelectionReviewDialog({
+  review,
+  currentRoot,
+  pending,
+  finalFocus,
+  cancelReview,
+  applyReview,
+}: {
+  review: LibraryReview;
+  currentRoot: string | undefined;
+  pending: boolean;
+  finalFocus: () => HTMLButtonElement | null;
+  cancelReview: () => void;
+  applyReview: () => Promise<void>;
+}) {
+  const keepLibraryButton = useRef<HTMLButtonElement>(null);
+  const wording = libraryReviewPresentation(review, currentRoot);
+  const contents = review.inspection?.contents;
+  return (
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !pending) cancelReview();
+      }}
+    >
+      <DialogContent
+        initialFocus={keepLibraryButton}
+        showCloseButton={false}
+        finalFocus={finalFocus}
+        className="w-[min(620px,90vw)] max-w-none gap-0 p-8 sm:max-w-none"
+        aria-describedby="library-selection-review-description"
+      >
+        <DialogTitle id="library-selection-review-title" className="mb-2 text-xl">
+          {wording.title}
+        </DialogTitle>
+        <DialogDescription
+          id="library-selection-review-description"
+          className="mb-4 leading-relaxed"
+        >
+          {wording.description}
+        </DialogDescription>
+        <code className="block break-all">{review.path}</code>
+        {contents && (
+          <p className="mt-3 text-sm text-pc-muted-foreground">
+            {
+              {
+                empty_directory: "This folder is empty. Portcove will start a new library here.",
+                new_default_directory: "Portcove will create the default library folder.",
+                existing_database:
+                  "This folder contains a library database. Portcove checks it when opening.",
+                recovery_records:
+                  "This folder contains recovery records. Portcove checks them when opening.",
+              }[contents]
+            }
+          </p>
+        )}
+        <DialogFooter className="mt-4">
+          {wording.apply && (
+            <Button
+              data-focusable
+              variant="primary"
+              disabled={pending}
+              focusableWhenDisabled={pending}
+              aria-busy={pending}
+              onClick={() => {
+                void applyReview();
+              }}
+            >
+              {pending ? wording.progress : wording.apply}
+            </Button>
+          )}
+          <Button
+            data-focusable
+            ref={keepLibraryButton}
+            variant="outline"
+            disabled={pending}
+            onClick={cancelReview}
+          >
+            {wording.apply ? "Keep current library" : "Done"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function LibrarySelectionCard({
   selection,
   inspect,
@@ -2245,15 +2417,11 @@ export function LibrarySelectionCard({
   const [error, setError] = useState<unknown>();
   const presentation = failurePresentation(error);
   const movedDestination = presentation?.technical_context.current_library_root;
-  const [review, setReview] = useState<{
-    kind: "switch" | "reset";
-    path: string;
-    inspection?: LibrarySelectionReview;
-  }>();
+  const [review, setReview] = useState<LibraryReview>();
   const [pending, setPending] = useState(false);
+  const applying = useRef(false);
   const switchTrigger = useRef<HTMLButtonElement>(null);
   const resetTrigger = useRef<HTMLButtonElement>(null);
-  const keepLibraryButton = useRef<HTMLButtonElement>(null);
   const focusReturn = useRef<"switch" | "reset">("switch");
   const chooseCandidate = async () => {
     setError(undefined);
@@ -2276,7 +2444,7 @@ export function LibrarySelectionCard({
     }
   };
   const cancelReview = () => {
-    setReview(undefined);
+    if (!applying.current) setReview(undefined);
   };
   const reviewDefault = async () => {
     setError(undefined);
@@ -2294,7 +2462,8 @@ export function LibrarySelectionCard({
     }
   };
   const applyReview = async () => {
-    if (!review) return;
+    if (!review || applying.current) return;
+    applying.current = true;
     setError(undefined);
     setPending(true);
     try {
@@ -2307,23 +2476,11 @@ export function LibrarySelectionCard({
     } catch (value) {
       setError(value);
     } finally {
+      applying.current = false;
       setPending(false);
       setReview(undefined);
     }
   };
-  const keepCurrent = review?.inspection?.effect === "keep";
-  const saveCurrent =
-    review?.kind === "switch" &&
-    (review.inspection
-      ? review.inspection.effect === "change_startup"
-      : review.path === selection?.root);
-  const contents = review?.inspection?.contents;
-  const changeDefault = review?.kind === "reset" && review.inspection?.effect === "change_startup";
-  const resetScope = review?.inspection?.resets_preferences
-    ? " This also resets all host preferences, including language, favorites, and tool paths."
-    : review?.inspection
-      ? ""
-      : " If host preferences are damaged or from a newer format, this also resets saved language and tool paths.";
   const source =
     selection?.source === "saved"
       ? "Saved library"
@@ -2335,10 +2492,18 @@ export function LibrarySelectionCard({
   return (
     <SettingsRow className="" data-focus-group>
       <h2>Library at startup</h2>
-      <p className="m-0 text-sm text-pc-muted-foreground">Entire library · {source}</p>
-      <code className="block rounded-pc-md border border-pc-border bg-[var(--color-bg-inset)] p-3 text-xs [overflow-wrap:anywhere] text-[var(--color-text-secondary)]">
-        {selection?.root ?? "Unavailable"}
-      </code>
+      <FactList
+        facts={[
+          {
+            label: "Library folder",
+            value: selection?.root ?? "Unavailable",
+            mono: Boolean(selection?.root),
+          },
+          { label: "Selection", value: selection ? source : "Unavailable" },
+          // The choice covers the whole library, not one game's install folder.
+          ...(selection ? [{ label: "Applies to", value: "Entire library" }] : []),
+        ]}
+      />
       <p>
         Opening another library does not move your files. The library you open uses its own game
         install folder settings.
@@ -2372,96 +2537,16 @@ export function LibrarySelectionCard({
         </Button>
       </ActionRow>
       {review && (
-        <Dialog
-          open
-          onOpenChange={(nextOpen) => {
-            if (!nextOpen && !pending) cancelReview();
-          }}
-        >
-          <DialogContent
-            initialFocus={keepLibraryButton}
-            showCloseButton={false}
-            finalFocus={() =>
-              (focusReturn.current === "reset" ? resetTrigger.current : null) ??
-              switchTrigger.current
-            }
-            className="w-[min(620px,90vw)] max-w-none gap-0 p-8 sm:max-w-none"
-            aria-describedby="library-selection-review-description"
-          >
-            <DialogTitle id="library-selection-review-title" className="mb-2 text-xl">
-              {keepCurrent
-                ? "This library is already selected"
-                : saveCurrent
-                  ? "Save this library for startup?"
-                  : review.kind === "switch"
-                    ? "Switch libraries?"
-                    : changeDefault
-                      ? "Use this library as the default?"
-                      : "Open the default library?"}
-            </DialogTitle>
-            <DialogDescription
-              id="library-selection-review-description"
-              className="mb-4 leading-relaxed"
-            >
-              {keepCurrent
-                ? "This library is open and is already the startup library."
-                : saveCurrent
-                  ? "Portcove will keep this library open and save it for future launches. Its files and install locations stay in place."
-                  : review.kind === "switch"
-                    ? "Portcove will open this library and save it for future launches. Existing files stay in place. The library you open uses its own game install folder settings."
-                    : changeDefault
-                      ? `Portcove will keep this library open and use it as the default for future launches.${resetScope}`
-                      : `Portcove will open the default library shown below and clear the saved library choice.${resetScope} Files in the current library will stay where they are. The default library uses its own game install folder settings.`}
-            </DialogDescription>
-            <code className="block break-all">{review.path}</code>
-            {contents && (
-              <p className="mt-3 text-sm text-pc-muted-foreground">
-                {
-                  {
-                    empty_directory:
-                      "This folder is empty. Portcove will start a new library here.",
-                    new_default_directory: "Portcove will create the default library folder.",
-                    existing_database:
-                      "This folder contains a library database. Portcove checks it when opening.",
-                    recovery_records:
-                      "This folder contains recovery records. Portcove checks them when opening.",
-                  }[contents]
-                }
-              </p>
-            )}
-            <DialogFooter className="mt-4">
-              {!keepCurrent && (
-                <Button
-                  data-focusable
-                  variant="primary"
-                  disabled={pending}
-                  onClick={() => {
-                    void applyReview();
-                  }}
-                >
-                  {saveCurrent
-                    ? pending
-                      ? "Saving…"
-                      : "Save startup choice"
-                    : pending
-                      ? "Switching…"
-                      : review.kind === "switch"
-                        ? "Switch library"
-                        : "Open default library"}
-                </Button>
-              )}
-              <Button
-                data-focusable
-                ref={keepLibraryButton}
-                variant="outline"
-                disabled={pending}
-                onClick={cancelReview}
-              >
-                {keepCurrent ? "Done" : "Keep current library"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <LibrarySelectionReviewDialog
+          review={review}
+          currentRoot={selection?.root}
+          pending={pending}
+          finalFocus={() =>
+            (focusReturn.current === "reset" ? resetTrigger.current : null) ?? switchTrigger.current
+          }
+          cancelReview={cancelReview}
+          applyReview={applyReview}
+        />
       )}
       {error !== undefined && (
         <div role="alert">
@@ -2782,8 +2867,8 @@ function StorageCard({
       )}
       {measurable ? (
         <div className="mb-[15px] grid gap-2">
-          <div className="flex items-baseline justify-between gap-3">
-            <strong className="text-xs">{formatBytes(available)} available</strong>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <strong className="storage-available">{formatBytes(available)} available</strong>
             <span className="text-xs text-pc-muted-foreground">
               {formatBytes(total)} total storage capacity
             </span>
@@ -2870,18 +2955,7 @@ function PendingInvocation({
   );
 }
 
-function SettledInvocation({
-  record,
-  latestSuccess,
-  readyToPlay,
-  openInstalledGame,
-  openExternalGame,
-  openSavedSource,
-  completedActivityAvailable,
-  dismissInvocation,
-  openActivity,
-  onActivity,
-}: {
+type CompletionNoticeProps = {
   record: InvocationRecord;
   latestSuccess: number | undefined;
   readyToPlay: ((record: InvocationRecord) => (() => void) | undefined) | undefined;
@@ -2892,142 +2966,151 @@ function SettledInvocation({
   dismissInvocation: ((id: number) => void) | undefined;
   openActivity: ((id?: string, section?: "history") => void) | undefined;
   onActivity: boolean;
-}) {
+};
+
+function CompletionDismiss({
+  record,
+  dismissInvocation,
+}: Pick<CompletionNoticeProps, "record" | "dismissInvocation">) {
+  if (!dismissInvocation) return null;
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-label={`Dismiss completion for ${record.context.action}`}
+      onClick={(event) => {
+        const trigger = event.currentTarget;
+        const workspace = trigger.closest<HTMLElement>("main");
+        const fallback = workspace?.querySelector<HTMLElement>("h1[tabindex]") ?? workspace;
+        if (document.activeElement === trigger && fallback) focusAndReveal(fallback);
+        dismissInvocation(record.id);
+      }}
+    >
+      Dismiss
+    </Button>
+  );
+}
+
+function SavedResultSummary({ record }: Pick<CompletionNoticeProps, "record">) {
+  const label = record.context.target.label;
   const savedSource = record.sourceRegistration?.source;
-  if (
-    record.outcome === "succeeded" &&
-    (record.installed || record.externalRegistration || savedSource)
-  ) {
-    const registration = record.externalRegistration;
-    const openResult = savedSource
-      ? openSavedSource?.(record)
-      : registration
-        ? openExternalGame?.(record)
-        : openInstalledGame?.(record);
-    const origin = (registration ? "external-result:" : "install-result:") + record.id;
-    const activityId = record.context.activityId;
+  if (savedSource) {
     return (
-      <Notice intent="success" className="mb-0 items-center">
-        <p data-slot="notice-body">
-          {savedSource ? (
-            <>
-              Saved file location for {record.context.target.label} · <bdi>{savedSource.path}</bdi>
-            </>
-          ) : registration ? (
-            "Saved external launch details for " + record.context.target.label
-          ) : (
-            (record.context.operation === "change_managed_route"
-              ? "Created a managed copy of "
-              : "Installed ") +
-            record.context.target.label +
-            " · " +
-            record.installed?.version
-          )}
-        </p>
-        <div data-slot="notice-actions">
-          {openResult && (
-            <Button
-              data-focusable
-              data-detail-origin={savedSource ? undefined : origin}
-              variant="primary"
-              size="sm"
-              onClick={openResult}
-            >
-              {savedSource ? "View saved location" : "Open game"}
-            </Button>
-          )}
-          {activityId && openActivity && (completedActivityAvailable?.(activityId) ?? true) && (
-            <Button
-              data-focusable
-              variant="ghost"
-              size="sm"
-              onClick={() => openActivity(activityId, "history")}
-            >
-              View in Activity
-            </Button>
-          )}
-          {dismissInvocation && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Dismiss completion for ${record.context.action}`}
-              onClick={(event) => {
-                const trigger = event.currentTarget;
-                const workspace = trigger.closest<HTMLElement>("main");
-                const fallback = workspace?.querySelector<HTMLElement>("h1[tabindex]") ?? workspace;
-                if (document.activeElement === trigger && fallback) focusAndReveal(fallback);
-                dismissInvocation(record.id);
-              }}
-            >
-              Dismiss
-            </Button>
-          )}
-        </div>
-      </Notice>
+      <>
+        {`Saved file location for ${label} · `}
+        <bdi>{savedSource.path}</bdi>
+      </>
     );
   }
+  if (record.externalRegistration) return `Saved external launch details for ${label}`;
+  const action =
+    record.context.operation === "change_managed_route" ? "Created a managed copy of" : "Installed";
+  return `${action} ${label} · ${record.installed?.version}`;
+}
+
+function SavedInvocationResult({
+  record,
+  openInstalledGame,
+  openExternalGame,
+  openSavedSource,
+  completedActivityAvailable,
+  dismissInvocation,
+  openActivity,
+}: Omit<CompletionNoticeProps, "latestSuccess" | "readyToPlay" | "onActivity">) {
+  const savedSource = record.sourceRegistration?.source;
+  const registration = record.externalRegistration;
+  const openResult = savedSource
+    ? openSavedSource?.(record)
+    : registration
+      ? openExternalGame?.(record)
+      : openInstalledGame?.(record);
+  const origin = (registration ? "external-result:" : "install-result:") + record.id;
+  const activityId = record.context.activityId;
   return (
-    invocationFailure(record) === undefined &&
-    (record.id === latestSuccess && readyToPlay?.(record) ? (
-      <Notice intent="success" className="mb-0 items-center">
-        <p data-slot="notice-body">{record.context.target.label} is ready to play.</p>
-        <div data-slot="notice-actions">
+    <Notice intent="success" className="mb-0 items-center">
+      <p data-slot="notice-body">
+        <SavedResultSummary record={record} />
+      </p>
+      <div data-slot="notice-actions">
+        {openResult && (
+          <Button
+            data-focusable
+            data-detail-origin={savedSource ? undefined : origin}
+            variant="primary"
+            size="sm"
+            onClick={openResult}
+          >
+            {savedSource ? "View saved location" : "Open game"}
+          </Button>
+        )}
+        {activityId && openActivity && (completedActivityAvailable?.(activityId) ?? true) && (
+          <Button
+            data-focusable
+            variant="ghost"
+            size="sm"
+            onClick={() => openActivity(activityId, "history")}
+          >
+            View in Activity
+          </Button>
+        )}
+        <CompletionDismiss record={record} dismissInvocation={dismissInvocation} />
+      </div>
+    </Notice>
+  );
+}
+
+function SettledInvocation(props: CompletionNoticeProps) {
+  const { record, latestSuccess, readyToPlay, dismissInvocation, openActivity, onActivity } = props;
+  if (
+    record.outcome === "succeeded" &&
+    (record.installed || record.externalRegistration || record.sourceRegistration?.source)
+  ) {
+    return <SavedInvocationResult {...props} />;
+  }
+  if (invocationFailure(record) !== undefined) return null;
+  const latest = record.id === latestSuccess;
+  const canPlay = Boolean(latest && readyToPlay?.(record));
+  const showFinished =
+    latest && !(record.context.operation === "launch" && record.outcome === "succeeded");
+  if (!canPlay && !showFinished) {
+    return record.outcome === "cancelled" ? (
+      <p className="sr-only">
+        {record.context.action} · {record.context.target.label}: cancelled.
+      </p>
+    ) : null;
+  }
+  const activityId = record.context.activityId;
+  return (
+    <Notice intent="success" className="mb-0 items-center">
+      <p data-slot="notice-body">
+        {canPlay
+          ? `${record.context.target.label} is ready to play.`
+          : `${record.context.action} · ${record.context.target.label}: finished.`}
+      </p>
+      <div data-slot="notice-actions">
+        {canPlay ? (
           <Button
             data-focusable
             variant="primary"
             size="sm"
             aria-label={`Play: ${record.context.target.label}`}
             onClick={() => {
-              readyToPlay(record)?.();
+              readyToPlay?.(record)?.();
               dismissInvocation?.(record.id);
             }}
           >
             Play
           </Button>
-          {dismissInvocation && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Dismiss completion for ${record.context.action}`}
-              onClick={() => dismissInvocation(record.id)}
-            >
-              Dismiss
-            </Button>
-          )}
-        </div>
-      </Notice>
-    ) : record.id === latestSuccess &&
-      !(record.context.operation === "launch" && record.outcome === "succeeded") ? (
-      <Notice intent="success" className="mb-0 items-center">
-        <p data-slot="notice-body">
-          {record.context.action} · {record.context.target.label}: finished.
-        </p>
-        <div data-slot="notice-actions">
-          {record.context.activityId && openActivity && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => openActivity(record.context.activityId)}
-            >
+        ) : (
+          activityId &&
+          openActivity && (
+            <Button variant="ghost" size="sm" onClick={() => openActivity(activityId)}>
               {onActivity ? "Show task" : "View in Activity"}
             </Button>
-          )}
-          {dismissInvocation && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`Dismiss completion for ${record.context.action}`}
-              onClick={() => dismissInvocation(record.id)}
-            >
-              Dismiss
-            </Button>
-          )}
-        </div>
-      </Notice>
-    ) : record.outcome === "cancelled" ? (
-      <p className="sr-only">
-        {record.context.action} · {record.context.target.label}: cancelled.
-      </p>
-    ) : null)
+          )
+        )}
+        <CompletionDismiss record={record} dismissInvocation={dismissInvocation} />
+      </div>
+    </Notice>
   );
 }

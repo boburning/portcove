@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "omegakatana92-samurai-shodown-ii-recomp",
+    "project_url": "https://github.com/omegakatana92/Samurai-Shodown-II-Recomp",
+    "name": "Samurai Shodown II (Neo Geo) / Samurai-Shodown-II-Recomp (omegakatana92)",
+    "summary": "Samurai Shodown II / Shin Samurai Spirits (SNK 1994, NGM-063) statically recompiled to native C with NeoGeoRecomp: native Windows x64 and Steam Deck/Linux AppImage builds, 100% measured 68000 coverage, 0 verification mismatches, SDL2 video/audio/gamepads and YM2610 sound. PolyForm Noncommercial 1.0.0; no ROMs or BIOS included. Source on GitHub.",
+    "issue_number": 3857,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "samurai-shodown-ii",
+      "evidence_urls": ["https://github.com/omegakatana92/Samurai-Shodown-II-Recomp"],
+      "source_editions": [
+        {
+          "id": "samurai-shodown-ii-neo-geo-samsho2",
+          "title": "Samurai Shodown II (Neo Geo, set samsho2)",
+          "system": "neo-geo",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Samurai-Shodown-II-Recomp/blob/875c66da40747ffe2bc0af072dae0114a92600ae/README.md",
+            "https://github.com/mamedev/mame/blob/ca48656c92325c821b85984952e96241d60c7aef/src/mame/neogeo/neogeo.cpp#L5484-L5506"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Samurai Shodown II",
+    "artwork": {
+      "game_id": 19986,
+      "cover_id": 128609,
+      "image_id": "co2r8h",
+      "image_sha256": "eebc750d25da3cfdcecdc8331dd94139d800b431b29d80855331d6ecaefc6916",
+      "game_slug": "samurai-shodown-ii",
+      "match_kind": "underlying-game"
+    }
+  }
+}

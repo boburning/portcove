@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "turok-evolution-phobos665-recompiled",
+    "project_url": "https://github.com/phobos665/turok-evolution-recomp",
+    "name": "Turok: Evolution",
+    "summary": "Static Recompilation of Turok Evolution from Original Xbox",
+    "issue_number": 5510,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "turok-evolution",
+      "evidence_urls": ["https://github.com/phobos665/turok-evolution-recomp"],
+      "source_editions": [
+        {
+          "id": "turok-evolution-xbox",
+          "title": "Turok: Evolution (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/phobos665/turok-evolution-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Turok: Evolution",
+    "artwork": {
+      "game_id": 1329,
+      "cover_id": 79189,
+      "image_id": "co1p3p",
+      "image_sha256": "dfd7488e73dd0cefc3cc9657d4810c70371352caf7b9fffd0d13cf084e8a5e10",
+      "game_slug": "turok-evolution",
+      "match_kind": "underlying-game"
+    }
+  }
+}

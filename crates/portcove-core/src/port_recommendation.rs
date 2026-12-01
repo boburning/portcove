@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Platform, PortcoveError, Result};
 
-pub const PORT_RECOMMENDATION_POLICY: &str = "balanced-v1";
+pub const PORT_RECOMMENDATION_POLICY: &str = "balanced-v2";
 const COMPARABLE_MARGIN: u16 = 500;
 const MINIMUM_COVERAGE: u16 = 650;
 
@@ -26,6 +26,8 @@ pub struct RecommendationScope {
     pub artifact_id: String,
     pub platform: Platform,
     /// Explicit relevant environment identity; not inferred from the current host.
+    /// Only device-specific facts (performance) require it to match the context;
+    /// see [`RecommendationDimension::environment_specific`].
     pub environment_id: String,
     pub source_profile_id: String,
     pub route_id: String,
@@ -57,6 +59,13 @@ pub enum RecommendationDimension {
 }
 
 impl RecommendationDimension {
+    /// Performance depends on the device. Every other dimension describes the
+    /// exact release, artifact, source and route on its platform, so an
+    /// observation from one device on that platform applies on another.
+    pub fn environment_specific(self) -> bool {
+        matches!(self, Self::Performance)
+    }
+
     const WEIGHTED: [(Self, u16); 6] = [
         (Self::Gameplay, 30),
         (Self::Stability, 20),
@@ -134,8 +143,25 @@ pub enum RecommendationRequirement {
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum RecommendationOperationEligibility {
     Allowed,
-    Unknown { reason: String },
-    Held { reason: String },
+    Unknown {
+        reason: String,
+    },
+    Held {
+        reason: String,
+    },
+    /// The only missing prerequisite is the player's original files. This is a
+    /// stated condition of advice, never setup, install or launch readiness.
+    AwaitingOriginalFiles {
+        reason: String,
+        source_profile_ids: Vec<String>,
+    },
+}
+
+/// A condition attached to advice, separate from operation readiness.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum RecommendationCondition {
+    RequiresOriginalFiles { source_profile_id: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -260,6 +286,9 @@ pub struct RecommendationCandidateAssessment {
     /// Coverage of this policy's evidence, not probability of successful play.
     pub evidence_coverage_permille: u16,
     pub recommendation_eligible: bool,
+    /// Conditions of eligible advice, such as original files to register first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditions: Vec<RecommendationCondition>,
     pub unresolved_regression_ids: Vec<String>,
     pub reasons: Vec<RecommendationReason>,
 }
@@ -281,6 +310,9 @@ pub struct PortRecommendationAssessment {
     pub evaluated_at: u64,
     pub status: PortRecommendationStatus,
     pub recommended: Option<RecommendationScope>,
+    /// Conditions of the recommended starting point; empty when unconditional.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recommended_conditions: Vec<RecommendationCondition>,
     pub comparable: Vec<RecommendationScope>,
     pub candidates: Vec<RecommendationCandidateAssessment>,
     /// Feed this union back through the existing observation store on refresh.
@@ -337,6 +369,7 @@ pub fn assess_port_recommendations(
             .then_with(|| left.scope.cmp(&right.scope))
     });
     let mut recommended = None;
+    let mut recommended_conditions = Vec::new();
     let mut comparable = Vec::new();
     let status = if let Some(best) = eligible.first() {
         let best_score = best.ranking_score_basis_points.unwrap_or_default();
@@ -362,6 +395,7 @@ pub fn assess_port_recommendations(
             PortRecommendationStatus::ComparableAlternatives
         } else {
             recommended = Some(best.scope.clone());
+            recommended_conditions = best.conditions.clone();
             PortRecommendationStatus::RecommendedStartingPoint
         }
     } else if !candidates.is_empty() && candidates.iter().all(known_unsuitable) {
@@ -375,6 +409,7 @@ pub fn assess_port_recommendations(
         evaluated_at: input.evaluated_at,
         status,
         recommended,
+        recommended_conditions,
         comparable,
         candidates,
         retained_regressions: regressions,
@@ -444,16 +479,33 @@ fn assess_candidate(
     if scope.platform != context.platform || scope.environment_id != context.environment_id {
         reasons.push(R::DifferentPlatformOrEnvironment);
     }
+    // Unregistered original files condition the advice; they never make an
+    // unsuitable candidate suitable or another device's performance apply here.
+    let mut conditions = BTreeSet::new();
     if !context
         .available_source_profiles
         .contains(&scope.source_profile_id)
     {
-        reasons.push(R::SourceNotSelected);
+        conditions.insert(RecommendationCondition::RequiresOriginalFiles {
+            source_profile_id: scope.source_profile_id.clone(),
+        });
     }
-    match candidate.operation_eligibility {
+    match &candidate.operation_eligibility {
         RecommendationOperationEligibility::Allowed => {}
         RecommendationOperationEligibility::Unknown { .. } => reasons.push(R::OperationUnknown),
         RecommendationOperationEligibility::Held { .. } => reasons.push(R::OperationHeld),
+        RecommendationOperationEligibility::AwaitingOriginalFiles {
+            source_profile_ids, ..
+        } => {
+            if source_profile_ids.is_empty() {
+                reasons.push(R::OperationUnknown);
+            }
+            for source_profile_id in source_profile_ids {
+                conditions.insert(RecommendationCondition::RequiresOriginalFiles {
+                    source_profile_id: source_profile_id.clone(),
+                });
+            }
+        }
     }
     let required_capabilities = context
         .required_capabilities
@@ -479,7 +531,11 @@ fn assess_candidate(
         .collect();
     if evidence.iter().any(|record| {
         record.disposition == RecommendationEvidenceDisposition::Invalid
-            && record.evidence.scope == *scope
+            && applies_to_scope(
+                &record.evidence.scope,
+                Some(record.evidence.dimension),
+                scope,
+            )
     }) {
         reasons.push(R::InvalidEvidence);
     }
@@ -493,7 +549,7 @@ fn assess_candidate(
         .iter()
         .filter(|regression| {
             regression.observed_at <= input.evaluated_at
-                && same_playing_scope(&regression.affected_scope, scope)
+                && same_playing_scope(&regression.affected_scope, regression.dimension, scope)
                 && !regression_resolved(input, regression, scope, regressions)
         })
         .map(|regression| regression.id.clone())
@@ -556,6 +612,7 @@ fn assess_candidate(
         ranking_score_basis_points: (coverage > 0).then_some(score as u16),
         evidence_coverage_permille: coverage as u16,
         recommendation_eligible: reasons.is_empty(),
+        conditions: conditions.into_iter().collect(),
         unresolved_regression_ids,
         reasons,
     }
@@ -582,7 +639,11 @@ fn assess_evidence(
                 .filter(|evidence| evidence.observed_at <= evaluated_at)
                 .count();
             group.iter().map(move |evidence| {
-                let disposition = if evidence.scope != candidate.scope {
+                let disposition = if !applies_to_scope(
+                    &evidence.scope,
+                    Some(evidence.dimension),
+                    &candidate.scope,
+                ) {
                     D::HistoricalScope
                 } else if evidence.observed_at > evaluated_at {
                     D::FutureObservation
@@ -629,7 +690,11 @@ fn assess_evidence(
         let valid = targets.iter().all(|matches| {
             matches.len() == 1
                 && matches[0].disposition == D::Current
-                && matches[0].evidence.scope == correction.scope
+                && applies_to_scope(
+                    &matches[0].evidence.scope,
+                    Some(correction.dimension),
+                    &correction.scope,
+                )
                 && matches[0].evidence.dimension == correction.dimension
                 // Strict time ordering excludes cycles without implicit latest-wins behavior.
                 && matches[0].evidence.observed_at < correction.observed_at
@@ -705,12 +770,33 @@ fn assess_dimension(
     }
 }
 
-fn same_playing_scope(left: &RecommendationScope, right: &RecommendationScope) -> bool {
+/// Whether a fact observed for `observed` applies to `scope`: every identity
+/// must match, and the environment too when the fact is device-specific. A
+/// fact without a dimension is treated as platform-wide, so failures apply at
+/// least as broadly as the successes they would otherwise cancel.
+pub(crate) fn applies_to_scope(
+    observed: &RecommendationScope,
+    dimension: Option<RecommendationDimension>,
+    scope: &RecommendationScope,
+) -> bool {
+    same_playing_scope(observed, dimension, scope)
+        && observed.release_id == scope.release_id
+        && observed.artifact_id == scope.artifact_id
+}
+
+/// Like [`applies_to_scope`], but across releases and artifacts: an accepted
+/// failure is not resolved by a new tag or download.
+fn same_playing_scope(
+    left: &RecommendationScope,
+    dimension: Option<RecommendationDimension>,
+    right: &RecommendationScope,
+) -> bool {
     left.game_id == right.game_id
         && left.edition_id == right.edition_id
         && left.port_id == right.port_id
         && left.platform == right.platform
-        && left.environment_id == right.environment_id
+        && (left.environment_id == right.environment_id
+            || !dimension.is_some_and(RecommendationDimension::environment_specific))
         && left.source_profile_id == right.source_profile_id
         && left.route_id == right.route_id
 }
@@ -731,7 +817,7 @@ fn regression_resolved(
             correction.regression_id == regression.id
                 && regression.dimension.is_some()
                 && correction.dimension == regression.dimension
-                && correction.scope == *scope
+                && applies_to_scope(&correction.scope, correction.dimension, scope)
                 && correction.kind == RecommendationEvidenceKind::GameplayObserved
                 && correction.observed_at > regression.observed_at
                 && correction.observed_at <= input.evaluated_at

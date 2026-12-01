@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "super-smash-bros-melee-desktop-melee",
+    "project_url": "https://github.com/Mwrnk/desktop-melee",
+    "name": "Super Smash Bros. Melee / Desktop Melee (Mwrnk)",
+    "summary": "Super Smash Bros. Melee on your Mac's desktop: fighters on the Dock, screen edges as blastzones. Built on the Melee decompilation via melee-pc. Bring your own disc.",
+    "issue_number": 7219,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-smash-bros-melee",
+      "evidence_urls": [
+        "https://github.com/Mwrnk/desktop-melee",
+        "https://github.com/Mwrnk/desktop-melee/blob/bfb499e8976029f51a7131fab4240a96a6d74590/README.md#L12-L12"
+      ],
+      "source_editions": [
+        {
+          "id": "super-smash-bros-melee-gamecube-ntsc-u-v1-02",
+          "title": "Super Smash Bros. Melee (GameCube, NTSC-U v1.02)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/Mwrnk/desktop-melee/blob/bfb499e8976029f51a7131fab4240a96a6d74590/README.md#L12-L12"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Super Smash Bros. Melee",
+    "artwork": {
+      "game_id": 1627,
+      "cover_id": 95863,
+      "image_id": "co21yv",
+      "image_sha256": "b27bb8db7367c3b4413717e6ca1cac199ffa1cea9191abe1a427360e5ad1e63f",
+      "game_slug": "super-smash-bros-melee",
+      "match_kind": "underlying-game"
+    }
+  }
+}

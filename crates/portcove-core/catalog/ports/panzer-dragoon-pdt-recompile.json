@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "panzer-dragoon-pdt-recompile",
+    "name": "Panzer Dragoon / Panzer Dragoon Trilogy Recompiled",
+    "original_game_title": "Panzer Dragoon",
+    "original_game": {
+      "format_version": 1,
+      "id": "panzer-dragoon",
+      "evidence_urls": [
+        "https://www.yabasanshiro.com/pds-recompile",
+        "https://www.yabasanshiro.com/pds-recompile/linux"
+      ],
+      "source_editions": [
+        {
+          "id": "panzer-dragoon-sega-saturn-japan-gs-9015-v1-001",
+          "title": "Panzer Dragoon (Sega Saturn, Japan GS-9015 V1.001)",
+          "system": "sega-saturn",
+          "evidence_urls": ["https://www.yabasanshiro.com/pds-recompile"]
+        },
+        {
+          "id": "panzer-dragoon-sega-saturn-north-america-mk-81009-v1-001",
+          "title": "Panzer Dragoon (Sega Saturn, North America MK-81009 V1.001)",
+          "system": "sega-saturn",
+          "evidence_urls": ["https://www.yabasanshiro.com/pds-recompile"]
+        },
+        {
+          "id": "panzer-dragoon-sega-saturn-europe-mk-81009-v1-000",
+          "title": "Panzer Dragoon (Sega Saturn, Europe MK-81009 V1.000)",
+          "system": "sega-saturn",
+          "evidence_urls": ["https://www.yabasanshiro.com/pds-recompile"]
+        }
+      ]
+    },
+    "summary": "The shared trilogy builder prepares this game from your own matching Saturn disc. Upstream publishes the builder for Windows and Linux.",
+    "project_url": "https://www.yabasanshiro.com/pds-recompile",
+    "issue_number": 7356,
+    "listed_at": "2026-12-01",
+    "setup_url": "https://www.yabasanshiro.com/pds-recompile",
+    "release_url": "https://www.yabasanshiro.com/pds-recompile",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "tracking_issue": 7356,
+        "explanation": "The publisher provides checksums for the builder. Before Portcove offers these downloads, verify the exact package contents, distribution permission, and the original-disc and save boundaries.",
+        "reconsider_when": ["attributable-grant", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "panzer-dragoon-pdt-recompile",
+    "origin": {
+      "project_url": "https://www.yabasanshiro.com/pds-recompile"
+    },
+    "decisions": []
+  }
+}

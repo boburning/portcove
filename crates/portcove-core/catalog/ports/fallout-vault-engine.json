@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "fallout-vault-engine",
+    "project_url": "https://github.com/mikyowski-ui/vault-engine",
+    "name": "Fallout / Vault Engine",
+    "summary": "Clean-room, cross-platform Rust engine that runs the 1997 Fallout campaign from your own game files",
+    "issue_number": 6050,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "fallout",
+      "evidence_urls": ["https://github.com/mikyowski-ui/vault-engine"],
+      "source_editions": []
+    },
+    "original_game_title": "Fallout",
+    "artwork": {
+      "game_id": 13,
+      "cover_id": 91139,
+      "image_id": "co1ybn",
+      "image_sha256": "b16ff3e6dafa9c626cc48e73a88fe7d3d9d6e1500eb1991960b61f309637208f",
+      "game_slug": "fallout-a-post-nuclear-role-playing-game",
+      "match_kind": "underlying-game"
+    }
+  }
+}

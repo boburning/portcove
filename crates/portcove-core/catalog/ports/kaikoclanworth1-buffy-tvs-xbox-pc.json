@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "kaikoclanworth1-buffy-tvs-xbox-pc",
+    "project_url": "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc",
+    "name": "Buffy the Vampire Slayer (original Xbox) / buffy-tvs-xbox-pc (KaikoClanworth1)",
+    "summary": "Unofficial native PC port of Buffy the Vampire Slayer (Xbox, 2002). Bring your own disc.",
+    "issue_number": 8937,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "buffy-the-vampire-slayer",
+      "evidence_urls": [
+        "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc",
+        "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc/blob/d382c8598fe9f6d1757f56b70f6d16524e63a5ef/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "buffy-the-vampire-slayer-xbox-europe-pal",
+          "title": "Buffy the Vampire Slayer (Xbox Europe PAL)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/KaikoClanworth1/buffy-tvs-xbox-pc/blob/d382c8598fe9f6d1757f56b70f6d16524e63a5ef/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Buffy the Vampire Slayer",
+    "artwork": {
+      "game_id": 5760,
+      "cover_id": 122583,
+      "image_id": "co2ml3",
+      "image_sha256": "3d4a402a097ac960c232b7489d2a7aabb5883e852e3d14ad39ab5bc8f14f3020",
+      "game_slug": "buffy-the-vampire-slayer",
+      "match_kind": "underlying-game"
+    }
+  }
+}

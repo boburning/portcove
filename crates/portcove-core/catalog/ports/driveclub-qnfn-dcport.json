@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "driveclub-qnfn-dcport",
+    "project_url": "https://github.com/qnfn/Driveclub-Port",
+    "name": "Driveclub / qnfn DCport",
+    "summary": "Driveclub PS4 PC Port",
+    "issue_number": 6028,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "driveclub",
+      "evidence_urls": ["https://github.com/qnfn/Driveclub-Port"],
+      "source_editions": [
+        {
+          "id": "driveclub-playstation-4",
+          "title": "DriveClub (PlayStation 4)",
+          "system": "playstation-4",
+          "evidence_urls": ["https://github.com/qnfn/Driveclub-Port"]
+        }
+      ]
+    },
+    "original_game_title": "DriveClub",
+    "artwork": {
+      "game_id": 1940,
+      "cover_id": 127004,
+      "image_id": "co2pzw",
+      "image_sha256": "d5c35f7266fcd2f846c981f52b69c2a03dd0ef4266e3cf08c64b4821db8208c7",
+      "game_slug": "driveclub",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -288,10 +288,7 @@ pub fn plan_steam_artwork(request: &SteamArtworkPlanRequest) -> Result<SteamArtw
                 .find(|record| record.marker == marker && record.role == change.role)?;
             let path = grid_path.join(&record.file_name);
             (change.existing_sha256.as_deref() == Some(record.sha256.as_str())
-                && change
-                    .existing_paths
-                    .iter()
-                    .any(|existing| *existing == path))
+                && change.existing_paths.contains(&path))
             .then(|| (change.role, record.source_asset_sha256.clone()))
         })
         .collect::<Vec<_>>();

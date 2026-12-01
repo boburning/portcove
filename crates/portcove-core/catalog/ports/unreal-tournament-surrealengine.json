@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "unreal-tournament-surrealengine",
+    "project_url": "https://github.com/dpjudas/SurrealEngine",
+    "name": "Unreal Tournament / SurrealEngine (dpjudas)",
+    "summary": "SurrealEngine reports starting Unreal Tournament versions 436 and 469c. Some map and touch-event behavior remains incomplete.",
+    "issue_number": 6948,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "unreal-tournament",
+      "evidence_urls": ["https://github.com/dpjudas/SurrealEngine"],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L68-L74"
+          ],
+          "title": "Unreal Tournament (1999, original installation, version 436)",
+          "id": "unreal-tournament-1999-original-installation-436"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/dpjudas/SurrealEngine/blob/c4d8f0182200d96ec622ae07c2506da76c7a2a28/Docs/Status.md#L68-L74"
+          ],
+          "title": "Unreal Tournament (1999, original installation, version 469c)",
+          "id": "unreal-tournament-1999-original-installation-469c"
+        }
+      ]
+    },
+    "original_game_title": "Unreal Tournament"
+  }
+}

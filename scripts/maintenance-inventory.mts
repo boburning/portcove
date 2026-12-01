@@ -24,7 +24,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { channels } from "../apps/desktop/src/catalog-values.generated.ts";
 import { isRecord } from "./runtime-values.mts";
-import { readScheduledArtworkHealth } from "./maintenance-artwork-health.mts";
+import {
+  readScheduledArtworkHealth,
+  readScheduledMediaArtworkHealth,
+} from "./maintenance-artwork-health.mts";
 import { inspectCatalogDefinitions } from "./observe-configured-upstream.mts";
 import {
   MaintenanceStoreError,
@@ -36,11 +39,22 @@ import {
 import { portCatalogMarkers, portKeyMarkers } from "./roadmap-issue.mts";
 import { explicitBlockerFields } from "./roadmap-qualification.mts";
 import {
+  backlogLifecycleReview,
+  dependencyWake,
   issueReconsiderations,
   reconsiderationSql,
   targetReconsiderations,
 } from "./maintenance-reconsiderations.mts";
 import { buildUniverse, type UniverseEntry } from "./maintenance-universe.mts";
+import {
+  assessmentScope,
+  boundVisible,
+  loadedCollectorIdentity,
+  listingsPath,
+  mechanismOf,
+  type AssessmentScope,
+  type SubjectScope,
+} from "./maintenance-assessment-scope.mts";
 import {
   attentionConditions,
   readReleaseHealth,
@@ -206,6 +220,30 @@ function git(args: string[]) {
   return result.stdout;
 }
 
+/** Every tracked blob's object ID at a revision, by repository path. */
+function committedBlobs(revision: string) {
+  const blobs = new Map<string, string>();
+  for (const entry of git(["ls-tree", "-r", "-z", "--full-tree", revision]).split("\0")) {
+    const match = /^[0-7]{6} blob ([0-9a-f]{40,64})\t(.+)$/su.exec(entry);
+    if (match) blobs.set(match[2]!, match[1]!);
+  }
+  return blobs;
+}
+
+/** Paths that differ from `HEAD` in the checkout, tracked or not. */
+function dirtyPaths() {
+  const paths = new Set<string>();
+  const entries = git(["status", "--porcelain=v1", "-z", "--untracked-files=all"]).split("\0");
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index]!;
+    if (entry.length < 4) continue;
+    paths.add(entry.slice(3));
+    // A rename or copy is followed by its original path.
+    if (entry[0] === "R" || entry[0] === "C") paths.add(entries[++index] ?? "");
+  }
+  return paths;
+}
+
 /** A file's exact bytes at a commit; fails when the commit or path is unavailable locally. */
 function committedBytes(revision: string, file: string) {
   if (!/^[a-f0-9]{40}$/u.test(revision)) throw new MaintenanceStoreError("Invalid commit identity");
@@ -272,7 +310,40 @@ export const isolationScope = "fresh-empty-library-preferences-diagnostics-lock"
  * lock (the CLI's maintained isolation overrides), so a collection never
  * touches or rotates the maintainer's real Portcove state.
  */
-async function isolatedCli(cli: string, args: string[]) {
+/** A Core process exceeded its time or output budget; the read said nothing about its ports. */
+export class CoreBudgetExceeded extends MaintenanceStoreError {
+  readonly budget: "time" | "output";
+  constructor(budget: "time" | "output", command: string) {
+    super(`portcove ${command} exceeded its ${budget} budget`);
+    this.budget = budget;
+  }
+}
+
+/** Per-process budgets for an isolated Core read. */
+export interface CoreBudget {
+  timeoutMs: number;
+  maxBufferBytes: number;
+}
+/**
+ * The whole Core read's deadline. Splitting can run up to 2n-1 processes for an
+ * n-port chunk, so the read as a whole is bounded too: no process starts after
+ * the deadline, each process's time budget is cut to what remains, and ports
+ * not read by then are gaps. With the 15-minute collection transaction this
+ * stays inside the hosted step's 40 minutes.
+ */
+export const coreReadDeadlineMs = 15 * 60_000;
+
+export const defaultCoreBudget: CoreBudget = {
+  timeoutMs: 120_000,
+  maxBufferBytes: 16 * 1024 * 1024,
+};
+
+async function isolatedCli(
+  cli: string,
+  args: string[],
+  budget: CoreBudget = defaultCoreBudget,
+  onOutputBytes?: (bytes: number) => void,
+) {
   // Core refuses paths below a symlink (macOS /var, a linked TMPDIR) and diagnostics
   // would then fall back to the platform directory, so the root is a resolved real path.
   const root = mkdtempSync(path.join(realpathSync(os.tmpdir()), "portcove-inventory-"));
@@ -286,8 +357,8 @@ async function isolatedCli(cli: string, args: string[]) {
           ["--library", library, "--json", ...args],
           {
             encoding: "utf8",
-            timeout: 120_000,
-            maxBuffer: 16 * 1024 * 1024,
+            timeout: budget.timeoutMs,
+            maxBuffer: budget.maxBufferBytes,
             windowsHide: true,
             env: {
               ...process.env,
@@ -307,9 +378,15 @@ async function isolatedCli(cli: string, args: string[]) {
             },
           },
           (error, stdout, stderr) => {
-            if (error && (error.killed || error.signal || typeof error.code !== "number"))
+            if ((error?.code as unknown) === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER")
+              reject(new CoreBudgetExceeded("output", args[0] ?? "command"));
+            else if (error?.killed) reject(new CoreBudgetExceeded("time", args[0] ?? "command"));
+            else if (error && (error.signal || typeof error.code !== "number"))
               reject(new MaintenanceStoreError(`portcove ${args[0]} did not finish`));
-            else resolve({ status: error ? (error.code as number) : 0, stdout, stderr });
+            else {
+              onOutputBytes?.(Buffer.byteLength(stdout));
+              resolve({ status: error ? (error.code as number) : 0, stdout, stderr });
+            }
           },
         );
       },
@@ -333,6 +410,158 @@ async function isolatedCli(cli: string, args: string[]) {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+}
+
+/** Ports per Core process when the CLI offers the batch read; bounds each process's output. */
+export const coreBatchSize = 200;
+/** Argument characters per batch process, well under the Windows command-line limit. */
+export const coreBatchArgumentChars = 24_000;
+
+/**
+ * Core assessments for many ports. With `port-capabilities-batch` one process
+ * loads the catalog once per chunk of at most `coreBatchSize` ports and
+ * `coreBatchArgumentChars` argument characters; each port's report, or its
+ * refusal code and message, is what the single-port command returns. A
+ * refused envelope records every port of its chunk as that failure, as the
+ * single-port command would for each; output that is not a valid envelope
+ * stops the collection, which then records nothing. Without the batch
+ * command, one process per port.
+ */
+export async function coreCapabilitiesMany(
+  cli: string,
+  ids: readonly string[],
+  options: {
+    batch: boolean;
+    concurrency: number;
+    onProcess?: () => void;
+    /** Per-process budgets; the defaults otherwise. */
+    budget?: CoreBudget;
+    /** Each batch process's output size, and each split of a chunk that exceeded a budget. */
+    onOutputBytes?: (bytes: number) => void;
+    onSplit?: (ports: number) => void;
+    /** Milliseconds the whole read may take; `coreReadDeadlineMs` otherwise. */
+    deadlineMs?: number;
+  },
+): Promise<Map<string, CapabilityObservation>> {
+  const deadline = performance.now() + (options.deadlineMs ?? coreReadDeadlineMs);
+  const results = new Map<string, CapabilityObservation>();
+  if (!options.batch) {
+    const read = await mapBounded(ids, options.concurrency, async (id) => {
+      // An older CLI reads one port per process; no process starts after the deadline.
+      if (performance.now() >= deadline)
+        return [
+          id,
+          {
+            ok: false,
+            error: {
+              code: "core-read-deadline",
+              message: "The Core read reached its deadline before this port",
+            },
+          },
+        ] as const;
+      options.onProcess?.();
+      return [id, await coreCapabilities(cli, id)] as const;
+    });
+    for (const [id, observation] of read) results.set(id, observation);
+    return results;
+  }
+  const chunks: string[][] = [];
+  let chars = 0;
+  for (const id of ids) {
+    const cost = id.length + " --port ".length;
+    const last = chunks.at(-1);
+    if (!last || last.length >= coreBatchSize || chars + cost > coreBatchArgumentChars) {
+      chunks.push([id]);
+      chars = cost;
+    } else {
+      last.push(id);
+      chars += cost;
+    }
+  }
+  const failure = (code: unknown, message: unknown): CapabilityObservation => ({
+    ok: false,
+    error: {
+      code: typeof code === "string" ? code : "unknown",
+      message: typeof message === "string" ? message : "",
+    },
+  });
+  // A chunk that exceeds its time or output budget is split in half, down to
+  // single ports, so one slow or oversized port cannot fail every scheduled run.
+  // A single port that still exceeds it is a gap: the run is partial and the
+  // next one reads everything again.
+  const read = async (chunk: string[]): Promise<void> => {
+    const remaining = Math.floor(deadline - performance.now());
+    if (remaining <= 0) {
+      for (const id of chunk)
+        results.set(
+          id,
+          failure("core-read-deadline", "The Core read reached its deadline before this port"),
+        );
+      return;
+    }
+    options.onProcess?.();
+    const budget = options.budget ?? defaultCoreBudget;
+    let envelope: Awaited<ReturnType<typeof isolatedCli>>;
+    try {
+      envelope = await isolatedCli(
+        cli,
+        ["port-capabilities-batch", ...chunk.flatMap((id) => ["--port", id])],
+        { ...budget, timeoutMs: Math.min(budget.timeoutMs, remaining) },
+        options.onOutputBytes,
+      );
+    } catch (error) {
+      if (!(error instanceof CoreBudgetExceeded)) throw error;
+      if (performance.now() >= deadline) {
+        for (const id of chunk)
+          results.set(
+            id,
+            failure("core-read-deadline", "The Core read reached its deadline before this port"),
+          );
+        return;
+      }
+      if (chunk.length === 1) {
+        results.set(
+          chunk[0]!,
+          failure(
+            `batch-${error.budget}-budget`,
+            `Core exceeded its ${error.budget} budget for this port`,
+          ),
+        );
+        return;
+      }
+      options.onSplit?.(chunk.length);
+      const half = Math.ceil(chunk.length / 2);
+      await read(chunk.slice(0, half));
+      await read(chunk.slice(half));
+      return;
+    }
+    if (!envelope.ok) {
+      for (const id of chunk)
+        results.set(id, failure(envelope.error?.code, envelope.error?.message));
+      return;
+    }
+    const reports = (envelope.data as { reports?: unknown } | undefined)?.reports;
+    if (
+      !Array.isArray(reports) ||
+      reports.length !== chunk.length ||
+      reports.some((entry, index) => !isRecord(entry) || entry.port_id !== chunk[index])
+    )
+      throw new MaintenanceStoreError("portcove port-capabilities-batch returned other ports");
+    for (const entry of reports as {
+      port_id: string;
+      ok: boolean;
+      report?: unknown;
+      error?: { code?: unknown; message?: unknown };
+    }[])
+      results.set(
+        entry.port_id,
+        entry.ok === true
+          ? { ok: true, report: entry.report }
+          : failure(entry.error?.code, entry.error?.message),
+      );
+  };
+  await mapBounded(chunks, options.concurrency, read);
+  return results;
 }
 
 /** The maintained Core assessment, read with fully isolated host state. */
@@ -424,6 +653,8 @@ export interface CollectedSubject {
   curatedPlatforms?: string[] | undefined;
   /** Null when a selective run reused the subject's unchanged Core result without calling Core. */
   capabilities: CapabilityObservation | null;
+  /** The subject's scoped reuse key; a read under it records the subject's reuse binding. */
+  scope?: SubjectScope | undefined;
 }
 
 /**
@@ -462,34 +693,6 @@ export const coreSemanticPaths = [
 ];
 
 /**
- * The Core semantics a run reads under: the Git object IDs of everything the
- * binary is built from, the producer's compiled catalog identity and
- * features, the API schema, projection, platform and isolation. Equal keys
- * mean the same code and data; the binary digest is deliberately excluded,
- * because every rebuild changes it.
- */
-export function coreReuseKey(input: {
-  trees: Readonly<Record<string, string>>;
-  producer: Pick<CoreProducer, "features" | "embedded_catalog_sha256" | "embedded_listings_sha256">;
-  apiSchema: number;
-  platform: string;
-}) {
-  return sha256(
-    canonicalJson({
-      trees: input.trees,
-      features: [...input.producer.features].sort(),
-      embedded_catalog_sha256: input.producer.embedded_catalog_sha256,
-      embedded_listings_sha256: input.producer.embedded_listings_sha256,
-      api: input.apiSchema,
-      projection: capabilityProjectionVersion,
-      platform: input.platform,
-      platform_identity: "cli-doctor-platform-v1",
-      isolation: isolationScope,
-    }),
-  );
-}
-
-/**
  * Whether a catalog observation became visible between two times: Core shows
  * clock-dated observations only once their `observed_at` (seconds) has passed,
  * so its output can change with no input changing. Any such value in the
@@ -516,23 +719,29 @@ export function clockWindowCrossed(
   return documents.some(visit);
 }
 
-/** The latest Core run of a source and the latest full read under a key, as the store holds them. */
+/** The latest Core run of a source and its latest complete full read, as the store holds them. */
 export interface ReuseHistory {
   latest: { coverage: string; reuse_key: string | null } | null;
   full_started_at: string | null;
 }
 
 /**
- * Plans a Core run. Selective reuse needs every condition; otherwise the run
- * is full and says why. A subject is reused only when its Core result and its
- * catalog fact are unchanged members of the decided baselines.
+ * Plans a Core run. Selective reuse needs a verified build, a complete latest
+ * run, a complete full read within `fullReassessmentDays` (the periodic full
+ * reconciliation) and the store's due selection; otherwise the run is full and
+ * says why. A subject is reused only when the store did not select it (same
+ * scoped key, catalog fact and result, no clock value visible since its read)
+ * and its Core result and catalog fact are unchanged members of the decided
+ * baselines.
  */
 export function planReassessment(input: {
   requested: "full" | "changed";
+  /** The run's base key (mechanism, shared data and policy); null when the build is unverified. */
   reuseKey: string | null;
   history: ReuseHistory | null;
   now: Date;
-  clockCrossed: (afterSeconds: number) => boolean;
+  /** Subjects the store selected for a Core read, with its reason; null when not asked. */
+  due: ReadonlyMap<string, string> | null;
   subjects: readonly { key: string; catalogDigest: string }[];
   catalogMembers: ReadonlyMap<string, string>;
   coreMembers: ReadonlyMap<string, string>;
@@ -548,18 +757,20 @@ export function planReassessment(input: {
       "the Core build's source binding is not verified, so its semantics cannot be keyed",
     );
   const latest = input.history?.latest;
-  if (!latest || latest.coverage !== "complete" || latest.reuse_key !== input.reuseKey)
-    return full("the latest Core run is not a complete read under the same key");
+  if (!latest || latest.coverage !== "complete")
+    return full("the latest Core run is not a complete read");
   const fullAt = input.history?.full_started_at ? Date.parse(input.history.full_started_at) : NaN;
   if (!Number.isFinite(fullAt) || input.now.getTime() - fullAt > fullReassessmentDays * 86_400_000)
-    return full(`no full read under this key within ${fullReassessmentDays} days`);
-  if (input.clockCrossed(Math.floor(fullAt / 1000)))
-    return full("a clock-dated catalog observation became visible since the last full read");
+    return full(`no complete full read within ${fullReassessmentDays} days`);
+  if (input.due === null) return full("the store's due selection is unavailable");
+  const due = input.due;
   const reused = new Set(
     input.subjects
       .filter(
         ({ key, catalogDigest }) =>
-          input.coreMembers.has(key) && input.catalogMembers.get(key) === catalogDigest,
+          !due.has(key) &&
+          input.coreMembers.has(key) &&
+          input.catalogMembers.get(key) === catalogDigest,
       )
       .map(({ key }) => key),
   );
@@ -567,9 +778,16 @@ export function planReassessment(input: {
     ? {
         reassessment: { mode: "selective", reuseKey: input.reuseKey },
         reused,
-        reason: `${reused.size} unchanged subjects reused under the same Core semantics`,
+        reason: `${reused.size} subjects reused under unchanged scoped dependencies; ${input.subjects.length - reused.size} read`,
       }
-    : full("no subject is unchanged under the same key");
+    : full("every subject's scoped dependencies changed or are due");
+}
+
+/** Counts of the store's due reasons, for the collection result. */
+export function dueReasons(due: ReadonlyMap<string, string>) {
+  const counts: Record<string, number> = {};
+  for (const reason of due.values()) counts[reason] = (counts[reason] ?? 0) + 1;
+  return counts;
 }
 
 /** The authored catalog fact of one subject, as stored by `catalog-records`. */
@@ -606,9 +824,12 @@ export interface IssueInventory {
     id: string;
     number: number;
     title: string;
+    url?: string;
     state: string;
     body?: string;
-    blockedBy?: { nodes: readonly { number: number; state: string }[] };
+    blockedBy?: {
+      nodes: readonly { id?: string; url?: string; number: number; state: string }[];
+    };
   }[];
   memberships: readonly {
     project_id: string;
@@ -652,13 +873,19 @@ export function issueFacts(inventory: IssueInventory) {
       `issue:${issue.number}`,
       {
         number: issue.number,
+        node_id: issue.id,
         title: issue.title,
+        url: issue.url,
         state: issue.state,
         catalog_ids: [...new Set(portCatalogMarkers(issue.body))].sort(),
         port_keys: [...new Set(portKeyMarkers(issue.body))].sort(),
         blocked_by: (issue.blockedBy?.nodes ?? [])
-          .map(({ number, state }) => ({ number, state }))
-          .sort((left, right) => left.number - right.number),
+          .map(({ id, url, number, state }) => ({ number, state, node_id: id, url }))
+          .sort(
+            (left, right) =>
+              left.number - right.number ||
+              (left.node_id ?? "").localeCompare(right.node_id ?? "", "en"),
+          ),
         project: (memberships.get(issue.id) ?? [])
           .map(({ project_id, isArchived, fieldValues }) => ({
             project_id,
@@ -1146,8 +1373,8 @@ export interface SourceBaseline {
   members: ReadonlyMap<string, string>;
 }
 
-/** The latest Core run of a source and its latest full read under one reuse key. */
-function reuseHistory(environment: NodeJS.ProcessEnv, source: string, key: string): ReuseHistory {
+/** The latest Core run of a source and its latest complete full read. */
+function reuseHistory(environment: NodeJS.ProcessEnv, source: string): ReuseHistory {
   return parseJson(
     runSql(
       environment,
@@ -1157,11 +1384,39 @@ function reuseHistory(environment: NodeJS.ProcessEnv, source: string, key: strin
                      WHERE run_id = portcove_maintenance.latest_run(${literal(source)})),
          'full_started_at', (SELECT started_at FROM portcove_maintenance.collection_runs
                               WHERE source = ${literal(source)} AND coverage = 'complete'
-                                AND reassessment = 'full' AND reuse_key = ${literal(key)}
+                                AND reassessment = 'full'
                               ORDER BY acquisition DESC LIMIT 1));`,
     ).trim(),
     "maintenance reuse history",
   ) as ReuseHistory;
+}
+
+/** One subject's desired reuse binding, as `core_reassessment_due` reads it. */
+export interface DesiredBinding {
+  s: string;
+  k: string;
+  c: string;
+  v: number | null;
+}
+
+/**
+ * The subjects the store selects for a Core read, with their reasons. The
+ * store compares bindings and members itself and returns only these rows.
+ */
+export function reassessmentDue(
+  environment: NodeJS.ProcessEnv,
+  source: string,
+  desired: readonly DesiredBinding[],
+) {
+  const rows = parseJson(
+    runSql(
+      environment,
+      `SELECT coalesce(json_agg(json_build_array(subject_key, reason)), '[]')
+         FROM portcove_maintenance.core_reassessment_due(${literal(source)}, ${jsonLiteral(desired)});`,
+    ).trim(),
+    "maintenance reassessment selection",
+  ) as [string, string][];
+  return new Map(rows);
 }
 
 /** Latest present content digest per subject, as of the source's latest finished run. */
@@ -1203,6 +1458,15 @@ export const staleCollectionPattern = /stale maintenance collection for /u;
 /** Another run finished after the changes-only baseline was read. */
 export const baselineChangedPattern = /maintenance baseline changed for /u;
 
+type ArtworkHealthCollection = {
+  revision: string;
+  failed?: boolean;
+  complete: boolean;
+  expected: number | null;
+  facts: ReadonlyMap<string, unknown>;
+  gaps: SourceGap[];
+};
+
 /**
  * One transaction: the catalog and Core runs, their observations, assessments and
  * transitions. In `all` mode a source stores only changed subjects plus absences
@@ -1227,6 +1491,7 @@ export function collectionSql(input: {
     issues?: ReadonlyMap<string, string>;
     releaseHealth?: ReadonlyMap<string, string>;
     artworkHealth?: ReadonlyMap<string, string>;
+    mediaArtworkHealth?: ReadonlyMap<string, string>;
     releaseContent?: ReadonlyMap<string, string>;
     upstream?: ReadonlyMap<string, string>;
     hostedIntake?: ReadonlyMap<string, string>;
@@ -1279,14 +1544,8 @@ export function collectionSql(input: {
     /** Deferred ports; each carries the findings this report already has for it. */
     gaps: SourceGap[];
   };
-  artworkHealth?: {
-    revision: string;
-    failed?: boolean;
-    complete: boolean;
-    expected: number | null;
-    facts: ReadonlyMap<string, unknown>;
-    gaps: SourceGap[];
-  };
+  artworkHealth?: ArtworkHealthCollection;
+  mediaArtworkHealth?: ArtworkHealthCollection;
   upstream?: UpstreamObservation;
   progress?: ProgressCollection;
   hostedIntake?: HostedIntakeObservation;
@@ -1344,6 +1603,7 @@ export function collectionSql(input: {
            ...(input.issues ? ["issues-project"] : []),
            ...(input.releaseHealth ? ["release-health"] : []),
            ...(input.artworkHealth ? ["cover-artwork-health"] : []),
+           ...(input.mediaArtworkHealth ? ["media-artwork-health"] : []),
            ...(input.releaseContent ? ["release-content"] : []),
            ...(input.upstream ? ["upstream-observations"] : []),
            ...(input.hostedIntake ? ["hosted-intake"] : []),
@@ -1431,6 +1691,23 @@ export function collectionSql(input: {
       revision: coreRevision,
       payload: capabilityFact,
     });
+    if (subject.scope && input.mode === "all" && input.reassessment?.reuseKey)
+      // The read binds the subject's scoped key and the newest clock value it
+      // saw. An unchanged binding is left alone.
+      lines.push(
+        `INSERT INTO portcove_maintenance.core_reuse_bindings AS b
+           (source, subject_key, scope_key, catalog_digest, content_sha256, run_id, read_at, visible_until)
+         VALUES (${literal(coreSource)}, ${literal(key)}, ${literal(subject.scope.key)}, ${literal(catalogDigest)},
+           ${literal(capabilityDigest)}, ${literal(coreRun)}, ${literal(input.startedAt)},
+           ${subject.scope.visibleUntil ?? "NULL"})
+         ON CONFLICT (source, subject_key) DO UPDATE SET
+           scope_key = EXCLUDED.scope_key, catalog_digest = EXCLUDED.catalog_digest,
+           content_sha256 = EXCLUDED.content_sha256, run_id = EXCLUDED.run_id, read_at = EXCLUDED.read_at,
+           visible_until = EXCLUDED.visible_until
+         WHERE (b.scope_key, b.catalog_digest, b.content_sha256, b.visible_until)
+                 IS DISTINCT FROM (EXCLUDED.scope_key, EXCLUDED.catalog_digest, EXCLUDED.content_sha256,
+                                   EXCLUDED.visible_until);`,
+      );
     // Core results are per host platform, so is the assessment history.
     const assessed = assessmentSubject(subject.id, input.platform);
     const result = capabilityResult(capabilityFact);
@@ -1720,34 +1997,44 @@ export function collectionSql(input: {
       input.targets.failure ? null : input.targets.expected,
     ]);
   }
-  const artworkHealthRun = `cover-artwork-health:${token}`;
-  if (input.artworkHealth) {
+  const artworkSources = {
+    "cover-artwork-health": "artworkHealth",
+    "media-artwork-health": "mediaArtworkHealth",
+  } as const;
+  const artworkRuns = Object.entries(artworkSources).map(([source, key]) => ({
+    source,
+    key,
+    run: `${source}:${token}`,
+  }));
+  for (const { source, key, run } of artworkRuns) {
+    const observation = input[key];
+    if (!observation) continue;
     if (input.mode !== "all")
-      throw new MaintenanceStoreError("Cover artwork health collection requires --all");
+      throw new MaintenanceStoreError(`${source} collection requires --all`);
     lines.push(
       `INSERT INTO portcove_maintenance.collection_runs (run_id, source, runner, source_revision, started_at, acquisition) VALUES
-        (${literal(artworkHealthRun)}, 'cover-artwork-health', ${literal(input.runner)}, ${literal(input.artworkHealth.revision)}, ${literal(input.startedAt)}, ${acquisition});`,
+        (${literal(run)}, ${literal(source)}, ${literal(input.runner)}, ${literal(observation.revision)}, ${literal(input.startedAt)}, ${acquisition});`,
     );
     const artworkFacts = new Map<string, Fact>();
-    for (const [key, payload] of input.artworkHealth.facts)
-      artworkFacts.set(key, {
+    for (const [subject, payload] of observation.facts)
+      artworkFacts.set(subject, {
         digest: sha256(canonicalJson(payload)),
-        scope: { source: "cover-artwork-health", authority: "none" },
-        revision: input.artworkHealth.revision,
+        scope: { source, authority: "none" },
+        revision: observation.revision,
         payload,
       });
     runs.push([
-      artworkHealthRun,
-      input.artworkHealth.revision,
-      input.artworkHealth.failed ? "failed" : input.artworkHealth.complete ? "complete" : "partial",
-      input.artworkHealth.gaps,
+      run,
+      observation.revision,
+      observation.failed ? "failed" : observation.complete ? "complete" : "partial",
+      observation.gaps,
       artworkFacts,
-      input.latest?.artworkHealth,
-      input.artworkHealth.expected,
+      input.latest?.[key],
+      observation.expected,
     ]);
   }
   const sourceOf = new Map([
-    [artworkHealthRun, "cover-artwork-health"],
+    ...artworkRuns.map(({ run, source }) => [run, source] as const),
     [targetsRun, "core-target-routes"],
     [publicationRun, "definition-publication"],
     [deliveryRun, "definition-delivery"],
@@ -1959,6 +2246,7 @@ export async function collect(options: {
   /** With `all`, also collect the latest scheduled release-health report. */
   releaseHealth?: (() => Promise<ReleaseHealthInput>) | undefined;
   artworkHealth?: string | undefined;
+  mediaArtworkHealth?: string | undefined;
   /** With `all`, also collect the latest scheduled release-content scan report. */
   releaseContent?: (() => Promise<ReleaseContentInput>) | undefined;
   /** With `all`, also collect the newest retained upstream observer checkpoint. */
@@ -1980,7 +2268,12 @@ export async function collect(options: {
   const cliSha256 = sha256(readFileSync(options.cli));
   const envelope = await isolatedCli(options.cli, ["capabilities"]);
   const capabilities = envelope.data as
-    | { schema_version?: unknown; port_capability_schema?: unknown; platforms?: unknown }
+    | {
+        schema_version?: unknown;
+        port_capability_schema?: unknown;
+        platforms?: unknown;
+        commands?: unknown;
+      }
     | undefined;
   if (
     !envelope.ok ||
@@ -2040,28 +2333,51 @@ export async function collect(options: {
       : undefined,
     curatedPlatforms: definitions.curated.get(id),
   }));
-  const reuseKey =
-    producer && bindingVerified
-      ? coreReuseKey({
-          trees: Object.fromEntries(
-            coreSemanticPaths.map((entry) => {
-              const object = spawnSync(
-                "git",
-                ["rev-parse", "--verify", "--quiet", `${revision}:${entry}`],
-                {
-                  cwd: repositoryRoot,
-                  encoding: "utf8",
-                },
-              );
-              return [entry, object.status === 0 ? object.stdout.trim() : "absent"];
-            }),
-          ),
-          producer,
-          apiSchema,
-          platform,
+  const coreSource = coreSourceName(platform);
+  const coreTrees = Object.fromEntries(
+    coreSemanticPaths.map((entry) => {
+      const object = spawnSync(
+        "git",
+        ["rev-parse", "--verify", "--quiet", `${revision}:${entry}`],
+        {
+          cwd: repositoryRoot,
+          encoding: "utf8",
+        },
+      );
+      return [entry, object.status === 0 ? object.stdout.trim() : "absent"];
+    }),
+  );
+  const reviewedListingsBytes = bindingVerified ? committedBytes(revision, listingsPath) : null;
+  const listingsBytesVerified =
+    reviewedListingsBytes !== null &&
+    sha256(reviewedListingsBytes) === producer?.embedded_listings_sha256;
+  // Scoped reuse keys need the reviewed catalog and listings to be exactly what
+  // the binary embeds; otherwise every Core result is read again.
+  const scope: AssessmentScope | null =
+    producer && bindingVerified && catalogBytesVerified && listingsBytesVerified
+      ? assessmentScope({
+          mechanism: mechanismOf({
+            repositoryRoot,
+            cli: options.cli,
+            blobs: committedBlobs(revision),
+            trees: coreTrees,
+            dirty: dirtyPaths(),
+          }),
+          catalog: JSON.parse(reviewedCatalogBytes.toString("utf8")) as Record<string, unknown>,
+          listings: JSON.parse(reviewedListingsBytes.toString("utf8")) as Record<string, unknown>,
+          ids,
+          policy: {
+            features: producer.features,
+            apiSchema,
+            projection: capabilityProjectionVersion,
+            platform: `${platform};cli-doctor-platform-v1`,
+            isolation: isolationScope,
+          },
+          collector: loadedCollectorIdentity,
+          nowSeconds: Math.floor(Date.now() / 1000),
         })
       : null;
-  const coreSource = coreSourceName(platform);
+  const reuseKey = scope?.baseKey ?? null;
   const decidedBaseline =
     requested === "changed"
       ? {
@@ -2069,39 +2385,70 @@ export async function collect(options: {
           core: latestMembers(options.environment, coreSource),
         }
       : undefined;
+  const subjectDigests = authored.map((subject) => ({
+    key: `port:${subject.id}`,
+    catalogDigest: sha256(canonicalJson(catalogFactOf(subject))),
+  }));
+  const history =
+    reuseKey === null || requested === "full"
+      ? null
+      : reuseHistory(options.environment, coreSource);
+  const due =
+    scope && history?.latest?.coverage === "complete"
+      ? reassessmentDue(
+          options.environment,
+          coreSource,
+          authored.map((subject, index) => {
+            const subjectScope = scope.subjects.get(subject.id)!;
+            return {
+              s: subjectDigests[index]!.key,
+              k: subjectScope.key,
+              c: subjectDigests[index]!.catalogDigest,
+              v: subjectScope.visibleUntil,
+            };
+          }),
+        )
+      : null;
   const plan = planReassessment({
     requested,
     reuseKey,
-    history:
-      reuseKey === null || requested === "full"
-        ? null
-        : reuseHistory(options.environment, coreSource, reuseKey),
+    history,
     now: new Date(),
-    clockCrossed: (afterSeconds) =>
-      clockWindowCrossed(
-        ["catalog.json", "listings.json"].map((file): unknown =>
-          JSON.parse(git(["show", `${revision}:crates/portcove-core/catalog/${file}`])),
-        ),
-        afterSeconds,
-        Math.floor(Date.now() / 1000),
-      ),
-    subjects: authored.map((subject) => ({
-      key: `port:${subject.id}`,
-      catalogDigest: sha256(canonicalJson(catalogFactOf(subject))),
-    })),
+    due,
+    subjects: subjectDigests,
     catalogMembers: decidedBaseline?.catalog.members ?? new Map(),
     coreMembers: decidedBaseline?.core.members ?? new Map(),
   });
-  const subjects: CollectedSubject[] = await mapBounded(
-    authored,
-    options.concurrency ?? 4,
-    async (subject) => ({
+  const toRead = authored.filter(({ id }) => !plan.reused.has(`port:${id}`)).map(({ id }) => id);
+  const coreBatch =
+    Array.isArray(capabilities.commands) &&
+    capabilities.commands.includes("port-capabilities-batch");
+  let coreProcesses = 0;
+  let coreLargestOutput = 0;
+  let coreSplits = 0;
+  const coreReadStarted = performance.now();
+  const coreRead = await coreCapabilitiesMany(options.cli, toRead, {
+    batch: coreBatch,
+    concurrency: options.concurrency ?? 4,
+    onProcess: () => coreProcesses++,
+    onOutputBytes: (bytes) => (coreLargestOutput = Math.max(coreLargestOutput, bytes)),
+    onSplit: () => coreSplits++,
+  });
+  const coreReadSeconds = (performance.now() - coreReadStarted) / 1000;
+  // A clock value that became visible while Core read is unknown to the plan;
+  // such a binding records -1, so the next run reads the subject again.
+  const afterReadSeconds = Math.floor(Date.now() / 1000);
+  const subjects: CollectedSubject[] = authored.map((subject) => {
+    const subjectScope = scope?.subjects.get(subject.id);
+    return {
       ...subject,
-      capabilities: plan.reused.has(`port:${subject.id}`)
-        ? null
-        : await coreCapabilities(options.cli, subject.id),
-    }),
-  );
+      capabilities: plan.reused.has(`port:${subject.id}`) ? null : coreRead.get(subject.id)!,
+      scope: subjectScope && {
+        ...subjectScope,
+        visibleUntil: boundVisible(subjectScope, afterReadSeconds),
+      },
+    };
+  });
   const mode = options.all ? "all" : "sample";
   if (options.issues && !options.all)
     throw new MaintenanceStoreError("Issue collection requires --all");
@@ -2125,6 +2472,18 @@ export async function collect(options: {
         readScheduledArtworkHealth(options.artworkHealth!, revision, cliSha256),
       )
     : undefined;
+  if (options.mediaArtworkHealth && !options.all)
+    throw new MaintenanceStoreError("Media artwork health collection requires --all");
+  const mediaRead = options.mediaArtworkHealth
+    ? await sourceOutcome(() =>
+        readScheduledMediaArtworkHealth(
+          options.mediaArtworkHealth!,
+          revision,
+          cliSha256,
+          reviewedListingsBytes ?? committedBytes(revision, listingsPath),
+        ),
+      )
+    : undefined;
   const contentRead = options.releaseContent
     ? await sourceOutcome(async () => {
         const report = await options.releaseContent!();
@@ -2140,15 +2499,17 @@ export async function collect(options: {
   const hostedIntake = options.hostedIntake
     ? await hostedIntakeObservation(options.hostedIntake)
     : undefined;
-  const receiptFence =
+  const receiptFenceReason =
     hostedIntake && options.intakeReceiptRevision !== undefined
-      ? !hostedIntake.failed &&
-        !hostedIntake.gaps.length &&
-        hostedIntake.revision === options.intakeReceiptRevision
-        ? "verified"
-        : "deferred"
+      ? hostedIntake.failed
+        ? "observation_failed"
+        : hostedIntake.gaps.length
+          ? "observation_incomplete"
+          : hostedIntake.revision !== options.intakeReceiptRevision
+            ? "revision_mismatch"
+            : undefined
       : undefined;
-  if (hostedIntake && receiptFence === "deferred") retainHostedIntakeHandoffs(hostedIntake);
+  if (hostedIntake && receiptFenceReason) retainHostedIntakeHandoffs(hostedIntake);
   if (options.publication && !options.all)
     throw new MaintenanceStoreError("Publication collection requires --all");
   const publicationRead = options.publication
@@ -2226,6 +2587,20 @@ export async function collect(options: {
                 },
           }
         : {}),
+      ...(mediaRead
+        ? {
+            mediaArtworkHealth: mediaRead.ok
+              ? mediaRead.value
+              : {
+                  revision: "media-artwork-health:unavailable",
+                  failed: true,
+                  complete: false,
+                  expected: null,
+                  facts: new Map(),
+                  gaps: [failedSource("source:media-artwork-health", mediaRead.message)],
+                },
+          }
+        : {}),
       ...(contentRead
         ? {
             releaseContent: contentRead.ok
@@ -2295,6 +2670,7 @@ export async function collect(options: {
               ...(issueRead ? { issues: members("issues-project") } : {}),
               ...(healthRead ? { releaseHealth: members("release-health") } : {}),
               ...(artworkRead ? { artworkHealth: members("cover-artwork-health") } : {}),
+              ...(mediaRead ? { mediaArtworkHealth: members("media-artwork-health") } : {}),
               ...(contentRead ? { releaseContent: members("release-content") } : {}),
               ...(upstream ? { upstream: members("upstream-observations") } : {}),
               ...(hostedIntake ? { hostedIntake: members("hosted-intake") } : {}),
@@ -2312,6 +2688,7 @@ export async function collect(options: {
     ...(issueRead ? ["issues-project"] : []),
     ...(healthRead ? ["release-health"] : []),
     ...(artworkRead ? ["cover-artwork-health"] : []),
+    ...(mediaRead ? ["media-artwork-health"] : []),
     ...(contentRead ? ["release-content"] : []),
     ...(upstream ? ["upstream-observations"] : []),
     ...(hostedIntake ? ["hosted-intake"] : []),
@@ -2370,15 +2747,30 @@ export async function collect(options: {
       reuse_key: plan.reassessment.reuseKey,
       reused: plan.reused.size,
       reason: plan.reason,
+      mechanism: scope?.mechanism.mode ?? null,
+      ...(scope?.mechanism.reason ? { mechanism_reason: scope.mechanism.reason } : {}),
+      due: due ? dueReasons(due) : null,
+    },
+    core_read: {
+      subjects: toRead.length,
+      batch: coreBatch,
+      processes: coreProcesses,
+      seconds: Math.round(coreReadSeconds * 10) / 10,
+      largest_output_bytes: coreLargestOutput,
+      splits: coreSplits,
     },
     cli_sha256: cliSha256,
     subjects: subjects.length,
     issues: issueInventory?.issues.length ?? null,
+    backlog_lifecycle: issueInventory?.roadmap_project_id
+      ? backlogLifecycleReview(issueFacts(issueInventory), issueInventory.roadmap_project_id)
+      : null,
     /** Sources whose read failed alone; their runs record the gap and prior facts stay current. */
     failed_sources: [
       ...(issueRead && !issueRead.ok ? ["issues-project"] : []),
       ...(healthRead && !healthRead.ok ? ["release-health"] : []),
       ...(artworkRead && !artworkRead.ok ? ["cover-artwork-health"] : []),
+      ...(mediaRead && !mediaRead.ok ? ["media-artwork-health"] : []),
       ...(contentRead && !contentRead.ok ? ["release-content"] : []),
       ...(upstream?.failed ? ["upstream-observations"] : []),
       ...(hostedIntake?.failed ? ["hosted-intake"] : []),
@@ -2402,6 +2794,18 @@ export async function collect(options: {
           counts: artworkRead.value.counts,
         }
       : artworkRead
+        ? { coverage: "failed" }
+        : null,
+    media_artwork_health: mediaRead?.ok
+      ? {
+          coverage: mediaRead.value.complete ? "complete" : "partial",
+          expected: mediaRead.value.expected,
+          counts: mediaRead.value.counts,
+          image_requests: mediaRead.value.image_requests,
+          image_bytes: mediaRead.value.image_bytes,
+          retry_at: mediaRead.value.retry_at,
+        }
+      : mediaRead
         ? { coverage: "failed" }
         : null,
     release_content: contentRead
@@ -2430,7 +2834,10 @@ export async function collect(options: {
             : hostedIntake.gaps.length
               ? "partial"
               : "complete",
-          ...(receiptFence ? { receipt_fence: receiptFence } : {}),
+          ...(options.intakeReceiptRevision !== undefined
+            ? { receipt_fence: receiptFenceReason ? "deferred" : "verified" }
+            : {}),
+          ...(receiptFenceReason ? { receipt_fence_reason: receiptFenceReason } : {}),
           requests: hostedIntake.expected,
           facts: hostedIntake.facts.size,
           gaps: hostedIntake.gaps.length,
@@ -2452,13 +2859,13 @@ const reportQuery = (
   through: string,
   withInterventionEvidence: boolean,
 ) => `WITH latest_issue AS (
-    SELECT DISTINCT ON (o.subject_key) o.payload
+    SELECT DISTINCT ON (o.subject_key) o.subject_key, o.payload
       FROM portcove_maintenance.observations o
       JOIN portcove_maintenance.collection_runs r ON r.run_id = o.run_id
       WHERE r.source = 'issues-project' AND r.coverage <> 'in_progress'
       ORDER BY o.subject_key, r.acquisition DESC, o.observation_id DESC
   ), present_issue AS (
-    SELECT payload FROM latest_issue WHERE payload <> portcove_maintenance.absent_payload()
+    SELECT subject_key, payload FROM latest_issue WHERE payload <> portcove_maintenance.absent_payload()
   ), latest_health AS (
     SELECT DISTINCT ON (o.subject_key) o.subject_key, o.payload
       FROM portcove_maintenance.observations o
@@ -2506,27 +2913,83 @@ const reportQuery = (
     SELECT cl.platform, m.subject_key
       FROM core_latest cl CROSS JOIN LATERAL portcove_maintenance.run_members(cl.run_id) m
       WHERE cl.member_digest IS NOT NULL
-    UNION ALL
+    UNION
     SELECT cl.platform, o.subject_key
       FROM core_latest cl JOIN portcove_maintenance.observations o ON o.run_id = cl.run_id
       WHERE cl.member_digest IS NULL
   ), core_gap AS (
     SELECT cl.platform, g ->> 'subject_key' AS subject_key, g ->> 'code' AS code, g ->> 'message' AS message
       FROM core_latest cl CROSS JOIN LATERAL jsonb_array_elements(cl.gaps) g
+  ), latest_gap_runs AS (
+    SELECT scope.source, latest.gaps
+      FROM (VALUES ('hosted-intake'), ('release-health'), ('release-content'),
+                   ('upstream-observations')) scope(source)
+      CROSS JOIN LATERAL (
+        SELECT r.gaps FROM portcove_maintenance.collection_runs r
+          WHERE r.source = scope.source AND r.coverage NOT IN ('in_progress', 'failed')
+          ORDER BY r.acquisition DESC LIMIT 1
+      ) latest
+  ), report_gaps AS (
+    -- Match the first gap per subject in the latest eligible run, retaining array order.
+    SELECT DISTINCT ON (r.source, gap.value ->> 'subject_key')
+           r.source, gap.value ->> 'subject_key' AS subject_key, gap.value
+      FROM latest_gap_runs r
+      CROSS JOIN LATERAL jsonb_array_elements(r.gaps) WITH ORDINALITY AS gap(value, position)
+      WHERE gap.value ->> 'subject_key' IS NOT NULL
+      ORDER BY r.source, gap.value ->> 'subject_key', gap.position
   ), assessed AS (
     SELECT c.*, split_part(c.subject_key, '@', 1) AS port_key, split_part(c.subject_key, '@', 2) AS platform
       FROM portcove_maintenance.subject_current c
       WHERE NOT starts_with(c.subject_key, 'handoff:')
+  ), assessed_ports AS (
+    SELECT DISTINCT port_key FROM assessed
+  ), issue_catalog_keys AS (
+    -- Match jsonb's top-level membership for retained array, string or object values.
+    SELECT i.subject_key, marker.value #>> '{}' AS catalog_id
+      FROM present_issue i
+      CROSS JOIN LATERAL jsonb_array_elements(
+        CASE jsonb_typeof(i.payload -> 'catalog_ids')
+          WHEN 'array' THEN i.payload -> 'catalog_ids'
+          WHEN 'string' THEN jsonb_build_array(i.payload -> 'catalog_ids')
+          ELSE '[]'::jsonb
+        END
+      ) marker(value)
+      WHERE jsonb_typeof(marker.value) = 'string'
+    UNION ALL
+    SELECT i.subject_key, marker.catalog_id
+      FROM present_issue i
+      CROSS JOIN LATERAL jsonb_object_keys(
+        CASE WHEN jsonb_typeof(i.payload -> 'catalog_ids') = 'object'
+          THEN i.payload -> 'catalog_ids' ELSE '{}'::jsonb END
+      ) marker(catalog_id)
+  ), issue_links AS (
+    SELECT p.port_key, k.subject_key
+      FROM assessed_ports p
+      JOIN issue_catalog_keys k ON k.catalog_id = substring(p.port_key FROM 6)
+    UNION
+    SELECT p.port_key, i.subject_key
+      FROM assessed_ports p
+      JOIN latest_catalog c ON c.subject_key = p.port_key
+      JOIN present_issue i
+        ON i.payload ->> 'number' = c.payload -> 'authored_record' -> 'listing' ->> 'issue_number'
+  ), port_work AS (
+    SELECT l.port_key, json_agg(json_build_object(
+        'number', (i.payload ->> 'number')::integer,
+        'state', i.payload ->> 'state',
+        'title', i.payload ->> 'title',
+        'project', i.payload -> 'project',
+        'blocked_by', i.payload -> 'blocked_by',
+        'canonical', i.payload ->> 'number' = c.payload -> 'authored_record' -> 'listing' ->> 'issue_number'
+      ) ORDER BY (i.payload ->> 'number')::integer) AS work
+      FROM issue_links l
+      JOIN present_issue i ON i.subject_key = l.subject_key
+      LEFT JOIN latest_catalog c ON c.subject_key = l.port_key
+      GROUP BY l.port_key
   )
 SELECT json_build_object(
   'handoffs', ${openHandoffsSql},
   'hosted_intake', (SELECT coalesce(json_agg(json_build_object('subject_key', h.subject_key, 'facts', h.payload,
-        'latest_gap', (SELECT g ->> 'code' FROM (
-            SELECT gaps FROM portcove_maintenance.collection_runs
-              WHERE source = 'hosted-intake' AND coverage NOT IN ('in_progress', 'failed')
-              ORDER BY acquisition DESC LIMIT 1) hr
-           CROSS JOIN LATERAL jsonb_array_elements(hr.gaps) g
-           WHERE g ->> 'subject_key' = h.subject_key LIMIT 1),
+        'latest_gap', hg.value ->> 'code',
         'issues', (SELECT coalesce(json_agg(json_build_object('number', (i.payload ->> 'number')::integer,
                      'state', i.payload ->> 'state', 'status', i.payload -> 'project' -> 0 -> 'fields' ->> 'Status')
                      ORDER BY (i.payload ->> 'number')::integer), '[]')
@@ -2535,7 +2998,9 @@ SELECT json_build_object(
                        SELECT (s ->> 'linked_issue')::bigint FROM jsonb_array_elements(h.payload -> 'slots') s
                         WHERE jsonb_typeof(s -> 'linked_issue') = 'number')))
         ORDER BY (h.payload ->> 'request_comment')::bigint), '[]')
-      FROM latest_hosted h WHERE h.payload <> portcove_maintenance.absent_payload()),
+      FROM latest_hosted h
+      LEFT JOIN report_gaps hg ON hg.source = 'hosted-intake' AND hg.subject_key = h.subject_key
+      WHERE h.payload <> portcove_maintenance.absent_payload()),
   'publication', (SELECT coalesce(json_agg(json_build_object('definition', p.subject_key, 'facts', p.payload)
         ORDER BY p.subject_key), '[]')
       FROM (SELECT DISTINCT ON (o.subject_key) o.subject_key, o.payload
@@ -2559,10 +3024,23 @@ SELECT json_build_object(
       WHERE source = 'definition-delivery' AND coverage = 'complete'
       ORDER BY acquisition DESC LIMIT 1),
   'universe_inputs', json_build_object(
-    'records', (SELECT coalesce(json_agg(lc.payload -> 'authored_record' ORDER BY lc.subject_key), '[]')
-                  FROM latest_catalog lc
-                 WHERE lc.payload <> portcove_maintenance.absent_payload()
-                   AND jsonb_typeof(lc.payload -> 'authored_record') = 'object'),
+    -- buildUniverse needs identity and lineage, while assessment explanations use the full stored facts.
+    'records', (SELECT coalesce(json_agg(
+        jsonb_build_object('listing', CASE WHEN jsonb_typeof(record.value -> 'listing') = 'object' THEN (
+          SELECT coalesce(jsonb_object_agg(field.key,
+            CASE WHEN field.key = 'original_game' AND jsonb_typeof(field.value) = 'object'
+              THEN jsonb_build_object('id', field.value -> 'id') ELSE field.value END), '{}')
+          FROM jsonb_each(record.value -> 'listing') field
+          WHERE field.key IN ('id', 'name', 'issue_number', 'project_url', 'original_game_title', 'original_game')
+        ) ELSE record.value -> 'listing' END) || (
+          SELECT coalesce(jsonb_object_agg(field.key, field.value), '{}')
+          FROM jsonb_each(record.value) field
+          WHERE field.key IN ('upstream_lineage', 'original_game_review')
+        ) ORDER BY lc.subject_key), '[]')
+      FROM latest_catalog lc
+      CROSS JOIN LATERAL (VALUES (lc.payload -> 'authored_record')) record(value)
+      WHERE lc.payload <> portcove_maintenance.absent_payload()
+        AND jsonb_typeof(record.value) = 'object'),
     'issues', (SELECT coalesce(json_object_agg('issue:' || (i.payload ->> 'number'), i.payload), '{}')
                  FROM present_issue i),
     'intake', (SELECT coalesce(json_object_agg(h.subject_key, h.payload), '{}')
@@ -2596,8 +3074,10 @@ SELECT json_build_object(
         'curated_platforms', c.payload -> 'curated_platforms')
         ORDER BY c.subject_key), '[]')
       FROM latest_catalog c
-      LEFT JOIN latest_targets t ON t.subject_key = c.subject_key
-      LEFT JOIN latest_upstream u ON u.subject_key = c.subject_key
+      -- Assessed ports already return these two payloads in subject_port_facts.
+      LEFT JOIN assessed_ports a ON a.port_key = c.subject_key
+      LEFT JOIN latest_targets t ON t.subject_key = c.subject_key AND a.port_key IS NULL
+      LEFT JOIN latest_upstream u ON u.subject_key = c.subject_key AND a.port_key IS NULL
       WHERE c.payload -> 'operational_definition' = 'true'::jsonb),
   'upstream_present_members', (SELECT coalesce(json_object_agg(u.subject_key, u.content_sha256), '{}')
       FROM latest_upstream u WHERE u.payload <> portcove_maintenance.absent_payload()),
@@ -2648,45 +3128,36 @@ SELECT json_build_object(
         c.sequence > ${reportHistoryLimit} AS earlier_history_available,
         (SELECT json_agg(json_build_object('source', o.source, 'run_id', o.run_id, 'input_revision', o.input_revision,
                  'scope', o.scope, 'observed_at', o.observed_at, 'content_sha256', o.content_sha256,
-                 'absent', o.payload = portcove_maintenance.absent_payload()) ORDER BY o.source)
+                 'absent', o.payload = portcove_maintenance.absent_payload(),
+                 'changes_only', o.changes_only) ORDER BY o.source)
            FROM (SELECT DISTINCT ON (r.source) r.source, ob.run_id, ob.input_revision,
-                        ob.scope, ob.observed_at, ob.content_sha256, ob.payload
+                        ob.scope, ob.observed_at, ob.content_sha256, ob.payload,
+                        r.member_digest IS NOT NULL AND r.coverage IN ('complete', 'partial') AS changes_only
                    FROM portcove_maintenance.observations ob
                    JOIN portcove_maintenance.collection_runs r ON r.run_id = ob.run_id
                    WHERE ob.subject_key = c.port_key AND r.coverage <> 'in_progress'
                      AND (r.source = 'catalog-records' OR r.source = '${corePrefix}' || c.platform)
                    ORDER BY r.source, r.acquisition DESC, ob.observation_id DESC) o) AS observations,
-        EXISTS (SELECT 1 FROM core_member m WHERE m.platform = c.platform AND m.subject_key = c.port_key)
-          AS in_latest_core_run,
+        m.subject_key IS NOT NULL AS in_latest_core_run,
         (SELECT json_build_object('code', g.code, 'message', g.message) FROM core_gap g
-          WHERE g.platform = c.platform AND g.subject_key = c.port_key LIMIT 1) AS latest_core_gap,
+          WHERE g.platform = c.platform AND g.subject_key = c.port_key LIMIT 1) AS latest_core_gap
+        FROM assessed c
+        JOIN portcove_maintenance.assessments a ON a.assessment_id = c.applicable_assessment_id
+        LEFT JOIN core_member m ON m.platform = c.platform AND m.subject_key = c.port_key) s),
+  'subject_port_facts', (SELECT coalesce(json_agg(f ORDER BY f.port_key), '[]') FROM (
+      SELECT p.port_key,
         lc.payload = portcove_maintenance.absent_payload() AS removed,
         (SELECT CASE WHEN h.payload = portcove_maintenance.absent_payload() THEN NULL ELSE h.payload END
-           FROM latest_health h WHERE h.subject_key = c.port_key) AS release_health,
-        (SELECT g ->> 'code' FROM (
-            SELECT gaps FROM portcove_maintenance.collection_runs
-              WHERE source = 'release-health' AND coverage NOT IN ('in_progress', 'failed')
-              ORDER BY acquisition DESC LIMIT 1) hr
-           CROSS JOIN LATERAL jsonb_array_elements(hr.gaps) g
-           WHERE g ->> 'subject_key' = c.port_key LIMIT 1) AS latest_health_gap,
+           FROM latest_health h WHERE h.subject_key = p.port_key) AS release_health,
+        health_gap.value ->> 'code' AS latest_health_gap,
         (SELECT CASE WHEN rc.payload = portcove_maintenance.absent_payload() THEN NULL ELSE rc.payload END
-           FROM latest_content rc WHERE rc.subject_key = c.port_key) AS release_content,
-        (SELECT g FROM (
-            SELECT gaps FROM portcove_maintenance.collection_runs
-              WHERE source = 'release-content' AND coverage NOT IN ('in_progress', 'failed')
-              ORDER BY acquisition DESC LIMIT 1) cr
-           CROSS JOIN LATERAL jsonb_array_elements(cr.gaps) g
-           WHERE g ->> 'subject_key' = c.port_key LIMIT 1) AS latest_content_gap,
-        (SELECT CASE WHEN u.payload = portcove_maintenance.absent_payload() THEN NULL ELSE u.payload END
-           FROM latest_upstream u WHERE u.subject_key = c.port_key) AS upstream,
-        (SELECT CASE WHEN t.payload = portcove_maintenance.absent_payload() THEN NULL ELSE t.payload END
-           FROM latest_targets t WHERE t.subject_key = c.port_key) AS target_routes,
-        (SELECT g FROM (
-            SELECT gaps FROM portcove_maintenance.collection_runs
-              WHERE source = 'upstream-observations' AND coverage NOT IN ('in_progress', 'failed')
-              ORDER BY acquisition DESC LIMIT 1) ur
-           CROSS JOIN LATERAL jsonb_array_elements(ur.gaps) g
-           WHERE g ->> 'subject_key' = c.port_key LIMIT 1) AS latest_upstream_gap,
+           FROM latest_content rc WHERE rc.subject_key = p.port_key) AS release_content,
+        content_gap.value AS latest_content_gap,
+        u.payload AS upstream,
+        u.payload = portcove_maintenance.absent_payload() AS upstream_absent,
+        t.payload AS target_routes,
+        t.payload = portcove_maintenance.absent_payload() AS target_routes_absent,
+        upstream_gap.value AS latest_upstream_gap,
         json_build_object(
           'name', lc.payload -> 'authored_record' -> 'listing' ->> 'name',
           'game', lc.payload -> 'authored_record' -> 'listing' ->> 'original_game_title',
@@ -2701,17 +3172,18 @@ SELECT json_build_object(
                         'artifact_sha256', q -> 'scope' ->> 'artifact_sha256')), '[]')
                         FROM jsonb_array_elements(coalesce(lc.payload -> 'scoped_qualification', '[]')) q)
         ) AS identity,
-        (SELECT coalesce(json_agg(json_build_object('number', (i.payload ->> 'number')::integer,
-                   'state', i.payload ->> 'state', 'title', i.payload ->> 'title',
-                   'project', i.payload -> 'project', 'blocked_by', i.payload -> 'blocked_by',
-                   'canonical', (i.payload ->> 'number') = (lc.payload -> 'authored_record' -> 'listing' ->> 'issue_number'))
-                 ORDER BY (i.payload ->> 'number')::integer), '[]')
-           FROM present_issue i
-           WHERE i.payload -> 'catalog_ids' ? substring(c.port_key FROM 6)
-              OR (i.payload ->> 'number') = (lc.payload -> 'authored_record' -> 'listing' ->> 'issue_number')) AS work
-        FROM assessed c
-        JOIN portcove_maintenance.assessments a ON a.assessment_id = c.applicable_assessment_id
-        LEFT JOIN latest_catalog lc ON lc.subject_key = c.port_key) s)
+        coalesce(w.work, '[]') AS work
+        FROM assessed_ports p
+        LEFT JOIN latest_catalog lc ON lc.subject_key = p.port_key
+        LEFT JOIN latest_upstream u ON u.subject_key = p.port_key
+        LEFT JOIN latest_targets t ON t.subject_key = p.port_key
+        LEFT JOIN report_gaps health_gap
+          ON health_gap.source = 'release-health' AND health_gap.subject_key = p.port_key
+        LEFT JOIN report_gaps content_gap
+          ON content_gap.source = 'release-content' AND content_gap.subject_key = p.port_key
+        LEFT JOIN report_gaps upstream_gap
+          ON upstream_gap.source = 'upstream-observations' AND upstream_gap.subject_key = p.port_key
+        LEFT JOIN port_work w ON w.port_key = p.port_key) f)
 );`;
 
 export interface InventoryReport {
@@ -2769,6 +3241,185 @@ export interface ReconsiderationEntry {
    * recorded. Shown for its authority to reconsider; never applied automatically.
    */
   technical_changes?: { subject_key: string; state: string; changed_at: string }[];
+  /** Derived from a complete issue read; never changes the recorded condition or status. */
+  dependency_wake?: "waiting" | "review-ready" | "unknown";
+  /** Verified post-hold evidence for the recorded owner to review. */
+  material_evidence?: HoldEvidence[];
+}
+
+interface HoldEvidence {
+  port_key: string;
+  source: "upstream-observations" | "core-capabilities";
+  platform?: string;
+  provider?: "github" | "gitlab";
+  repository_id?: number;
+  changed_at: string;
+  content_sha256: string;
+}
+
+interface HoldEvidenceSubject {
+  port_key: string;
+  platform?: string | null;
+  removed?: boolean | null;
+  work?: { number?: number; canonical?: boolean; state?: string }[];
+  upstream?: unknown;
+  latest_upstream_gap?: unknown;
+  in_latest_core_run?: boolean;
+  latest_core_gap?: unknown;
+  verified_at?: string | null;
+  observations?:
+    | {
+        source: string;
+        observed_at: string;
+        content_sha256: string;
+        absent: boolean;
+        changes_only: boolean;
+      }[]
+    | null;
+}
+
+const evidenceDigest = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-f0-9]{64}$/u.test(value);
+
+export function holdEvidence(
+  entries: readonly ReconsiderationEntry[],
+  subjects: readonly HoldEvidenceSubject[],
+  {
+    completeIssueRead,
+    upstreamMembershipVerified,
+    upstreamRead,
+    now,
+  }: {
+    completeIssueRead: boolean;
+    upstreamMembershipVerified: boolean;
+    upstreamRead?: { coverage: string; completed_at: string | null } | undefined;
+    now: Date;
+  },
+): ReconsiderationEntry[] {
+  const ownerIssue = (entry: ReconsiderationEntry) => {
+    const issue = /^issue:([1-9][0-9]*)$/u.exec(entry.subject_key)?.[1];
+    return completeIssueRead &&
+      issue &&
+      entry.condition.source === "issues-project" &&
+      entry.condition.project_status === "Blocked"
+      ? Number(issue)
+      : undefined;
+  };
+  const directPorts = new Set<string>();
+  const portByIssue = new Map<number, Set<string>>();
+  for (const entry of entries) {
+    if (entry.status !== "pending" || entry.kind !== "technical_hold") continue;
+    if (entry.condition.source === "core-target-routes") directPorts.add(entry.subject_key);
+    const issue = ownerIssue(entry);
+    if (issue !== undefined) portByIssue.set(issue, new Set());
+  }
+  if (!directPorts.size && !portByIssue.size) return [...entries];
+  const byPort = new Map<string, Map<string, HoldEvidence>>();
+  const nowMs = now.getTime();
+  const fresh = (time: number) =>
+    Number.isFinite(time) && time <= nowMs && nowMs - time <= staleSourceHours * 3_600_000;
+  const upstreamAt = Date.parse(upstreamRead?.completed_at ?? "");
+  const upstreamCurrent =
+    upstreamMembershipVerified &&
+    fresh(upstreamAt) &&
+    (upstreamRead?.coverage === "complete" || upstreamRead?.coverage === "partial");
+
+  for (const subject of subjects) {
+    if (subject.removed) continue;
+    let hasHold = directPorts.has(subject.port_key);
+    for (const work of subject.work ?? []) {
+      if (work.canonical !== true || work.state !== "OPEN" || work.number === undefined) continue;
+      const ports = portByIssue.get(work.number);
+      if (!ports) continue;
+      ports.add(subject.port_key);
+      hasHold = true;
+    }
+    if (!hasHold) continue;
+    const evidence = byPort.get(subject.port_key) ?? new Map<string, HoldEvidence>();
+    if (upstreamCurrent && subject.latest_upstream_gap === null && isRecord(subject.upstream)) {
+      const sources = subject.upstream.sources;
+      if (Array.isArray(sources)) {
+        for (const fact of sources as unknown[]) {
+          if (
+            !isRecord(fact) ||
+            typeof fact.repository_id !== "number" ||
+            !Number.isSafeInteger(fact.repository_id) ||
+            fact.repository_id <= 0 ||
+            (fact.provider !== "github" && fact.provider !== "gitlab") ||
+            fact.exception_key != null ||
+            typeof fact.last_material_facts_change_at !== "string" ||
+            !evidenceDigest(fact.last_complete_facts_sha256)
+          )
+            continue;
+          const at = Date.parse(fact.last_material_facts_change_at);
+          if (!Number.isFinite(at) || at > upstreamAt) continue;
+          const entry: HoldEvidence = {
+            port_key: subject.port_key,
+            source: "upstream-observations",
+            provider: fact.provider,
+            repository_id: fact.repository_id,
+            changed_at: new Date(at).toISOString(),
+            content_sha256: fact.last_complete_facts_sha256,
+          };
+          evidence.set(
+            `${entry.provider}:${entry.repository_id}:${entry.changed_at}:${entry.content_sha256}`,
+            entry,
+          );
+        }
+      }
+    }
+    const verifiedAt = Date.parse(subject.verified_at ?? "");
+    const platform = subject.platform;
+    if (
+      platform &&
+      subject.in_latest_core_run === true &&
+      !subject.latest_core_gap &&
+      fresh(verifiedAt)
+    ) {
+      const observation = subject.observations?.find(
+        (fact) => fact.source === coreSourceName(platform),
+      );
+      if (
+        observation?.absent === false &&
+        observation.changes_only === true &&
+        evidenceDigest(observation.content_sha256) &&
+        Date.parse(observation.observed_at) <= verifiedAt
+      ) {
+        evidence.set(`core:${platform}`, {
+          port_key: subject.port_key,
+          source: "core-capabilities",
+          platform,
+          changed_at: new Date(observation.observed_at).toISOString(),
+          content_sha256: observation.content_sha256,
+        });
+      }
+    }
+    if (evidence.size) byPort.set(subject.port_key, evidence);
+  }
+
+  return entries.map((entry) => {
+    if (entry.status !== "pending" || entry.kind !== "technical_hold") return entry;
+    const issue = ownerIssue(entry);
+    const ports =
+      entry.condition.source === "core-target-routes"
+        ? [entry.subject_key]
+        : ((issue !== undefined ? portByIssue.get(issue) : undefined) ?? []);
+    const since = Date.parse(entry.created_at);
+    const material_evidence = [...ports]
+      .flatMap((port) => [...(byPort.get(port)?.values() ?? [])])
+      .filter(({ changed_at }) => Date.parse(changed_at) > since)
+      .sort(
+        (left, right) =>
+          left.port_key.localeCompare(right.port_key) ||
+          left.source.localeCompare(right.source) ||
+          (left.platform ?? "").localeCompare(right.platform ?? "") ||
+          (left.provider ?? "").localeCompare(right.provider ?? "") ||
+          (left.repository_id ?? 0) - (right.repository_id ?? 0) ||
+          left.changed_at.localeCompare(right.changed_at) ||
+          left.content_sha256.localeCompare(right.content_sha256),
+      );
+    return material_evidence.length ? { ...entry, material_evidence } : entry;
+  });
 }
 
 /** Adds, to each pending deferral, the linked assessments that changed after it. */
@@ -3288,7 +3939,28 @@ export function buildReport(
       last_good_at: string | null;
       observed_at: string | null;
     }[];
-    subjects: unknown[];
+    subjects: {
+      subject_key: string;
+      port_key: string;
+      platform?: string | null;
+      verified_at?: string | null;
+      observations: NonNullable<HoldEvidenceSubject["observations"]> | null;
+      state?: string;
+      changed_at?: string;
+      in_latest_core_run?: boolean;
+      latest_core_gap?: { code: string; message: string } | null;
+    }[];
+    subject_port_facts: {
+      port_key: string;
+      removed?: boolean | null;
+      identity?: { target_key?: string | null };
+      work: NonNullable<HoldEvidenceSubject["work"]>;
+      upstream: unknown;
+      latest_upstream_gap?: unknown;
+      upstream_absent: boolean | null;
+      target_routes: TargetRoutesFact | null;
+      target_routes_absent: boolean | null;
+    }[];
     unassessed_gaps: { subject_key: string; code: string; message: string }[];
     publication: { definition: string; facts: unknown }[];
     delivery: { definition: string; facts: unknown }[];
@@ -3303,14 +3975,25 @@ export function buildReport(
   )
     ? "complete-authored-catalog"
     : "declared-sample";
-  const subjects = data.subjects as {
-    subject_key: string;
-    port_key: string;
-    in_latest_core_run?: boolean;
-    latest_core_gap?: { code: string; message: string } | null;
-    removed?: boolean | null;
-    identity?: { target_key?: string | null };
-  }[];
+  // Both sets come from the same report statement and use the same assessed port keys.
+  const portFacts = new Map(
+    data.subject_port_facts.map(({ port_key, ...facts }) => [port_key, facts]),
+  );
+  const subjects = data.subjects.map((subject) => {
+    const facts = portFacts.get(subject.port_key);
+    if (!facts) throw new Error(`Maintenance report is missing facts for ${subject.port_key}`);
+    const { upstream_absent, target_routes_absent, ...port } = facts;
+    return {
+      ...subject,
+      ...port,
+      upstream: upstream_absent ? null : port.upstream,
+      target_routes: target_routes_absent ? null : port.target_routes,
+    };
+  });
+  const managedRouteInputs = data.managed_route_inputs.map((input) => {
+    const facts = portFacts.get(input.port_key);
+    return facts ? { ...input, upstream: facts.upstream, targets: facts.target_routes } : input;
+  });
   // Alternatives: other implementations sharing the authored lineage target key.
   const byTarget = new Map<string, string[]>();
   for (const subject of subjects) {
@@ -3371,6 +4054,11 @@ export function buildReport(
   );
   const hostedObserved = (data.runs as { source: string }[]).some(
     ({ source }) => source === "hosted-intake",
+  );
+  const managedRouteCoverage = managedRouteObservationCoverage(
+    managedRouteInputs,
+    data.runs,
+    data.upstream_present_members,
   );
   return {
     format: "portcove-maintenance-inventory",
@@ -3435,17 +4123,13 @@ export function buildReport(
           ),
         }
       : {}),
-    managed_route_observation_coverage: managedRouteObservationCoverage(
-      data.managed_route_inputs,
-      data.runs,
-      data.upstream_present_members,
-    ),
+    managed_route_observation_coverage: managedRouteCoverage,
     freshness: sourceFreshness(data.freshness, now),
     subjects: subjects.map((subject) => {
       const target = subject.identity?.target_key;
       return {
         ...subject,
-        reassessment: subjectReassessment(subject as Parameters<typeof subjectReassessment>[0]),
+        reassessment: subjectReassessment(subject),
         alternatives: target
           ? (byTarget.get(target) ?? []).filter((key) => key !== subject.port_key)
           : [],
@@ -3463,10 +4147,29 @@ export function buildReport(
     unassessed_gaps: data.unassessed_gaps,
     ...(hostedObserved ? { hosted_intake: data.hosted_intake } : {}),
     handoffs: openHandoffs(data.handoffs),
-    reconsiderations: deferralChanges(
-      data.reconsiderations,
-      data.subjects as Parameters<typeof deferralChanges>[1],
-    ),
+    reconsiderations: (() => {
+      const issues = new Map(Object.entries(data.universe_inputs.issues));
+      const issueRun = latestRun("issues-project");
+      const complete = issueRun?.coverage === "complete";
+      const issueReadAge = now.getTime() - Date.parse(issueRun?.completed_at ?? "");
+      const reviewed = holdEvidence(deferralChanges(data.reconsiderations, subjects), subjects, {
+        completeIssueRead:
+          complete && issueReadAge >= 0 && issueReadAge <= staleSourceHours * 3_600_000,
+        upstreamMembershipVerified: managedRouteCoverage.observer_membership_verified,
+        upstreamRead: latestRun("upstream-observations"),
+        now,
+      });
+      return reviewed.map((entry) => {
+        if (entry.status !== "pending") return entry;
+        const wake = dependencyWake(
+          entry.condition,
+          issues.get(entry.subject_key),
+          issues,
+          complete,
+        );
+        return wake === null ? entry : { ...entry, dependency_wake: wake };
+      });
+    })(),
   };
 }
 
@@ -3566,14 +4269,31 @@ function reconsiderationSection(report: InventoryReport) {
           ? "No explicit resume condition recorded on the issue."
           : "";
     const hold = typeof value.acquisition_hold === "string" ? value.acquisition_hold : "";
-    return [hold, typeof value.blocker === "string" ? `Blocker: ${value.blocker}` : "", resume]
+    const dependencyUrls = Array.isArray(value.dependency_refs)
+      ? value.dependency_refs.flatMap((ref: unknown) =>
+          isRecord(ref) && typeof ref.url === "string" ? [ref.url] : [],
+        )
+      : [];
+    const dependencyLabels =
+      dependencyUrls.length || !Array.isArray(value.dependency_issues)
+        ? dependencyUrls
+        : value.dependency_issues.map((id) => `#${id}`);
+    const dependency = dependencyLabels.length
+      ? `Recorded dependency issues: ${dependencyLabels.join(", ")}. ${entry.dependency_wake === "review-ready" ? "All observed closed; owner review is due." : entry.dependency_wake === "waiting" ? "Waiting for dependencies." : "Current readiness is unknown."}`
+      : "";
+    return [
+      hold,
+      typeof value.blocker === "string" ? `Blocker: ${value.blocker}` : "",
+      resume,
+      dependency,
+    ]
       .filter(Boolean)
       .map(escapeHtml)
       .join("<br>");
   };
   return `<h2>Holds and deferrals</h2>
-<p>Recorded by their owners: Project Status Deferred or Blocked on an open issue, and reviewed catalog acquisition holds. Only the named authority reconsiders a deferral; a technical change is shown for that authority and never lifts it.</p>
-<table><thead><tr><th>Subject</th><th>Kind</th><th>Status</th><th>Condition</th><th>Revisit authority</th><th>Since</th><th>Technical changes since</th></tr></thead><tbody>
+<p>Recorded by their owners: Project Status Deferred or Blocked on an open issue, and reviewed catalog acquisition holds. Only the named authority reconsiders a deferral; a technical change is shown for that authority and never lifts it. Closed dependencies and verified changes to upstream facts or Core capability output give the recorded owner evidence to review. The report leaves the hold and Project Status in place.</p>
+<table><thead><tr><th>Subject</th><th>Kind</th><th>Status</th><th>Condition</th><th>Revisit authority</th><th>Since</th><th>Evidence since</th></tr></thead><tbody>
 ${entries
   .map(
     (entry) =>
@@ -3582,12 +4302,17 @@ ${entries
           ? ` ${escapeHtml(entry.resolved_at)} (${escapeHtml(entry.resolution?.outcome ?? "")})`
           : ""
       }</td><td>${condition(entry)}</td><td>${escapeHtml(entry.revisit_authority)}</td><td>${escapeHtml(entry.created_at)}</td><td>${
-        (entry.technical_changes ?? [])
-          .map(
+        [
+          ...(entry.technical_changes ?? []).map(
             (change) =>
               `${escapeHtml(change.subject_key)}: ${escapeHtml(change.state)} at ${escapeHtml(change.changed_at)}`,
-          )
-          .join("<br>") ||
+          ),
+          ...(entry.material_evidence ?? []).map((evidence) =>
+            escapeHtml(
+              `${evidence.port_key}: ${evidence.source === "upstream-observations" ? `Upstream facts changed (${evidence.provider} repository ${evidence.repository_id})` : `Core capability output changed (${evidence.platform})`} at ${evidence.changed_at}`,
+            ),
+          ),
+        ].join("<br>") ||
         (entry.kind === "intentional_deferral" && entry.status === "pending" ? "none observed" : "")
       }</td></tr>`,
   )
@@ -4183,9 +4908,13 @@ export function renderDigestMarkdown(digest: ReturnType<typeof buildDigest>) {
   const line = (entry: DigestEntry) => {
     const handoff = parseHandoffSubject(entry.subject_key);
     const registered = handoff && handoffEntry(handoff.kind);
+    const route = registered ? registered.agent_route : undefined;
+    const routeLabel = route
+      ? `agent route: ${route.scope}${route.scope === "prepare" ? ` — ${route.description}` : ""}`
+      : "owner action; dispatch disabled";
     const action =
       handoff && entry.state === "needs-attention"
-        ? `; next action: ${registered ? handoffGuidance(registered, entry.handoff_condition ?? null).action : "unregistered handoff kind"} (dispatch disabled)`
+        ? `; next action: ${registered ? handoffGuidance(registered, entry.handoff_condition ?? null).action : "unregistered handoff kind"} (${routeLabel})`
         : "";
     return `- \`${entry.subject_key}\`: ${entry.previous_state ?? "none"} → ${entry.state}${entry.returns_to_earlier_result ? " (returns to an earlier result)" : ""}${action}`;
   };
@@ -4231,8 +4960,21 @@ export function acknowledgeDigest(
         WHERE status = 'pending' AND notification_key IN (${keys.map(literal).join(", ")})
         RETURNING 1)
      SELECT count(*) FROM updated;`,
+    { executor: true },
   ).trim();
   return { delivered: Number(delivered) };
+}
+
+/**
+ * The admission request for one hosted acknowledgement. The default key
+ * `github:<run>:inspect:<revision>` also names the run's migration, so sharing
+ * it would read as an equivalent completed request and defer acknowledgement.
+ */
+export function acknowledgeRequest(environment: NodeJS.ProcessEnv) {
+  const run = environment.GITHUB_RUN_ID;
+  return run
+    ? `github:${run}:acknowledge:${environment.GITHUB_SHA ?? "unknown"}:${environment.GITHUB_RUN_ATTEMPT ?? "1"}`
+    : undefined;
 }
 
 function option(args: string[], name: string) {
@@ -4356,6 +5098,9 @@ export async function main(argv = process.argv.slice(2)) {
   const artworkHealth = option(args, "--artwork-health");
   if (artworkHealth !== undefined && command !== "collect")
     throw new MaintenanceStoreError("--artwork-health applies only to collect");
+  const mediaArtworkHealth = option(args, "--media-artwork-health");
+  if (mediaArtworkHealth !== undefined && command !== "collect")
+    throw new MaintenanceStoreError("--media-artwork-health applies only to collect");
   const historySubject = option(args, "--subject");
   const historyBefore = option(args, "--before");
   if ((historySubject || historyBefore) && command !== "history")
@@ -4420,6 +5165,7 @@ export async function main(argv = process.argv.slice(2)) {
       releaseContent ||
       upstreamSource ||
       artworkHealth ||
+      mediaArtworkHealth ||
       hostedSource ||
       progressManifest)
   )
@@ -4449,6 +5195,10 @@ export async function main(argv = process.argv.slice(2)) {
       : "inspect";
   let complete = true;
   let request: string | undefined;
+  // An acknowledgement is its own delivery request. The run's earlier migration
+  // is also an inspect operation, and the shared default key would read as an
+  // equivalent completed request and defer every scheduled acknowledgement.
+  if (command === "acknowledge") request = acknowledgeRequest(environment);
   if (
     catalogOnly &&
     environment.GITHUB_SHA &&
@@ -4473,7 +5223,7 @@ export async function main(argv = process.argv.slice(2)) {
     await import("./maintenance-resource-policy.mts");
   try {
     return await withMaintenanceAdmission(environment, operation, run, {
-      executor: command === "handoffs" && reconcileIntake,
+      executor: command === "acknowledge" || (command === "handoffs" && reconcileIntake),
       request,
       completed: () => complete,
     });
@@ -4502,6 +5252,7 @@ export async function main(argv = process.argv.slice(2)) {
         issues: issues ? () => readIssueInventory(issueCredential) : undefined,
         releaseHealth: releaseHealth ? readReleaseHealth : undefined,
         artworkHealth,
+        mediaArtworkHealth,
         releaseContent: releaseContent ? readReleaseContent : undefined,
         upstream: upstreamSource ? () => readUpstreamObservations(committedBytes) : undefined,
         progress: progressManifest

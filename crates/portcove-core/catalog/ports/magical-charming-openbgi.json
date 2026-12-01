@@ -52,7 +52,25 @@
       "evidence_urls": [
         "https://github.com/Cytlan/openbgi/blob/40b144a03e15f159cadc957387e6f94bce8de65f/README.md#running"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "magical-charming-windows",
+          "title": "Magical Charming! (Windows PC)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://www.lumpofsugar.co.jp/product/magicha/",
+            "https://github.com/Cytlan/openbgi/blob/40b144a03e15f159cadc957387e6f94bce8de65f/README.md#running"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 410465,
+      "cover_id": 584545,
+      "image_id": "cocj1d",
+      "image_sha256": "f872cc82de129f082e6c4de042eb56d3857b07162d11258e2d6fc519046dc243",
+      "game_slug": "magical-charming",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

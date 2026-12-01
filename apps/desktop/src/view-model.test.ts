@@ -199,6 +199,30 @@ describe("catalog view model", () => {
     ]);
   });
 
+  it("sorts recently played first and orders never-played games by title", () => {
+    const named = (id: string, title: string): PortDefinition => ({
+      ...portDefinition(),
+      id,
+      presentation: { ...portDefinition().presentation!, original_game_title: title },
+    });
+    const entries = [
+      named("zeta", "Zeta Quest"),
+      named("alpha", "Alpha Run"),
+      named("mid", "Middle Isle"),
+      named("old", "Old Voyage"),
+    ];
+    const statuses = indexStatuses(
+      entries.map((port) => ({
+        ...installedLaunchStatus(),
+        port_id: port.id,
+        last_launched_at: port.id === "mid" ? 200 : port.id === "old" ? 100 : null,
+      })),
+    );
+    expect(
+      filterPorts(entries, statuses, "library", "all", "", "recent").map(({ id }) => id),
+    ).toEqual(["mid", "old", "alpha", "zeta"]);
+  });
+
   it("combines declared platform and installation method in one query", () => {
     const linux = {
       ...fixtureValue(ports[1], "ports[1]"),

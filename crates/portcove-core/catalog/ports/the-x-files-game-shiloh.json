@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "the-x-files-game-shiloh",
+    "project_url": "https://github.com/Asterber/shiloh",
+    "name": "The X-Files Game / Shiloh",
+    "summary": "Open-source engine that runs The X-Files Game (1998) on modern PCs and in the browser. Rust + SDL2 + WebAssembly.",
+    "issue_number": 5439,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-x-files-game",
+      "evidence_urls": ["https://github.com/Asterber/shiloh"],
+      "source_editions": []
+    },
+    "original_game_title": "The X-Files Game",
+    "artwork": {
+      "game_id": 103203,
+      "cover_id": 130211,
+      "image_id": "co2sgz",
+      "image_sha256": "f04c5f7631a959ce0a2910bb8b26a40b26a8c4ff2a898ba1c53edffa9b8fc112",
+      "game_slug": "the-x-files-game--1",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "okxmir-luigis-mansion-2-3ds-eu-arm-recomp",
+    "project_url": "https://github.com/Okxmir/luigis-mansion-2-recompiled",
+    "name": "Luigi's Mansion 2 (3DS European) / Okxmir ARM recomp",
+    "summary": "Experimental native Windows and Linux x64 recompilation of Luigi's Mansion 2 3DS using your own European Rom",
+    "issue_number": 4936,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "luigis-mansion-2",
+      "evidence_urls": ["https://github.com/Okxmir/luigis-mansion-2-recompiled"],
+      "source_editions": [
+        {
+          "id": "luigis-mansion-2-nintendo-3ds-europe-ctr-p-aggp",
+          "title": "Luigi’s Mansion 2 (Nintendo 3DS, Europe, CTR-P-AGGP)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/Okxmir/luigis-mansion-2-recompiled/blob/6dee93972115b5c379b643a6d2b89df030f2b4c4/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Luigi's Mansion 2",
+    "artwork": {
+      "game_id": 2476,
+      "cover_id": 180847,
+      "image_id": "co3vjj",
+      "image_sha256": "09b9ef01a2b6172b09703e30fc89069c63d2646b10956f6c3c9df378d90ebc4e",
+      "game_slug": "luigi-s-mansion-dark-moon",
+      "match_kind": "underlying-game"
+    }
+  }
+}

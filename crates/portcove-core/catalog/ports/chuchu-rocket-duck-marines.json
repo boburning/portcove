@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "chuchu-rocket-duck-marines",
+    "project_url": "https://github.com/SimonLarsen/duckmarines",
+    "name": "ChuChu Rocket! / Duck Marines (SimonLarsen)",
+    "summary": "Free software ChuChu Rocket remake for PC",
+    "issue_number": 7036,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "chuchu-rocket",
+      "evidence_urls": ["https://github.com/SimonLarsen/duckmarines"],
+      "source_editions": []
+    },
+    "original_game_title": "ChuChu Rocket!",
+    "artwork": {
+      "game_id": 6347,
+      "cover_id": 95646,
+      "image_id": "co21su",
+      "image_sha256": "7e0ef5ad48fe26616a7d3e7c917e5123c034fc5bb6c38ab2d3092250a885a056",
+      "game_slug": "chuchu-rocket",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dreaxer-40winks-dreamcompiled-n64-europe-n4wz",
+    "project_url": "https://github.com/DreaXer/40WinksRecomp",
+    "name": "40 Winks (N64 Europe Piko N4WZ) / DreaXer Dreamcompiled",
+    "summary": "Native PC build of 40 Winks (Nintendo 64, Europe) made by static recompilation. Bring your own copy of the game.",
+    "issue_number": 5316,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "40-winks",
+      "evidence_urls": ["https://github.com/DreaXer/40WinksRecomp"],
+      "source_editions": [
+        {
+          "id": "40-winks-nintendo-64",
+          "title": "40 Winks (Nintendo 64)",
+          "system": "nintendo-64",
+          "evidence_urls": ["https://github.com/DreaXer/40WinksRecomp"]
+        }
+      ]
+    },
+    "original_game_title": "40 Winks",
+    "artwork": {
+      "game_id": 5568,
+      "cover_id": 158221,
+      "image_id": "co3e31",
+      "image_sha256": "7199943a64e9e1cdf218094ccdbc72b4658f7793b84b66cca059a588be67c2e1",
+      "game_slug": "40-winks",
+      "match_kind": "underlying-game"
+    }
+  }
+}

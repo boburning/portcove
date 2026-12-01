@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pokemon-colosseum-dougchansan",
+    "project_url": "https://github.com/dougchansan/pkmn-colosseum-recomp",
+    "name": "Pokémon Colosseum / dougchansan",
+    "summary": "Source-only Pokemon Colosseum static recompilation with optional ultrawide, HD text, minimap, and 60 FPS modes",
+    "issue_number": 5548,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-colosseum",
+      "evidence_urls": ["https://github.com/dougchansan/pkmn-colosseum-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Pokémon Colosseum",
+    "artwork": {
+      "game_id": 2725,
+      "cover_id": 131810,
+      "image_id": "co2tpe",
+      "image_sha256": "15e97bcf0eac5b4a2de6b923244a116e9f4be25288be2692e54d31a635a4b76b",
+      "game_slug": "pokemon-colosseum",
+      "match_kind": "underlying-game"
+    }
+  }
+}

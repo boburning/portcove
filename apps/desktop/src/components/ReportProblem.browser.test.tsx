@@ -78,6 +78,7 @@ it("opens the player's edited text and closes when a link was opened", async () 
   expect(open.mock.calls[0]?.slice(1)).toEqual(["problem", false]);
   const sent = open.mock.calls[0]?.[0] as BugReportDraft["fields"];
   expect(sent.find((f) => f.id === "observed")?.value).toBe("Edited by the player");
+  await expect.poll(() => document.querySelector('[data-slot="dialog-content"]')).toBeNull();
   expect(document.body.textContent).not.toContain("Open on GitHub");
 });
 

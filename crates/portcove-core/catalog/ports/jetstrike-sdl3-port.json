@@ -70,9 +70,19 @@
       "id": "jetstrike",
       "evidence_urls": [
         "https://github.com/kylofon/jetstrike-sdl3/blob/v0.1.0/README.md",
-        "https://github.com/kylofon/jetstrike-sdl3"
+        "https://github.com/kylofon/jetstrike-sdl3",
+        "https://github.com/kylofon/jetstrike-sdl3/blob/2d0677d966367b5d335240acd88a6824b93d6661/README.md#L3-L6"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "jetstrike-pc-dos-cd",
+          "title": "JetStrike (DOS CD-ROM)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/kylofon/jetstrike-sdl3/blob/2d0677d966367b5d335240acd88a6824b93d6661/README.md#L3-L6"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

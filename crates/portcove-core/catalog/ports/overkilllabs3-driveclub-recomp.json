@@ -58,7 +58,18 @@
         "https://github.com/OverkillLabs3/driveclub-recomp/blob/3e7f6d8543f8a426fdbbb323cf822f36b5c3a11a/README.md",
         "https://github.com/OverkillLabs3/driveclub-recomp"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "driveclub-playstation-4",
+          "system": "playstation-4",
+          "title": "DriveClub (PlayStation 4)",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/overkilllabs3-driveclub-recomp.json",
+            "https://github.com/OverkillLabs3/driveclub-recomp",
+            "https://github.com/OverkillLabs3/driveclub-recomp/blob/3e7f6d8543f8a426fdbbb323cf822f36b5c3a11a/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "timewarp-tools81",
+    "project_url": "https://github.com/tools81/flintstones-jetsons-timewarp-static-recomp",
+    "name": "Flintstones/Jetsons Timewarp / tools81",
+    "summary": "Flintstones/Jetsons Timewarp (Philips CD-i) statically recompiled to a native Windows program, with an HD edition (Cartoon HD upscaling, run-ahead, sprite interpolation, quicksave). Bring your own disc image.",
+    "issue_number": 5982,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "flintstones-jetsons-timewarp",
+      "evidence_urls": [
+        "https://github.com/tools81/flintstones-jetsons-timewarp-static-recomp",
+        "https://github.com/tools81/flintstones-jetsons-timewarp-static-recomp/blob/44108f0b1f3b0788de531bee02664854b4c57880/README.md#L59-L64"
+      ],
+      "source_editions": [
+        {
+          "id": "the-flintstones-the-jetsons-timewarp-philips-cdi-usa",
+          "title": "The Flintstones/Jetsons Timewarp (Philips CD-i, USA)",
+          "system": "philips-cdi",
+          "evidence_urls": [
+            "https://github.com/tools81/flintstones-jetsons-timewarp-static-recomp/blob/44108f0b1f3b0788de531bee02664854b4c57880/README.md#L59-L64"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Flintstones/Jetsons Timewarp"
+  }
+}

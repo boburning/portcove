@@ -42,8 +42,20 @@
     "original_game": {
       "format_version": 1,
       "id": "final-fantasy-resonance",
-      "evidence_urls": ["https://github.com/tomasvivaldi/FFResonanceRecomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/tomasvivaldi/FFResonanceRecomp",
+        "https://github.com/tomasvivaldi/FFResonanceRecomp/blob/a305667182bc4b29805a39e7fc08980394972e38/README.md#L24-L28"
+      ],
+      "source_editions": [
+        {
+          "id": "final-fantasy-resonance-nintendo-switch",
+          "title": "FINAL FANTASY RESONANCE (Nintendo Switch, base 0100606026F12000 + update 0100606026F12800 v65536)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/tomasvivaldi/FFResonanceRecomp/blob/a305667182bc4b29805a39e7fc08980394972e38/README.md#L24-L28"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

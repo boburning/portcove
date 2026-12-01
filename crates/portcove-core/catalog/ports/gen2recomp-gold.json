@@ -4,7 +4,7 @@
   "listing": {
     "id": "gen2recomp-gold",
     "name": "Gen2Recomped: Pokémon Gold",
-    "summary": "Native Lua/LÖVE recreation of Pokémon Gold.",
+    "summary": "Native Lua/LÖVE recreation of Pokémon Gold. Download the official package and register it; Gen2Recomped’s own updater keeps it current.",
     "project_url": "https://github.com/UNDERdecoded/Gen2Recomped",
     "listed_at": "2026-10-23",
     "original_game_title": "Pokémon Gold",
@@ -21,47 +21,53 @@
       "format_version": 1,
       "id": "pokemon-gold",
       "evidence_urls": ["https://github.com/UNDERdecoded/Gen2Recomped"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "pokemon-gold-game-boy-color",
+          "title": "Pokémon Gold (Game Boy Color)",
+          "system": "game-boy-color",
+          "evidence_urls": [
+            "https://github.com/UNDERdecoded/Gen2Recomped/blob/42aa3b81312252b472cf9bf5ead4894b931cec2f/README.md#L62-L78"
+          ]
+        }
+      ]
+    },
+    "manual_setup": {
+      "steps": [
+        {
+          "title": "Get the official package",
+          "instruction": "Use Portcove’s download, or get the -windows.zip package from the official UNDERdecoded/Gen2Recomped releases. Extract the complete ZIP into a folder you manage outside the Portcove library."
+        },
+        {
+          "title": "Register the copy and choose Play",
+          "instruction": "Select Gen2Recomped.exe with its containing folder as the working directory and no arguments. Choose Play, then import your own Pokémon Gold original game file in Gen2Recomped’s launcher and pick Gold there. The importer checks the file; Portcove does not. One registered copy plays every game you import into it, so registering the same copy for Gold, Silver and Crystal is expected."
+        },
+        {
+          "title": "Updates and your data",
+          "instruction": "Gen2Recomped’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves and settings live in %APPDATA%/Gen2Recomp on Windows, or beside the program when a portable.txt file sits next to Gen2Recomped.exe. Settings → Game Data Folder moves ROM caches, mods and imports elsewhere. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration."
+        }
+      ],
+      "warnings": ["Gen2Recomped and Gen1Recomp are separate games with separate save folders."],
+      "help_url": "https://github.com/UNDERdecoded/Gen2Recomped/releases"
     }
   },
   "integration": {
     "support_tier": "beta",
     "channels": ["stable"],
     "platforms": ["windows-x86-64"],
-    "adapter": "generated-cache",
-    "automated_tested_platforms": ["windows-x86-64"],
-    "manually_validated_platforms": ["windows-x86-64"],
+    "adapter": "staged-source-portable",
+    "automated_tested_platforms": [],
+    "manually_validated_platforms": [],
     "release": {
-      "repository": "UNDERdecoded/Gen2Recomped",
-      "asset_hints": {
-        "windows-x86-64": ["windows.zip"]
-      }
+      "provider": "user-prepared",
+      "repository": "UNDERdecoded/Gen2Recomped"
     },
-    "source_profile": "pokemon-gold",
-    "executable_hints": {
-      "windows-x86-64": ["Gen2Recomped.exe"]
-    },
-    "portable_marker": true,
-    "source_environment": "POKEPORT_IMPORT_ROM",
-    "launch_environment": {
-      "POKEPORT_NOTIFY_ONLY_UPDATES": "1",
-      "POKEPORT_VERSION": "gold"
-    },
-    "runtime_source_filename": "portcove-import.gbc",
-    "runtime_source_materialization": "copy",
     "presentation": {
-      "installation_method": "generated-game-data",
-      "source_requirements": [
-        {
-          "role": "game",
-          "profile_id": "pokemon-gold",
-          "label": "Pokémon Gold (US) source",
-          "verification": "catalog-identity"
-        }
-      ],
-      "saves_and_settings": "portcove-managed",
-      "manual_preparation": "Portcove replaces this runtime and, from its next Portcove update or install, turns off its built-in update downloads; the game still checks for and announces new releases. A newer update that another copy downloaded into the shared Gen2Recomp updates folder (%APPDATA%/Gen2Recomp/updates on Windows) still loads when this copy starts, so remove that folder if you want the version Portcove installed."
+      "installation_method": "user-prepared-runtime",
+      "source_requirements": [],
+      "saves_and_settings": "external-user-owned",
+      "manual_preparation": "Use Portcove’s download, or get the -windows.zip package from the official UNDERdecoded/Gen2Recomped releases. Extract the complete ZIP into a folder you manage outside the Portcove library. Select Gen2Recomped.exe with its containing folder as the working directory and no arguments. Choose Play, then import your own Pokémon Gold original game file in Gen2Recomped’s launcher and pick Gold there. The importer checks the file; Portcove does not. One registered copy plays every game you import into it, so registering the same copy for Gold, Silver and Crystal is expected. Gen2Recomped’s built-in updater installs new releases. When Portcove has current release information for this project, it tells you a newer release is out. Saves and settings live in %APPDATA%/Gen2Recomp on Windows, or beside the program when a portable.txt file sits next to Gen2Recomped.exe. Settings → Game Data Folder moves ROM caches, mods and imports elsewhere. Portcove does not update, back up, roll back or delete this copy; removing it from Portcove only forgets the registration."
     }
   },
-  "gen2recomp_windows_persistence_v1": true
+  "external_registration_v1": true
 }

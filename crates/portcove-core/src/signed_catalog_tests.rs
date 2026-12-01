@@ -20,6 +20,7 @@ fn fixture(sequence: i64, now: i64) -> SignedCatalogPayload {
         port.release.reviewed_package_choices_v2 = None;
         port.mod_provider_bindings = None;
         port.mod_loader = None;
+        port.mod_sources.clear();
         port.windows_shipwright_persistence = false;
         port.windows_tracked_handoff = false;
         for pattern in &mut port.persistent_file_patterns {
@@ -127,6 +128,7 @@ fn append_exact_qualification(payload: &mut SignedCatalogPayload) -> crate::Sour
         portcove_commit: Some("a".repeat(40)),
         method: "isolated signed-catalog fixture".into(),
         evidence_ids: vec![qualification_evidence_id.into()],
+        setup_coverage: Vec::new(),
     };
     source_catalog.qualification.push(record.clone());
     record

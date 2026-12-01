@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "illusion-of-gaia-babel-recomp",
+    "project_url": "https://github.com/mrOt4/babel-recomp",
+    "name": "Illusion of Gaia / Babel Recomp",
+    "summary": "Illusion of Gaia (SNES) native port: Linux, Windows, macOS, Switch, Android, 3DS and PS Vita. Bring your own ROM.",
+    "issue_number": 5512,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "illusion-of-gaia",
+      "evidence_urls": [
+        "https://github.com/mrOt4/babel-recomp",
+        "https://github.com/mrOt4/babel-recomp/blob/bc291e3fb8524d6633da1b860a60f772baf75980/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "illusion-of-gaia-super-nintendo-usa",
+          "title": "Illusion of Gaia (Super Nintendo USA)",
+          "system": "super-nintendo",
+          "evidence_urls": [
+            "https://github.com/mrOt4/babel-recomp/blob/bc291e3fb8524d6633da1b860a60f772baf75980/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Illusion of Gaia",
+    "artwork": {
+      "game_id": 3016,
+      "cover_id": 400410,
+      "image_id": "co8kyi",
+      "image_sha256": "4490e8fe2f0e1a8eb163a8e1c6ba6b1ed93cff244616816af8391ac96a372e62",
+      "game_slug": "illusion-of-gaia",
+      "match_kind": "underlying-game"
+    }
+  }
+}

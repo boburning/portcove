@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "crystal-caves-opencrystalcaves",
+    "project_url": "https://github.com/OpenCrystalCaves/OpenCrystalCaves",
+    "name": "Crystal Caves / OpenCrystalCaves",
+    "summary": "OCC is an unofficial open source engine reimplementation of the game trilogy Crystal Caves",
+    "issue_number": 5659,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "crystal-caves",
+      "evidence_urls": ["https://github.com/OpenCrystalCaves/OpenCrystalCaves"],
+      "source_editions": [
+        {
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/OpenCrystalCaves/OpenCrystalCaves/blob/bb049b80d8abc9e032fb204eb4e29667a8f61240/README.md"
+          ],
+          "id": "crystal-caves-pc-dos-shareware-episode-1",
+          "title": "Crystal Caves (PC DOS, shareware Episode 1)"
+        }
+      ]
+    },
+    "original_game_title": "Crystal Caves",
+    "artwork": {
+      "game_id": 8483,
+      "cover_id": 126789,
+      "image_id": "co2ptx",
+      "image_sha256": "7370695fa7910ba08f4c15649223bb60b9be43e3049122f854e6df1ff76c352f",
+      "game_slug": "crystal-caves",
+      "match_kind": "underlying-game"
+    }
+  }
+}

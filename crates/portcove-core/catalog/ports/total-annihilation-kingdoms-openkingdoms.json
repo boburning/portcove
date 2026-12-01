@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "total-annihilation-kingdoms-openkingdoms",
+    "project_url": "https://github.com/OpenKingdoms/OpenKingdoms",
+    "name": "Total Annihilation: Kingdoms / OpenKingdoms",
+    "summary": "Open-source engine reimplementation of Total Annihilation: Kingdoms (C11, native + WebAssembly). Bring your own game files.",
+    "issue_number": 5465,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "total-annihilation-kingdoms",
+      "evidence_urls": ["https://github.com/OpenKingdoms/OpenKingdoms"],
+      "source_editions": []
+    },
+    "original_game_title": "Total Annihilation: Kingdoms",
+    "artwork": {
+      "game_id": 11614,
+      "cover_id": 347146,
+      "image_id": "co7fuy",
+      "image_sha256": "26cf5b98559874721d49580fe1991bf11e560c7fcbea360019fdca0f9f231328",
+      "game_slug": "total-annihilation-kingdoms",
+      "match_kind": "underlying-game"
+    }
+  }
+}

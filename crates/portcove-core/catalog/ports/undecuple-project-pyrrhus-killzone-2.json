@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "undecuple-project-pyrrhus-killzone-2",
+    "project_url": "https://github.com/undecuple/project-pyrrhus",
+    "name": "Killzone 2 (PS3) / Project Pyrrhus (undecuple)",
+    "summary": "Killzone 2 // Unofficial PC Port (static recompilation). Work in progress, partly playable. Builds on your PC from your own game.",
+    "issue_number": 3987,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "killzone-2",
+      "evidence_urls": ["https://github.com/undecuple/project-pyrrhus"],
+      "source_editions": [
+        {
+          "id": "killzone-2-playstation-3",
+          "title": "Killzone 2 (PlayStation 3)",
+          "system": "playstation-3",
+          "evidence_urls": ["https://github.com/undecuple/project-pyrrhus"]
+        }
+      ]
+    },
+    "original_game_title": "Killzone 2",
+    "artwork": {
+      "game_id": 1866,
+      "cover_id": 164951,
+      "image_id": "co3j9z",
+      "image_sha256": "6afc91b2d293807ddc6ee9b4412ad62ff03cd8ffe59c647d85c0e90db5860eb5",
+      "game_slug": "killzone-2",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -10,6 +10,9 @@ import {
   generatedCatalogAggregates,
   resolveCatalogAggregateConflicts,
   catalogPortSourcePrefix,
+  catalogPackageFactsInput,
+  catalogModEcosystemInput,
+  catalogGeneratedRegistration,
 } from "./catalog-staged-check.mts";
 import {
   checkedCurrentCatalog,
@@ -163,6 +166,16 @@ function conflictingMerge(root: string, files: readonly string[]) {
   const identity = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.org"];
   const commit = (message: string) =>
     git(root, ...identity, "-c", "commit.gpgsign=false", "commit", "-qam", message);
+  for (const file of files) {
+    const absolute = path.join(root, file);
+    mkdirSync(path.dirname(absolute), { recursive: true });
+    try {
+      readFileSync(absolute);
+    } catch {
+      writeFileSync(absolute, "base\n");
+    }
+    git(root, "add", "--", file);
+  }
   commit("base");
   const main = git(root, "branch", "--show-current").trim();
   git(root, "checkout", "-qb", "side");
@@ -191,7 +204,14 @@ function regenerated(root: string) {
 void test("conflicted generated aggregates regenerate from sources and stage deterministically", () => {
   const f = fixture();
   try {
-    const aggregates = [catalogCoherenceInputs[0]!, catalogCoherenceInputs[4]!];
+    // The registration table and Desktop's setup review are generated too, so
+    // a conflict in either resolves by regeneration, not as a source conflict.
+    const aggregates = [
+      catalogCoherenceInputs[0]!,
+      catalogCoherenceInputs[4]!,
+      catalogGeneratedRegistration,
+      "apps/desktop/src/managed-setup-review.generated.json",
+    ];
     conflictingMerge(f.root, aggregates);
     assert.notEqual(git(f.root, "ls-files", "--unmerged"), "");
     const outcome = resolveCatalogAggregateConflicts(f.root, regenerated(f.root));
@@ -243,5 +263,69 @@ void test("failed regeneration keeps aggregates unmerged and a clean index needs
     assert.equal(git(f.root, "ls-files", "--stage", "-z"), before);
   } finally {
     rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+void test("the repository catalog with generated registrations passes the staged check", () => {
+  // Generated registrations come from the package facts table, so authored
+  // ports alone no longer assemble the embedded catalog.
+  const repository = path.resolve(import.meta.dirname, "..");
+  const root = mkdtempSync(path.join(tmpdir(), "catalog-repository-"));
+  try {
+    git(root, "init", "-q");
+    for (const file of [
+      ...catalogCoherenceInputs,
+      catalogPackageFactsInput,
+      catalogModEcosystemInput,
+      catalogGeneratedRegistration,
+    ]) {
+      const absolute = path.join(root, file);
+      mkdirSync(path.dirname(absolute), { recursive: true });
+      cpSync(path.join(repository, file), absolute);
+    }
+    cpSync(
+      path.join(repository, catalogPortSourcePrefix),
+      path.join(root, catalogPortSourcePrefix),
+      {
+        recursive: true,
+      },
+    );
+    git(root, "add", ".");
+    assert.deepEqual(checkStagedCatalog(root), { checked: true });
+    git(
+      root,
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.org",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-qm",
+      "catalog",
+    );
+    // Staged alone, a hand-edited registration table still starts the check
+    // and is compared with the committed sources it derives from.
+    const registration = path.join(root, catalogGeneratedRegistration);
+    const committed = readFileSync(registration, "utf8");
+    writeFileSync(registration, committed.replace(/\n$/u, " \n"));
+    git(root, "add", catalogGeneratedRegistration);
+    assert.throws(() => checkStagedCatalog(root), /Indexed generated registration table is stale/);
+    writeFileSync(registration, committed);
+    git(root, "add", catalogGeneratedRegistration);
+    // Restored to the committed bytes, nothing catalog-related is staged.
+    assert.deepEqual(checkStagedCatalog(root), { checked: false });
+    // A staged deletion of the table is refused, as `generate-catalog --check` would.
+    git(root, "rm", "-q", "--cached", catalogGeneratedRegistration);
+    assert.throws(
+      () => checkStagedCatalog(root),
+      /Indexed generated registration table was removed/,
+    );
+    git(root, "add", catalogGeneratedRegistration);
+    // Without the staged facts table the generated listings cannot assemble.
+    git(root, "rm", "-q", "--cached", catalogPackageFactsInput);
+    assert.throws(() => checkStagedCatalog(root), /Indexed embedded catalog is stale/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

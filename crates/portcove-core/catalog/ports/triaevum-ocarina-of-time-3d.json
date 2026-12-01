@@ -54,9 +54,27 @@
       "id": "the-legend-of-zelda-ocarina-of-time-3d",
       "evidence_urls": [
         "https://github.com/coccofresco/TriAevum/blob/a56f9649747a46655728f217abda9c51c66b11ba/README.md",
-        "https://github.com/coccofresco/TriAevum"
+        "https://github.com/coccofresco/TriAevum",
+        "https://github.com/coccofresco/TriAevum/blob/a56f9649747a46655728f217abda9c51c66b11ba/README.md#L47-L50"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "the-legend-of-zelda-ocarina-of-time-3d-usa",
+          "title": "The Legend of Zelda: Ocarina of Time 3D (USA)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/coccofresco/TriAevum/blob/a56f9649747a46655728f217abda9c51c66b11ba/README.md#L47-L50"
+          ]
+        },
+        {
+          "id": "the-legend-of-zelda-ocarina-of-time-3d-europe",
+          "title": "The Legend of Zelda: Ocarina of Time 3D (Europe)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/coccofresco/TriAevum/blob/a56f9649747a46655728f217abda9c51c66b11ba/README.md#L47-L50"
+          ]
+        }
+      ]
     },
     "original_game_title": "The Legend of Zelda: Ocarina of Time 3D"
   }

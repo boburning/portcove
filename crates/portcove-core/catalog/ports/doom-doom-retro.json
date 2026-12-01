@@ -76,5 +76,11 @@
     "disposition": "multi-game",
     "reason": "The authored source/setup scope explicitly permits Doom or Freedoom originals, with per-IWAD game/save choices. This broad engine record is not scoped to one original game.",
     "evidence_urls": ["https://github.com/bradharding/doomretro"]
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/bradharding/doomretro/blob/40c910275799ccc6c7d327c1ca5a09753f8d3223/README.md#L5"
+    ]
   }
 }

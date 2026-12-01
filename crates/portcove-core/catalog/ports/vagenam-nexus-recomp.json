@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "vagenam-nexus-recomp",
+    "project_url": "https://github.com/vagenam/nexus-recomp",
+    "name": "Ratchet & Clank: Into the Nexus (PS3) / nexus-recomp (vagenam)",
+    "summary": "Ratchet and Clank: Into the Nexus PC recomp",
+    "issue_number": 8850,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "ratchet-and-clank-into-the-nexus",
+      "evidence_urls": ["https://github.com/vagenam/nexus-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Ratchet & Clank: Into the Nexus",
+    "artwork": {
+      "game_id": 2589,
+      "cover_id": 89586,
+      "image_id": "co1x4i",
+      "image_sha256": "a55a6f3b23df7351bcc1436fdfed1f031c76ca62cfcfa2552c8a47710db91825",
+      "game_slug": "ratchet-clank-into-the-nexus",
+      "match_kind": "underlying-game"
+    }
+  }
+}

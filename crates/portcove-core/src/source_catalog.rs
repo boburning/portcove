@@ -795,6 +795,24 @@ impl SourceCatalog {
                 "source qualification must reference Portcove qualification evidence",
             ));
         }
+        // Setup coverage describes a passed automated lifecycle run only, with
+        // its known steps distinct and in declaration order. A step this reader
+        // does not know is tolerated, so a newer catalog stays readable, and it
+        // never contributes setup evidence.
+        let known = record
+            .setup_coverage
+            .iter()
+            .filter(|step| **step != crate::SetupCoverage::Unrecognized)
+            .collect::<Vec<_>>();
+        if !record.setup_coverage.is_empty()
+            && (record.kind != crate::SourceEvidenceKind::AutomatedLifecycle
+                || record.outcome != crate::SourceEvidenceOutcome::Passed
+                || !known.windows(2).all(|pair| pair[0] < pair[1]))
+        {
+            return Err(PortcoveError::usage(
+                "setup coverage must list distinct ordered steps of a passed automated lifecycle run",
+            ));
+        }
         let contract_id = scope
             .contract_id
             .as_deref()

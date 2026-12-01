@@ -46,7 +46,25 @@
         "https://github.com/NBlood/NBlood/blob/497385d64b97f4fd13b6efb3929df0f2ab3adc87/README.md#rednukem",
         "https://github.com/ZDoom/Raze"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "redneck-rampage-pc",
+          "title": "Redneck Rampage (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/NBlood/NBlood/blob/497385d64b97f4fd13b6efb3929df0f2ab3adc87/README.md#rednukem",
+            "https://github.com/NBlood/NBlood/blob/497385d64b97f4fd13b6efb3929df0f2ab3adc87/source/rr/src/grpscan.cpp"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 9002,
+      "cover_id": 162523,
+      "image_id": "co3hej",
+      "image_sha256": "ce6dc5fa7b81ceb247e02f7f54e81290213d429e3882dce43adbaebcf1719bba",
+      "game_slug": "redneck-rampage",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "rcostanza-deception-iv-nightmare-princess-ps4-cusa02859",
+    "project_url": "https://github.com/rcostanza/Deception-IV-NightmarePrincess-recomp",
+    "name": "Deception IV: The Nightmare Princess (PS4) / rcostanza PS4 native execution",
+    "summary": "Deception IV: The Nightmare Princess (PS4) - Recompiled to PC",
+    "issue_number": 4933,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "deception-iv-the-nightmare-princess",
+      "evidence_urls": ["https://github.com/rcostanza/Deception-IV-NightmarePrincess-recomp"],
+      "source_editions": [
+        {
+          "id": "deception-iv-the-nightmare-princess-playstation-4",
+          "title": "Deception IV: The Nightmare Princess (PlayStation 4)",
+          "system": "playstation-4",
+          "evidence_urls": ["https://github.com/rcostanza/Deception-IV-NightmarePrincess-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Deception IV: The Nightmare Princess",
+    "artwork": {
+      "game_id": 44650,
+      "cover_id": 69728,
+      "image_id": "co1hsw",
+      "image_sha256": "598768b6b0fce5cc302807792fd368eda611241757aad087e9804bf7e5f5a3c6",
+      "game_slug": "deception-iv-the-nightmare-princess",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "radix-beyond-the-void-rad-x",
+    "project_url": "https://github.com/jval1972/Rad-X",
+    "name": "Radix: Beyond the Void / RAD (Radix remake) (jval1972)",
+    "summary": "RAD: Remake of the game \"Radix - Beyond the void\"",
+    "issue_number": 6908,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "radix-beyond-the-void",
+      "evidence_urls": ["https://github.com/jval1972/Rad-X"],
+      "source_editions": []
+    },
+    "original_game_title": "Radix: Beyond the Void",
+    "artwork": {
+      "game_id": 11628,
+      "cover_id": 221074,
+      "image_id": "co4qky",
+      "image_sha256": "0405190625baa82715dbddd8e176147e42a3468e90184bd98891d44c8737807b",
+      "game_slug": "radix-beyond-the-void",
+      "match_kind": "underlying-game"
+    }
+  }
+}

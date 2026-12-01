@@ -53,9 +53,19 @@
       "id": "metal-gear-solid-mobile",
       "evidence_urls": [
         "https://github.com/LeithSilver/mgsm#readme",
-        "https://github.com/LeithSilver/mgsm"
+        "https://github.com/LeithSilver/mgsm",
+        "https://github.com/LeithSilver/mgsm/blob/4e6d91ceadfb898322f535f82f24a394197d892b/README.md#L5-L9"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "metal-gear-solid-mobile-n-gage-2-0",
+          "title": "Metal Gear Solid Mobile (Nokia N-Gage 2.0)",
+          "system": "n-gage",
+          "evidence_urls": [
+            "https://github.com/LeithSilver/mgsm/blob/4e6d91ceadfb898322f535f82f24a394197d892b/README.md#L5-L9"
+          ]
+        }
+      ]
     }
   },
   "integration": {

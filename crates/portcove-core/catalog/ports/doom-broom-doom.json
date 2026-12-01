@@ -1,0 +1,24 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "doom-broom-doom",
+    "project_url": "https://github.com/Henrique194/broom",
+    "name": "Doom / Broom (Henrique194)",
+    "summary": "Broom is a Doom source port focused on code clarity, cleanup, and maintainability.",
+    "issue_number": 7145,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "doom",
+      "evidence_urls": ["https://github.com/Henrique194/broom"],
+      "source_editions": []
+    },
+    "original_game_title": "Doom"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/Henrique194/broom/blob/95460585501c9249dd1c168890f9a3a326573156/README.md#L4"
+    ]
+  }
+}

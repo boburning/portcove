@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "deus-ex-opende",
+    "project_url": "https://github.com/jarmitage99/OpenDE",
+    "name": "Deus Ex / OpenDE",
+    "summary": "Cross-platform open source reimplementation of Deus Ex",
+    "issue_number": 5479,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "deus-ex",
+      "evidence_urls": ["https://github.com/jarmitage99/OpenDE"],
+      "source_editions": []
+    },
+    "original_game_title": "Deus Ex",
+    "artwork": {
+      "game_id": 41,
+      "cover_id": 575565,
+      "image_id": "cocc3x",
+      "image_sha256": "23c4636f4b00f31724dc324d7aabd3523f50a0971c77b22f27c9042cc8fb859e",
+      "game_slug": "deus-ex",
+      "match_kind": "underlying-game"
+    }
+  }
+}

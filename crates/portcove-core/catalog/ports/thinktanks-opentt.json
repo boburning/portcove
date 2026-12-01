@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "thinktanks-opentt",
+    "project_url": "https://github.com/okkindel/OpenTT",
+    "name": "ThinkTanks / OpenTT",
+    "summary": "OpenTT is an open-source reimplementation of the engine of ThinkTanks, the 2003 tank arena game, written in Rust (wgpu, winit, egui).",
+    "issue_number": 5859,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "thinktanks",
+      "evidence_urls": ["https://github.com/okkindel/OpenTT"],
+      "source_editions": []
+    },
+    "original_game_title": "ThinkTanks",
+    "artwork": {
+      "game_id": 84240,
+      "cover_id": 504346,
+      "image_id": "coat5m",
+      "image_sha256": "418c2779dd7cf3fede2297b52cc13681fda1ccf3c5912f6671a913a74e1d0829",
+      "game_slug": "thinktanks",
+      "match_kind": "underlying-game"
+    }
+  }
+}

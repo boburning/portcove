@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "gothic-ii-gothic-unity",
+    "project_url": "https://github.com/Gothic-Unity-Project/Gothic-Unity",
+    "name": "Gothic II / Gothic Unity (Gothic-Unity-Project)",
+    "summary": "Community rebuild of classical Gothic 1 and 2 in Unity engine. Currently focusing on a native VR implementation.",
+    "issue_number": 7177,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "gothic-ii",
+      "evidence_urls": ["https://github.com/Gothic-Unity-Project/Gothic-Unity"],
+      "source_editions": []
+    },
+    "original_game_title": "Gothic II",
+    "artwork": {
+      "game_id": 2262,
+      "cover_id": 100168,
+      "image_id": "co25ag",
+      "image_sha256": "75582acd3d154c1c7fdf4b5bbecd2f385294451851b0e31591b78c49a2156b68",
+      "game_slug": "gothic-ii",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "phantom-crash-generalatrox",
+    "project_url": "https://github.com/GeneralAtrox/PhantomCrash_Xbox_NativePort",
+    "name": "Phantom Crash / GeneralAtrox",
+    "summary": "Data-driven, moddable C++ source port of Phantom Crash (Europe, Original Xbox). Game data not included.",
+    "issue_number": 5946,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "phantom-crash",
+      "evidence_urls": ["https://github.com/GeneralAtrox/PhantomCrash_Xbox_NativePort"],
+      "source_editions": [
+        {
+          "id": "phantom-crash-xbox",
+          "title": "Phantom Crash (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/GeneralAtrox/PhantomCrash_Xbox_NativePort"]
+        }
+      ]
+    },
+    "original_game_title": "Phantom Crash",
+    "artwork": {
+      "game_id": 5980,
+      "cover_id": 138311,
+      "image_id": "co2ypz",
+      "image_sha256": "d3339779b57d24fda3ce31131eaf9154a1417036836a7ba62afe4b74817d0a31",
+      "game_slug": "phantom-crash",
+      "match_kind": "underlying-game"
+    }
+  }
+}

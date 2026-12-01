@@ -109,6 +109,7 @@ pub(super) fn startup_mode(command: &Commands) -> StartupMode {
         },
         Commands::Catalog { command } => match command {
             CatalogCommand::Compare { .. }
+            | CatalogCommand::PrepareSuccessorEvidence { .. }
             | CatalogCommand::List
             | CatalogCommand::Export { .. }
             | CatalogCommand::Listings { .. }
@@ -122,6 +123,8 @@ pub(super) fn startup_mode(command: &Commands) -> StartupMode {
             | CatalogCommand::InspectDefinitionDelivery
             | CatalogCommand::InspectPackageLayout { .. }
             | CatalogCommand::InspectPackageShape { .. }
+            | CatalogCommand::InspectListingArtifact { .. }
+            | CatalogCommand::ClassifyListingNames { .. }
             | CatalogCommand::InspectSettingsQualification { .. } => ReadOnly,
             CatalogCommand::InspectDefinitionPublication { .. } => ReadOnly,
             CatalogCommand::DefinitionAuthority { apply, .. }
@@ -168,11 +171,13 @@ pub(super) fn startup_mode(command: &Commands) -> StartupMode {
             ExternalCommand::ChangeToManaged { .. } => Recovering,
             ExternalCommand::Preview { .. }
             | ExternalCommand::SelectPreview { .. }
+            | ExternalCommand::SelectProjectPreview { .. }
             | ExternalCommand::SelectRelinkPreview { .. }
             | ExternalCommand::RemovalPreview { .. }
             | ExternalCommand::RelinkPreview { .. } => ReadOnly,
             ExternalCommand::Register { .. }
             | ExternalCommand::Select { .. }
+            | ExternalCommand::SelectProject { .. }
             | ExternalCommand::SelectRelink { .. }
             | ExternalCommand::Remove { .. }
             | ExternalCommand::Relink { .. } => Recovering,
@@ -200,11 +205,15 @@ pub(super) fn startup_mode(command: &Commands) -> StartupMode {
             | InstallationCommand::Reference { .. }
             | InstallationCommand::ReferencePlan { .. }
             | InstallationCommand::ReferenceRemovalPlan { .. }
-            | InstallationCommand::ReferenceRetirePlan { .. } => ReadOnly,
+            | InstallationCommand::ReferenceRetirePlan { .. }
+            | InstallationCommand::Generations { .. }
+            | InstallationCommand::ReclaimPlan { .. } => ReadOnly,
             InstallationCommand::Run { .. }
             | InstallationCommand::ReferenceBind { .. }
             | InstallationCommand::ReferenceRemove { .. }
-            | InstallationCommand::ReferenceRetire { .. } => Recovering,
+            | InstallationCommand::ReferenceRetire { .. }
+            | InstallationCommand::Reclaim { .. }
+            | InstallationCommand::ReclaimAbandon { .. } => Recovering,
             #[cfg(feature = "qualification-fixtures")]
             InstallationCommand::QualificationUpdatePlan { .. } => ReadOnly,
             #[cfg(feature = "qualification-fixtures")]
@@ -281,6 +290,7 @@ pub(super) fn startup_mode(command: &Commands) -> StartupMode {
             PolicyCommand::Set { .. } => Recovering,
         },
         Commands::PortCapabilities { .. }
+        | Commands::PortCapabilitiesBatch { .. }
         | Commands::Status { .. }
         | Commands::Storage
         | Commands::Doctor
@@ -346,6 +356,7 @@ mod tests {
     #[test]
     fn retained_build_reads_preserve_recovery_and_writes_require_a_review_digest() {
         for arguments in [
+            "catalog prepare-successor-evidence port --predecessor-library prior",
             "installation retained port",
             "installation runtimes port",
             "installation package-shape port",
@@ -427,6 +438,8 @@ mod tests {
             "catalog canonical-definition-projection file",
             "catalog inspect-package-layout file --platform windows-x86-64 --size 1 --sha256 hash",
             "catalog inspect-package-shape file --port p --platform windows-x86-64 --size 1 --sha256 hash",
+            "catalog inspect-listing-artifact file --platform windows-x86-64 --size 1 --sha256 hash",
+            "catalog classify-listing-names file",
             "catalog inspect-package-drift file --port p --platform windows-x86-64 --size 1 --sha256 hash",
             "catalog inspect-definition-publication directory",
             "catalog definition-authority",

@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "darkuni-resident-evil-darkside-chronicles-wii-sbde08",
+    "project_url": "https://github.com/darkuni/resident-evil-darkside-chronicles-recomp",
+    "name": "Resident Evil: The Darkside Chronicles (Wii NTSC-U SBDE08) / darkuni recomp",
+    "summary": "Static recompilation of Resident Evil: The Darkside Chronicles (Wii).",
+    "issue_number": 5314,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "resident-evil-the-darkside-chronicles",
+      "evidence_urls": ["https://github.com/darkuni/resident-evil-darkside-chronicles-recomp"],
+      "source_editions": [
+        {
+          "id": "resident-evil-the-darkside-chronicles-wii",
+          "title": "Resident Evil: The Darkside Chronicles (Wii)",
+          "system": "wii",
+          "evidence_urls": ["https://github.com/darkuni/resident-evil-darkside-chronicles-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Resident Evil: The Darkside Chronicles",
+    "artwork": {
+      "game_id": 497,
+      "cover_id": 135609,
+      "image_id": "co2wmx",
+      "image_sha256": "98e50542af559f65167da12f2cc33a11bf769408f7368b05d417e2933ba5c1b4",
+      "game_slug": "resident-evil-the-darkside-chronicles",
+      "match_kind": "underlying-game"
+    }
+  }
+}

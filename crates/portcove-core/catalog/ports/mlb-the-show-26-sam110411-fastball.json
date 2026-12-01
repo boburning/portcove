@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "mlb-the-show-26",
+    "origin": {
+      "project_url": "https://github.com/sam110411/fastball",
+      "repository": {
+        "host": "github.com",
+        "id": "1458430169"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "mlb-the-show-26-sam110411-fastball",
+    "project_url": "https://github.com/sam110411/fastball",
+    "name": "MLB The Show 26 (Switch) / Fastball",
+    "summary": "MLB The Show 26 Recompiled For PC",
+    "issue_number": 8718,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "mlb-the-show-26",
+      "evidence_urls": ["https://github.com/sam110411/fastball"],
+      "source_editions": []
+    },
+    "original_game_title": "MLB The Show 26"
+  }
+}

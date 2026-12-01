@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "visy-bloodborne-windows",
+    "project_url": "https://github.com/visy/bloodborne_pc_windows_port",
+    "name": "Bloodborne / Windows co-op port (visy)",
+    "summary": "Native 64-bit Windows port of Bloodborne (CUSA03173) with Vulkan rendering and Win32 runtime, based on deadinside28's, Supermedo's and Mrsuss60's bbport and droogie's bbhost, with native Seamless co-op (no server required).",
+    "issue_number": 6538,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "bloodborne",
+      "evidence_urls": ["https://github.com/visy/bloodborne_pc_windows_port"],
+      "source_editions": []
+    },
+    "original_game_title": "Bloodborne",
+    "artwork": {
+      "game_id": 7334,
+      "cover_id": 525225,
+      "image_id": "cob99l",
+      "image_sha256": "5dc4f67d642758fe0d879abd14a2c3fa5da821e5e3a5eeda29278e875d76c1ae",
+      "game_slug": "bloodborne",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "zelda-link-between-worlds-world-across",
+    "project_url": "https://github.com/PaceTea/world-across",
+    "name": "The Legend of Zelda: A Link Between Worlds (World Across) / world-across",
+    "summary": "Native PC port of A Link Between Worlds (3DS) by static recompilation, with a GPU renderer. No game data included: bring your own dump.",
+    "issue_number": 6669,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-legend-of-zelda-a-link-between-worlds",
+      "evidence_urls": [
+        "https://github.com/PaceTea/world-across",
+        "https://github.com/PaceTea/world-across/blob/acfa406e78d33ba7bc53dcf8a7f8a5bb758a7dd9/README.md#L84-L98"
+      ],
+      "source_editions": [
+        {
+          "id": "a-link-between-worlds-3ds-america",
+          "title": "The Legend of Zelda: A Link Between Worlds (Nintendo 3DS, American release)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/PaceTea/world-across/blob/acfa406e78d33ba7bc53dcf8a7f8a5bb758a7dd9/README.md#L84-L98"
+          ]
+        },
+        {
+          "id": "a-link-between-worlds-3ds-europe",
+          "title": "The Legend of Zelda: A Link Between Worlds (Nintendo 3DS, European release)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/PaceTea/world-across/blob/acfa406e78d33ba7bc53dcf8a7f8a5bb758a7dd9/README.md#L84-L98"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "The Legend of Zelda: A Link Between Worlds",
+    "artwork": {
+      "game_id": 2909,
+      "cover_id": 172387,
+      "image_id": "co3p0j",
+      "image_sha256": "142ebac95c08a138e1fee97c43fed7bdbb86631248b7bab8db75bec84eec790b",
+      "game_slug": "the-legend-of-zelda-a-link-between-worlds",
+      "match_kind": "underlying-game"
+    }
+  }
+}

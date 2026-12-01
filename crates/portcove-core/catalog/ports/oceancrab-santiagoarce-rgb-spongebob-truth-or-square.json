@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "spongebob-truth-or-square",
       "evidence_urls": ["https://github.com/santiagoarce-rgb/OceanCrab"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "spongebob-truth-or-square-playstation-portable-ulus10478",
+          "title": "SpongeBob: Truth or Square (PlayStation Portable USA, ULUS10478)",
+          "system": "playstation-portable",
+          "evidence_urls": [
+            "https://github.com/santiagoarce-rgb/OceanCrab/blob/dfc66357cfbe1674dda10bd2fcc89c54b3d022d5/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "glory-of-rome-openbounty",
+    "project_url": "https://github.com/dannyheskett/openbounty",
+    "name": "Glory of Rome / OpenBounty",
+    "summary": "OpenBounty: open-source engine for King's Bounty (1990) and other turn-based fantasy gamepacks",
+    "issue_number": 5822,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "glory-of-rome",
+      "evidence_urls": ["https://github.com/dannyheskett/openbounty"],
+      "source_editions": []
+    },
+    "original_game_title": "Glory of Rome",
+    "artwork": {
+      "game_id": 142022,
+      "cover_id": 124658,
+      "image_id": "co2o6q",
+      "image_sha256": "fcd0bc914f0a01bd867d9000195c2f58c53d44cd759c222ba30fa8757beab7e1",
+      "game_slug": "glory-of-rome",
+      "match_kind": "underlying-game"
+    }
+  }
+}

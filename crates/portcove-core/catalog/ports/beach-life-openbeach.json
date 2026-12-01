@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "beach-life-openbeach",
+    "project_url": "https://github.com/h4570/openbeach",
+    "name": "Beach Life / OpenBeach",
+    "summary": "Open, multiplatform reimplementation of Beach Life, the beach-resort management game",
+    "issue_number": 5480,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "beach-life",
+      "evidence_urls": ["https://github.com/h4570/openbeach"],
+      "source_editions": []
+    },
+    "original_game_title": "Beach Life",
+    "artwork": {
+      "game_id": 11822,
+      "cover_id": 133689,
+      "image_id": "co2v5l",
+      "image_sha256": "27e1e3efd26951dc44fe496b9ebe88f9b0d266f2ecb77208074ced5bd1ff1210",
+      "game_slug": "beach-life",
+      "match_kind": "underlying-game"
+    }
+  }
+}

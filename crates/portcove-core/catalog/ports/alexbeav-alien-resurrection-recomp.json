@@ -62,15 +62,43 @@
       ],
       "source_editions": [
         {
-          "id": "alien-resurrection-playstation",
-          "title": "Alien Resurrection (PlayStation)",
+          "id": "alien-resurrection-playstation-sles-02913",
+          "title": "Alien Resurrection (PlayStation Europe, SLES-02913)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/alien-resurrection-recomp/blob/38ac885663ca130ae39e05eb5fe2d6ad3ba4e68c/game.toml"
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-387506-3241929c0b7bb27496d2606c80f383cba2a94cb9db062bffff080882acd54cd3",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "alien-resurrection",
+          "source_edition_id": "alien-resurrection-playstation-sles-02913"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc8b02.png",
+        "sha256": "cdd3ff41a53456995ad1c3f0274d9ac445874cb46356563164c9a0f7ecc8d5e6",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/alien-resurrection",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 44995,
+          "record_id": 387506,
+          "kind": "screenshot",
+          "image_id": "sc8b02",
+          "game_slug": "alien-resurrection",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "listing_inherit_asset_hints": ["windows-x86-64", "linux-x86-64"],
   "psx_managed_windows_v1": "split-mods",

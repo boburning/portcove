@@ -77,6 +77,7 @@ export function libraryQuickViewCounts({
   statuses,
   context,
   scope,
+  announced,
 }: {
   /** Library membership after search, before readiness, favorites and filters. */
   base: CatalogEntry[] | undefined;
@@ -88,12 +89,15 @@ export function libraryQuickViewCounts({
   context: CatalogQueryContext | undefined;
   /** Applies the selected collection or other non-view scope. */
   scope: (ports: CatalogEntry[]) => CatalogEntry[];
-}): Record<LibraryQuickView, QuickViewCount> {
+  /** Which Updates-view ports the Library announces (not paused, skipped or saved). */
+  announced?: ((port: CatalogEntry) => boolean) | undefined;
+}): Record<LibraryQuickView, QuickViewCount> & { announcedUpdates: QuickViewCount } {
   const unavailable = {
     all: "unavailable",
     favorites: "unavailable",
     attention: "unavailable",
     updates: "unavailable",
+    announcedUpdates: "unavailable",
   } as const;
   if (!base || !["all", "ready", "setup"].includes(readiness)) return unavailable;
   const baseFilter = queryFromFilter(withoutUpdatesQuickView(filter));
@@ -112,5 +116,10 @@ export function libraryQuickViewCounts({
       : "unavailable",
     attention: filterPorts(scoped, statuses, "library", "setup", "").length,
     updates: updates?.state === "matched" ? updates.ports.length : "unavailable",
+    // Counted within the Updates view's own result, so the two always agree.
+    announcedUpdates:
+      updates?.state === "matched" && announced
+        ? updates.ports.filter(announced).length
+        : "unavailable",
   };
 }

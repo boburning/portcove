@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "counter-strike",
+    "origin": {
+      "project_url": "https://github.com/eukara/freecs",
+      "repository": {
+        "host": "github.com",
+        "id": "345595600"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "counter-strike-1-5-freecs",
+    "project_url": "https://github.com/eukara/freecs",
+    "name": "Counter-Strike 1.5 / FreeCS (Tactical Retreat) (eukara)",
+    "summary": "Clean-room Counter-Strike 1.5 in QuakeC, using Nuclide SDK. Previously known as OpenCS! (2016)",
+    "issue_number": 6971,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "counter-strike",
+      "evidence_urls": ["https://github.com/eukara/freecs"],
+      "source_editions": []
+    },
+    "original_game_title": "Counter-Strike"
+  }
+}

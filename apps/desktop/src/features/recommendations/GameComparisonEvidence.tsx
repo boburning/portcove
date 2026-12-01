@@ -153,7 +153,7 @@ export function GameComparisonControls({ comparison }: { comparison: Comparison 
                 Using reports for <bdi>{context.environment}</bdi>.
               </>
             ) : (
-              "Device-specific test results may be unavailable."
+              "Performance results depend on the device and appear only for a chosen recorded setup."
             )}
           </p>
         )}
@@ -168,6 +168,24 @@ export function GameComparisonControls({ comparison }: { comparison: Comparison 
             ) : suggested ? (
               <>
                 <strong>Suggested starting point</strong> · <bdi>{suggested.name}</bdi>
+                {(assessment?.recommended_conditions?.length ?? 0) > 0 && (
+                  <>
+                    {" "}
+                    · Suggested for this platform and edition; requires these original files:{" "}
+                    <bdi>
+                      {assessment?.recommended_conditions
+                        ?.map((condition) => {
+                          const label =
+                            report?.source_profile_labels?.[condition.source_profile_id];
+                          return label
+                            ? `${label} (${condition.source_profile_id})`
+                            : condition.source_profile_id;
+                        })
+                        .join(", ")}
+                    </bdi>
+                    . Setup still checks your files before anything is installed.
+                  </>
+                )}
               </>
             ) : assessment && assessment.status !== "recommended-starting-point" ? (
               statuses[assessment.status]
@@ -259,9 +277,9 @@ export function GameComparisonControls({ comparison }: { comparison: Comparison 
                 <ChoiceSelect
                   label="Platform and setup used in the report"
                   value={context.environment || "current"}
-                  description="Choose a recorded setup to see its reports. Your device may differ."
+                  description="Choose a recorded setup to include its performance results. Gameplay and other reports for this exact release are used for every device on this platform; they don’t confirm your device."
                   options={[
-                    { value: "current", label: "This device — test results unconfirmed" },
+                    { value: "current", label: "This device — performance unconfirmed" },
                     ...environments.map((environment) => ({
                       value: environment,
                       label: environment,

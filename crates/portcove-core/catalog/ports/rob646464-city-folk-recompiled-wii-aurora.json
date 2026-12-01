@@ -1,0 +1,62 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "rob646464-city-folk-recompiled-wii-aurora",
+    "project_url": "https://github.com/rob646464/city-folk-recompiled",
+    "name": "Animal Crossing: City Folk / rob646464 Wii native recomp",
+    "summary": "Animal Crossing: City Folk PC port (static recompilation, needs your own disc)",
+    "issue_number": 5173,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "animal-crossing-city-folk",
+      "evidence_urls": [
+        "https://github.com/rob646464/city-folk-recompiled",
+        "https://github.com/rob646464/city-folk-recompiled/blob/1597da4d2d000a9c0fd3b633864626cc9c92657e/README.md#L5-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "animal-crossing-city-folk-wii-usa-rev-1",
+          "title": "Animal Crossing: City Folk (Wii, USA Rev 1 RUUE01)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/rob646464/city-folk-recompiled/blob/1597da4d2d000a9c0fd3b633864626cc9c92657e/README.md#L5-L10"
+          ]
+        },
+        {
+          "id": "animal-crossing-city-folk-wii-europe-rev-1",
+          "title": "Animal Crossing: City Folk (Wii, Europe Rev 1 RUUP01)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/rob646464/city-folk-recompiled/blob/1597da4d2d000a9c0fd3b633864626cc9c92657e/README.md#L5-L10"
+          ]
+        },
+        {
+          "id": "animal-crossing-city-folk-wii-japan-rev-1",
+          "title": "Animal Crossing: City Folk (Wii, Japan Rev 1 RUUJ01)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/rob646464/city-folk-recompiled/blob/1597da4d2d000a9c0fd3b633864626cc9c92657e/README.md#L5-L10"
+          ]
+        },
+        {
+          "id": "animal-crossing-city-folk-wii-korea-rev-1",
+          "title": "Animal Crossing: City Folk (Wii, Korea Rev 1 RUUK01)",
+          "system": "wii",
+          "evidence_urls": [
+            "https://github.com/rob646464/city-folk-recompiled/blob/1597da4d2d000a9c0fd3b633864626cc9c92657e/README.md#L5-L10"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Animal Crossing: City Folk",
+    "artwork": {
+      "game_id": 2688,
+      "cover_id": 526568,
+      "image_id": "cobaaw",
+      "image_sha256": "5846eb73cc6d521afb9acb153c2cb3c31f8fad88b520cb5820b7fee89aa8b71c",
+      "game_slug": "animal-crossing-city-folk",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "lego-rock-raiders-openlrr",
+    "project_url": "https://github.com/trigger-segfault/OpenLRR",
+    "name": "LEGO Rock Raiders / OpenLRR (trigger-segfault)",
+    "summary": "An open source re-implementation of LEGO Rock Raiders 🪨⛏",
+    "issue_number": 6901,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "lego-rock-raiders",
+      "evidence_urls": ["https://github.com/trigger-segfault/OpenLRR"],
+      "source_editions": []
+    },
+    "original_game_title": "LEGO Rock Raiders",
+    "artwork": {
+      "game_id": 2157,
+      "cover_id": 176904,
+      "image_id": "co3si0",
+      "image_sha256": "2eddf8a8e6685d0ed12eebfedf9cf0e1bed573b3aa0e642665d53f410c06650d",
+      "game_slug": "lego-rock-raiders",
+      "match_kind": "underlying-game"
+    }
+  }
+}

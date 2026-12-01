@@ -40,7 +40,17 @@
       "format_version": 1,
       "id": "haunting-ground",
       "evidence_urls": ["https://github.com/KunoDemetries/hg2"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "haunting-ground-playstation-2",
+          "system": "playstation-2",
+          "title": "Haunting Ground (PlayStation 2)",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/hg2-kunodemetries-haunting-ground.json",
+            "https://github.com/KunoDemetries/hg2"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

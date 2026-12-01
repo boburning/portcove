@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dead-space-extraction-wii-piscacho",
+    "project_url": "https://github.com/Piscacho/Dead-Space-Extraction-PC",
+    "name": "Dead Space: Extraction (Wii) / Dead Space Extraction PC (Piscacho)",
+    "summary": "Dead Space: Extraction (Wii) for Windows (static recompilation, beta). No game files included.",
+    "issue_number": 8785,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "dead-space-extraction",
+      "evidence_urls": ["https://github.com/Piscacho/Dead-Space-Extraction-PC"],
+      "source_editions": []
+    },
+    "original_game_title": "Dead Space: Extraction",
+    "artwork": {
+      "game_id": 985,
+      "cover_id": 88309,
+      "image_id": "co1w51",
+      "image_sha256": "253ffe3dcbda046374ab5fb758bbd30095039b8d6fd57bac12b1787567e3d3c0",
+      "game_slug": "dead-space-extraction",
+      "match_kind": "underlying-game"
+    }
+  }
+}

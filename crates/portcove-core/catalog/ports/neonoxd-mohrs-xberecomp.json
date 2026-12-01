@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "medal-of-honor-rising-sun",
+    "origin": {
+      "project_url": "https://github.com/neonoxd/MOHRS-XBERecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1434197824"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "neonoxd-mohrs-xberecomp",
+    "project_url": "https://github.com/neonoxd/MOHRS-XBERecomp",
+    "name": "Medal of Honor: Rising Sun (original Xbox) / MOHRS-XBERecomp (neonoxd)",
+    "summary": "An unofficial native PC port of the original Xbox version of Medal of Honor: Rising Sun",
+    "issue_number": 8959,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "medal-of-honor-rising-sun",
+      "evidence_urls": ["https://github.com/neonoxd/MOHRS-XBERecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Medal of Honor: Rising Sun"
+  }
+}

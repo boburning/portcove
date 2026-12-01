@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "superman-returns-darkuni-recompiled",
+    "project_url": "https://github.com/darkuni/superman-returns-recomp",
+    "name": "Superman Returns / darkuni",
+    "summary": "Static recompilation of Superman Returns for Windows and Linux. Requires your own copy of the original game.",
+    "issue_number": 5610,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "superman-returns",
+      "evidence_urls": [
+        "https://github.com/darkuni/superman-returns-recomp",
+        "https://github.com/darkuni/superman-returns-recomp/blob/9bb8680e5b0c1d1113bcfc3c8fb2db2a81233d38/README.md#L1-L8"
+      ],
+      "source_editions": [
+        {
+          "id": "superman-returns-xbox-360",
+          "title": "Superman Returns (Xbox 360, USA)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/darkuni/superman-returns-recomp/blob/9bb8680e5b0c1d1113bcfc3c8fb2db2a81233d38/README.md#L1-L8"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Superman Returns",
+    "artwork": {
+      "game_id": 6182,
+      "cover_id": 329760,
+      "image_id": "co72g0",
+      "image_sha256": "2da9f2005722dd652b20fbb09435a24286d35e9128c0d45036171473dc456157",
+      "game_slug": "superman-returns-the-videogame--1",
+      "match_kind": "underlying-game"
+    }
+  }
+}

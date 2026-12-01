@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "guitar-hero-warriors-of-rock-ghwor-recomp",
+    "project_url": "https://github.com/ElGuslml/GHWoRRecomp",
+    "name": "Guitar Hero: Warriors of Rock / GHWoRRecomp (ElGuslml)",
+    "summary": "Guitar Hero: Warriors of Rock (Xbox 360) recompiled to run natively on PC. Xbox 360 guitars, up to 240 FPS, ultrawide, achievements, DLC read from your own folder, and a launcher that installs the game from your own ISO.",
+    "issue_number": 7260,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "guitar-hero-warriors-of-rock",
+      "evidence_urls": ["https://github.com/ElGuslml/GHWoRRecomp"],
+      "source_editions": [
+        {
+          "id": "guitar-hero-warriors-of-rock-xbox-360",
+          "title": "Guitar Hero: Warriors of Rock (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": ["https://github.com/ElGuslml/GHWoRRecomp"]
+        }
+      ]
+    },
+    "original_game_title": "Guitar Hero: Warriors of Rock",
+    "artwork": {
+      "game_id": 2629,
+      "cover_id": 80992,
+      "image_id": "co1qhs",
+      "image_sha256": "6753e2bf3ab41327904aca38ef07a5d2a176cb370cc4e2f80c05a0e928419fb9",
+      "game_slug": "guitar-hero-warriors-of-rock",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -46,7 +46,25 @@
         "https://github.com/NBlood/NBlood/blob/497385d64b97f4fd13b6efb3929df0f2ab3adc87/README.md#rednukem",
         "https://github.com/ZDoom/Raze"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "world-war-ii-gi-pc",
+          "title": "World War II GI (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/NBlood/NBlood/blob/497385d64b97f4fd13b6efb3929df0f2ab3adc87/README.md#rednukem",
+            "https://github.com/NBlood/NBlood/blob/497385d64b97f4fd13b6efb3929df0f2ab3adc87/source/duke3d/src/grpscan.cpp"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 2533,
+      "cover_id": 181103,
+      "image_id": "co3vqn",
+      "image_sha256": "c88e03c74c924f4752f784cc1793e9cbf80e6d81b1ae16b2de2531021cb246f2",
+      "game_slug": "world-war-ii-gi",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

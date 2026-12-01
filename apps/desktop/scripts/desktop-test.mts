@@ -118,6 +118,7 @@ import {
   waitHistorySessionExit,
 } from "./desktop-qualification-history-test.mts";
 import {
+  activitySectionTab,
   revealDetailSection,
   clickVisible,
   replaceKeyboardText,
@@ -157,6 +158,7 @@ import {
   nativePickerObservation,
   nativePreparedRuntimePicker,
   nativeGameFileFolderPicker,
+  nativeLinuxRecoveryLibraryPicker,
 } from "./desktop-native-confirmation.mts";
 import { installScenarios } from "./desktop-install-test.mts";
 import type { AcquisitionGameObserver } from "./desktop-install-test.mts";
@@ -422,6 +424,7 @@ const linuxSelectedSession =
         [
           "native-selected-setup-completion",
           "native-saved-folder-selected-setup",
+          "native-library-recovery-bundle",
           "native-large-discovery-setup-review",
           "native-linux-packaged-webview-boundary",
           "native-linux-webview-origin-boundary",
@@ -755,7 +758,15 @@ function captureBackupFocusCleanup(evidenceName = cleanupName) {
         ? `-${driver.pid}`
         : "";
   const original = path.join(output, `${evidenceName}-final-processes${suffix}.json`);
-  const captured = observeNativeSession("SnapshotDriverTree", original);
+  // The hosted presentation run retained a completed snapshot but timed out
+  // waiting for the helper to return it. Keep the identity check and give that
+  // read the same bounded allowance as the extended native snapshot.
+  const captured = observeNativeSession(
+    "SnapshotDriverTree",
+    original,
+    undefined,
+    selection.profile === "presentation" ? 30_000 : undefined,
+  );
   artifacts.push(original);
   assert.deepEqual(
     captured.driver,
@@ -894,6 +905,10 @@ async function verifySettingsRows() {
               return {
                 viewportWidth: window.innerWidth,
                 groups: { [group]: { content: rect(content), rows: children.map(rect) } },
+                integrationHeadings:
+                  group === "integrations"
+                    ? children.map((row) => row.querySelector("h2")?.textContent?.trim())
+                    : [],
                 bundlePathFits:
                   group !== "advanced" ||
                   (() => {
@@ -993,6 +1008,7 @@ interface SettingsRect {
 interface SettingsRows {
   viewportWidth: number;
   groups: Record<string, { content: SettingsRect; rows: SettingsRect[] }>;
+  integrationHeadings: (string | undefined)[];
   bundlePathFits: boolean;
   updatePreferencesFit: boolean;
 }
@@ -1002,12 +1018,20 @@ function assertSettingsRowGeometry(rows: SettingsRows, size: { width: number; he
     "library-storage": 4,
     "game-files": 4,
     updates: 3,
-    integrations: 3,
+    integrations: 4,
     controls: 2,
     advanced: 3,
   };
   for (const [name, group] of Object.entries(rows.groups)) {
     assert.equal(group.rows.length, expectedRows[name], `${name} row count changed`);
+    if (name === "integrations") {
+      assert.deepEqual(rows.integrationHeadings, [
+        "Steam shortcuts",
+        "GitHub connection",
+        "Artwork",
+        "SteamGridDB artwork",
+      ]);
+    }
     for (const [index, row] of group.rows.entries()) {
       assert.ok(
         Math.abs(row.width - group.content.width) < 3,
@@ -1821,7 +1845,12 @@ async function restartApplication(
   }
   const selectedSetupRestart = name === "selected-setup-inputs";
   if (linuxSelectedSession) {
-    assert.equal(name, "selected-setup-inputs");
+    assert.equal(
+      name,
+      selection.selected_scenarios.includes("native-library-recovery-bundle")
+        ? "restored-library-explicitly-opened"
+        : "selected-setup-inputs",
+    );
     assert.equal(prepareWhileStopped, undefined, "Selected restart cannot rewrite fixture state");
     await required(browser).quit();
     browser = undefined;
@@ -2478,6 +2507,60 @@ async function captureSelectedDriverLaunch(launchStarted: number) {
   captureBackupFocusDriverLaunch(launchStarted);
 }
 
+async function verifyCompactSettingsKeyboard(
+  browser: WebDriver,
+  viewport: { width: number; height: number },
+) {
+  let focusedSettingsControl = false;
+  for (let step = 0; step < 30 && !focusedSettingsControl; step++) {
+    await browser.actions().sendKeys(Key.TAB).perform();
+    focusedSettingsControl = await executeBrowserScript(browser, () =>
+      Boolean(document.activeElement?.closest("[data-settings-group]")),
+    );
+  }
+  assert.equal(focusedSettingsControl, true);
+  const focus = await executeBrowserScript(browser, () => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement)) return null;
+    const bounds = active.getBoundingClientRect();
+    return {
+      tag: active.tagName,
+      left: bounds.left,
+      right: bounds.right,
+      top: bounds.top,
+      bottom: bounds.bottom,
+    };
+  });
+  assert.ok(focus);
+  assert.notEqual(focus.tag, "BODY");
+  assert.ok(focus.left >= 0 && focus.right <= viewport.width);
+  assert.ok(focus.top >= 0 && focus.bottom <= viewport.height);
+  await selectSettingsCategory("about");
+  const about = await browser.findElement(By.css(".about-card"));
+  await executeBrowserScript(
+    browser,
+    (element) => element.scrollIntoView({ block: "start", inline: "nearest" }),
+    about,
+  );
+  const aboutHeight = await executeBrowserScript(
+    browser,
+    (element) => ({
+      height: element.getBoundingClientRect().height,
+      viewport: window.innerHeight,
+    }),
+    about,
+  );
+  if (aboutHeight.height > aboutHeight.viewport)
+    await assert.rejects(
+      captureKeyboardTarget("settings-about-panel-refused", about),
+      /Capture target exceeds viewport; capture identified title\/actions instead/,
+    );
+  await captureKeyboardTarget(
+    "settings-about-title-compact",
+    await about.findElement(By.css("h3")),
+  );
+}
+
 async function verifyCompactSettingsJumps() {
   const browser = driverBrowser();
   const index = await browser.findElement(By.css('nav[aria-label="Settings categories"]'));
@@ -2921,6 +3004,21 @@ try {
         tool: required(values["preparation-tool"]),
       })
     : undefined;
+  if (
+    normalPackageSession ||
+    selection.selected_scenarios.includes("native-game-first-choice-and-restart")
+  ) {
+    // These two isolated qualification cases observe the candidate's embedded catalog.
+    await writeFile(
+      path.join(runtimeRoot, "preferences.json"),
+      JSON.stringify({
+        format_version: 1,
+        library_root: null,
+        official_catalog_automatic_updates: false,
+      }),
+      { flag: "wx" },
+    );
+  }
   await startDriver(firstOfflineCover?.environment);
   await connect();
   if (runnerMetadata.acceptance_bindings) {
@@ -3271,7 +3369,9 @@ try {
     const {
       readGameFirstCatalogObservation,
       readGameFirstRelationships,
+      readGameFirstSourcePopulation,
       inspectGameFirstRelationships,
+      assertEmbeddedGameFirstCatalog,
     } = await import("./desktop-game-first-test.mts");
     const readbacks: unknown[] = [];
     const report: Record<string, unknown> = {
@@ -3285,20 +3385,26 @@ try {
     };
     try {
       const relationships = await readGameFirstRelationships();
+      const source = await readGameFirstSourcePopulation(inputs);
       report.expected_baseline_sha256 = relationships.sha256;
+      report.source_definitions_sha256 = source.definitions.sha256;
+      report.source_listings_sha256 = source.listings.sha256;
       report.audited_revision = relationships.expected.audited_revision;
       const observation = await readGameFirstCatalogObservation(invoke, readbacks);
       report.catalog_digest = observation.workspace.catalog_digest ?? null;
       report.catalog_status = observation.catalog_status;
       report.listing_delivery_status = observation.listing_delivery_status;
       report.generation = observation.bootstrap.generation;
+      assertEmbeddedGameFirstCatalog(observation);
       const production = inspectGameFirstRelationships(
         observation.workspace,
         relationships.expected,
         observation.catalog_status.provenance,
+        source,
       );
       report.families = production.reviewed_families;
-      report.audited_records = production.provenance.length;
+      report.audited_records = production.audited_records;
+      report.loaded_records = production.provenance.length;
       report.provenance = production.provenance;
       report.outcome = "passed";
     } catch (error) {
@@ -4229,54 +4335,7 @@ try {
     assert.deepEqual(layout.legacy_shell_buttons, []);
     await verifyCompactSettingsJumps();
 
-    let focusedSettingsControl = false;
-    for (let step = 0; step < 30 && !focusedSettingsControl; step++) {
-      await browser.actions().sendKeys(Key.TAB).perform();
-      focusedSettingsControl = await executeBrowserScript(browser, () =>
-        Boolean(document.activeElement?.closest("[data-settings-group]")),
-      );
-    }
-    assert.equal(focusedSettingsControl, true);
-    const focus = await executeBrowserScript(browser, () => {
-      const active = document.activeElement;
-      if (!(active instanceof HTMLElement)) return null;
-      const bounds = active.getBoundingClientRect();
-      return {
-        tag: active.tagName,
-        left: bounds.left,
-        right: bounds.right,
-        top: bounds.top,
-        bottom: bounds.bottom,
-      };
-    });
-    assert.ok(focus);
-    assert.notEqual(focus.tag, "BODY");
-    assert.ok(focus.left >= 0 && focus.right <= navigationLayout.width);
-    assert.ok(focus.top >= 0 && focus.bottom <= navigationLayout.height);
-    await selectSettingsCategory("about");
-    const about = await browser.findElement(By.css(".about-card"));
-    await executeBrowserScript(
-      browser,
-      (element) => element.scrollIntoView({ block: "start", inline: "nearest" }),
-      about,
-    );
-    const aboutHeight = await executeBrowserScript(
-      browser,
-      (element) => ({
-        height: element.getBoundingClientRect().height,
-        viewport: window.innerHeight,
-      }),
-      about,
-    );
-    if (aboutHeight.height > aboutHeight.viewport)
-      await assert.rejects(
-        captureKeyboardTarget("settings-about-panel-refused", about),
-        /Capture target exceeds viewport; capture identified title\/actions instead/,
-      );
-    await captureKeyboardTarget(
-      "settings-about-title-compact",
-      await about.findElement(By.css("h3")),
-    );
+    await verifyCompactSettingsKeyboard(browser, navigationLayout);
 
     await selectSettingsCategory("updates");
     const gameUpdatesLink = await browser.findElement(
@@ -4345,12 +4404,8 @@ try {
       "Application update settings did not receive focus",
     );
 
-    const activityTab = (name: "Tasks" | "History" | "Game updates") =>
-      By.xpath(
-        `//*[@role="tablist" and @aria-label="Activity sections"]//*[@role="tab" and text()[normalize-space(.)="${name}"]]`,
-      );
     const selectActivityTab = async (name: "Tasks" | "History") => {
-      const tab = await browser.wait(until.elementLocated(activityTab(name)), 5_000);
+      const tab = await browser.wait(until.elementLocated(activitySectionTab(name)), 5_000);
       await clickVisible(browser, tab);
       await browser.wait(async () => (await tab.getAttribute("aria-selected")) === "true", 5_000);
     };
@@ -4367,7 +4422,10 @@ try {
         ),
       );
       await clickVisible(browser, returnLink);
-      const updates = await browser.wait(until.elementLocated(activityTab("Game updates")), 5_000);
+      const updates = await browser.wait(
+        until.elementLocated(activitySectionTab("Game updates")),
+        5_000,
+      );
       await browser.wait(
         async () =>
           (await updates.getAttribute("aria-selected")) === "true" &&
@@ -4612,6 +4670,16 @@ try {
       "Detail navigation did not focus the game heading",
     );
     const verifyDetailActionHierarchy = async () => {
+      // Local mod website choices are available before Ghostship is installed.
+      await browser.wait(
+        until.elementLocated(
+          By.xpath(
+            '//*[@data-detail-port-id="ghostship"]//*[@role="tab" and normalize-space(.)="Mods"]',
+          ),
+        ),
+        45_000,
+        "Ghostship must show Mods after its local website choices are read",
+      );
       await revealDetailSection(browser, "Game files");
       const hierarchy = await executeBrowserScript(browser, () => {
         document
@@ -4676,6 +4744,7 @@ try {
       assert.deepEqual(hierarchy.tabs, [
         "Overview",
         "Game files",
+        "Mods",
         "Saves & backups",
         "Versions & updates",
         "Manage",
@@ -5381,12 +5450,21 @@ try {
             ...(executionPlan.fixtures.acquisitionJourney
               ? { ownedGameProcess: acquisitionGameObserver }
               : {}),
-            chooseOwnedLibrary: nativeConfirmation({
-              application,
-              getDriverPid: () => required(required(driver).pid),
-              output,
-              artifacts,
-            }),
+            chooseOwnedLibrary:
+              process.platform === "linux" &&
+              selection.selected_scenarios.includes("native-library-recovery-bundle")
+                ? nativeLinuxRecoveryLibraryPicker({
+                    application,
+                    getLinuxLaunch: () => linuxPublication.launch,
+                    output,
+                    artifacts,
+                  })
+                : nativeConfirmation({
+                    application,
+                    getDriverPid: () => required(required(driver).pid),
+                    output,
+                    artifacts,
+                  }),
             chooseGameFileFolder: ["win32", "linux"].includes(process.platform)
               ? nativeGameFileFolderPicker({
                   application: application,
@@ -5447,6 +5525,7 @@ try {
           selectedFixtureFamilies.has("preparation")
             ? preparationScenarios({
                 ...context,
+                sourcePopulationInputs: inputs,
                 interruptApplication:
                   process.platform === "linux"
                     ? interruptLinuxPreparation

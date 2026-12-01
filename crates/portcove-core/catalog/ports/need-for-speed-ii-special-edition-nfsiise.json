@@ -59,9 +59,20 @@
       "id": "need-for-speed-ii-special-edition",
       "evidence_urls": [
         "https://github.com/zaps166/NFSIISE/tree/6fc5caf24e9cf3d411da3ea87552babaf09253a6",
-        "https://github.com/zaps166/NFSIISE"
+        "https://github.com/zaps166/NFSIISE",
+        "https://github.com/zaps166/NFSIISE/blob/66cbaf47fd77e833c9331b81f6c1e52aff56913f/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "need-for-speed-ii-special-edition-pc",
+          "title": "Need for Speed II: Special Edition (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/motor-dev/nfs-recompiled/blob/77ebdb3b6a21925ccfc4fc4c1d712abec3e1945a/README.md",
+            "https://github.com/zaps166/NFSIISE/blob/66cbaf47fd77e833c9331b81f6c1e52aff56913f/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

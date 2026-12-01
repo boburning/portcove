@@ -35,6 +35,11 @@ enum Command {
     VerifyDefinitionRepository {
         config: PathBuf,
     },
+    /// Keyless read-only check of every retained catalog metadata version,
+    /// optionally reading or deriving the listing-floor ledger.
+    VerifyDefinitionHistory {
+        config: PathBuf,
+    },
     SignDefinitionRole {
         /// targets, official-definitions, official-policy, snapshot or timestamp.
         #[arg(value_parser = DefinitionOnlineRole::parse)]
@@ -42,6 +47,11 @@ enum Command {
         config: PathBuf,
     },
     InspectCatalogKeyInventory {
+        config: PathBuf,
+    },
+    /// Keyless: encode a compact listing into a chunked manifest proposal and
+    /// its digest-named objects. Signing stays with the publication path.
+    EncodeListingManifest {
         config: PathBuf,
     },
     InspectExistingPayloadKey {
@@ -155,6 +165,15 @@ fn run(command: Command) -> Result<(), Box<dyn std::error::Error>> {
             )?;
             println!("{}", serde_json::to_string(&report)?);
         }
+        Command::VerifyDefinitionHistory { config } => {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()?;
+            let report = runtime.block_on(
+                portcove_release_tools::definition_repository::verify_definition_history(&config),
+            )?;
+            println!("{}", serde_json::to_string(&report)?);
+        }
         Command::VerifyDefinitionRepository { config } => {
             let runtime = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
@@ -190,6 +209,11 @@ fn run(command: Command) -> Result<(), Box<dyn std::error::Error>> {
                 portcove_release_tools::definition_repository::inspect_catalog_key_inventory(
                     &config,
                 )?;
+            println!("{}", serde_json::to_string(&report)?);
+        }
+        Command::EncodeListingManifest { config } => {
+            let report =
+                portcove_release_tools::definition_repository::encode_listing_manifest(&config)?;
             println!("{}", serde_json::to_string(&report)?);
         }
         Command::InspectExistingPayloadKey { config } => {

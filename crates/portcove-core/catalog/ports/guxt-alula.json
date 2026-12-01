@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "guxt-alula",
+    "project_url": "https://github.com/alula/guxtdecomp",
+    "name": "Guxt / guxtdecomp (alula)",
+    "summary": "A decompilation of Guxt (v1.0.2.0, 2007 shmup by Studio Pixel)",
+    "issue_number": 6807,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "guxt",
+      "evidence_urls": ["https://github.com/alula/guxtdecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Guxt",
+    "artwork": {
+      "game_id": 84492,
+      "cover_id": 137769,
+      "image_id": "co2yax",
+      "image_sha256": "64946df9f6dcd80fc39c434633232dafe135ffa11e8ccebba971ea47b5088cb8",
+      "game_slug": "guxt",
+      "match_kind": "underlying-game"
+    }
+  }
+}

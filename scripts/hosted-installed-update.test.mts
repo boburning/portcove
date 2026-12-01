@@ -309,7 +309,7 @@ void test("CLI and locale readers accept only successful, complete answers", () 
   // The refusal copy the acceptance expects is the one the host maps library-in-use to.
   assert.match(
     read("apps/desktop/src/features/application-update/ApplicationUpdates.tsx"),
-    /case "library-in-use":\s+return t\("failure\.libraryInUse"\)/u,
+    /"library-in-use":\s*\(t\)\s*=>\s*t\("failure\.libraryInUse"\)/u,
   );
 });
 

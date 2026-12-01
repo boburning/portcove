@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "omegakatana92-darius-gaiden-original-f3-dariusg-v25o",
+    "project_url": "https://github.com/omegakatana92/Darius-Gaiden-Recomp",
+    "name": "Darius Gaiden — Original arcade Ver 2.5O / omegakatana92 RetroFront recomp",
+    "summary": "Darius Gaiden Native Recomp brings Taito's classic arcade shoot-'em-up to Windows, Linux, and Steam Deck. Designed to support both the original Darius Gaiden and Extra Edition, featuring native execution, edition switching, save states, controller support, customizable settings, and modern arcade enhancements.",
+    "issue_number": 4820,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "darius-gaiden-original-arcade-ver-2-5o",
+      "evidence_urls": ["https://github.com/omegakatana92/Darius-Gaiden-Recomp"],
+      "source_editions": [
+        {
+          "id": "darius-gaiden-taito-f3-original-dariusg-2-5o",
+          "title": "Darius Gaiden (Taito F3, Original Ver 2.5O)",
+          "system": "taito-f3",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Darius-Gaiden-Recomp/blob/c20c87a564b38955e3877a99dbf56474cbd3db63/README.md#L9-L16",
+            "https://github.com/omegakatana92/Darius-Gaiden-Recomp/blob/c20c87a564b38955e3877a99dbf56474cbd3db63/README.md#L27-L38"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Darius Gaiden — Original arcade Ver 2.5O"
+  }
+}

@@ -57,7 +57,16 @@
         "https://github.com/elyosh/OpenXvT/blob/ed6e2c41e0cb2ba2413dd57dea269faad99fb685/README.md",
         "https://github.com/elyosh/OpenXvT"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "star-wars-x-wing-vs-tie-fighter-balance-of-power-pc",
+          "title": "Star Wars: X-Wing vs. TIE Fighter with Balance of Power (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/elyosh/OpenXvT/blob/b118400227ecea36bea430ac9e0572ee1ded00b1/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
@@ -72,7 +81,6 @@
     },
     "decisions": []
   },
-  "openx_portable_v1": "1367490590",
   "integration": {
     "support_tier": "beta",
     "channels": ["stable"],
@@ -96,12 +104,18 @@
       }
     },
     "release": {
-      "repository": "elyosh/OpenXvT"
+      "repository": "elyosh/OpenXvT",
+      "asset_hints": {
+        "windows-x86-64": ["-windows-x86_64-release.zip"],
+        "linux-x86-64": ["-linux-x86_64-release.tar.xz"]
+      },
+      "linux_tar_xz": true
     },
     "executable_hints": {
       "windows-x86-64": ["OpenXvT.exe"],
       "linux-x86-64": ["OpenXvT"]
     },
+    "persistent_paths": ["config.yaml"],
     "presentation": {
       "installation_method": "portable-package",
       "source_requirements": [],

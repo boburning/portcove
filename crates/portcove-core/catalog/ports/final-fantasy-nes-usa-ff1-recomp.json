@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "final-fantasy-nes-usa-ff1-recomp",
+    "project_url": "https://github.com/dr-pepper-408/ff1-recomp",
+    "name": "Final Fantasy (NES USA) / ff1-recomp",
+    "summary": "A native C99 port of Final Fantasy (NES), routine by routine from the disassembly, with a LÖVE front end and an HD-2D-style 3D view. Needs your own ROM.",
+    "issue_number": 5429,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "final-fantasy",
+      "evidence_urls": ["https://github.com/dr-pepper-408/ff1-recomp"],
+      "source_editions": [
+        {
+          "id": "final-fantasy-nes",
+          "title": "Final Fantasy (NES)",
+          "system": "nes",
+          "evidence_urls": ["https://github.com/dr-pepper-408/ff1-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Final Fantasy",
+    "artwork": {
+      "game_id": 385,
+      "cover_id": 137204,
+      "image_id": "co2xv8",
+      "image_sha256": "26e322f30eb50400f3cc02d74ab09ea28503470fcf74b7b5a8eb07ef720c450c",
+      "game_slug": "final-fantasy",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "qwarks-awakening-all-4-one",
+    "project_url": "https://github.com/undecuple/qwarks-awakening",
+    "name": "Ratchet & Clank: All 4 One (PS3) / Qwark's Awakening",
+    "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
+    "issue_number": 8862,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "ratchet-and-clank-all-4-one",
+      "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-all-4-one-playstation-3-bcus98175-update-1-03",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: All 4 One (PlayStation 3, US, BCUS98175, update 1.03)"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-all-4-one-playstation-3-bces01141-update-1-03",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: All 4 One (PlayStation 3, Europe, BCES01141, update 1.03)"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-all-4-one-playstation-3-bces01142-update-1-03",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: All 4 One (PlayStation 3, Europe, BCES01142, update 1.03)"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-all-4-one-playstation-3-bcas20200-update-1-03",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: All 4 One (PlayStation 3, Asia, BCAS20200, update 1.03)"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-all-4-one-playstation-3-bcjs30081-update-1-03",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: All 4 One (PlayStation 3, Japan, BCJS30081, update 1.03)"
+        }
+      ]
+    },
+    "original_game_title": "Ratchet & Clank: All 4 One",
+    "artwork": {
+      "game_id": 1796,
+      "cover_id": 97228,
+      "image_id": "co230s",
+      "image_sha256": "d16d75c112ec328ba8e47e39edcbd630fbe48abb3ec62ade14dd93b68196c1d0",
+      "game_slug": "ratchet-clank-all-4-one",
+      "match_kind": "underlying-game"
+    }
+  }
+}

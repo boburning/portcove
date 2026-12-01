@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "quake-live-fnql",
+    "project_url": "https://github.com/themuffinator/FnQL",
+    "name": "Quake Live / FnQL (themuffinator)",
+    "summary": "FnQL • Fappin' QUAKE LIVE • Modernized sourceport for QuakeLive • Clean room implementation",
+    "issue_number": 7112,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "quake-live",
+      "evidence_urls": ["https://github.com/themuffinator/FnQL"],
+      "source_editions": []
+    },
+    "original_game_title": "Quake Live",
+    "artwork": {
+      "game_id": 6578,
+      "cover_id": 455256,
+      "image_id": "co9ra0",
+      "image_sha256": "2dd823edd99a14f26b0e785994fc71edff241f13e9361740d09a8d03aa34e07b",
+      "game_slug": "quake-live",
+      "match_kind": "underlying-game"
+    }
+  }
+}

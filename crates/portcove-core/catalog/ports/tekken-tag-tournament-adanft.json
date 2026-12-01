@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tekken-tag-tournament-adanft",
+    "project_url": "https://github.com/adanft/TekkenTagDecomp",
+    "name": "Tekken Tag Tournament / adanft native PS2 decomp",
+    "summary": "Matching decompilation and native PC port of Tekken Tag Tournament (PS2). Contains no game data.",
+    "issue_number": 5605,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "tekken-tag-tournament",
+      "evidence_urls": ["https://github.com/adanft/TekkenTagDecomp"],
+      "source_editions": [
+        {
+          "id": "tekken-tag-tournament-playstation-2",
+          "title": "Tekken Tag Tournament (PlayStation 2)",
+          "system": "playstation-2",
+          "evidence_urls": ["https://github.com/adanft/TekkenTagDecomp"]
+        }
+      ]
+    },
+    "original_game_title": "Tekken Tag Tournament",
+    "artwork": {
+      "game_id": 289037,
+      "cover_id": 379415,
+      "image_id": "co84rb",
+      "image_sha256": "ce609d53cfcd55a4b3ac25d220fd7873c7a7d56c1fd419373d4937ffeaa0fe2c",
+      "game_slug": "tekken-tag-tournament--1",
+      "match_kind": "underlying-game"
+    }
+  }
+}

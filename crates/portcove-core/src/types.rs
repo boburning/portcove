@@ -327,6 +327,9 @@ pub struct IgdbArtwork {
     pub image_sha256: String,
     pub game_slug: String,
     pub match_kind: IgdbArtworkMatch,
+    /// Publisher-observed identity of the implementation repository, under listing format 20.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub observed_github_repository_id: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -525,12 +528,13 @@ pub struct RuntimeSourceTarget {
     pub materialization: RuntimeSourceMaterialization,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Default, Hash)]
 #[serde(rename_all = "kebab-case")]
 pub enum ReleaseSource {
     #[default]
     Github,
     Gitlab,
+    ReviewedForge,
     DirectManifest,
     UserPrepared,
 }
@@ -746,6 +750,14 @@ pub struct ReviewedPackageChoicesV2 {
     pub repository_id: u64,
     pub prefix: String,
     pub choices: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RuntimePolicyArtifact {
+    pub version: String,
+    pub size: u64,
+    pub sha256: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -1065,6 +1077,9 @@ pub struct PortDefinition {
     /// Reviewed engine save identifier used only to bound managed GB save paths.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub managed_shared_preferences_save_id: Option<String>,
+    /// Exact reviewed packages using this existing managed runtime behavior.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub managed_runtime_applies_to: Option<Vec<RuntimePolicyArtifact>>,
     #[serde(default)]
     pub source_environment: Option<String>,
     #[serde(default)]
@@ -1073,6 +1088,8 @@ pub struct PortDefinition {
     pub launch_environment: BTreeMap<String, String>,
     #[serde(default)]
     pub launch_arguments: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reviewed_launch_contract_v1: Option<crate::ReviewedLaunchContractV1>,
     #[serde(default)]
     pub runtime_subdirectory: Option<String>,
     /// Per-platform runtime subdirectories for packages whose wrapper folder is named differently
@@ -1133,6 +1150,11 @@ pub struct PortDefinition {
     #[serde(skip)]
     #[schemars(skip)]
     pub(crate) legacy_mod_provider_held: bool,
+    /// Catalog-declared mod sources and the authority each one carries. None
+    /// of them can install: install authority comes only from
+    /// `mod_provider_bindings`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mod_sources: Vec<crate::ModSource>,
     /// Versioned native loader facts admitted with this exact definition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mod_loader: Option<ModLoaderBinding>,
@@ -1155,6 +1177,34 @@ pub struct PortDefinition {
 }
 
 impl PortDefinition {
+    pub(crate) fn reviewed_package_format(
+        &self,
+        platform: Platform,
+    ) -> Option<crate::PackageFormat> {
+        self.reviewed_launch_contract_v1
+            .as_ref()?
+            .package_format
+            .get(&platform)
+            .copied()
+    }
+
+    pub(crate) fn reviewed_asset_rules(&self, platform: Platform) -> Option<&crate::AssetRules> {
+        self.reviewed_launch_contract_v1
+            .as_ref()?
+            .asset_rules
+            .get(&platform)
+    }
+
+    pub(crate) fn reviewed_launch_values(
+        &self,
+        platform: Platform,
+    ) -> Option<&crate::LaunchValues> {
+        self.reviewed_launch_contract_v1
+            .as_ref()?
+            .launch
+            .get(&platform)
+    }
+
     /// Catalog-authored upstream state, independent of repository observations.
     pub fn declared_upstream_status(&self) -> Option<UpstreamStatus> {
         (self.upstream_status != UpstreamStatus::Active || self.upstream_active_reviewed)
@@ -1260,6 +1310,22 @@ where
     Vec::<String>::deserialize(deserializer).map(Some)
 }
 
+// An older directory reader rejects the key even when its array is empty.
+fn present_listing_mod_portals<'de, D>(
+    deserializer: D,
+) -> std::result::Result<Vec<crate::ListingModPortal>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let portals = Vec::deserialize(deserializer)?;
+    if portals.is_empty() {
+        return Err(serde::de::Error::custom(
+            "listing mod portals must be omitted when empty",
+        ));
+    }
+    Ok(portals)
+}
+
 fn present_collection_covers<'de, D>(
     deserializer: D,
 ) -> std::result::Result<Option<Vec<IgdbArtwork>>, D::Error>
@@ -1288,6 +1354,15 @@ pub struct PortListing {
     /// Accepted descriptive observation, never a package or execution grant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub upstream_observation: Option<ListingUpstreamObservation>,
+    /// Labeled GitHub stars of this listing's own project repository (format 22).
+    /// Never a quality, release, admission or recommendation input.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_popularity: Option<ListingProjectPopularity>,
+    /// The listing's own GitHub project states in a reviewed README line that the
+    /// port supports mods, and no mod website is known (format 23). An
+    /// explanation only: it grants no website, browse, install or folder action.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upstream_mod_support: Option<ListingUpstreamModSupport>,
     /// Authored exception takes precedence over observations only with this reason.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub availability_override_reason: Option<String>,
@@ -1323,6 +1398,17 @@ pub struct PortListing {
         deserialize_with = "present_funding_urls"
     )]
     pub funding_urls: Option<Vec<String>>,
+    /// Reviewed community links for this listing. Requires listing format 16.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "present_listing_mod_portals"
+    )]
+    pub mod_portals: Vec<crate::ListingModPortal>,
+    /// Exact official definition to check from this listing. It confers no
+    /// acquisition or runtime ownership and requires listing format 18.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub official_setup_id: Option<String>,
     /// Empty means unknown; it is not an execution compatibility declaration.
     #[serde(default)]
     pub platforms: Vec<Platform>,
@@ -1398,6 +1484,61 @@ pub struct ListingUpstreamObservation {
     pub release_limit: usize,
     pub releases: Vec<ListingObservedRelease>,
 }
+/// Repository interest observed separately from release facts. Absence means
+/// unknown; `stargazers: Some(0)` is a real zero. A `held` identity carries no
+/// count, and an `unavailable` attempt can keep the last-good count with its
+/// original clock, which a reader shows as stale after `fresh_until`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListingProjectPopularity {
+    pub provider: ListingPopularityProvider,
+    /// Stable provider identity; the count belongs to this exact repository.
+    pub repository_id: Option<u64>,
+    /// Current canonical `owner/name`, which may differ after a same-ID rename.
+    pub repository: String,
+    pub status: ListingPopularityStatus,
+    pub stargazers: Option<u64>,
+    pub attempted_at: String,
+    /// Last successful read or conditional revalidation.
+    pub observed_at: Option<String>,
+    pub fresh_until: Option<String>,
+}
+
+/// Where the upstream project said it supports mods, and when the README lane
+/// last saw that statement. A listing carries this or mod websites, never both.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListingUpstreamModSupport {
+    pub provider: ListingPopularityProvider,
+    /// Stable provider identity of the listing's own project repository.
+    pub repository_id: u64,
+    /// Current canonical `owner/name`.
+    pub repository: String,
+    /// The README the provider served, by path and Git blob.
+    pub readme_path: String,
+    pub readme_blob_sha: String,
+    /// 1-based line holding the reviewed statement in that blob.
+    pub line: u32,
+    /// SHA-256 of the normalized statement line.
+    pub statement_sha256: String,
+    pub observed_at: String,
+    pub fresh_until: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum ListingPopularityProvider {
+    Github,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum ListingPopularityStatus {
+    Observed,
+    Unavailable,
+    Held,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ListingObservedRelease {
@@ -1463,6 +1604,9 @@ pub struct ListingActionAssessment {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct PortListingStatus {
     pub port_id: String,
+    /// Canonical listing represented by this retained local registration.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub canonical_port_id: Option<String>,
     pub status: PortStatus,
     pub actions: Vec<ListingActionAssessment>,
     /// Optional inert read model; absence cannot suppress an independently allowed action.
@@ -1471,6 +1615,10 @@ pub struct PortListingStatus {
     /// Explicit saved Library entry, independent of any installation or registration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub library_membership: Option<crate::LibraryMembership>,
+    /// The download hold that applies on this device, for presentation. The
+    /// download offer and the download itself repeat every check.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub download_hold: Option<crate::DownloadHoldSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -1621,6 +1769,9 @@ pub struct ExternalRuntimeRecord {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct PortStatus {
+    /// An interrupted cleanup of superseded versions that must finish first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_reclamation: Option<crate::PendingReclamation>,
     /// Recorded file preservation during the switch to the current active version.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub carried_files: Option<crate::CarriedFilesStatus>,
@@ -1652,6 +1803,11 @@ pub struct PortStatus {
     pub readiness: Option<LaunchReadiness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_update_check: Option<UpdateSnapshot>,
+    /// For an externally owned runtime only: a newer upstream release than the
+    /// one it was set up from or registered after, from the signed shared
+    /// observation. Informational; Portcove never replaces that runtime.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub external_upstream_release: Option<crate::ExternalUpstreamRelease>,
     /// Successor-definition policy decisions. Legacy catalog ports retain an empty list.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub definition_operations: Vec<crate::DefinitionOperationAssessment>,
@@ -2665,14 +2821,30 @@ pub struct UploaderContinuityRecord {
 /// locally from the persisted conditional-request cache without any network call.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct RequestCostForecast {
-    /// Requests budgeted against the provider's primary rate limit. A saved
-    /// GitHub package choice budgets a typical fresh inventory (three asset
-    /// pages per release); larger releases and cached conditional responses can
-    /// make the actual cost higher or lower. The forecast is advisory.
+    /// Requests expected to count against the provider's primary rate limit under
+    /// the current sign-in. Anonymous GitHub reads count even when a cached
+    /// validator lets GitHub answer `304`; only an authenticated `304` is exempt,
+    /// so a signed-in estimate assumes cached resources are unchanged. A saved
+    /// GitHub package choice budgets a typical fresh inventory (three asset pages
+    /// per release); larger releases, changed resources and cached conditional
+    /// responses can make the actual cost higher or lower. The forecast is advisory.
     pub counted_requests: u32,
-    /// The part of `counted_requests` that signing in would move to a higher limit.
-    /// A managed-definition port deliberately sends no credential, so it never counts here.
+    /// The part of `counted_requests` that signing in would move to a higher limit:
+    /// anonymous ordinary reads, and none once signed in. A managed-definition port
+    /// deliberately sends no credential, so it never counts here.
     pub sign_in_relief_requests: u32,
+}
+
+/// An update check that did not run because a provider allowance or throttle
+/// stopped it (a refusal, a deferral within the same bulk check, or a rate-limited
+/// answer). The game's update state is unknown, never "checked" or "up to date";
+/// the next bulk check after `resets_at` starts with it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct UpdateCheckDeferral {
+    /// When the allowance is expected to reopen, in Unix seconds, if known.
+    pub resets_at: Option<i64>,
+    /// True when the provider reported `resets_at`; false when Portcove estimated it.
+    pub reset_reported: bool,
 }
 
 /// The expected provider cost of checking a set of games at once.
@@ -2861,6 +3033,14 @@ pub struct CapabilityDocument {
     /// Independently negotiated signed-directory transport representations.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub listing_delivery_carriers: Vec<String>,
+    /// Named definition-delivery features, such as `catalog.policy-decision-v2`.
+    /// A publisher emits a newer form only after a released reader lists it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub definition_features: Vec<String>,
+    /// Reader limits for signed descriptive delivery. Absent on older readers,
+    /// which enforce the released bounds documented in `SIGNED-CATALOG.md`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listing_delivery_limits: Option<ListingDeliveryLimits>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub port_capability_schema: Option<u32>,
     pub schema_version: u32,
@@ -2882,16 +3062,57 @@ pub struct CapabilityDocument {
     pub port_operation_locking: String,
 }
 
+/// Limits a client applies to signed descriptive delivery. Instead of the
+/// released 10,000-entry count, each listing and withdrawal is charged against
+/// one measured working-memory element budget per admission.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListingDeliveryLimits {
+    /// Largest authenticated listing target body, either carrier.
+    pub target_bytes: u64,
+    /// Largest decoded compact directory admitted and retained.
+    pub decoded_bytes: u64,
+    /// Largest single compact listing record.
+    pub record_bytes: u64,
+    /// Largest signed definition index.
+    pub definition_index_bytes: u64,
+    /// Working-memory element budget of one directory admission.
+    pub element_budget_bytes: u64,
+    /// Charge per listing against the element budget.
+    pub listing_charge_bytes: u64,
+    /// Charge per withdrawal against the element budget.
+    pub withdrawal_charge_bytes: u64,
+}
+
+impl ListingDeliveryLimits {
+    pub fn current() -> Self {
+        use crate::definition_repository::publisher_policy::listing_delivery;
+        Self {
+            target_bytes: listing_delivery::MAX_BYTES as u64,
+            decoded_bytes: listing_delivery::MAX_COMPACT_DECODED_BYTES as u64,
+            record_bytes: portcove_listing_carrier::MAX_COMPACT_RECORD_BYTES as u64,
+            definition_index_bytes: crate::definition_index::MAX_INDEX_BYTES as u64,
+            element_budget_bytes: listing_delivery::ELEMENT_WORKING_BUDGET as u64,
+            listing_charge_bytes: listing_delivery::LISTING_WORKING_BYTES as u64,
+            withdrawal_charge_bytes: listing_delivery::WITHDRAWAL_WORKING_BYTES as u64,
+        }
+    }
+}
+
 impl CapabilityDocument {
     pub fn current() -> Self {
         Self {
             schema_version: crate::API_SCHEMA_VERSION,
-            listing_formats: vec![5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+            listing_formats: (5..=crate::catalog::listings::MAX_LISTING_FORMAT).collect(),
             listing_delivery_carriers: vec![
                 "json-v1".into(),
                 crate::definition_repository::publisher_policy::listing_delivery::COMPACT_CARRIER
                     .into(),
+                crate::definition_repository::publisher_policy::listing_delivery::manifest::MANIFEST_CARRIER
+                    .into(),
             ],
+            definition_features: crate::definition_capabilities::supported_definition_features(),
+            listing_delivery_limits: Some(ListingDeliveryLimits::current()),
             port_capability_schema: Some(1),
             artwork_handoff_schema: Some(crate::ARTWORK_HANDOFF_SCHEMA),
             operation_event_schema_version: crate::OPERATION_EVENT_SCHEMA_VERSION,

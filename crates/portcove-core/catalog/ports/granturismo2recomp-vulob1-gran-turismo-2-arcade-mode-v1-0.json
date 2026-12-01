@@ -32,7 +32,16 @@
       "format_version": 1,
       "id": "gran-turismo-2",
       "evidence_urls": ["https://github.com/VuloB1/GranTurismo2Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "gran-turismo-2-ps1-usa-arcade-v1-0-scus-94455",
+          "title": "Gran Turismo 2 (PlayStation USA, Arcade Mode v1.0, SCUS-94455)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/VuloB1/GranTurismo2Recomp/blob/42e98e4ceb2d9a5fbaf2b5b78733c3dd9082f8a8/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

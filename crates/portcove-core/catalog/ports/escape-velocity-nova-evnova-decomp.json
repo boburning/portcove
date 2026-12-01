@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "escape-velocity-nova-evnova-decomp",
+    "project_url": "https://github.com/wraitii/evnova-decomp",
+    "name": "Escape Velocity Nova / evnova-decomp",
+    "summary": "Reimplementation of the Escape Velocity Nova engine. SDL3 & multiplatform.",
+    "issue_number": 5460,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "escape-velocity-nova",
+      "evidence_urls": ["https://github.com/wraitii/evnova-decomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Escape Velocity Nova",
+    "artwork": {
+      "game_id": 50144,
+      "cover_id": 175814,
+      "image_id": "co3rnq",
+      "image_sha256": "df20ff771699b4e4155640e4cbf99d5875450bc225972334ea841fd9f17d032a",
+      "game_slug": "escape-velocity-nova",
+      "match_kind": "underlying-game"
+    }
+  }
+}

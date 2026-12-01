@@ -561,11 +561,15 @@ conservative inventory may invalidate a report after unrelated repository edits;
 the measured October 19 cost was about 0.7 seconds per fingerprint, versus 0.5
 seconds for the former extension allowlist on the same checkout.
 
-Maintained routes explicitly select non-production, complete package scope,
-syntax-based analysis and the native 5 MB discovery limit. Conflicting inherited
-production/type-aware/size/package-baseline settings are normalized to those
-effective choices; an inherited `FALLOW_DIFF_FILE` is rejected because it would
-silently select a different scope. Native HEAD time supplies the historical
+Maintained routes select non-production, complete package scope and the native
+5 MB discovery limit. The whole-Desktop check uses type-aware analysis so the
+checker can follow class member use through React context. Its launcher uses the
+matching `fallow-type-aware` companion from the repository lockfile. The Desktop
+gate requires the report to confirm semantic execution. Tooling, CSS and review
+routes use syntax-based analysis. The Desktop check keeps private type-leak
+analysis outside its existing gate. All routes normalize inherited scope settings
+to their configured choices. They reject an inherited `FALLOW_DIFF_FILE`
+because it selects a different scope. Native HEAD time supplies the historical
 ranking clock. `PORTCOVE_FALLOW_THREADS` remains supported and bound to identity.
 `FALLOW_COVERAGE` / `health.coverage` and their coverage-root mapping are supported:
 the selected file or V8 directory's contents are hashed before and after analysis,
@@ -623,8 +627,9 @@ visible without native health thresholds becoming an additional quality gate.
 Use targeted type-aware analysis when exact symbol identity, re-exports, class
 contracts or affected consumers matter. First verify that the optional companion
 is available and compatible with the pinned release; do not assume plugin skill
-text or upstream main describes the installed binary. Everyday scans stay
-syntax-based and inexpensive. Keep native caches enabled per checkout/project,
+text or upstream main describes the installed binary. Use the syntax-based
+routes for inexpensive checks outside whole-Desktop qualification. Keep native
+caches enabled per checkout/project,
 set `PORTCOVE_FALLOW_THREADS` to bound parser threads (default 2) within existing
 resource controls, and reuse
 supported audit base caches. Do not share one absolute cache across worktrees.
@@ -847,9 +852,14 @@ commit does not. No retries are scheduled by this report, and it never changes
 issues, checks, caches or runs.
 
 The existing Maintenance inventory workflow also runs `node scripts/ci-health.mts
---throughput` on its collect runner. The Actions summary compares the last two
-hours with the same period 24 hours earlier. The existing maintenance report
-artifact contains `ci-throughput.json` with run counts by workflow, sampled job
+--throughput` on its collect runner. The sample reads only the Actions API, so
+every scheduled run takes it, including runs whose store collection, backup or
+report deferred; manual dispatches do not sample. A failed or timed-out read
+writes `ci-throughput.json` with `unavailable.reason`, and the run evidence
+records `ci_throughput` as `observed`, `unavailable` or `not-run`. The Actions
+summary compares the last two hours with the same period 24 hours earlier. The
+run's retained artifact (`maintenance-report-*`, or `maintenance-evidence-*` when
+the report deferred) contains `ci-throughput.json` with run counts by workflow, sampled job
 timings by OS, cancellation duration, observed job time after a replacement and point-in-time
 queue depth. Job creation to runner start can include dependency and scheduler
 delay. Required-check timing starts at creation of the PR CI run and uses the

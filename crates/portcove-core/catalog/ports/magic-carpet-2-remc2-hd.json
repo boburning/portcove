@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "magic-carpet-2-remc2-hd",
+    "project_url": "https://github.com/thobbsinteractive/magic-carpet-2-hd",
+    "name": "Magic Carpet 2 / remc2 HD",
+    "summary": "Recode Binary code of game Magic Carpet2 to C/C++ language(remake MC2 for any platform)",
+    "issue_number": 5832,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "magic-carpet-2",
+      "evidence_urls": ["https://github.com/thobbsinteractive/magic-carpet-2-hd"],
+      "source_editions": []
+    },
+    "original_game_title": "Magic Carpet 2",
+    "artwork": {
+      "game_id": 780,
+      "cover_id": 116632,
+      "image_id": "co2hzs",
+      "image_sha256": "412a209640d1070bfa7f78dc908a00c15127e1658466d185476f24d3486c547d",
+      "game_slug": "magic-carpet-2-the-netherworlds",
+      "match_kind": "underlying-game"
+    }
+  }
+}

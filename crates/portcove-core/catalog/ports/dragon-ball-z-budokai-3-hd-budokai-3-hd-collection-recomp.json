@@ -59,7 +59,26 @@
         "https://github.com/novapowers0/DBZ-Budokai-3-HD-Collection",
         "https://github.com/novapowers0/DBZ-Budokai-3-HD-Collection/blob/70e53af12a79e93a9fc2273cce875308b0ad7a99/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "dragon-ball-z-budokai-hd-collection-budokai-3-xbox-360-usa",
+          "title": "Dragon Ball Z: Budokai 3 (HD Collection, Xbox 360 USA)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/novapowers0/DBZ-Budokai-3-HD-Collection/blob/70e53af12a79e93a9fc2273cce875308b0ad7a99/baserom.md",
+            "https://github.com/novapowers0/DBZ-Budokai-3-HD-Collection/blob/70e53af12a79e93a9fc2273cce875308b0ad7a99/README.md"
+          ]
+        },
+        {
+          "id": "dragon-ball-z-budokai-hd-collection-budokai-3-xbox-360-europe",
+          "title": "Dragon Ball Z: Budokai 3 (HD Collection, Xbox 360 Europe)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/novapowers0/DBZ-Budokai-3-HD-Collection/blob/70e53af12a79e93a9fc2273cce875308b0ad7a99/baserom.md",
+            "https://github.com/novapowers0/DBZ-Budokai-3-HD-Collection/blob/70e53af12a79e93a9fc2273cce875308b0ad7a99/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Dragon Ball Z: Budokai 3"
   }

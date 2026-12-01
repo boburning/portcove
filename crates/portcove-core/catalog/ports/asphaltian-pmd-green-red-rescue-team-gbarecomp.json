@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "asphaltian-pmd-green-red-rescue-team-gbarecomp",
+    "project_url": "https://github.com/Asphaltian/pmd-green",
+    "name": "Pokémon Mystery Dungeon: Red Rescue Team / Asphaltian Green Rescue Team",
+    "summary": "Static recompilation of Pokémon Mystery Dungeon: Red Rescue Team for PC",
+    "issue_number": 6282,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-mystery-dungeon-red-rescue-team",
+      "evidence_urls": ["https://github.com/Asphaltian/pmd-green"],
+      "source_editions": [
+        {
+          "id": "pokemon-mystery-dungeon-red-rescue-team-game-boy-advance",
+          "title": "Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance USA/Australia)",
+          "system": "game-boy-advance",
+          "evidence_urls": [
+            "https://github.com/Asphaltian/pmd-green/blob/e65f7e79a44edfe5b2abe1efee2184247f1eb112/README.md",
+            "https://github.com/Asphaltian/pmd-green/blob/e65f7e79a44edfe5b2abe1efee2184247f1eb112/src/PMDGreen/Program.cs"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Pokémon Mystery Dungeon: Red Rescue Team",
+    "artwork": {
+      "game_id": 2319,
+      "cover_id": 95134,
+      "image_id": "co21em",
+      "image_sha256": "cc1b52fee45232414ca55ec0bdad955bc6785e4a4b16de8c2ecf2f9fbc526864",
+      "game_slug": "pokemon-mystery-dungeon-red-rescue-team",
+      "match_kind": "underlying-game"
+    }
+  }
+}

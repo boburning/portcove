@@ -37,6 +37,7 @@ impl PortcoveService {
         let source_root = fs::canonicalize(self.library().root())?;
         let destination_root = transfer_destination(&source_root, destination)?;
         require_transfer_idle(self.library(), LibraryTransferPurpose::Move)?;
+        crate::installation_reclamation::require_no_pending_reclamations(self.library())?;
         crate::artwork_eviction::prepare_transfer(self.library())?;
         let metadata = self.export_library_metadata()?;
         let catalogs =
@@ -80,11 +81,15 @@ impl PortcoveService {
         let database_bytes = pages
             .checked_mul(page_size)
             .ok_or_else(|| PortcoveError::state("library database size overflowed"))?;
+        // The move journal carries the plan; a completed earlier journal may be
+        // archived beside it.
+        let journal_reserve =
+            crate::library_metadata_document::transfer_reserve(&metadata, &content, 2)?;
         let required_bytes = copied_bytes
             .checked_add(database_bytes)
-            .and_then(|size| size.checked_add(64 * 1024 * 1024))
+            .and_then(|size| size.checked_add(journal_reserve))
             .ok_or_else(|| PortcoveError::state("library capacity estimate overflowed"))?;
-        let available_bytes = fs4::available_space(
+        let available_bytes = crate::path::transfer_available_space(
             destination_root
                 .parent()
                 .ok_or_else(|| PortcoveError::usage("destination needs a parent directory"))?,
@@ -223,10 +228,15 @@ pub(crate) fn move_fingerprint(plan: &LibraryMovePlan) -> Result<String> {
     ))?)))
 }
 
-pub(crate) fn verify_source_plan(library: &crate::Library, plan: &LibraryMovePlan) -> Result<()> {
+pub(crate) fn verify_source_plan(
+    library: &crate::Library,
+    plan: &LibraryMovePlan,
+    include_mod_portal_preferences: bool,
+) -> Result<()> {
     require_transfer_idle(library, LibraryTransferPurpose::Move)?;
     let mut current = plan.clone();
-    current.metadata = library.metadata_for_root(&plan.source_root)?;
+    current.metadata =
+        library.metadata_for_transfer(&plan.source_root, include_mod_portal_preferences)?;
     for tree in &mut current.content {
         tree.copy = reviewed_tree(&plan.source_root.join(&tree.relative_path))?;
     }

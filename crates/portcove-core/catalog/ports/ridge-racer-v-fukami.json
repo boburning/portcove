@@ -56,8 +56,8 @@
       ],
       "source_editions": [
         {
-          "id": "ridge-racer-v-playstation-2",
-          "title": "Ridge Racer V (PlayStation 2)",
+          "id": "ridge-racer-v-playstation-2-slus-20002",
+          "title": "Ridge Racer V (PlayStation 2 USA, SLUS-20002)",
           "system": "playstation-2",
           "evidence_urls": [
             "https://github.com/danisandoval/fukami/blob/2ecb2810ddb742245b17fd54500bcf07d1fe6760/README.md"

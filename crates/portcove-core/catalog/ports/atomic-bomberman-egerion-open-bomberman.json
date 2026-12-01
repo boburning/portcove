@@ -1,0 +1,39 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "atomic-bomberman-egerion-open-bomberman",
+    "project_url": "https://github.com/Egerion/open-atomic-bomberman-97",
+    "name": "Atomic Bomberman / Open Atomic Bomberman",
+    "summary": "A clean-room reimplementation of Interplay's Atomic Bomberman (1997) in modern C++20. Loads the original game assets at runtime and reproduces the gameplay faithfully from reverse-engineering the 1997 binary, with a deterministic lockstep simulation core (integer-only, fully hashable state) cleanly separated from an SDL3 presentation layer.",
+    "issue_number": 5907,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "atomic-bomberman",
+      "evidence_urls": [
+        "https://github.com/Egerion/open-atomic-bomberman-97",
+        "https://github.com/Egerion/open-atomic-bomberman-97/blob/a73fe5fe2ce37dd92574c973e354955118c90d9b/README.md"
+      ],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/elraro/atomic-bomberman/blob/56b8d69a6cf15878f5ceec9dd9052cb491ff2b81/README.md",
+            "https://github.com/Egerion/open-atomic-bomberman-97/blob/a73fe5fe2ce37dd92574c973e354955118c90d9b/README.md"
+          ],
+          "id": "atomic-bomberman-windows-1997",
+          "title": "Atomic Bomberman (Windows, 1997)",
+          "system": "windows"
+        }
+      ]
+    },
+    "original_game_title": "Atomic Bomberman",
+    "artwork": {
+      "game_id": 18153,
+      "cover_id": 430461,
+      "image_id": "co9859",
+      "image_sha256": "4ebc44a0b86464bf4db64cc3cb23d4b7c1c05d3e9928f2106be0652eb2d86cc5",
+      "game_slug": "atomic-bomberman",
+      "match_kind": "underlying-game"
+    }
+  }
+}

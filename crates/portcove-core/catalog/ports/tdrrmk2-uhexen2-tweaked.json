@@ -57,9 +57,19 @@
       "id": "hexen-ii",
       "evidence_urls": [
         "https://github.com/TDRRmk2/uhexen2-tweaked#readme",
-        "https://github.com/TDRRmk2/uhexen2-tweaked"
+        "https://github.com/TDRRmk2/uhexen2-tweaked",
+        "https://github.com/TDRRmk2/uhexen2-tweaked/blob/b64cd812d3e69ccf9d0fb4472c7833cddf6a0f41/docs/README#L45-L66"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "hexen-ii-windows-retail-1997-data-1-11",
+          "title": "Hexen II (Windows retail CD, 1997; game data patched to 1.11)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/TDRRmk2/uhexen2-tweaked/blob/b64cd812d3e69ccf9d0fb4472c7833cddf6a0f41/docs/README#L45-L66"
+          ]
+        }
+      ]
     }
   },
   "integration": {

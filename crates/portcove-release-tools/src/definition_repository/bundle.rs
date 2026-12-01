@@ -1,4 +1,5 @@
 use super::*;
+use portcove_listing_carrier::{COMPACT_TARGET, COVER_CHECKPOINT_TARGET, check_cover_checkpoint};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Inspection {
@@ -10,6 +11,26 @@ struct Inspection {
     scope: String,
     #[serde(default)]
     listings: Option<ListingIdentity>,
+    #[serde(default)]
+    cover_checkpoint: Option<CoverCheckpointIdentity>,
+    #[serde(default)]
+    listing_manifest: Option<ManifestIdentity>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ManifestIdentity {
+    target: String,
+    revision: u64,
+    sha256: String,
+    object_count: usize,
+    withdrawn_count: usize,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CoverCheckpointIdentity {
+    target: String,
+    sha256: String,
+    listing_decoded_sha256: String,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -72,7 +93,42 @@ pub(super) struct ListingRevision {
     pub withdrawn_ids: BTreeSet<String>,
 }
 
+/// A listing carrier this publisher signs: the legacy and compact bodies and,
+/// in phase 2, the chunked manifest. The body window prunes and the floor
+/// ledger describes all three.
+pub(super) fn is_listing_carrier(target: &str) -> bool {
+    portcove_listing_carrier::is_listing_target(target)
+        || target == portcove_listing_carrier::manifest::MANIFEST_TARGET
+}
+
+/// The listing facts of a chunked manifest. Its identity is the digest of its
+/// canonical bytes: a manifest carries no single decoded directory, so a
+/// revision seen on the manifest and on a body carrier never compares equal
+/// and the shared revision map refuses it as equivocation (design 3.2).
+fn manifest_revision(raw: &[u8]) -> Result<ListingRevision> {
+    use portcove_listing_carrier::manifest::{MAX_MANIFEST_BYTES, Stream, decode_manifest};
+    if raw.is_empty() || raw.len() > MAX_MANIFEST_BYTES {
+        return invalid("listing manifest outside its byte bound");
+    }
+    let manifest =
+        decode_manifest(raw).map_err(|error| TufRepositoryError::Invalid(error.to_string()))?;
+    if manifest.to_canonical_bytes() != raw {
+        return invalid("listing manifest is not canonical");
+    }
+    Ok(ListingRevision {
+        revision: manifest.listing_revision,
+        decoded_sha256: sha(raw),
+        listing_count: manifest.stream(Stream::Descriptive).records,
+        withdrawn_ids: collect_listing_withdrawals(
+            manifest.withdrawn_ids.iter().map(|id| Some(id.as_str())),
+        )?,
+    })
+}
+
 pub(super) fn listing_revision(target: &str, raw: &[u8]) -> Result<ListingRevision> {
+    if target == portcove_listing_carrier::manifest::MANIFEST_TARGET {
+        return manifest_revision(raw);
+    }
     if !portcove_listing_carrier::is_listing_target(target)
         || raw.is_empty()
         || raw.len() > portcove_listing_carrier::MAX_BYTES
@@ -106,10 +162,20 @@ pub(super) fn listing_revision(target: &str, raw: &[u8]) -> Result<ListingRevisi
     let revision = document["revision"]
         .as_u64()
         .filter(|n| (1..=9_007_199_254_740_991).contains(n));
-    let listing_count = document["directory"]["listings"]
+    let listings = document["directory"]["listings"]
         .as_array()
-        .map(Vec::len)
-        .filter(|n| *n <= 10000);
+        .filter(|rows| rows.len() <= portcove_listing_carrier::MAX_LISTING_ENTRIES);
+    if listings.is_some_and(|rows| {
+        rows.iter().any(|row| {
+            row["id"]
+                .as_str()
+                .and_then(portcove_listing_carrier::admitted_github_repository_id)
+                .is_some()
+        })
+    }) {
+        return invalid("repository-bound listing cannot appear in the legacy directory");
+    }
+    let listing_count = listings.map(Vec::len);
     let withdrawn_ids = listing_withdrawals(&document)?;
     match (
         document["listing_delivery_schema"].as_u64(),
@@ -167,23 +233,118 @@ fn collect_listing_withdrawals<'a>(
     Ok(ids)
 }
 
-/// An older reader remains on its verified directory. A new safety withdrawal
-/// may remove only the listed identities, without replacing other legacy facts.
-pub(super) fn check_legacy_withdrawal(prior: &[u8], proposal: &[u8]) -> Result<()> {
-    let mut expected: serde_json::Value = serde_json::from_slice(prior)?;
+/// An older reader remains on its verified directory. A reviewed successor may
+/// withdraw identities and may add or keep a legacy download hold. It never
+/// drops or clears a hold, resurrects a withdrawal or replaces other legacy facts.
+/// A hold it adds or retells, and a row it adds, are bound to the same
+/// proposal's compact directory: the hold text equals that compact row's legacy
+/// `download_block_reason`, and an added row equals the compact row's format-11
+/// projection exactly. A retold hold therefore only makes a download stricter.
+/// An added held row also delivers that compact row's current descriptive facts
+/// (name, summary, project URL, media, download hints and the other format-11
+/// fields) to format-11 readers, which until then kept their bundled row; those
+/// facts are exactly what compact readers receive in the same publication.
+pub(super) fn check_legacy_successor(prior: &[u8], proposal: &[u8], compact: &[u8]) -> Result<()> {
+    const HOLD: &str = "download_block_reason";
+    let prior: serde_json::Value = serde_json::from_slice(prior)?;
     let proposal: serde_json::Value = serde_json::from_slice(proposal)?;
-    let prior_ids = listing_withdrawals(&expected)?;
+    let compact: serde_json::Value = serde_json::from_slice(compact)?;
+    let prior_ids = listing_withdrawals(&prior)?;
     let next_ids = listing_withdrawals(&proposal)?;
-    if !prior_ids.is_subset(&next_ids) || prior_ids == next_ids {
-        return invalid("legacy listing replacement must add a safety withdrawal");
+    let compact_ids = listing_withdrawals(&compact)?;
+    if !prior_ids.is_subset(&next_ids) {
+        return invalid("legacy listing replacement removed a safety withdrawal");
     }
-    let Some(listings) = expected["directory"]["listings"].as_array_mut() else {
-        return invalid("legacy listing withdrawal directory differs");
+    let rows = |document: &serde_json::Value| -> Result<BTreeMap<String, serde_json::Value>> {
+        let Some(listings) = document["directory"]["listings"].as_array() else {
+            return invalid("legacy listing withdrawal directory differs");
+        };
+        let mut rows = BTreeMap::new();
+        for row in listings {
+            let Some(id) = row["id"].as_str() else {
+                return invalid("legacy listing withdrawal directory differs");
+            };
+            if rows.insert(id.to_owned(), row.clone()).is_some() {
+                return invalid("legacy listing withdrawal directory differs");
+            }
+        }
+        Ok(rows)
     };
-    listings.retain(|row| !row["id"].as_str().is_some_and(|id| next_ids.contains(id)));
-    expected["withdrawn_ids"] = proposal["withdrawn_ids"].clone();
-    expected["revision"] = proposal["revision"].clone();
-    if expected != proposal {
+    let held =
+        |row: &serde_json::Value| row[HOLD].as_str().is_some_and(|reason| !reason.is_empty());
+    let (before, after, current) = (rows(&prior)?, rows(&proposal)?, rows(&compact)?);
+    // The compact row this publication delivers for an unwithdrawn identity.
+    let current_row = |id: &str| {
+        current
+            .get(id)
+            .filter(|_| !compact_ids.contains(id))
+            .ok_or_else(|| {
+                TufRepositoryError::Invalid(
+                    "legacy listing hold has no unwithdrawn compact row".into(),
+                )
+            })
+    };
+    let mut tightened = false;
+    for (id, row) in &after {
+        if next_ids.contains(id) {
+            return invalid("legacy listing withdrawal directory differs");
+        }
+        match before.get(id) {
+            Some(old) if old == row => {}
+            Some(old) => {
+                let (mut old, mut next) = (old.clone(), row.clone());
+                for value in [&mut old, &mut next] {
+                    if let Some(fields) = value.as_object_mut() {
+                        fields.remove(HOLD);
+                    }
+                }
+                if old != next {
+                    return invalid("legacy listing withdrawal changes other facts");
+                }
+                if !held(row) {
+                    return invalid("legacy listing replacement may not clear a download hold");
+                }
+                if current_row(id)?[HOLD] != row[HOLD] {
+                    return invalid("legacy listing hold differs from the compact listing");
+                }
+                tightened = true;
+            }
+            None if held(row) => {
+                if portcove_listing_carrier::admitted_github_repository_id(id).is_some() {
+                    return invalid(
+                        "repository-bound listing cannot appear in the legacy directory",
+                    );
+                }
+                if row.get("upstream_observation").is_some()
+                    || portcove_listing_carrier::legacy_row_projection(current_row(id)?) != *row
+                {
+                    return invalid("legacy listing added row differs from the compact listing");
+                }
+                tightened = true;
+            }
+            None => return invalid("legacy listing replacement may add only a held row"),
+        }
+    }
+    for (id, old) in &before {
+        if !after.contains_key(id) && !next_ids.contains(id) {
+            return invalid(if held(old) {
+                "legacy listing replacement may not clear a download hold"
+            } else {
+                "legacy listing replacement removed a row without a safety withdrawal"
+            });
+        }
+    }
+    if !tightened && prior_ids == next_ids {
+        return invalid("legacy listing replacement must add a safety withdrawal or download hold");
+    }
+    let mut expected = prior.clone();
+    let mut actual = proposal.clone();
+    for document in [&mut expected, &mut actual] {
+        document["directory"]["listings"] = serde_json::Value::Null;
+        document["withdrawn_ids"] = serde_json::Value::Null;
+        document["revision"] = serde_json::Value::Null;
+    }
+    if expected != actual {
         return invalid("legacy listing withdrawal changes other facts");
     }
     Ok(())
@@ -192,6 +353,7 @@ pub(super) fn check_legacy_withdrawal(prior: &[u8], proposal: &[u8]) -> Result<(
 pub(super) struct ListingTargets {
     pub legacy: Option<ListingRevision>,
     pub compact: Option<ListingRevision>,
+    pub manifest: Option<ListingRevision>,
 }
 
 pub(super) fn listing_targets(files: &Files) -> Result<ListingTargets> {
@@ -216,7 +378,51 @@ pub(super) fn listing_targets(files: &Files) -> Result<ListingTargets> {
             return invalid("listing carrier revision or equivalent decoded identity differs");
         }
     }
-    Ok(ListingTargets { legacy, compact })
+    let manifest = inspect(portcove_listing_carrier::manifest::MANIFEST_TARGET)?;
+    if let Some(manifest) = &manifest {
+        // Phase 2 coexistence: compact still serves every released reader, and
+        // the manifest always carries the higher, distinct revision and every
+        // compact withdrawal (design 3.2).
+        let compact = compact.as_ref().ok_or_else(|| {
+            TufRepositoryError::Invalid("listing manifest requires its compact carrier".into())
+        })?;
+        if manifest.revision <= compact.revision
+            || !compact.withdrawn_ids.is_subset(&manifest.withdrawn_ids)
+        {
+            return invalid(
+                "listing manifest must exceed the compact revision and keep its withdrawals",
+            );
+        }
+    }
+    Ok(ListingTargets {
+        legacy,
+        compact,
+        manifest,
+    })
+}
+
+pub(super) fn checked_cover_checkpoint(files: &Files) -> Result<Option<(&[u8], String)>> {
+    let Some(cover) = files.get(COVER_CHECKPOINT_TARGET) else {
+        return Ok(None);
+    };
+    let compact = files.get(COMPACT_TARGET).ok_or_else(|| {
+        TufRepositoryError::Invalid("cover checkpoint has no active compact listing".into())
+    })?;
+    let listing = listing_revision(COMPACT_TARGET, compact)?;
+    check_cover_checkpoint(cover, &listing.decoded_sha256)
+        .map_err(|error| TufRepositoryError::Invalid(error.to_string()))?;
+    Ok(Some((cover, listing.decoded_sha256)))
+}
+
+fn contains_successor_support(value: &serde_json::Value) -> bool {
+    match value {
+        serde_json::Value::Object(object) => {
+            object.contains_key("successor_support")
+                || object.values().any(contains_successor_support)
+        }
+        serde_json::Value::Array(values) => values.iter().any(contains_successor_support),
+        _ => false,
+    }
 }
 
 pub(super) fn inspect(root: &Path, manifest: &[u8]) -> Result<(Files, String)> {
@@ -225,10 +431,16 @@ pub(super) fn inspect(root: &Path, manifest: &[u8]) -> Result<(Files, String)> {
         (
             report.publication_schema,
             report.listings.is_some(),
+            report.cover_checkpoint.is_some(),
             report.scope.as_str()
         ),
-        (1, false, "inert-managed-definition-publication-inspection")
-            | (2, true, "inert-catalog-publication-inspection")
+        (
+            1,
+            false,
+            false,
+            "inert-managed-definition-publication-inspection"
+        ) | (2, true, false, "inert-catalog-publication-inspection")
+            | (3, true, true, "inert-catalog-publication-inspection")
     ) || report.authority != "none"
         || report.files.is_empty()
         || report.files.len() > BUNDLE_FILES
@@ -278,6 +490,36 @@ pub(super) fn inspect(root: &Path, manifest: &[u8]) -> Result<(Files, String)> {
                 && listings.withdrawn_count == active.withdrawn_ids.len() => {}
         _ => return invalid("listing target/inspection identity differs"),
     }
+    match (&report.cover_checkpoint, checked_cover_checkpoint(&files)?) {
+        (None, None) => {}
+        (Some(checkpoint), Some((bytes, listing)))
+            if checkpoint.target == COVER_CHECKPOINT_TARGET
+                && checkpoint.sha256 == sha(bytes)
+                && checkpoint.listing_decoded_sha256 == listing =>
+        {
+            allowed.insert(COVER_CHECKPOINT_TARGET.into());
+        }
+        _ => return invalid("cover checkpoint/inspection identity differs"),
+    }
+    // The manifest is signed only beside compact and only as Core inspected
+    // it; `listing_targets` already enforced its revision and withdrawals.
+    match (&report.listing_manifest, &listing_targets.manifest) {
+        (None, None) => {}
+        (Some(reported), Some(active))
+            if reported.target == portcove_listing_carrier::manifest::MANIFEST_TARGET
+                && reported.sha256
+                    == sha(&files[portcove_listing_carrier::manifest::MANIFEST_TARGET])
+                && reported.revision == active.revision
+                && reported.withdrawn_count == active.withdrawn_ids.len()
+                && portcove_listing_carrier::manifest::decode_manifest(
+                    &files[portcove_listing_carrier::manifest::MANIFEST_TARGET],
+                )
+                .is_ok_and(|manifest| manifest.aggregate.objects == reported.object_count) =>
+        {
+            allowed.insert(portcove_listing_carrier::manifest::MANIFEST_TARGET.into());
+        }
+        _ => return invalid("listing manifest/inspection identity differs"),
+    }
     let mut content = BTreeMap::new();
     for c in &index.contents {
         if !content_path(&c.target)
@@ -295,6 +537,12 @@ pub(super) fn inspect(root: &Path, manifest: &[u8]) -> Result<(Files, String)> {
             return invalid("indexed catalog leaf length differs");
         }
         expected(raw, &c.sha256)?;
+        let document: serde_json::Value = serde_json::from_slice(raw)?;
+        if contains_successor_support(&document) {
+            return invalid(
+                "successor support requires independently verified evidence and a released reader",
+            );
+        }
         content.insert(c.target.clone(), c);
     }
     let entries = index

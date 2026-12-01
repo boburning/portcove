@@ -65,8 +65,8 @@
       ],
       "source_editions": [
         {
-          "id": "bushido-blade-2-playstation",
-          "title": "Bushido Blade 2 (PlayStation)",
+          "id": "bushido-blade-2-playstation-slus-00663",
+          "title": "Bushido Blade 2 (PlayStation USA, SLUS-00663)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/bushido-blade-2-recomp/blob/e3ce3d204ff143b81c4c545c235be2f335614e2c/game.toml"

@@ -42,15 +42,43 @@
       "evidence_urls": ["https://github.com/NeonLightning/AC1Recomp"],
       "source_editions": [
         {
-          "id": "armored-core-playstation",
-          "title": "Armored Core (PlayStation)",
+          "id": "armored-core-playstation-scus-94182",
+          "title": "Armored Core (PlayStation USA, SCUS-94182)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/NeonLightning/AC1Recomp/blob/9c5d168cca9541de23bd7f03539e30f837c02ae7/README.md"
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-288723-0310313769e799260919323b2ee5316433ab5d9366b2b8059e004741a4a3e9fb",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "armored-core",
+          "source_edition_id": "armored-core-playstation-scus-94182"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc66s3.png",
+        "sha256": "cd9e2548c7f92bd076a7f1a72dc8f14524376d24198561386c0131554a4de20c",
+        "width": 1280,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/armored-core",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 4144,
+          "record_id": 288723,
+          "kind": "screenshot",
+          "image_id": "sc66s3",
+          "game_slug": "armored-core",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,

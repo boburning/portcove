@@ -1,4 +1,5 @@
 import { ObservationFailure } from "./upstream-observer.mts";
+import type { RepositoryPopularityReport } from "./repository-popularity.mts";
 import { isRecord } from "./runtime-values.mts";
 /** Core's typed statement of how completely one observation covered the
  * provider's pages and assets (`fact_provenance.coverage`). Core's GitHub
@@ -130,7 +131,13 @@ export function retainedCoreProjection<T>(projection: T): T {
 }
 export function acceptedObservationPosition(value: unknown) {
   if (!isRecord(value))
-    return { pages: 0, validation: 0, facts: null, coverage: "unstated" as CoreCoverage };
+    return {
+      pages: 0,
+      validation: 0,
+      tentative: null,
+      facts: null,
+      coverage: "unstated" as CoreCoverage,
+    };
   const continuation = isRecord(value.continuation) ? value.continuation : null;
   const complete =
     isRecord(value.last_complete) && isRecord(value.last_complete.observation)
@@ -145,6 +152,15 @@ export function acceptedObservationPosition(value: unknown) {
           : 0,
     validation:
       typeof continuation?.validation_cursor === "number" ? continuation.validation_cursor : 0,
+    tentative:
+      continuation?.phase !== "restart" && typeof continuation?.started_at === "string"
+        ? {
+            start: continuation.started_at,
+            remaining: Array.isArray(continuation.tentative_pages)
+              ? continuation.tentative_pages.length
+              : 0,
+          }
+        : null,
     facts: typeof complete?.facts_sha256 === "string" ? complete.facts_sha256 : null,
     coverage: coreProjectionCoverage(
       isRecord(value.last_complete) ? value.last_complete.projection : null,
@@ -155,13 +171,17 @@ export function acceptedObservationAdvanced(
   before: ReturnType<typeof acceptedObservationPosition> | undefined,
   after: ReturnType<typeof acceptedObservationPosition>,
 ) {
-  const a = before ?? { pages: 0, validation: 0, facts: null },
+  const a = before ?? { pages: 0, validation: 0, tentative: null, facts: null },
     b = after;
   // Changed last-good facts are never an accepted advance with stated
   // incomplete coverage.
   return (
     b.pages > a.pages ||
     b.validation > a.validation ||
+    (a.tentative !== null &&
+      b.tentative !== null &&
+      b.tentative.start === a.tentative.start &&
+      b.tentative.remaining < a.tentative.remaining) ||
     (b.facts !== null &&
       b.facts !== a.facts &&
       (b.coverage === "complete" || b.coverage === "unstated"))
@@ -240,6 +260,51 @@ export function catalogPositionAdvanced(
 }
 
 interface BatchReport {
+  repository_popularity?: RepositoryPopularityReport;
+  readme_mod_sources?: {
+    enrolled: number;
+    ports: number;
+    attempted: number;
+    observed: number;
+    with_sources: number;
+    ambiguous: number;
+    absent: number;
+    held: number;
+    unavailable: number;
+    deferred: number;
+    capacity_blocked: boolean;
+    requests: number;
+    identity_bound: number;
+  };
+  reciprocal_mod_sources?: {
+    enrolled: number;
+    ambiguous: number;
+    attempted: number;
+    observed: number;
+    deferred: number;
+    requests: number;
+  };
+  launcher_mod_sources?: {
+    enrolled: number;
+    due: number;
+    attempted: number;
+    complete: number;
+    deferred: number;
+    requests: number;
+    graphql?: { requests: number; points: number; unknown_points: number; elapsed_ms?: number };
+  };
+  gamebanana_sections?: {
+    requests: number;
+    indexed: number | null;
+    sections: number | null;
+    exception: string | null;
+  };
+  quiver_mod_sources?: {
+    requests: number;
+    catalog_apps: number | null;
+    curated: number | null;
+    exception: string | null;
+  };
   pending_source_keys: string[];
   attempted_source_keys: string[];
   completed_source_keys: string[];
@@ -251,7 +316,11 @@ interface BatchReport {
     coverage?: StatedSourceCoverage;
   }[];
   requests: number;
+  /** Authorized GitHub 304 responses within `requests`; the provider does not charge them. */
+  uncharged_conditional_requests?: number;
   response_bytes_charged: number;
+  unknown_response_size_requests?: number;
+  provider_capacity?: { availability: string };
 }
 export async function continueCatalogBatches<
   T extends {
@@ -265,18 +334,20 @@ export async function continueCatalogBatches<
   {
     deadline,
     maxRequests = Infinity,
+    finishOffline = false,
     now = Date.now,
     signal,
     onBatch = () => {},
     evidenceByteLimit = 4 * 1024 * 1024,
   }: {
     deadline: number;
-    /** Hard aggregate request cap: each batch receives only the remaining
-     * allowance, and no batch starts once it is spent (#4779). */
+    /** Each batch receives only its remaining provider allowance. */
     maxRequests?: number;
+    /** The hosted collector can finish one retained-policy batch with zero provider requests. */
+    finishOffline?: boolean;
     now?: () => number;
     signal?: AbortSignal;
-    onBatch?: (result: T) => void | Promise<void>;
+    onBatch?: (result: T, allowance: number) => void | Promise<void>;
     evidenceByteLimit?: number;
   },
 ) {
@@ -289,20 +360,117 @@ export async function continueCatalogBatches<
     throw new ObservationFailure("budget", "Observation evidence capacity unavailable");
   const failures = new Map<string, BatchReport["failures"][number]>();
   let failureBytes = 0;
+  let launcherProgress: BatchReport["launcher_mod_sources"];
+  let reciprocalProgress: BatchReport["reciprocal_mod_sources"];
+  let readmeProgress: BatchReport["readme_mod_sources"];
+  let popularityProgress: BatchReport["repository_popularity"];
+  let gameBananaSections: BatchReport["gamebanana_sections"];
+  let quiverModSources: BatchReport["quiver_mod_sources"];
+  let providerCapacity: BatchReport["provider_capacity"];
+  let unknownResponseSizes: number | undefined;
   let notify = false,
     requests = 0,
+    uncharged = 0,
     bytes = 0,
     batches = 0;
   for (;;) {
     if (signal?.aborted)
       throw new ObservationFailure("cancelled", "Observation cancelled between bounded batches");
-    const result = await operation(excluded, maxRequests - requests);
+    // The ceiling bounds provider-charged requests; uncharged 304s are reported, not charged.
+    const allowance = maxRequests - (requests - uncharged);
+    const result = await operation(excluded, allowance);
     batches++;
     // Publish original batch evidence before bounded aggregate admission can fail.
-    await onBatch(result);
+    await onBatch(result, allowance);
+    const batchUncharged = result.report.uncharged_conditional_requests ?? 0;
+    if (result.report.requests - batchUncharged > allowance)
+      throw new ObservationFailure(
+        "budget",
+        "Catalog observer batch exceeded its request allowance",
+      );
+    if (
+      allowance > 0 &&
+      result.report.provider_capacity &&
+      (result.report.provider_capacity.availability !== "unknown" ||
+        result.report.requests > 0 ||
+        providerCapacity === undefined)
+    )
+      providerCapacity = result.report.provider_capacity;
+    if (result.report.unknown_response_size_requests !== undefined)
+      unknownResponseSizes =
+        (unknownResponseSizes ?? 0) + result.report.unknown_response_size_requests;
     notify ||= result.notify_exception;
     requests += result.report.requests;
+    uncharged += batchUncharged;
     bytes += result.report.response_bytes_charged;
+    // The hosted opportunity reserves these provider reads for its first batch.
+    gameBananaSections = result.report.gamebanana_sections ?? gameBananaSections;
+    quiverModSources = result.report.quiver_mod_sources ?? quiverModSources;
+    const launcher = result.report.launcher_mod_sources;
+    const reciprocal = result.report.reciprocal_mod_sources;
+    if (reciprocal)
+      reciprocalProgress = {
+        ...reciprocal,
+        attempted: (reciprocalProgress?.attempted ?? 0) + reciprocal.attempted,
+        observed: (reciprocalProgress?.observed ?? 0) + reciprocal.observed,
+        requests: (reciprocalProgress?.requests ?? 0) + reciprocal.requests,
+      };
+    // Keep the latest cohort snapshot and sum work done across the opportunity.
+    const popularity = result.report.repository_popularity;
+    if (popularity) {
+      const previous = popularityProgress?.graphql;
+      const current = popularity.graphql;
+      popularityProgress = {
+        ...popularity,
+        attempted: (popularityProgress?.attempted ?? 0) + popularity.attempted,
+        requests: (popularityProgress?.requests ?? 0) + popularity.requests,
+        capacity_blocked: Boolean(
+          popularityProgress?.capacity_blocked || popularity.capacity_blocked,
+        ),
+        rest_requests: (popularityProgress?.rest_requests ?? 0) + popularity.rest_requests,
+        graphql: {
+          requests: (previous?.requests ?? 0) + current.requests,
+          submitted_projects: (previous?.submitted_projects ?? 0) + current.submitted_projects,
+          verified_projects: (previous?.verified_projects ?? 0) + current.verified_projects,
+          stopped: current.stopped ?? previous?.stopped ?? null,
+        },
+      };
+    }
+    const readme = result.report.readme_mod_sources;
+    if (readme)
+      readmeProgress = {
+        ...readme,
+        attempted: (readmeProgress?.attempted ?? 0) + readme.attempted,
+        observed: (readmeProgress?.observed ?? 0) + readme.observed,
+        with_sources: (readmeProgress?.with_sources ?? 0) + readme.with_sources,
+        ambiguous: (readmeProgress?.ambiguous ?? 0) + readme.ambiguous,
+        identity_bound: (readmeProgress?.identity_bound ?? 0) + readme.identity_bound,
+        absent: (readmeProgress?.absent ?? 0) + readme.absent,
+        held: (readmeProgress?.held ?? 0) + readme.held,
+        unavailable: (readmeProgress?.unavailable ?? 0) + readme.unavailable,
+        capacity_blocked: Boolean(readmeProgress?.capacity_blocked || readme.capacity_blocked),
+        requests: (readmeProgress?.requests ?? 0) + readme.requests,
+      };
+    if (launcher) {
+      const previous = launcherProgress?.graphql;
+      const current = launcher.graphql;
+      launcherProgress = {
+        ...launcher,
+        attempted: (launcherProgress?.attempted ?? 0) + launcher.attempted,
+        complete: (launcherProgress?.complete ?? 0) + launcher.complete,
+        requests: (launcherProgress?.requests ?? 0) + launcher.requests,
+        ...(previous || current
+          ? {
+              graphql: {
+                requests: (previous?.requests ?? 0) + (current?.requests ?? 0),
+                points: (previous?.points ?? 0) + (current?.points ?? 0),
+                unknown_points: (previous?.unknown_points ?? 0) + (current?.unknown_points ?? 0),
+                elapsed_ms: (previous?.elapsed_ms ?? 0) + (current?.elapsed_ms ?? 0),
+              },
+            }
+          : {}),
+      };
+    }
     result.report.attempted_source_keys.forEach((key) => attempted.add(key));
     result.report.completed_source_keys.forEach((key) => completed.add(key));
     for (const failure of result.report.failures) {
@@ -321,12 +489,16 @@ export async function continueCatalogBatches<
       if (failure.rule !== "budget") excluded.add(failure.source);
     if (signal?.aborted)
       throw new ObservationFailure("cancelled", "Observation cancelled after bounded batch");
-    const more = result.report.pending_source_keys.some((key) => !excluded.has(key));
+    const more =
+      result.report.pending_source_keys.some((key) => !excluded.has(key)) ||
+      (!!launcher && launcher.requests > 0 && launcher.deferred > 0) ||
+      (!!reciprocal && reciprocal.requests > 0 && reciprocal.deferred > 0) ||
+      (!!readme && !readme.capacity_blocked && readme.requests > 0 && readme.deferred > 0);
     if (
       !more ||
       !result.made_progress ||
       result.handoff_exhausted ||
-      requests >= maxRequests ||
+      (requests - uncharged >= maxRequests && (!finishOffline || allowance === 0)) ||
       now() >= deadline ||
       signal?.aborted
     )
@@ -337,7 +509,18 @@ export async function continueCatalogBatches<
         report: {
           ...result.report,
           requests,
+          uncharged_conditional_requests: uncharged,
           response_bytes_charged: bytes,
+          ...(unknownResponseSizes === undefined
+            ? {}
+            : { unknown_response_size_requests: unknownResponseSizes }),
+          ...(providerCapacity ? { provider_capacity: providerCapacity } : {}),
+          ...(gameBananaSections ? { gamebanana_sections: gameBananaSections } : {}),
+          ...(quiverModSources ? { quiver_mod_sources: quiverModSources } : {}),
+          ...(launcherProgress ? { launcher_mod_sources: launcherProgress } : {}),
+          ...(reciprocalProgress ? { reciprocal_mod_sources: reciprocalProgress } : {}),
+          ...(readmeProgress ? { readme_mod_sources: readmeProgress } : {}),
+          ...(popularityProgress ? { repository_popularity: popularityProgress } : {}),
           attempted_source_keys: [...attempted],
           completed_source_keys: [...completed],
           failures: [...failures.values()],

@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "timftw21-super-monkey-ball-deluxe-xbox-recomp",
+    "project_url": "https://github.com/timftw21/smbd-recompilation",
+    "name": "Super Monkey Ball Deluxe (original Xbox USA) / timftw21 Windows recomp",
+    "summary": "A static recompilation of Super Monkey Ball Deluxe for the original Xbox.",
+    "issue_number": 4217,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-monkey-ball-deluxe",
+      "evidence_urls": ["https://github.com/timftw21/smbd-recompilation"],
+      "source_editions": [
+        {
+          "id": "super-monkey-ball-deluxe-xbox",
+          "title": "Super Monkey Ball Deluxe (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/timftw21/smbd-recompilation"]
+        }
+      ]
+    },
+    "original_game_title": "Super Monkey Ball Deluxe",
+    "artwork": {
+      "game_id": 2929,
+      "cover_id": 128930,
+      "image_id": "co2rhe",
+      "image_sha256": "25ce2b561384191cb7fa7785c83c92fee887c00bea32330caf722cc842fe89a4",
+      "game_slug": "super-monkey-ball-deluxe",
+      "match_kind": "underlying-game"
+    }
+  }
+}

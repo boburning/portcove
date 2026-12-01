@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup, render } from "vitest-browser-react";
+import { act } from "react";
 import { DetailPanel } from "../../components/DetailPanel";
 import { actions as detailActions, installRecord } from "../../components/rendered-test-fixtures";
 import { failureReport, portDefinition, portStatus } from "../../test-fixtures";
@@ -45,8 +46,8 @@ function capabilities(overrides: Partial<ExactReleaseActions> = {}): ExactReleas
   };
 }
 
-async function openVersions(status: PortStatus, exactRelease: ExactReleaseActions) {
-  const view = await render(
+function detail(status: PortStatus, exactRelease: ExactReleaseActions) {
+  return (
     <DetailPanel
       port={port}
       status={status}
@@ -54,8 +55,12 @@ async function openVersions(status: PortStatus, exactRelease: ExactReleaseAction
       setSourcePath={vi.fn()}
       actions={{ ...detailActions, exactRelease }}
       libraryGeneration={18}
-    />,
+    />
   );
+}
+
+async function openVersions(status: PortStatus, exactRelease: ExactReleaseActions) {
+  const view = await render(detail(status, exactRelease));
   await page.getByRole("tab", { name: "Versions & updates", exact: true }).click();
   return view;
 }
@@ -63,6 +68,14 @@ async function openVersions(status: PortStatus, exactRelease: ExactReleaseAction
 const chooser = () => page.getByRole("button", { name: "Choose exact release", exact: true });
 const field = () => page.getByRole("textbox", { name: "Release tag or version", exact: true });
 const pinButton = () => page.getByRole("button", { name: "Pin this release", exact: true });
+
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((complete) => {
+    resolve = complete;
+  });
+  return { promise, resolve };
+}
 
 it("reviews and saves a pin, then displays it from the reopened library state", async () => {
   const actions = capabilities();
@@ -72,15 +85,79 @@ it("reviews and saves a pin, then displays it from the reopened library state", 
   await page.getByRole("button", { name: "Review release", exact: true }).click();
   await expect.element(page.getByText(/game-windows-x64\.zip/)).toBeVisible();
   await pinButton().click();
+  await expect.element(chooser()).toHaveFocus();
   expect(actions.pin).toHaveBeenCalledExactlyOnceWith(reviewed);
   expect(actions.follow).not.toHaveBeenCalled();
+  await view.rerender(detail({ ...installedStatus(), exact_release: reviewed.selection }, actions));
+  await expect.element(chooser()).toHaveFocus();
   await view.unmount();
 
-  await openVersions({ ...installedStatus(), exact_release: reviewed.selection }, actions);
+  const reopened = await openVersions(
+    { ...installedStatus(), exact_release: reviewed.selection },
+    actions,
+  );
   await expect.element(page.getByText("Pinned to v1.2.0.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Follow channel", exact: true }).click();
   expect(actions.follow).toHaveBeenCalledTimes(1);
+  await reopened.rerender(detail(installedStatus(), actions));
+  await expect.element(chooser()).toHaveFocus();
 });
+
+it("keeps the chooser focused during pinning and respects a later focus move", async () => {
+  const reply = deferred<PortStatus>();
+  const pin = vi.fn().mockReturnValue(reply.promise);
+  await openVersions(installedStatus(), capabilities({ pin }));
+  await chooser().click();
+  await field().fill(reviewed.selection.version);
+  await page.getByRole("button", { name: "Review release", exact: true }).click();
+  await pinButton().click();
+  await expect.element(chooser()).toHaveFocus();
+  await expect.element(chooser()).toHaveAttribute("aria-disabled", "true");
+  await userEvent.keyboard("{Enter}");
+  expect(pin).toHaveBeenCalledExactlyOnceWith(reviewed);
+  await expect.element(chooser()).toHaveAttribute("aria-expanded", "true");
+  const tab = page.getByRole("tab", { name: "Versions & updates", exact: true });
+  (tab.element() as HTMLElement).focus();
+  await act(async () => {
+    reply.resolve({ ...installedStatus(), exact_release: reviewed.selection });
+    await reply.promise;
+  });
+  await expect.element(chooser()).toHaveAttribute("aria-expanded", "false");
+  await expect.element(tab).toHaveFocus();
+});
+
+it.each(["tag field", "review button"] as const)(
+  "keeps focus on the %s while reviewing an exact release",
+  async (origin) => {
+    const reply = deferred<ExactReleaseReview>();
+    const review = vi.fn().mockReturnValue(reply.promise);
+    const actions = capabilities({ review });
+    await openVersions(installedStatus(), actions);
+    await chooser().click();
+    await field().fill(reviewed.selection.version);
+    if (origin === "tag field") await userEvent.keyboard("{Enter}");
+    else await page.getByRole("button", { name: "Review release", exact: true }).click();
+
+    const pendingButton = page.getByRole("button", { name: /reviewing/i });
+    const focused = origin === "tag field" ? field() : pendingButton;
+    await expect.element(focused).toHaveFocus();
+    await expect.element(pendingButton).toBeDisabled();
+    await expect.element(field()).toHaveAttribute("readonly");
+    await userEvent.keyboard("{Enter}");
+    expect(review).toHaveBeenCalledExactlyOnceWith(reviewed.selection.version);
+    await act(async () => {
+      reply.resolve(reviewed);
+      await reply.promise;
+    });
+    await expect.element(pinButton()).toBeVisible();
+    const completed =
+      origin === "tag field"
+        ? field()
+        : page.getByRole("button", { name: "Review release", exact: true });
+    await expect.element(completed).toHaveFocus();
+    expect(actions.pin).not.toHaveBeenCalled();
+  },
+);
 
 it("ignores a cancelled reply and requires a fresh review after a stale confirmation", async () => {
   let completeReview: (value: ExactReleaseReview) => void = () => {};
@@ -111,15 +188,43 @@ it("ignores a cancelled reply and requires a fresh review after a stale confirma
   expect(actions.follow).not.toHaveBeenCalled();
 });
 
+it("retires a pending review when the saved release changes", async () => {
+  const reply = deferred<ExactReleaseReview>();
+  const actions = capabilities({
+    review: vi.fn().mockReturnValueOnce(reply.promise).mockResolvedValue(reviewed),
+  });
+  const view = await openVersions(installedStatus(), actions);
+  await chooser().click();
+  await field().fill(reviewed.selection.version);
+  await page.getByRole("button", { name: "Review release", exact: true }).click();
+  await view.rerender(detail({ ...installedStatus(), exact_release: reviewed.selection }, actions));
+  await act(async () => {
+    reply.resolve(reviewed);
+    await reply.promise;
+  });
+  await expect.element(chooser()).toHaveAttribute("aria-expanded", "false");
+  await chooser().click();
+  await expect.element(field()).toHaveValue("");
+  await expect.element(pinButton()).not.toBeInTheDocument();
+  expect(actions.pin).not.toHaveBeenCalled();
+});
+
 it("hides an ineligible chooser while allowing an existing pin to be cleared", async () => {
   const available = vi.fn().mockResolvedValue(false);
   const actions = capabilities({ available });
-  await openVersions({ ...installedStatus(), exact_release: reviewed.selection }, actions);
+  const view = await openVersions(
+    { ...installedStatus(), exact_release: reviewed.selection },
+    actions,
+  );
   await expect.element(page.getByText("Pinned to v1.2.0.", { exact: true })).toBeVisible();
   await expect.element(chooser()).not.toBeInTheDocument();
   await page.getByRole("button", { name: "Follow channel", exact: true }).click();
   expect(actions.follow).toHaveBeenCalledTimes(1);
   expect(actions.review).not.toHaveBeenCalled();
+  await view.rerender(detail(installedStatus(), actions));
+  await expect
+    .element(page.getByRole("heading", { name: "Versions & updates", exact: true }))
+    .toHaveFocus();
 });
 
 function exactReleaseFailure(key: string, summary: string, technical: string) {

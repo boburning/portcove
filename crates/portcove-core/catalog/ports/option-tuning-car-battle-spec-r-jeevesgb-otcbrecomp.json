@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "option-tuning-car-battle-spec-r",
+    "origin": {
+      "project_url": "https://github.com/JeevesGB/OTCBRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1462641144"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "option-tuning-car-battle-spec-r-jeevesgb-otcbrecomp",
+    "project_url": "https://github.com/JeevesGB/OTCBRecomp",
+    "name": "Option Tuning Car Battle Spec R / OTCBRecomp (JeevesGB)",
+    "summary": "Recomp of Option Tuning Car Battle Spec-R done via https://github.com/RetroPortingToolKit/psxrecomp",
+    "issue_number": 9107,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "option-tuning-car-battle-spec-r",
+      "evidence_urls": ["https://github.com/JeevesGB/OTCBRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Option Tuning Car Battle Spec R"
+  }
+}

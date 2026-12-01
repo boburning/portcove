@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "ratchet-and-clank-2016",
       "evidence_urls": ["https://github.com/btsouth/ratchet-clank-pc"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "ratchet-and-clank-2016-playstation-4-cusa01073-base-v01-00",
+          "title": "Ratchet & Clank (2016) (PlayStation 4 Europe, CUSA01073, base version 01.00)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/btsouth/ratchet-clank-pc/blob/1bd32b6263446d7c1aaadb8d8d121b90041752b5/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

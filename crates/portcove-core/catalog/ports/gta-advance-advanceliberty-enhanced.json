@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "gta-advance-advanceliberty-enhanced",
+    "project_url": "https://github.com/AnriTool/AdvanceLiberty-Enhanced",
+    "name": "Grand Theft Auto Advance / AdvanceLiberty Enhanced",
+    "summary": "Advance Liberty: Enhanced",
+    "issue_number": 5994,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "grand-theft-auto-advance",
+      "evidence_urls": ["https://github.com/AnriTool/AdvanceLiberty-Enhanced"],
+      "source_editions": []
+    },
+    "original_game_title": "Grand Theft Auto Advance",
+    "artwork": {
+      "game_id": 3266,
+      "cover_id": 120939,
+      "image_id": "co2lbf",
+      "image_sha256": "eb9e8b06fd68d8953a61d365054feb4052e2e6ea262189813851c077a6c43892",
+      "game_slug": "grand-theft-auto-advance",
+      "match_kind": "underlying-game"
+    }
+  }
+}

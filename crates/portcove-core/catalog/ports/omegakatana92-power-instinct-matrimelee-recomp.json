@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "omegakatana92-power-instinct-matrimelee-recomp",
+    "project_url": "https://github.com/omegakatana92/-Power-Instinct-Matrimelee-Recomp",
+    "name": "Power Instinct Matrimelee (Neo Geo) / Matrimelee-Recomp (omegakatana92)",
+    "summary": "Native static recompilation of Power Instinct Matrimelee (Neo Geo, 2003) for Windows x64 and Steam Deck. Motorola 68000 translated to C with NeoGeoRecomp; no emulator frontend. No ROMs or BIOS included.",
+    "issue_number": 4008,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "power-instinct-matrimelee",
+      "evidence_urls": ["https://github.com/omegakatana92/-Power-Instinct-Matrimelee-Recomp"],
+      "source_editions": [
+        {
+          "id": "power-instinct-matrimelee-neo-geo-matrim",
+          "title": "Power Instinct Matrimelee (Neo Geo, set matrim)",
+          "system": "neo-geo",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/-Power-Instinct-Matrimelee-Recomp/blob/440687345d7da79c399d856508ccdc738e76c55c/README.md",
+            "https://github.com/mamedev/mame/blob/ca48656c92325c821b85984952e96241d60c7aef/src/mame/neogeo/neogeo.cpp#L9735-L9756"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Power Instinct Matrimelee",
+    "artwork": {
+      "game_id": 39543,
+      "cover_id": 135980,
+      "image_id": "co2wx8",
+      "image_sha256": "60bd731c2406bf66c946b57fd72e036f1594f75d3df4e599a442b699627cb4b3",
+      "game_slug": "power-instinct-matrimelee",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -4,20 +4,44 @@
 # `gh-pages/catalog/`, which installed clients verify against the compiled root.
 #
 # - A green `CI` push run on `main` publishes when the bundle or generated browse
-#   inputs differ, or its timestamp expires within 12 hours; nothing is built
-#   otherwise. Every trigger publishes the newest CI-green `main` commit.
+#   inputs differ, its timestamp expires within 12 hours, or the newest scheduled
+#   artwork run retained a game-media receipt after the prior publication was
+#   planned; nothing is built otherwise. Every trigger publishes the newest
+#   CI-green `main` commit.
 # - The schedule renews the 1-day timestamp and 7-day roles twice a day from the
 #   newest CI-green `main` commit. A manual run does the same.
+# - `catalog-publish-after-observation.yml` dispatches this workflow with
+#   `observation_coalesce` after a scheduled or push observer run that produced a
+#   catalog observation handoff. That run publishes only when the bundle or browse
+#   inputs changed or the published timestamp is at least four hours old (it
+#   expires within 20 hours). Completed observations are therefore published
+#   within about four hours of collection even when `main` is quiet; clients see
+#   them at their next scheduled catalog refresh. An observation dispatch never
+#   carries an owner activation input.
 # - Signed catalog history checkpoints stay inert until the owner activates them:
 #   only a manual run with `bootstrap_history` set may create the first
 #   checkpoint. Push and scheduled runs never pass it; without a published
 #   checkpoint pointer they publish exactly as before history existed.
 #
+# - Pages hosting (#1422, docs/design/PUBLICATION-HOSTING.md): the live Pages
+#   source selects the route. Under "Deploy from a branch" the publish job pushes
+#   `gh-pages` exactly as before and then mirrors the pushed tree into a verified
+#   `pages-state` generation, failing the run loudly (after publication) if the
+#   generation composed from the previous one differs from the pushed tree.
+#   Under "GitHub Actions" it composes from the verified `pages-state` tip, never
+#   writes `gh-pages`, and `pages-deploy.yml` deploys the tip.
+#
+# - Listing-body retention (#1422) is at `window`: each run serves the verified
+#   listing-floor ledger and prunes superseded listing bodies from the served
+#   tree; they stay in gh-pages history. Turning it off is `ledger`, the full
+#   restore, then `all` (docs/RELEASING.md, "Catalog listing-body window"). It
+#   never runs beside checkpointed history.
+#
 # Each signing job runs in its own catalog signing environment, which only
 # admits `main`, and sees only its own key, in one step. Root and Targets stay
 # offline with the owner. There is no review gate.
 name: Catalog publish
-run-name: Catalog publish (${{ github.event_name }})
+run-name: Catalog publish (${{ github.event_name }}${{ inputs.observation_coalesce && ', observation' || '' }})
 
 on:
   workflow_run:
@@ -28,28 +52,76 @@ on:
     - cron: "13 5,17 * * *"
   workflow_dispatch:
     inputs:
+      observation_coalesce:
+        description: Publish completed observations only when the published timestamp is at least four hours old
+        type: boolean
+        default: false
       bootstrap_history:
         description: Owner activation only - create the first signed catalog history checkpoint
         type: boolean
         default: false
+      activate_cover_checkpoint:
+        description: Owner activation only - admit the first cover checkpoint with authenticated compact listings and released reader support
+        type: boolean
+        default: false
+      activate_project_covers:
+        description: Owner activation only - enable format 20 project cover observations for a capable released reader
+        type: boolean
+        default: false
+
+      activate_landscape_covers:
+        description: Owner activation only - enable projected landscape covers after official reader qualification
+        type: boolean
+        default: false
+      activate_project_popularity:
+        description: Owner activation only - enable GitHub-star project facts after official reader qualification
+        type: boolean
+        default: false
+      activate_upstream_mod_support:
+        description: Owner activation only - enable reviewed upstream mod support statements after official reader qualification
+        type: boolean
+        default: false
+
+      cover_replacement_packet:
+        description: Exact independently reviewed cover replacement packet JSON
+        type: string
+      cover_replacement_sha256:
+        description: SHA-256 of the exact review packet bytes
+        type: string
+      cover_replacement_preimages:
+        description: JSON mapping of all reviewed port IDs to their signed current cover digests
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: catalog-publish
+  # A CI completion that skips prepare must not replace a queued publication.
+  group: >-
+    ${{ (github.event_name != 'workflow_run' ||
+    (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) &&
+    'catalog-publish' || 'catalog-publish-ineligible-ci' }}
   cancel-in-progress: false
+
+env:
+  # all: serve every listing body (unchanged). ledger: also serve the verified
+  # listing-floor ledger. window: also prune superseded listing bodies.
+  CATALOG_RETAIN_BODIES: window
 
 jobs:
   prepare:
     if: >-
       github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) &&
+      ((!inputs.cover_replacement_packet && !inputs.cover_replacement_sha256 && !inputs.cover_replacement_preimages) ||
+      (github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' &&
+      github.triggering_actor == github.repository_owner))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: read
       actions: read
+      pages: read
     outputs:
       publish: ${{ steps.decide.outputs.publish }}
       commit: ${{ steps.commit.outputs.commit }}
@@ -57,6 +129,9 @@ jobs:
       prior_history_digest: ${{ steps.prepare.outputs.prior_history_digest }}
       prior_commit: ${{ steps.prepare.outputs.prior_commit }}
       history_mode: ${{ steps.prepare.outputs.history_mode }}
+      reader_activation: ${{ steps.observe.outputs.reader_activation }}
+      retain_bodies: ${{ steps.prepare.outputs.retain_bodies }}
+      pages_helpers: ${{ steps.source.outputs.pages_helpers }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -75,21 +150,20 @@ jobs:
       # The GitHub client loads @octokit/core from the locked dependencies.
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Read the published catalog
+        id: site
         run: |
           set -euo pipefail
-          # Fail closed: only a missing branch means nothing is published yet.
-          # ls-remote exits 2 only for a missing branch; any other failure stops the run.
-          rc=0; git ls-remote --exit-code --heads origin gh-pages > /dev/null || rc=$?
-          if [ "$rc" = 0 ]; then
-            git fetch --quiet origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
-            git worktree add --quiet --detach site refs/remotes/origin/gh-pages
-          elif [ "$rc" != 2 ]; then
-            echo "::error::Could not read gh-pages (git ls-remote exited $rc)"; exit 1
-          fi
+          # Branch source: a depth-1 `gh-pages` worktree, as before (only a missing
+          # branch means nothing is published yet). Workflow source, or a branch
+          # source after a flip-back: the verified pages-state generation as a
+          # local worktree. Every later step reads only the published tree.
+          node scripts/pages-site.mts checkout --site site
           if [ -d site/catalog ]; then echo "PRIOR=site/catalog" >> "$GITHUB_ENV"; else echo "PRIOR=none" >> "$GITHUB_ENV"; fi
       - name: Read back the previous catalog publication after the Pages queue
         id: late-readback
-        if: github.event_name == 'schedule'
+        # Commit-based; under a generation the deploy job's served-marker read-back
+        # and the reconcile after each producer run observe the previous publication instead.
+        if: github.event_name == 'schedule' && steps.site.outputs.source == 'gh-pages'
         continue-on-error: true
         timeout-minutes: 2
         run: |
@@ -97,6 +171,10 @@ jobs:
           if [ ! -d site/catalog ]; then
             exit 0
           fi
+          # The readback compares the last catalog commit with its parent, past
+          # any later application-only Pages commits: deepen in bounded steps
+          # (up to 64 commits) until both are present.
+          node scripts/catalog-readback-depth.mts --site site
           receipt="$RUNNER_TEMP/catalog-publication-late-readback.json"
           status="$RUNNER_TEMP/catalog-publication-late-observation.json"
           node scripts/catalog-publication-continuation.mts --site site --output "$receipt" --status "$status"
@@ -125,6 +203,8 @@ jobs:
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - name: Decide whether to publish
         id: decide
+        env:
+          OBSERVATION_COALESCE: ${{ github.event_name == 'workflow_dispatch' && inputs.observation_coalesce == true }}
         run: |
           set -euo pipefail
           unchanged=$(node scripts/catalog-publish.mts unchanged --bundle release/catalog-publication/bundle --prior "$PRIOR")
@@ -132,8 +212,24 @@ jobs:
           browse_unchanged=$(node scripts/public-catalog.mts unchanged \
             --listings crates/portcove-core/catalog/listings.json \
             --catalog crates/portcove-core/catalog/catalog.json --prior "$browse_prior")
-          due=$(node scripts/catalog-publish.mts renewal-due --prior "$PRIOR" --hours 12)
-          if [ "$GITHUB_EVENT_NAME" = workflow_run ] && [ "$unchanged" = true ] && [ "$browse_unchanged" = true ] && [ "$due" = false ]; then
+          # An observation-triggered dispatch coalesces: it publishes only when the
+          # current timestamp is at least four hours old (it expires within 20 hours).
+          hours=12; conditional=false
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then conditional=true; fi
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$OBSERVATION_COALESCE" = true ]; then
+            conditional=true; hours=20
+          fi
+          due=$(node scripts/catalog-publish.mts renewal-due --prior "$PRIOR" --hours "$hours")
+          # A scheduled game-media receipt newer than the prior publication is a
+          # publish input too, so new artwork does not wait for the renewal.
+          # Source skew (#1422): the selected CI-green source may predate the
+          # subcommand; then the input is absent, as before. A present
+          # subcommand still fails the step on a malformed prior timestamp.
+          media=false
+          if grep -qF 'command === "media-pending"' scripts/catalog-publish.mts; then
+            media=$(node scripts/catalog-publish.mts media-pending --prior "$PRIOR")
+          fi
+          if [ "$conditional" = true ] && [ "$unchanged" = true ] && [ "$browse_unchanged" = true ] && [ "$due" = false ] && [ "$media" = false ]; then
             echo "The published catalog already serves this bundle."; echo "publish=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
@@ -149,12 +245,48 @@ jobs:
             echo "HISTORY_BOOTSTRAP=requested" >> "$GITHUB_ENV"
           fi
       - name: Require a compatible CI-green source
+        id: source
         if: steps.decide.outputs.publish == 'true'
+        env:
+          SITE_MODE: ${{ steps.site.outputs.mode }}
+          SITE_SOURCE: ${{ steps.site.outputs.source }}
+          SITE_RELATION: ${{ steps.site.outputs.relation }}
         run: |
-          if [ ! -f scripts/catalog-pages-overlay.mts ]; then
-            echo "::error::Wait for a CI-green main commit that supports the catalog Pages overlay"
+          if [ ! -f scripts/catalog-pages-overlay.mts ] || [ ! -f scripts/catalog-definition-reader-gate.mts ] || [ ! -f scripts/listing-cover-reader-proof.mts ]; then
+            echo "::error::Wait for a CI-green main commit that supports guarded catalog publication"
             exit 1
           fi
+          # Source skew (#1422): this workflow runs from main's head, but the
+          # publish and readback jobs run the selected CI-green source's Pages
+          # helper and composite action, which may predate them. Every
+          # subcommand this workflow calls must be in the selected source.
+          pages_helpers=true
+          for file in scripts/pages-site.mts .github/actions/pages-generation/action.yml; do
+            [ -f "$file" ] || pages_helpers=false
+          done
+          if [ "$pages_helpers" = true ]; then
+            for marker in 'command === "mode"' 'case "checkout":' 'case "sync-legacy":' 'case "readback":' 'generation === "tip"'; do
+              grep -qF "$marker" scripts/pages-site.mts || pages_helpers=false
+            done
+          fi
+          if [ "$pages_helpers" = true ] &&
+            ! node --input-type=module -e 'const s = await import("./scripts/pages-site.mts"); if (typeof s.syncLegacy !== "function" || typeof s.advanceOrReport !== "function") process.exit(1)'; then
+            pages_helpers=false
+          fi
+          if [ "$pages_helpers" = false ]; then
+            # Under the branch source with a pre-switch (mirror) pointer the
+            # publication needs no helper: it pushes gh-pages exactly as before
+            # and the Pages mirror is reported unavailable. Anything else (the
+            # Actions source, or a workflow-era pointer after a flip-back)
+            # needs the helpers, so it stops here, before signing.
+            if [ "$SITE_MODE" = legacy ] && [ "$SITE_SOURCE" != generation ] && [ -z "$SITE_RELATION" ]; then
+              echo "::warning title=Pages helpers::The selected source predates the Pages helpers; publishing to gh-pages as before, with the Pages mirror unavailable for this run."
+            else
+              echo "::error::Wait for a CI-green main commit that supports Pages generations (scripts/pages-site.mts and .github/actions/pages-generation): the Pages source is ${SITE_MODE:-unknown} (${SITE_SOURCE:-unknown}${SITE_RELATION:+, $SITE_RELATION})"
+              exit 1
+            fi
+          fi
+          echo "pages_helpers=$pages_helpers" >> "$GITHUB_OUTPUT"
           # History support is required only once history is requested or published.
           if [ "${HISTORY_BOOTSTRAP:-}" = requested ] || [ -e site/catalog-history ]; then
             if ! node --input-type=module -e 'const plan = await import("./scripts/catalog-publish.mts"); if (typeof plan.limitSignerHistory !== "function") process.exit(1)'; then
@@ -167,10 +299,53 @@ jobs:
       - name: Build the catalog tools
         if: steps.decide.outputs.publish == 'true'
         run: cargo build --locked --release -p portcove-cli -p portcove-release-tools
-      - name: Project completed shared observations into the existing descriptive target
+      # Compact listing delivery (#1422) is the only live listing carrier; the
+      # legacy target keeps its last signed bytes. The anonymously selected and
+      # verified released reader gates the carrier; without one the prior
+      # listing targets are renewed exactly. A listing-only failure renews the
+      # prior listing targets too and is reported as `listing_publication_stopped`;
+      # the publish job fails the run on it after readback.
+      - name: Restore the scheduled media publication retry clock
+        id: media-clock
         if: steps.decide.outputs.publish == 'true'
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            work/catalog-media-provider/owner.json
+            work/catalog-media-provider/artwork-provider-admission.json
+          key: catalog-media-provider-main-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: catalog-media-provider-main-v1-
+      - name: Project completed shared observations into the compact listing target
+        id: observe
+        if: steps.decide.outputs.publish == 'true'
+        env:
+          ACTIVATE_COVER_CHECKPOINT: ${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_cover_checkpoint == true }}
+          ACTIVATE_PROJECT_COVERS: ${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_project_covers == true }}
+          ACTIVATE_LANDSCAPE_COVERS: ${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_landscape_covers == true }}
+          ACTIVATE_PROJECT_POPULARITY: ${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_project_popularity == true }}
+          ACTIVATE_UPSTREAM_MOD_SUPPORT: ${{ github.event_name == 'workflow_dispatch' && github.actor_id == '43177418' && github.triggering_actor == github.repository_owner && inputs.activate_upstream_mod_support == true }}
+          PORTCOVE_COVER_REVIEW_PACKET: ${{ github.event_name == 'workflow_dispatch' && inputs.cover_replacement_packet || '' }}
+          PORTCOVE_COVER_REVIEW_SHA256: ${{ github.event_name == 'workflow_dispatch' && inputs.cover_replacement_sha256 || '' }}
+          PORTCOVE_COVER_REVIEW_PREIMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.cover_replacement_preimages || '' }}
+          PORTCOVE_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          PORTCOVE_SCHEDULED_MEDIA_PROVIDER_CHECKPOINT: ${{ github.workspace }}/work/catalog-media-provider
+          PORTCOVE_SCHEDULED_MEDIA_CACHE_FAILED: ${{ steps.media-clock.outcome != 'success' }}
         run: |
           set -euo pipefail
+          if [ -n "$PORTCOVE_COVER_REVIEW_PACKET$PORTCOVE_COVER_REVIEW_SHA256$PORTCOVE_COVER_REVIEW_PREIMAGES" ] &&
+            [ ! -f scripts/catalog-cover-approval.mts ]; then
+            echo "::error::Wait for a CI-green main commit that supports approved cover replacement"
+            exit 1
+          fi
+          cover_options=()
+          if [ -d site/catalog-history ]; then cover_options+=(--prior-history "$PWD/site/catalog-history"); fi
+          if [ "$ACTIVATE_COVER_CHECKPOINT" = true ]; then cover_options+=(--activate-cover-checkpoint); fi
+          if [ "$ACTIVATE_PROJECT_COVERS" = true ]; then cover_options+=(--activate-project-covers); fi
+          if [ "$ACTIVATE_LANDSCAPE_COVERS" = true ]; then cover_options+=(--activate-landscape-covers); fi
+          if [ "$ACTIVATE_PROJECT_POPULARITY" = true ]; then cover_options+=(--activate-project-popularity); fi
+          if [ "$ACTIVATE_UPSTREAM_MOD_SUPPORT" = true ]; then cover_options+=(--activate-upstream-mod-support); fi
           node scripts/listing-observation-delivery.mts \
             --bundle release/catalog-publication/bundle \
             --canonical crates/portcove-core/catalog/listings.json \
@@ -178,8 +353,23 @@ jobs:
             --prior "$PRIOR" --output "$RUNNER_TEMP/observation-bundle" \
             --cli target/release/portcove --tools target/release/portcove-release-tools \
             --root crates/portcove-core/catalog/official-definition-root.json \
-            --offline-targets release/bootstrap-public-inputs/catalog/offline-targets.json
+            --offline-targets release/bootstrap-public-inputs/catalog/offline-targets.json \
+            "${cover_options[@]}" \
+            --withdrawals crates/portcove-core/catalog/listing-withdrawals.json \
+            --official-released-reader
+          activation=$(node --input-type=module -e 'import {readFileSync} from "node:fs"; const report = JSON.parse(readFileSync(process.argv[1], "utf8")); if (report.released_reader_activation) process.stdout.write(JSON.stringify(report.released_reader_activation))' "$RUNNER_TEMP/observation-bundle/report.json")
+          echo "reader_activation=$activation" >> "$GITHUB_OUTPUT"
           echo "BUNDLE=$RUNNER_TEMP/observation-bundle/bundle" >> "$GITHUB_ENV"
+      - name: Retain the scheduled media publication retry clock
+        if: ${{ !cancelled() && hashFiles('work/catalog-media-provider/artwork-provider-admission.json') != '' }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            work/catalog-media-provider/owner.json
+            work/catalog-media-provider/artwork-provider-admission.json
+          key: catalog-media-provider-main-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Inspect the bundle and plan the next versions
         id: prepare
         if: steps.decide.outputs.publish == 'true'
@@ -201,10 +391,13 @@ jobs:
             --offline-targets release/bootstrap-public-inputs/catalog/offline-targets.json \
             --bundle "$BUNDLE" \
             --inspection-stdout "$RUNNER_TEMP/inspection.stdout" \
+            --cover-approval-report "$RUNNER_TEMP/observation-bundle/report.json" \
+            --retain-bodies "$CATALOG_RETAIN_BODIES" \
             --prior "$PRIOR" "${history_request[@]}" > "$RUNNER_TEMP/prepare.outputs"
           cat "$RUNNER_TEMP/prepare.outputs" >> "$GITHUB_OUTPUT"
           target/release/portcove-release-tools check-definition-publication-context \
             "$RUNNER_TEMP/catalog-work/context.json"
+          node scripts/catalog-definition-reader-gate.mts prepare "$RUNNER_TEMP/catalog-work" site
           history_mode=$(sed -n 's/^history_mode=//p' "$RUNNER_TEMP/prepare.outputs")
           if [ -n "$history_mode" ]; then
             prior_commit=$(git -C site rev-parse HEAD)
@@ -212,8 +405,32 @@ jobs:
             node scripts/catalog-publish.mts limit-signer-history --work "$RUNNER_TEMP/catalog-work"
           fi
           cp "$RUNNER_TEMP/observation-bundle/report.json" "$RUNNER_TEMP/catalog-work/observation-projection.json"
+          # A staged listing manifest's encoded objects travel with the work for the overlay.
+          node scripts/catalog-listing-objects.mts stage --observation "$RUNNER_TEMP/observation-bundle" \
+            --bundle "$BUNDLE" --work "$RUNNER_TEMP/catalog-work"
           mkdir -p "$RUNNER_TEMP/catalog-tools"
           cp target/release/portcove-release-tools "$RUNNER_TEMP/catalog-tools/"
+      # The capacity guard with the staged compact target's own signed
+      # observations. It never blocks this publication: the publish job fails
+      # the run after readback when a ceiling is crossed, as for a listing stop.
+      - name: Measure the staged compact listing target against the capacity guard
+        if: steps.decide.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          target="$BUNDLE/policy/official/catalog.listings.compact.json"
+          observed=()
+          if [ -f "$target" ]; then observed=(--observed-target "$target"); fi
+          status=0
+          node scripts/catalog-capacity.mts --check "${observed[@]}" > "$RUNNER_TEMP/capacity.out" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/capacity.out"
+          node --input-type=module -e '
+            import {readFileSync, writeFileSync} from "node:fs";
+            writeFileSync(process.argv[1], JSON.stringify({
+              status: Number(process.argv[2]),
+              observed_target: process.argv[3] === "true",
+              output: readFileSync(process.argv[4], "utf8"),
+            }));
+          ' "$RUNNER_TEMP/catalog-work/capacity-guard.json" "$status" "$([ -f "$target" ] && echo true || echo false)" "$RUNNER_TEMP/capacity.out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.decide.outputs.publish == 'true'
         with:
@@ -265,17 +482,30 @@ jobs:
   publish:
     needs: [prepare, sign-timestamp]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45 # 30 for the publication, 10 for the Pages generation step, 5 for the work upload (F4)
     permissions:
-      contents: write
+      contents: write # gh-pages (branch source) and the pages-state pointer
+      actions: read # verifies and downloads generation artifacts
+      pages: read # reads the live Pages source
+    outputs:
+      mode: ${{ steps.publish.outputs.mode }}
+      parity: ${{ steps.generation.outputs.parity }}
+      generation_failed: ${{ steps.generation-outcome.outputs.failed }}
+      generation: ${{ steps.generation.outputs.generation }}
     env:
       COMMIT: ${{ needs.prepare.outputs.commit }}
       PRIOR_DIGEST: ${{ needs.prepare.outputs.prior_digest }}
       PRIOR_HISTORY_DIGEST: ${{ needs.prepare.outputs.prior_history_digest }}
       PRIOR_COMMIT: ${{ needs.prepare.outputs.prior_commit }}
       HISTORY_MODE: ${{ needs.prepare.outputs.history_mode }}
+      CATALOG_READER_ACTIVATION: ${{ needs.prepare.outputs.reader_activation }}
+      RETAIN_BODIES: ${{ needs.prepare.outputs.retain_bodies || 'all' }}
+      # F-a: a missing answer selects the helperless route, whose legacy gate
+      # refuses unless the branch source serves a pre-switch pointer.
+      PAGES_HELPERS: ${{ needs.prepare.outputs.pages_helpers || 'false' }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      # Credentials stay for the gh-pages push.
+      # Credentials stay for the gh-pages and pages-state pushes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.commit }}
@@ -324,30 +554,105 @@ jobs:
             --revision "$COMMIT" --observed-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --prior "$RUNNER_TEMP/catalog-work/prior-browse" \
             --output "$RUNNER_TEMP/catalog-work/repository/browse"
-      - name: Publish the repository to the Pages branch
+      # Source skew (#1422): prepare proved the selected source either has the
+      # Pages helpers or may publish to gh-pages without them (branch source,
+      # pre-switch pointer). Without them, the workflow revision's own
+      # controller (`GITHUB_SHA`, never the older payload source) re-checks the
+      # Pages API and the complete, digest-verified pointer here and again
+      # before every push attempt; it fails closed when either changed.
+      - name: Choose the Pages route
+        id: route
+        run: |
+          set -euo pipefail
+          if [ "${PAGES_HELPERS:-false}" != false ]; then
+            # tee keeps a Pages API fallback annotation in the log (Step 0.5).
+            node scripts/pages-site.mts mode | tee "$RUNNER_TEMP/pages-mode.out"
+            mode=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/pages-mode.out")
+          else
+            controller="${PAGES_CONTROLLER:-$RUNNER_TEMP/pages-controller}"
+            if [ ! -f "$controller/scripts/pages-site.mts" ]; then
+              git fetch --quiet --no-tags --depth=1 origin "$GITHUB_SHA"
+              git worktree add --quiet --detach "$controller" "$GITHUB_SHA"
+            fi
+            echo "controller=$controller" >> "$GITHUB_OUTPUT"
+            node "$controller/scripts/pages-site.mts" legacy-gate
+            mode=legacy
+          fi
+          [ "$mode" = legacy ] || [ "$mode" = workflow ] || { echo "::error::unknown Pages mode '$mode'"; exit 1; }
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+      - name: Publish the repository to the Pages branch or compose it from the verified generation
+        id: publish
+        env:
+          PAGES_MODE: ${{ steps.route.outputs.mode }}
+          PAGES_CONTROLLER: ${{ steps.route.outputs.controller }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           repository="$RUNNER_TEMP/catalog-work/repository"
-          for attempt in 1 2 3 4; do
-            git fetch --quiet origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
-            rm -rf site && git worktree add --quiet --force site refs/remotes/origin/gh-pages
+          stage_catalog() {
+            # A reader withdrawn or replaced on the fresh Pages base stops the push.
+            if [ -n "$CATALOG_READER_ACTIVATION" ]; then
+              node scripts/catalog-released-reader.mts site
+            fi
             # The assembled report is local to this job. Compare the guarded
             # prior inventory and stage only newly assembled repository files.
             node scripts/catalog-pages-overlay.mts --site site --prior "$PRIOR_DIGEST" \
-              --repository "$repository" --receipt "$RUNNER_TEMP/catalog-work/assembly-report.json"
+              --repository "$repository" --receipt "$RUNNER_TEMP/catalog-work/assembly-report.json" \
+              --retain-bodies "$RETAIN_BODIES" --ledger "$RUNNER_TEMP/catalog-work/listing-floors.json" \
+              --pins release/catalog-publication-pins.json --history-mode "$HISTORY_MODE" \
+              --listing-objects "$RUNNER_TEMP/catalog-work/listing-objects"
             if [ -n "$HISTORY_MODE" ]; then
               node scripts/catalog-publish.mts stage-history --site site \
                 --work "$RUNNER_TEMP/catalog-work" --prior-history "$PRIOR_HISTORY_DIGEST"
             fi
+            if [ "$RETAIN_BODIES" != all ]; then
+              # The staged tree must verify with the ledger it serves before it
+              # is committed, so a window/verifier divergence stops this run.
+              node scripts/catalog-publish.mts site-history-config --work "$RUNNER_TEMP/catalog-work" --site site
+              "$RUNNER_TEMP/catalog-tools/portcove-release-tools" verify-definition-history \
+                "$RUNNER_TEMP/catalog-work/site-history.json" > "$RUNNER_TEMP/catalog-work/site-history-report.json"
+            fi
+            node scripts/catalog-definition-reader-gate.mts recheck "$RUNNER_TEMP/catalog-work" site
+            node scripts/listing-cover-reader-proof.mts "$RUNNER_TEMP/catalog-work" site
+          }
+          mode="$PAGES_MODE"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [ "$mode" = workflow ]; then
+            # Segmented history restores PRIOR_COMMIT from gh-pages; it has no
+            # generation route yet and never runs beside the body window.
+            if [ -n "$HISTORY_MODE" ]; then echo "::error::Checkpointed catalog history is not supported under the GitHub Actions Pages source"; exit 1; fi
+            # The verified tip; its catalog must still be the prior prepare read.
+            node scripts/pages-site.mts checkout --mode workflow --site site
+            stage_catalog
+            exit 0
+          fi
+          for attempt in 1 2 3 4; do
+            # The new commit needs only the current head as its parent. Forced:
+            # a depth-1 fetch cannot show the new head descends from the
+            # previous attempt's, so an unforced update rejected every retry.
+            git fetch --quiet --depth=1 origin +refs/heads/gh-pages:refs/remotes/origin/gh-pages
+            rm -rf site && git worktree add --quiet --force site refs/remotes/origin/gh-pages
+            if [ "$PAGES_HELPERS" != false ]; then
+              # After a flip-back, gh-pages first takes the verified generation.
+              node scripts/pages-site.mts sync-legacy --mode legacy --site site
+            else
+              # Without the helpers each attempt re-reads the Pages source and
+              # the pointer before it writes (the gate; --base only records the
+              # fetched head in the summary). The push below is a plain,
+              # non-forced fast-forward of that head, so a moved gh-pages fails
+              # it and the next attempt starts over (F-c).
+              node "$PAGES_CONTROLLER/scripts/pages-site.mts" legacy-gate \
+                --base "$(git rev-parse refs/remotes/origin/gh-pages)"
+            fi
+            stage_catalog
             git -C site commit --quiet -m "Publish the official catalog from $COMMIT"
             # Bound the actual complete Pages tree, including the application and
             # browse output. Keep margin below GitHub Pages' published 1 GB limit.
             git -C site ls-tree -r -l HEAD | awk '
               $2 == "blob" { bytes += $4; files++ }
               END {
-                printf "Complete Pages tree: %d files, %.0f bytes\n", files, bytes
+                printf "Complete Pages tree: %d files, %.0f of 900000000 bytes\n", files, bytes
                 if (bytes > 900000000) exit 1
               }'
             if git -C site push --quiet origin HEAD:refs/heads/gh-pages; then exit 0; fi
@@ -355,6 +660,126 @@ jobs:
             sleep $((attempt * 5))
           done
           echo "::error::Could not publish the catalog to gh-pages"; exit 1
+      # Branch source: these mirror the pushed tree and prove parity after the
+      # publication, so they never block it; the readback job fails the run on a
+      # parity failure. Workflow source: they are the publication.
+      - id: generation
+        # A source without the helpers has no mirror (parity unavailable).
+        if: env.PAGES_HELPERS != 'false'
+        continue-on-error: ${{ steps.publish.outputs.mode == 'legacy' }}
+        # A hung mirror must not skip the work upload and readback below: the
+        # job limit adds this cap and the upload to the publication's 30 (F4).
+        timeout-minutes: 10
+        uses: ./.github/actions/pages-generation
+        with:
+          mode: ${{ steps.publish.outputs.mode }}
+          component: catalog
+      - name: Record whether the Pages generation steps completed
+        id: generation-outcome
+        if: always()
+        env:
+          OUTCOME: ${{ steps.generation.outcome }}
+        run: |
+          if [ "$OUTCOME" = failure ]; then echo "failed=true" >> "$GITHUB_OUTPUT"; else echo "failed=false" >> "$GITHUB_OUTPUT"; fi
+      # The readback job needs the assembled files after this job ends.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: catalog-published-work
+          path: ${{ runner.temp }}/catalog-work
+          include-hidden-files: true
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: publish
+    if: needs.publish.result == 'success' && needs.publish.outputs.mode == 'workflow'
+    permissions:
+      contents: write
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages-deploy.yml
+
+  # B3 (the lead's observation, 2026-11-30): a run started with the job token
+  # raises no `workflow_run` for other workflows, so no reconcile follows a
+  # catalog run that catalog-publish-after-observation.yml dispatches (this
+  # workflow's only job-token dispatch). This job starts that reconcile itself:
+  # one `workflow_dispatch` of pages-deploy.yml on main, naming this run, after
+  # the readback, whenever the publish job ran (like the `workflow_run`
+  # reconcile, whatever it concluded: a failed publish may already have advanced
+  # pages-state), and never when nothing was due. The reconcile is its own
+  # run: this job never stops, delays or alters the publication, which is
+  # complete, and a failed dispatch only warns, so it never turns a successful
+  # publication red. A run started by a person, by CI or by the schedule gets
+  # its reconcile from `workflow_run` instead, so none is reconciled twice.
+  # The guard binds the run's origin (`github.actor`, which a re-run keeps),
+  # not who started this attempt (`github.triggering_actor`), so a person's
+  # re-run of a job-token run keeps the fallback; a duplicate with a
+  # `workflow_run` reconcile is then bounded (RELEASING, "Writes").
+  reconcile:
+    needs: [publish, readback]
+    if: >-
+      always() && needs.publish.result != 'skipped' &&
+      github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the reconcile that this run's completion cannot start
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if gh workflow run pages-deploy.yml --repo "$REPOSITORY" --ref main -f operation=reconcile -f producer_run="$RUN_ID"; then
+            echo "Started the Pages reconcile after producer run $RUN_ID." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning title=Pages reconcile not started::the dispatch failed; the next producer run's reconcile or the schedule reconciles this publication."
+          fi
+
+  readback:
+    needs: [prepare, publish, deploy]
+    # A pending producer deploy can be cancelled by a newer one in the `pages`
+    # group; the step below then proves the served generation contains ours.
+    if: >-
+      always() && needs.publish.result == 'success' &&
+      (needs.deploy.result == 'success' || needs.deploy.result == 'skipped' || needs.deploy.result == 'cancelled')
+    runs-on: ubuntu-24.04
+    # 15 for the content readback, 105 for a superseded-deploy proof, 10 margin.
+    timeout-minutes: 130
+    permissions:
+      contents: read
+    env:
+      COMMIT: ${{ needs.prepare.outputs.commit }}
+      HISTORY_MODE: ${{ needs.prepare.outputs.history_mode }}
+      PAGES_MODE: ${{ needs.publish.outputs.mode }}
+      PAGES_PARITY: ${{ needs.publish.outputs.parity }}
+      PAGES_GENERATION_FAILED: ${{ needs.publish.outputs.generation_failed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: catalog-published-work
+          path: ${{ runner.temp }}/catalog-work
+      - name: Prove a superseding deploy serves this generation
+        if: needs.deploy.result == 'cancelled'
+        env:
+          GENERATION: ${{ needs.publish.outputs.generation || 'tip' }}
+        # 105 minutes, not tied to the clock (schedules arrive hours late or
+        # never): the deploy then running (30) and the superseding one (30);
+        # if that fails, its producer run's completion starts a reconcile
+        # (workflow_run) whose mode read (5) and deploy (30) serve the tip;
+        # 10 for event latency (S1, F5).
+        run: node scripts/pages-site.mts readback --mode workflow --generation "$GENERATION" --timeout 6300
       - name: Read the published timestamp and generated browse pages back
         id: readback
         run: |
@@ -369,8 +794,17 @@ jobs:
           if [ -n "$HISTORY_MODE" ]; then
             history_readback=$(node scripts/catalog-publish.mts history-readback --work "$RUNNER_TEMP/catalog-work")
           fi
+          # The published listing manifest and every object it names; a missing
+          # object fails the run.
+          listing_readback=$(node scripts/catalog-listing-objects.mts readback --work "$RUNNER_TEMP/catalog-work")
+          listing_unverified=$listing_readback
           url="https://boburning.github.io/portcove/catalog/metadata/timestamp.json"
           deadline=$((SECONDS + 900))
+          require_approval_receipt=$(node --input-type=module -e '
+            import {readFileSync} from "node:fs";
+            const report = JSON.parse(readFileSync(process.argv[1], "utf8"));
+            process.stdout.write(report.cover_approvals ? "true" : "false");
+          ' "$RUNNER_TEMP/catalog-work/assembly-report.json")
           fetch_digest() {
             local remaining=$((deadline - SECONDS))
             if [ "$remaining" -le 0 ]; then echo unavailable; return; fi
@@ -395,22 +829,42 @@ jobs:
                 break
               fi
             done <<< "$history_readback"
-            if [ "$actual" = "$expected" ] && [ "$browse_actual" = "$browse_expected" ] && [ "$inputs_actual" = "$inputs_expected" ] && [ "$sample_actual" = "$sample_expected" ] && [ "$history_verified" = true ]; then
+            # Objects verified on an earlier attempt stay verified; only the
+            # rest are fetched again.
+            listing_pending=
+            while read -r listing_file listing_sha listing_max; do
+              if [ -z "$listing_file" ]; then continue; fi
+              if [ "$(fetch_digest "https://boburning.github.io/portcove/$listing_file?run=$GITHUB_RUN_ID-$attempt" "$listing_max")" != "$listing_sha" ]; then
+                listing_pending+="$listing_file $listing_sha $listing_max"$'\n'
+              fi
+            done <<< "$listing_unverified"
+            listing_unverified=$listing_pending
+            listing_verified=false
+            if [ -z "$listing_unverified" ]; then listing_verified=true; fi
+            if [ "$actual" = "$expected" ] && [ "$browse_actual" = "$browse_expected" ] && [ "$inputs_actual" = "$inputs_expected" ] && [ "$sample_actual" = "$sample_expected" ] && [ "$history_verified" = true ] && [ "$listing_verified" = true ]; then
               echo "Pages serves the published timestamp and generated catalog pages."
               if node scripts/catalog-publication-receipt.mts --work "$RUNNER_TEMP/catalog-work" \
                 --output "$RUNNER_TEMP/catalog-publication-live-readback.json" \
                 --browse-index-sha256 "$browse_actual" --browse-inputs-sha256 "$inputs_actual"; then
                 echo "receipt=true" >> "$GITHUB_OUTPUT"
-              else
-                echo "::warning::Catalog publication succeeded, but the exact immutable readback receipt was unavailable."
+                exit 0
               fi
-              exit 0
+              echo "::warning::Catalog publication succeeded, but the exact immutable readback receipt was unavailable."
+              if [ "$require_approval_receipt" != true ]; then exit 0; fi
             fi
             remaining=$((deadline - SECONDS))
             if [ "$remaining" -le 0 ]; then break; fi
             if [ "$remaining" -gt 30 ]; then remaining=30; fi
             sleep "$remaining"
           done
+          if [ -n "$listing_unverified" ]; then
+            echo "::error::Pages did not serve the listing manifest and every object it names within 15 minutes."
+            exit 1
+          fi
+          if [ "$require_approval_receipt" = true ]; then
+            echo "::error::Pages did not serve the exact signed cover approval receipt within 15 minutes."
+            exit 1
+          fi
           echo "::warning::Pages did not serve the complete new timestamp and browse output within 15 minutes; check the Pages build."
       - name: Retain the successful public catalog readback
         if: steps.readback.outputs.receipt == 'true'
@@ -421,3 +875,52 @@ jobs:
           path: ${{ runner.temp }}/catalog-publication-live-readback.json
           retention-days: 7
           if-no-files-found: error
+      # Freshness, definitions and policy are already published. A stopped
+      # listing publication, or a compact activation (first publication or
+      # format raise) deferred for any reason, an unverifiable prior that left
+      # listing changes unpublished, or a capacity guard failure
+      # measured on the staged target, still fails the run so a person
+      # resolves it instead of it repeating silently.
+      - name: Fail the run when listing publication stopped or is pending, the capacity guard failed, or Pages parity failed
+        run: |
+          set -euo pipefail
+          if [ "${PAGES_PARITY:-}" = failed ] || [ "${PAGES_PARITY:-}" = deferred ] || [ "${PAGES_GENERATION_FAILED:-}" = true ]; then
+            echo "::error title=Pages parity::The catalog was published to gh-pages, but the pages-state generation (parity: ${PAGES_PARITY:-none}) failed; see the publish job's Pages steps."
+            pages_failed=1
+          fi
+          node --input-type=module -e '
+            import {appendFileSync, existsSync, readFileSync} from "node:fs";
+            const report = JSON.parse(readFileSync(process.argv[1], "utf8"));
+            const lines = [];
+            if (existsSync(process.argv[2])) {
+              const capacity = JSON.parse(readFileSync(process.argv[2], "utf8"));
+              if (capacity.status !== 0)
+                lines.push(["Listing capacity guard failed", "The capacity guard failed" +
+                  (capacity.observed_target ? " with the staged compact target" + String.fromCharCode(39) + "s observations" : "") +
+                  "; this publication was not blocked. Start the next reader generation or reduce catalog bytes. Guard output:\n" +
+                  capacity.output]);
+            }
+            const stopped = report.listing_publication_stopped;
+            if (stopped)
+              lines.push(["Listing publication stopped", "Listing publication stopped (" + stopped.code + "): " +
+                stopped.reason + "; prior listing targets renewed. Figures: " + JSON.stringify(stopped.figures)]);
+            const unverified = report.listing_prior_unverified;
+            if (unverified)
+              lines.push(["Prior catalog unverified", "The prior signed catalog could not be verified (" +
+                unverified.prior_carrier + " carrier): " + unverified.reason +
+                "; prior listing targets renewed and listing changes not published."]);
+            const pending = report.listing_activation_pending;
+            if (pending)
+              lines.push(["Compact listing activation pending", "Compact listing activation pending (" +
+                pending.prior_carrier + " format " + pending.prior_format + " -> compact format " +
+                pending.candidate_format + "): " + pending.reason + "; prior listing targets renewed."]);
+            if (!lines.length) process.exit(0);
+            const summary = process.env.GITHUB_STEP_SUMMARY;
+            for (const [title, line] of lines) {
+              const escaped = line.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+              console.log("::error title=" + title + "::" + escaped);
+              if (summary) appendFileSync(summary, "### " + title + "\n\n" + line + "\n");
+            }
+            process.exit(1);
+          ' "$RUNNER_TEMP/catalog-work/observation-projection.json" "$RUNNER_TEMP/catalog-work/capacity-guard.json"
+          exit "${pages_failed:-0}"

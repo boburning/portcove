@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "billyfrontier-jorio",
+    "project_url": "https://github.com/jorio/BillyFrontier",
+    "name": "Billy Frontier",
+    "summary": "Pangea Software’s Billy Frontier for modern systems",
+    "issue_number": 5641,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "billy-frontier",
+      "evidence_urls": ["https://github.com/jorio/BillyFrontier"],
+      "source_editions": []
+    },
+    "original_game_title": "Billy Frontier",
+    "artwork": {
+      "game_id": 67425,
+      "cover_id": 268421,
+      "image_id": "co5r45",
+      "image_sha256": "7b16d57d54de985844cd09009c7501ecd4b31db4bec580c9d31cd9440ddf7c7a",
+      "game_slug": "billy-frontier",
+      "match_kind": "underlying-game"
+    }
+  }
+}

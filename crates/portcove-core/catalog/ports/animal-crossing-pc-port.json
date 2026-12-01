@@ -159,5 +159,11 @@
         }
       }
     ]
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["dolphin-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/flyngmt/Nookery/blob/1295ed1942f88d26329b0d4fb972318b1babb811/README.md#L15"
+    ]
   }
 }

@@ -51,7 +51,16 @@
         "https://github.com/andrei-drexler/ironwail/tree/1eabd0df21130e55d94496c7af177e2dcbed75df",
         "https://github.com/andrei-drexler/ironwail"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "quake-pc",
+          "title": "Quake (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/andrei-drexler/ironwail/blob/1eabd0df21130e55d94496c7af177e2dcbed75df/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {
@@ -67,6 +76,19 @@
     "decisions": []
   },
   "integration": {
+    "mod_sources": [
+      {
+        "id": "quaddicted",
+        "authority": "browse",
+        "platforms": ["windows-x86-64", "linux-x86-64"],
+        "name": "Quaddicted",
+        "instructions": "Check that the package supports your Quake engine. Follow the author’s setup in a separate Quake copy.",
+        "source": {
+          "kind": "quaddicted",
+          "engine": "ironwail"
+        }
+      }
+    ],
     "support_tier": "beta",
     "channels": ["stable"],
     "platforms": ["windows-x86-64", "linux-x86-64"],
@@ -129,5 +151,12 @@
         "For store discovery, rerelease migration, expansions, mods or custom base directories, use a separately prepared copy. The managed route preserves id1 and console history only. Gameplay and real save compatibility across versions remain unverified."
       ]
     }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["quaddicted"],
+    "evidence_urls": [
+      "https://github.com/andrei-drexler/ironwail/blob/3fa96fe3a2119b17c7be4f7b747ea3e7c3c455aa/README.md#L10",
+      "https://github.com/andrei-drexler/ironwail/blob/3fa96fe3a2119b17c7be4f7b747ea3e7c3c455aa/README.md#L11"
+    ]
   }
 }

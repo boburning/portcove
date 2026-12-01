@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "mickey-s-wild-adventure",
       "evidence_urls": ["https://github.com/sernikigierki-commits/Mickeywildadventurerecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "mickey-s-wild-adventure-playstation-sces-00163",
+          "title": "Mickey's Wild Adventure (PlayStation Europe, SCES-00163)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/sernikigierki-commits/Mickeywildadventurerecomp/blob/43a1f7ed97517edb1e73926e17d79334d4b0222a/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

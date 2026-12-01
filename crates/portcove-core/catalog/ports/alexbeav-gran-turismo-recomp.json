@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "alexbeav-gran-turismo-recomp",
+    "project_url": "https://github.com/alexbeavs-ps1-ports/gran-turismo-recomp",
+    "name": "Gran Turismo / Alexbeavs PSXRecomp",
+    "summary": "Static recompilation of Gran Turismo (PlayStation). Owned-input kit: you supply your own disc and BIOS.",
+    "issue_number": 6646,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "gran-turismo",
+      "evidence_urls": ["https://github.com/alexbeavs-ps1-ports/gran-turismo-recomp"],
+      "source_editions": [
+        {
+          "id": "gran-turismo-playstation",
+          "title": "Gran Turismo (PlayStation)",
+          "system": "playstation",
+          "evidence_urls": ["https://github.com/alexbeavs-ps1-ports/gran-turismo-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Gran Turismo",
+    "artwork": {
+      "game_id": 1594,
+      "cover_id": 298116,
+      "image_id": "co6e10",
+      "image_sha256": "3f8cd808af3e50dc0f4534ee2bb28589a25e06ad32f494faffbccaba20ad5650",
+      "game_slug": "gran-turismo",
+      "match_kind": "underlying-game"
+    }
+  }
+}

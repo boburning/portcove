@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "star-fox-assault-xsnairzx",
+    "project_url": "https://github.com/xSNAIRZx/star-fox-assault-recomp",
+    "name": "Star Fox Assault / xSNAIRZx",
+    "summary": "Experimental native Star Fox Assault launcher for Windows. Build locally from your own USA ISO/CISO.",
+    "issue_number": 5970,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "star-fox-assault",
+      "evidence_urls": [
+        "https://github.com/xSNAIRZx/star-fox-assault-recomp",
+        "https://github.com/xSNAIRZx/star-fox-assault-recomp/blob/8c3bb304453907ace6236d74400517274b01045c/README.md#L10-L12"
+      ],
+      "source_editions": [
+        {
+          "id": "star-fox-assault-gamecube-usa-gf7e01",
+          "title": "Star Fox: Assault (GameCube USA, GF7E01)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/xSNAIRZx/star-fox-assault-recomp/blob/8c3bb304453907ace6236d74400517274b01045c/README.md#L10-L12"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Star Fox Assault"
+  }
+}

@@ -27,7 +27,8 @@
     "verify:frontend": "vp run frontend:verify"
   },
   "dependencies": {
-    "@octokit/core": "7.0.8"
+    "@octokit/core": "7.0.8",
+    "markdown-it": "15.0.3"
   },
   "devDependencies": {
     "@octokit/plugin-paginate-rest": "16.0.0",
@@ -40,7 +41,8 @@
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "es-module-lexer": "3.0.5",
-    "fallow": "3.41.0",
+    "fallow": "3.49.0",
+    "fallow-type-aware": "3.49.0",
     "playwright": "1.65.1",
     "semver": "7.8.6",
     "vite-plus": "catalog:",

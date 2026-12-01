@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "alexbeav-duke-nukem-total-meltdown-recomp",
+    "project_url": "https://github.com/alexbeavs-ps1-ports/duke-nukem-total-meltdown-recomp",
+    "name": "Duke Nukem: Total Meltdown / Alexbeavs PSXRecomp",
+    "summary": "Static recompilation of Duke Nukem: Total Meltdown (PlayStation). Owned-input kit: you supply your own disc and BIOS.",
+    "issue_number": 6644,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "duke-nukem-total-meltdown",
+      "evidence_urls": ["https://github.com/alexbeavs-ps1-ports/duke-nukem-total-meltdown-recomp"],
+      "source_editions": [
+        {
+          "id": "duke-nukem-total-meltdown-playstation",
+          "title": "Duke Nukem: Total Meltdown (PlayStation)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/alexbeavs-ps1-ports/duke-nukem-total-meltdown-recomp"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Duke Nukem: Total Meltdown",
+    "artwork": {
+      "game_id": 44885,
+      "cover_id": 155300,
+      "image_id": "co3btw",
+      "image_sha256": "8f0b6cad5d2bb06558949b456b122141d4b0778d9d1eef3b2ca717bb37098cc9",
+      "game_slug": "duke-nukem-total-meltdown",
+      "match_kind": "underlying-game"
+    }
+  }
+}

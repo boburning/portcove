@@ -62,15 +62,42 @@
       ],
       "source_editions": [
         {
-          "id": "ace-combat-3-electrosphere-playstation",
-          "title": "Ace Combat 3: Electrosphere (PlayStation)",
+          "id": "ace-combat-3-electrosphere-ps1-japan-slps-02020-02021",
+          "title": "Ace Combat 3: Electrosphere (PlayStation Japan, Disc 1 SLPS-02020 and Disc 2 SLPS-02021)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/ace-combat-3-electrosphere-recomp/blob/1c0c156fca1dd8ea8978efe3c66b5f3667760efa/game.toml"
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-40994-fec57aa364c8bb838ff55b388a2f884689be6011c17455ff1c56c9bb8e9fffe5",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "ace-combat-3-electrosphere",
+          "source_edition_id": "ace-combat-3-electrosphere-ps1-japan-slps-02020-02021"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/trtkijxs9cu9ysmwsae1.png",
+        "sha256": "87196bcf32b07529b37991ecb7d562b212868f4e0a759964ff8605a2c4242bd5",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/ace-combat-3-electrosphere",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 14751,
+          "record_id": 40994,
+          "kind": "screenshot",
+          "image_id": "trtkijxs9cu9ysmwsae1",
+          "game_slug": "ace-combat-3-electrosphere"
+        }
+      }
+    ]
   },
   "listing_inherit_asset_hints": ["windows-x86-64", "linux-x86-64"],
   "integration": {

@@ -1,4 +1,12 @@
-import { listingUpdatesForReport } from "./listing-upstream-observation.mts";
+import {
+  listingUpdatesForReport,
+  withoutListingReleaseText,
+} from "./listing-upstream-observation.mts";
+import type { RepositoryPopularityRead } from "./repository-popularity.mts";
+import {
+  repositoryPopularityQuery,
+  verifiedRepositoryPopularityReads,
+} from "./repository-popularity.mts";
 import {
   acceptedObservationPosition,
   acceptedObservationAdvanced,
@@ -11,10 +19,10 @@ import { randomUUID, createHash } from "node:crypto";
 import { mkdir, lstat, rm, appendFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { GitHubMetadataResponse } from "./github-operation.mts";
+import type { GitHubMetadataResponse, GitHubRateLimit } from "./github-operation.mts";
 import { createGitHubClient } from "./github-client.mts";
 import { localDeveloperCredential } from "./github-cli.mts";
-import type { GitHubRequestPolicy } from "./github-client.mts";
+import type { GitHubAttemptObservation, GitHubRequestPolicy } from "./github-client.mts";
 import type { ObserveOptions } from "./upstream-observer.mts";
 import type { CatalogObserverCheckpoint } from "./catalog-upstream-observer.mts";
 import { GitHubApiError } from "./github-operation.mts";
@@ -23,6 +31,7 @@ import { isRecord } from "./runtime-values.mts";
 import { advanceCatalogObservations } from "./catalog-upstream-observer.mts";
 import {
   atomicJson,
+  atomicJsonText,
   boundedJson,
   projectObservation,
   projectProviderObservation,
@@ -34,8 +43,10 @@ import {
   observationHash,
   readObserverMetadata,
   observerGitHubRateLimit,
+  boundedProviderRetryTime,
   ObservationFailure,
   validateObserverConfig,
+  githubRepositoryMatches,
 } from "./upstream-observer.mts";
 import type { ObserverConfig } from "./upstream-observer.mts";
 import { observedHealthRepositoryIdentity } from "./upstream-health-monitor.mts";
@@ -46,11 +57,52 @@ import {
 } from "./observer-checkpoint-artifact.mts";
 import { decodeStoredObserverCheckpoint } from "./observer-checkpoint-storage.mts";
 import { isUpstreamBuildMetadataUrl } from "./upstream-github-build-output.mts";
+import { listingDirectoryTextMaximum } from "./listing-directory-carrier.mts";
+import {
+  observeLauncherModPortals,
+  observeReciprocalThunderstoreDocument,
+} from "./port-upstream-facts.mts";
+import { observeReadmeModSources } from "./readme-mod-sources.mts";
+import { readmeProjectIdentity } from "./readme-project-sources.mts";
+import { observeGitlabReadmeProject } from "./gitlab-readme-mod-sources.mts";
+import {
+  launcherRootBatchSize,
+  launcherRootQuery,
+  verifiedLauncherRootReads,
+} from "./launcher-mod-root-batch.mts";
 
 const defaultRoot = fileURLToPath(new URL("../", import.meta.url));
 
+interface LauncherRootAvailability {
+  rate?: GitHubRateLimit;
+  unavailable?: true;
+}
+
+export function omitOversizedBindingInputs<T extends { scope_binding_inputs: unknown }>(
+  summary: T,
+  maximumBytes: number,
+): T | Omit<T, "scope_binding_inputs"> {
+  if (Buffer.byteLength(JSON.stringify(summary)) <= maximumBytes) return summary;
+  const { scope_binding_inputs: _diagnostics, ...base } = summary;
+  return base;
+}
+
+function launcherModMetadataUrl(url: URL) {
+  if (url.origin !== "https://api.github.com" || url.username || url.password) return false;
+  const endpoint = url.pathname + url.search;
+  return (
+    /^\/repositories\/[1-9][0-9]*(?:\/readme|\/commits\?per_page=1|\/git\/trees\/[a-f0-9]{40}|\/contents\/recomplauncher\.json\?ref=[a-f0-9]{40})?$/u.test(
+      endpoint,
+    ) ||
+    (/^\?ref=[a-f0-9]{40}$/u.test(url.search) &&
+      /^\/repositories\/[1-9][0-9]*\/(?:readme|contents\/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.md)$/iu.test(
+        url.pathname,
+      ))
+  );
+}
+
 /** One eligible command selects credentials lazily, once, for fresh repository identity reads. */
-function repositoryMetadataReader(
+export function repositoryMetadataReader(
   maxBytes: number,
   scope: NonNullable<ObserveOptions["githubScope"]>,
   token: string | undefined,
@@ -58,7 +110,7 @@ function repositoryMetadataReader(
 ) {
   let sdk: ReturnType<typeof createGitHubClient> | undefined;
   const failed = new Map<string, GitHubRequestPolicy>();
-  return async (repository: string, sourceEndpoint?: string) => {
+  return async (repository: string, sourceEndpoint?: string, etag?: string) => {
     if (!sdk) {
       const credential = localDeveloperCredential({ deadline: scope.deadline });
       sdk = createGitHubClient({
@@ -73,11 +125,13 @@ function repositoryMetadataReader(
         allowRequest: (method, url) =>
           method === "GET" &&
           (/^\/repos\/[^/]+\/[^/]+$/u.test(url.pathname) ||
+            /^\/repositories\/[1-9]\d{0,15}$/u.test(url.pathname) ||
             isUpstreamBuildMetadataUrl(url) ||
+            launcherModMetadataUrl(url) ||
             /^\/repos\/[^/]+\/[^/]+\/git\/(?:ref\/tags\/[^/]+|tags\/[a-f0-9]{40})$/u.test(
               url.pathname,
             ) ||
-            ((/^\/repos\/[^/]+\/[^/]+\/contents\/(?:docs\/supportedHashes\.json|src\/main\/main\.cpp|lib\/N64ModernRuntime|librecomp\/src\/recomp\.cpp)$/u.test(
+            ((/^\/repos\/[^/]+\/[^/]+\/contents\/(?:docs\/supportedHashes\.json|src\/main(?:\/main)?\.cpp|lib\/N64ModernRuntime|librecomp\/src\/recomp\.cpp)$/u.test(
               url.pathname,
             ) ||
               url.pathname === "/repos/N64Recomp/N64ModernRuntime/contents/thirdparty/xxHash" ||
@@ -88,7 +142,12 @@ function repositoryMetadataReader(
     const endpoint = sourceEndpoint ?? `/repos/${repository}`;
     const policy = failed.get(endpoint) ?? { replay: "once" as const, attempts: 0 };
     failed.set(endpoint, policy);
-    const response = await readObserverMetadata(await sdk, endpoint, policy);
+    const response = await readObserverMetadata(
+      await sdk,
+      endpoint,
+      policy,
+      etag ? { "if-none-match": etag } : {},
+    );
     failed.delete(endpoint);
     return response;
   };
@@ -100,7 +159,9 @@ export async function retireObserverConfigurations(
   checkpoint: CatalogObserverCheckpoint,
   deadline: number,
   now = Date.now,
+  standaloneConfig?: ObserverConfig,
 ) {
+  const standaloneHash = standaloneConfig ? observationHash(standaloneConfig) : null;
   const cleanupDeferred: string[] = [];
   const directory = (config: ObserverConfig) =>
     path.join(root, "work/upstream-observer", observationHash(config));
@@ -116,6 +177,15 @@ export async function retireObserverConfigurations(
         continue;
       const checkpointFile = path.join(directory(retired), "checkpoint.json");
       try {
+        // The scheduled scope no longer references the standalone checkpoint.
+        // Forget that dependency without modifying the standalone files.
+        if (digest === standaloneHash) {
+          progress.retired_configs = progress.retired_configs.filter(
+            (config) => observationHash(config) !== digest,
+          );
+          await atomicJson(statePath, checkpoint);
+          continue;
+        }
         await withCheckpointLock(checkpointFile, async () => {
           validateObserverCheckpoint(
             decodeStoredObserverCheckpoint(
@@ -179,6 +249,30 @@ export function hostedRequestCeiling(event: string | undefined) {
   return event === "push" ? pushRequestLimit : hostedRequestLimit;
 }
 
+/** First-party metadata shares the existing hosted GitHub allowance. The
+ * per-operation share keeps release watches moving even in a large backfill. */
+export function hostedLauncherModRequestLimit(total: number) {
+  return Math.floor(total / 10);
+}
+
+/** README mod sources take one request per repository. A sixth of the hosted
+ * allowance backfills the catalog within a day and then renews it weekly. */
+export function hostedReadmeModRequestLimit(total: number) {
+  return Math.floor(total / 6);
+}
+
+/** GitHub stars take one conditional read per project repository. About
+ * 2,500 projects on a 72–95 hour cycle need about 30 reads an hour; a twelfth
+ * of the hosted allowance (150) also covers delayed hosted runs and backfill. */
+type PopularityRead = (
+  endpoint: string | undefined,
+  validator: string | undefined,
+) => Promise<RepositoryPopularityRead | "moved">;
+
+export function hostedRepositoryPopularityRequestLimit(total: number) {
+  return Math.floor(total / 12);
+}
+
 export async function runCatalogUpstreams(
   args: string[],
   runtime: {
@@ -189,12 +283,29 @@ export async function runCatalogUpstreams(
     projectProvider?: typeof projectProviderObservation;
     providerFetch?: typeof fetch;
     modProviderRegistryFetch?: typeof fetch;
+    gameBananaFetch?: typeof fetch;
+    quiverFetch?: typeof fetch;
+    observeFirstPartyModLinks?: boolean;
+    /** Production opportunities only: batched GraphQL star reads. */
+    batchRepositoryPopularity?: boolean;
+    launcherRootAvailability?: LauncherRootAvailability;
+    launcherModRequestLimit?: number;
+    reciprocalModRequestLimit?: number;
+    readmeModRequestLimit?: number;
+    repositoryPopularityRequestLimit?: number;
+    /** Injected stars reader; defaults to the live client only when metadata is live. */
+    repositoryPopularityMetadata?: (
+      repository: string,
+      sourceEndpoint: string | undefined,
+      etag?: string,
+    ) => Promise<GitHubMetadataResponse>;
     inspectCatalog?: typeof inspectCatalogDefinitions;
     repositoryMetadata?: (repository: string) => Promise<GitHubMetadataResponse>;
     log?: (value: string) => void;
     deadline?: number;
     excludedSources?: ReadonlySet<string>;
     requestLimit?: number;
+    offlinePolicyOnly?: boolean;
     rotateStaleSources?: boolean;
     prioritizeConfigured?: boolean;
     scheduledPrioritySources?: ReadonlySet<string>;
@@ -230,7 +341,7 @@ export async function runCatalogUpstreams(
   const operational: unknown = JSON.parse(catalogInput.bytes.toString("utf8"));
   const listingInput = await readBoundedEvidenceFile(
     path.join(root, "crates/portcove-core/catalog/listings.json"),
-    8 * 1024 * 1024,
+    listingDirectoryTextMaximum,
   );
   const listingDirectory: unknown = JSON.parse(listingInput.bytes.toString("utf8"));
   if (
@@ -251,6 +362,68 @@ export async function runCatalogUpstreams(
     runtime.observer?.signal,
   );
   const repositoryMetadata = runtime.repositoryMetadata ?? githubMetadata;
+  // Stars keep their own reader: a failed read's retained request policy must
+  // never be inherited by the release identity lookup of the same repository.
+  const popularityMetadata =
+    runtime.repositoryPopularityMetadata ??
+    (runtime.repositoryMetadata
+      ? undefined
+      : repositoryMetadataReader(
+          config.budget.response_bytes,
+          githubScope,
+          observationToken,
+          runtime.observer?.signal,
+        ));
+  const launcherModMetadata = repositoryMetadataReader(
+    Math.min(256 * 1024, config.budget.response_bytes),
+    githubScope,
+    observationToken,
+    runtime.observer?.signal,
+  );
+  // A README of up to 256 KiB arrives base64-encoded inside its JSON envelope.
+  const readmeModMetadata = repositoryMetadataReader(
+    Math.min(512 * 1024, config.budget.response_bytes),
+    githubScope,
+    observationToken,
+    runtime.observer?.signal,
+  );
+  let launcherRoots = new Map<string, unknown>();
+  const launcherRootAvailability = runtime.launcherRootAvailability ?? {};
+  const launcherRootToken = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
+  const readBoundModMetadata =
+    (
+      slug: string,
+      account: Required<
+        Pick<ObserveOptions, "admitRequest" | "observeResponse" | "consumeResponseBytes">
+      >,
+      useLauncherRoots = false,
+      reader = launcherModMetadata,
+    ) =>
+    async (endpoint: string) => {
+      if (useLauncherRoots && launcherRoots.has(endpoint))
+        return { status: "observed", body: launcherRoots.get(endpoint) } as const;
+      account.admitRequest();
+      try {
+        const response = await reader(slug, endpoint);
+        account.observeResponse(
+          new Response(null, { headers: Object.fromEntries(response.headers) }),
+        );
+        account.consumeResponseBytes(response.bodyBytes ?? null);
+        return response.status === 200 && response.bodyBytes !== undefined
+          ? ({ status: "observed", body: response.body } as const)
+          : ({ status: "unavailable", reason: "provider-response-unavailable" } as const);
+      } catch (error) {
+        if (!(error instanceof GitHubApiError)) throw error;
+        account.consumeResponseBytes(error.responseBytes);
+        if (error.code === "rate_limited") throw observerGitHubRateLimit(error, now());
+        if (error.code === "cancelled")
+          throw new ObservationFailure("cancelled", "First-party mod metadata read cancelled");
+        return {
+          status: "unavailable",
+          reason: error.status === 404 ? "provider-not-found" : "provider-transport",
+        } as const;
+      }
+    };
   let stepLogCredential: ReturnType<typeof localDeveloperCredential> | undefined;
   let health: unknown = null;
   try {
@@ -320,21 +493,40 @@ export async function runCatalogUpstreams(
     await assertCoreEntry();
     const prior = await boundedJson(statePath, 32 * 1024 * 1024, true);
     const beforePosition = catalogProgressPosition(prior);
+    let controllerProgressWrites = 0;
     const result = await advanceCatalogObservations(catalog, prior, {
       config,
       now,
       deadline: operationDeadline,
+      ...(runtime.rotateStaleSources && runtime.deadline !== undefined
+        ? { listingFreshnessDeadline: runtime.deadline }
+        : {}),
       ...(runtime.excludedSources ? { excludedSources: runtime.excludedSources } : {}),
       ...(runtime.requestLimit === undefined ? {} : { requestLimit: runtime.requestLimit }),
+      offlinePolicyOnly: runtime.offlinePolicyOnly === true,
       rotateStaleSources: runtime.rotateStaleSources === true,
       prioritizeConfigured: runtime.prioritizeConfigured === true,
       ...(runtime.scheduledPrioritySources
         ? { scheduledPrioritySources: runtime.scheduledPrioritySources }
         : {}),
       ...runtime.observer,
+      ...(runtime.launcherModRequestLimit === undefined
+        ? {}
+        : { launcherModRequestLimit: runtime.launcherModRequestLimit }),
+      ...(runtime.reciprocalModRequestLimit === undefined
+        ? {}
+        : { reciprocalModRequestLimit: runtime.reciprocalModRequestLimit }),
+      ...(runtime.repositoryPopularityRequestLimit === undefined
+        ? {}
+        : { repositoryPopularityRequestLimit: runtime.repositoryPopularityRequestLimit }),
+      ...(runtime.readmeModRequestLimit === undefined
+        ? {}
+        : { readmeModRequestLimit: runtime.readmeModRequestLimit }),
       ...(runtime.modProviderRegistryFetch
         ? { modProviderRegistryFetch: runtime.modProviderRegistryFetch }
         : {}),
+      ...(runtime.gameBananaFetch ? { gameBananaFetch: runtime.gameBananaFetch } : {}),
+      ...(runtime.quiverFetch ? { quiverFetch: runtime.quiverFetch } : {}),
       githubScope,
       policyIdentity: coreIdentity.sha256,
       definitionHash: (portId) => definitionHashes.get(portId) ?? "",
@@ -362,7 +554,10 @@ export async function runCatalogUpstreams(
           acceptedProgress = true;
         sourcePositions.set(key, acceptedObservationPosition(checkpoint));
       },
-      commit: (checkpoint) => atomicJson(statePath, checkpoint),
+      commit: async (contents) => {
+        await atomicJsonText(statePath, contents);
+        controllerProgressWrites++;
+      },
       repositoryId: async (source, transport) => {
         const equivalent = observedHealthRepositoryIdentity(health, source.repository);
         if (equivalent !== null) return equivalent;
@@ -383,7 +578,7 @@ export async function runCatalogUpstreams(
             !isRecord(response.body) ||
             !Number.isSafeInteger(response.body.id) ||
             Number(response.body.id) <= 0 ||
-            response.body.full_name !== source.repository ||
+            !githubRepositoryMatches(response.body.full_name, source.repository) ||
             typeof response.body.archived !== "boolean"
           )
             throw new ObservationFailure(
@@ -417,6 +612,9 @@ export async function runCatalogUpstreams(
               error.status === null
                 ? "Primary repository identity transport is unavailable; retry a bounded fresh lookup without changing the retained source."
                 : `Primary repository identity returned HTTP ${error.status}; preserve the declared source and reconcile its current primary-provider availability.`,
+              error.status === 404
+                ? new Date(now() + config.cadence_hours * 3600_000).toISOString()
+                : null,
             );
           throw error;
         }
@@ -454,6 +652,331 @@ export async function runCatalogUpstreams(
           throw error;
         }
       },
+      ...(runtime.observeFirstPartyModLinks
+        ? {
+            ...(observationToken && launcherRootToken === observationToken
+              ? {
+                  prepareLauncherModReads: async (
+                    repositories: Parameters<typeof launcherRootQuery>[0],
+                    account: Pick<
+                      Required<ObserveOptions>,
+                      "admitRequest" | "consumeResponseBytes"
+                    > & {
+                      settleRequest: (points: number | null) => void;
+                      availableBytes: number;
+                      timeoutMs: number;
+                    },
+                  ) => {
+                    const quota = launcherRootAvailability.rate;
+                    if (
+                      launcherRootAvailability.unavailable ||
+                      account.availableBytes < 4096 ||
+                      (githubScope.deferral.primary.get("graphql") ?? 0) > Date.now() ||
+                      (quota?.limit != null &&
+                        quota.remaining != null &&
+                        quota.remaining <= Math.max(1, Math.ceil(quota.limit * 0.05)) &&
+                        Date.parse(quota.resetAt ?? "") > now())
+                    )
+                      return;
+                    const sample = repositories.slice(0, launcherRootBatchSize);
+                    const launcherRootClient = createGitHubClient({
+                      credential: { kind: "explicit", token: observationToken },
+                      deadline: Math.min(
+                        githubScope.deadline,
+                        performance.now() + account.timeoutMs,
+                      ),
+                      maxBytes: Math.min(
+                        256 * 1024,
+                        config.budget.response_bytes,
+                        account.availableBytes,
+                      ),
+                      deferral: githubScope.deferral,
+                      ...(runtime.observer?.signal ? { signal: runtime.observer.signal } : {}),
+                      allowRequest: (method, url) =>
+                        method === "POST" && url.href === "https://api.github.com/graphql",
+                    });
+                    let accountingFailure: ObservationFailure | undefined;
+                    try {
+                      const response = await (
+                        await launcherRootClient
+                      ).request({
+                        method: "POST",
+                        url: "https://api.github.com/graphql",
+                        data: { query: launcherRootQuery(sample) },
+                        request: {
+                          portcove: {
+                            replay: "pure-query",
+                            attempts: 0,
+                            maxAttempts: 1,
+                            reserve: () => {
+                              account.admitRequest();
+                              return {
+                                consumeBytes: (bytes: number) => {
+                                  try {
+                                    account.consumeResponseBytes(bytes);
+                                  } catch (error) {
+                                    if (error instanceof ObservationFailure)
+                                      accountingFailure = error;
+                                    throw error;
+                                  }
+                                },
+                                settle: ({ dispatched, rate }: GitHubAttemptObservation) => {
+                                  if (dispatched) account.settleRequest(rate?.cost ?? null);
+                                  if (rate?.resource === "graphql")
+                                    launcherRootAvailability.rate = rate;
+                                },
+                              };
+                            },
+                          },
+                        },
+                      });
+                      const envelope: unknown = response.data;
+                      if (response.status === 200 && isRecord(envelope) && !envelope.errors) {
+                        launcherRoots = verifiedLauncherRootReads(sample, envelope.data);
+                        return new Set(
+                          sample
+                            .filter(({ id }) => launcherRoots.has(`repositories/${id}`))
+                            .map(({ id }) => id),
+                        );
+                      }
+                    } catch (error) {
+                      // GraphQL and REST have separate primary limits. The
+                      // shared client still applies any secondary deferral.
+                      if (accountingFailure) throw accountingFailure;
+                      if (!(error instanceof GitHubApiError)) throw error;
+                      if (
+                        error.code === "rate_limited" &&
+                        githubScope.deferral.secondary > Date.now()
+                      ) {
+                        const retryAt = boundedProviderRetryTime(
+                          Date.now(),
+                          githubScope.deferral.secondary,
+                        );
+                        throw new ObservationFailure(
+                          "rate-limit",
+                          "GitHub secondary quota defers the shared observer",
+                          retryAt === null ? undefined : new Date(retryAt).toISOString(),
+                        );
+                      }
+                      if (error.status === 401 || error.status === 403)
+                        launcherRootAvailability.unavailable = true;
+                    }
+                  },
+                }
+              : {}),
+            observeLauncherMods: (repository, account) =>
+              observeLauncherModPortals(
+                repository,
+                readBoundModMetadata(repository.slug, account, true),
+              ),
+            observeReciprocalMods: (subject, account) =>
+              observeReciprocalThunderstoreDocument(
+                { id: subject.repository_id, slug: subject.slug },
+                subject.document,
+                subject.community,
+                readBoundModMetadata(subject.slug, account),
+              ),
+            readmeProjectId: async (slug, account) => {
+              const metadata = await readBoundModMetadata(
+                slug,
+                account,
+                false,
+                readmeModMetadata,
+              )(`repos/${slug}`);
+              if (metadata.status !== "observed" && metadata.reason !== "provider-not-found")
+                throw new ObservationFailure(
+                  "provider-transport",
+                  "Could not verify the README project repository",
+                );
+              return readmeProjectIdentity(metadata.body, slug);
+            },
+            observeReadmeMods: (subject, account) =>
+              observeReadmeModSources(
+                { id: subject.repository_id, slug: subject.slug },
+                readBoundModMetadata(subject.slug, account, false, readmeModMetadata),
+              ),
+            observeGitlabReadmeProject: (project, pinnedId, account) =>
+              observeGitlabReadmeProject(project, pinnedId, account, {
+                deadline: operationDeadline,
+                now,
+                ...(runtime.providerFetch ? { fetch: runtime.providerFetch } : {}),
+                ...(runtime.observer?.signal ? { signal: runtime.observer.signal } : {}),
+              }),
+          }
+        : {}),
+      ...(popularityMetadata
+        ? {
+            // One verified GraphQL read for many projects. It shares the
+            // launcher root query's GraphQL quota view. Projects without a
+            // verified result stay due for their ordinary REST read below.
+            ...(runtime.batchRepositoryPopularity &&
+            observationToken &&
+            launcherRootToken === observationToken
+              ? {
+                  observeRepositoryPopularityBatch: async (subjects, account) => {
+                    const quota = launcherRootAvailability.rate;
+                    if (launcherRootAvailability.unavailable)
+                      return { unavailable: "shared-provider-unavailable" };
+                    if (
+                      (githubScope.deferral.primary.get("graphql") ?? 0) > Date.now() ||
+                      (quota?.limit != null &&
+                        quota.remaining != null &&
+                        quota.remaining <= Math.max(1, Math.ceil(quota.limit * 0.05)) &&
+                        Date.parse(quota.resetAt ?? "") > now())
+                    )
+                      return { unavailable: "shared-quota-reserve" };
+                    // A slow batch must not consume the release lanes' time.
+                    const batchDeadline = Math.min(githubScope.deadline, performance.now() + 5000);
+                    const client = await createGitHubClient({
+                      credential: { kind: "explicit", token: observationToken },
+                      deadline: batchDeadline,
+                      maxBytes: Math.min(256 * 1024, config.budget.response_bytes),
+                      deferral: githubScope.deferral,
+                      ...(runtime.observer?.signal ? { signal: runtime.observer.signal } : {}),
+                      allowRequest: (method, url) =>
+                        method === "POST" && url.href === "https://api.github.com/graphql",
+                    });
+                    let accountingFailure: ObservationFailure | undefined;
+                    let partialReads:
+                      | ReturnType<typeof verifiedRepositoryPopularityReads>
+                      | undefined;
+                    try {
+                      const response = await client.request({
+                        method: "POST",
+                        url: "https://api.github.com/graphql",
+                        data: { query: repositoryPopularityQuery(subjects) },
+                        request: {
+                          portcove: {
+                            replay: "pure-query",
+                            attempts: 0,
+                            maxAttempts: 1,
+                            retainResponse: ({
+                              status,
+                              data,
+                            }: {
+                              status: number;
+                              data: unknown;
+                            }) => {
+                              if (status === 200 && isRecord(data) && Array.isArray(data.errors))
+                                partialReads = verifiedRepositoryPopularityReads(
+                                  subjects,
+                                  data.data,
+                                );
+                              return Promise.resolve();
+                            },
+                            reserve: () => {
+                              account.admitRequest();
+                              return {
+                                consumeBytes: (bytes: number) => {
+                                  try {
+                                    account.consumeResponseBytes(bytes);
+                                  } catch (error) {
+                                    if (error instanceof ObservationFailure)
+                                      accountingFailure = error;
+                                    throw error;
+                                  }
+                                },
+                                settle: ({ rate }: GitHubAttemptObservation) => {
+                                  if (rate?.resource === "graphql")
+                                    launcherRootAvailability.rate = rate;
+                                },
+                              };
+                            },
+                          },
+                        },
+                      });
+                      const envelope: unknown = response.data;
+                      // Partial GraphQL errors (for example one missing
+                      // repository) still verify every answered alias; an
+                      // error that answered nothing stops batching this run.
+                      if (response.status !== 200 || !isRecord(envelope))
+                        return { unavailable: "invalid-response" };
+                      const reads = verifiedRepositoryPopularityReads(subjects, envelope.data);
+                      if (envelope.errors !== undefined && reads.size === 0)
+                        return { unavailable: "no-verified-aliases" };
+                      return { reads };
+                    } catch (error) {
+                      if (accountingFailure) throw accountingFailure;
+                      if (!(error instanceof GitHubApiError)) throw error;
+                      // The shared client reports HTTP 200 GraphQL errors after retaining
+                      // the bounded response. Commit only independently verified aliases
+                      // from a timely response without a rate-limit error.
+                      if (
+                        error.code === "graphql_error" &&
+                        error.status === 200 &&
+                        partialReads?.size &&
+                        !runtime.observer?.signal?.aborted &&
+                        performance.now() < batchDeadline
+                      )
+                        return { reads: partialReads };
+                      if (
+                        error.code === "rate_limited" &&
+                        githubScope.deferral.secondary > Date.now()
+                      ) {
+                        const retryAt = boundedProviderRetryTime(
+                          Date.now(),
+                          githubScope.deferral.secondary,
+                        );
+                        throw new ObservationFailure(
+                          "rate-limit",
+                          "GitHub secondary quota defers the shared observer",
+                          retryAt === null ? undefined : new Date(retryAt).toISOString(),
+                        );
+                      }
+                      if (error.status === 401 || error.status === 403)
+                        launcherRootAvailability.unavailable = true;
+                      return { unavailable: error.code };
+                    }
+                  },
+                }
+              : {}),
+            observeRepositoryPopularity: async (subject, etag, pinnedId, account) => {
+              const read: PopularityRead = async (endpoint, validator) => {
+                account.admitRequest();
+                try {
+                  const response = await popularityMetadata(subject.slug, endpoint, validator);
+                  account.observeResponse(
+                    new Response(null, { headers: Object.fromEntries(response.headers) }),
+                  );
+                  account.consumeResponseBytes(response.bodyBytes ?? null);
+                  if (response.status === 304) return { status: "not-modified" };
+                  if (response.status === 301 || response.status === 302) return "moved";
+                  if (response.status !== 200)
+                    return { status: "unavailable", reason: "provider-response-unavailable" };
+                  const header = response.headers.get("etag");
+                  return {
+                    status: "observed",
+                    etag: typeof header === "string" ? header : null,
+                    body: response.body,
+                  };
+                } catch (error) {
+                  if (!(error instanceof GitHubApiError)) throw error;
+                  account.consumeResponseBytes(error.responseBytes);
+                  if (error.code === "rate_limited") throw observerGitHubRateLimit(error, now());
+                  if (error.code === "cancelled")
+                    throw new ObservationFailure(
+                      "cancelled",
+                      "Repository popularity read cancelled",
+                    );
+                  if (error.status === 301 || error.status === 302) return "moved";
+                  return {
+                    status: "unavailable",
+                    reason: error.status === 404 ? "provider-not-found" : "provider-transport",
+                  };
+                }
+              };
+              const first = await read(undefined, etag);
+              if (first !== "moved") return first;
+              // GitHub redirects a renamed or transferred repository. Only the pinned
+              // numeric identity may answer; an unpinned path stays unavailable.
+              if (pinnedId === null) return { status: "unavailable", reason: "provider-redirect" };
+              const moved = await read(`/repositories/${pinnedId}`, etag);
+              return moved === "moved"
+                ? { status: "unavailable", reason: "provider-redirect" }
+                : moved;
+            },
+          }
+        : {}),
       readOriginalRecognition: async (repository, endpoint, account) => {
         account.admitRequest();
         try {
@@ -520,7 +1043,8 @@ export async function runCatalogUpstreams(
           },
           source_port_ids: source.ports.map((p) => p.id),
           observations,
-          catalog_policies: policies,
+          // Release text stays in the checkpoint's projections, never in the handoff.
+          catalog_policies: policies.map(withoutListingReleaseText),
           descriptive_listing_candidates: listingUpdatesForReport(
             policies,
             failure ?? {},
@@ -582,13 +1106,12 @@ export async function runCatalogUpstreams(
         return policy;
       },
       export: async (source, sourceConfig, observation, policies) => {
-        const legacy =
-          sourceConfig.format === 1 &&
+        const configured =
           sourceConfig.port_id === config.port_id &&
-          sourceConfig.repository === config.repository;
+          sourceConfig.repository === config.repository &&
+          sourceConfig.repository_id === config.repository_id;
         const filename = path.join(handoffDirectory, `${observationHash(sourceConfig)}.json`);
-        // The legacy report retains the full configured inventory. In the
-        // catalog handoff it would repeat the same large list for each source.
+        // Only the configured report carries the full list of unmonitored ports.
         const { unmonitored_port_ids: _inventory, ...sourceReport } = observation.report;
         const report = {
           ...sourceReport,
@@ -599,7 +1122,8 @@ export async function runCatalogUpstreams(
             run_attempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
           },
           source_port_ids: source.ports.map((port) => port.id),
-          catalog_policies: policies,
+          // Release text stays in the checkpoint's projections, never in the handoff.
+          catalog_policies: policies.map(withoutListingReleaseText),
           descriptive_listing_candidates: listingUpdatesForReport(
             policies,
             observation.report,
@@ -622,8 +1146,8 @@ export async function runCatalogUpstreams(
             ? "last-complete-historical-fallback; current state unknown"
             : "complete-current-consumer-projections; managed eligibility remains Core-only",
         };
-        if (legacy)
-          await atomicJson(path.join(directory(sourceConfig), "report.json"), {
+        if (configured)
+          await atomicJson(path.join(root, "work/upstream-observer-configured/report.json"), {
             ...observation.report,
             execution: report.execution,
           });
@@ -653,13 +1177,17 @@ export async function runCatalogUpstreams(
       result.checkpoint,
       operationDeadline,
       now,
+      config,
     );
-    let summary: unknown = {
-      ...result.report,
-      artifact_bytes: artifactBytes,
-      artifact_byte_limit: artifactByteLimit,
-      cleanup_deferred_configurations: cleanupDeferred,
-    };
+    let summary: unknown = omitOversizedBindingInputs(
+      {
+        ...result.report,
+        artifact_bytes: artifactBytes,
+        artifact_byte_limit: artifactByteLimit,
+        cleanup_deferred_configurations: cleanupDeferred,
+      },
+      summaryByteLimit,
+    );
     if (Buffer.byteLength(JSON.stringify(summary)) > summaryByteLimit)
       summary = {
         format: 1,
@@ -675,6 +1203,7 @@ export async function runCatalogUpstreams(
         held_ports: result.report.held.length,
         failure_events: result.report.failures.length,
         requests: result.report.requests,
+        uncharged_conditional_requests: result.report.uncharged_conditional_requests ?? 0,
         artifact_bytes: artifactBytes,
         artifact_byte_limit: artifactByteLimit,
         global_eligibility: "not-assessed",
@@ -682,13 +1211,19 @@ export async function runCatalogUpstreams(
       };
     await atomicJson(path.join(handoffDirectory, "summary.json"), summary);
     (runtime.log ?? console.log)(JSON.stringify(summary));
+    const readme = result.report.readme_mod_sources;
     return {
       ...result,
       summary,
       handoff_directory: handoffDirectory,
       handoff_exhausted: handoffExhausted,
+      controller_progress_writes: controllerProgressWrites,
       made_progress:
         acceptedProgress ||
+        (result.report.launcher_mod_sources?.attempted ?? 0) > 0 ||
+        (result.report.reciprocal_mod_sources?.attempted ?? 0) > 0 ||
+        (!!readme &&
+          readme.observed + readme.held + readme.unavailable + readme.identity_bound > 0) ||
         catalogPositionAdvanced(beforePosition, catalogProgressPosition(result.checkpoint)),
     };
   });
@@ -727,7 +1262,7 @@ export async function runCatalogOpportunity(
       ),
       readBoundedEvidenceFile(
         path.join(root, "crates/portcove-core/catalog/listings.json"),
-        8 * 1024 * 1024,
+        listingDirectoryTextMaximum,
       ),
     ]);
     const hash = createHash("sha256");
@@ -770,6 +1305,19 @@ export async function runCatalogOpportunity(
       observationToken,
       runtime.observer?.signal,
     );
+  // Fixtures that stub repository metadata must also stub stars explicitly;
+  // the live reader is used only with live repository metadata.
+  // Separate request-policy state from the release identity reader above.
+  const repositoryPopularityMetadata =
+    runtime.repositoryPopularityMetadata ??
+    (runtime.repositoryMetadata
+      ? undefined
+      : repositoryMetadataReader(
+          config.budget.response_bytes,
+          githubScope,
+          observationToken,
+          runtime.observer?.signal,
+        ));
   const handoff = {
     directory: path.join(root, "work/upstream-observer-handoff", randomUUID()),
     sizes: new Map<string, number>(),
@@ -781,24 +1329,44 @@ export async function runCatalogOpportunity(
     await appendFile(process.env.GITHUB_OUTPUT, `catalog_handoff_directory=${handoff.directory}\n`);
   }
   try {
-    const { modProviderRegistryFetch, ...batchRuntime } = runtime;
+    const { modProviderRegistryFetch, gameBananaFetch, quiverFetch, ...batchRuntime } = runtime;
     let prioritizeConfigured = true;
+    let offlinePolicyCompleted = 0;
+    const maxRequests =
+      runtime.requestCeiling ?? hostedRequestCeiling(process.env.GITHUB_EVENT_NAME);
+    let launcherRequestsRemaining = hostedLauncherModRequestLimit(maxRequests);
+    let reciprocalRequestsRemaining = Math.min(maxRequests, 12);
+    let readmeRequestsRemaining = hostedReadmeModRequestLimit(maxRequests);
+    let popularityRequestsRemaining = hostedRepositoryPopularityRequestLimit(maxRequests);
+    const launcherRootAvailability: LauncherRootAvailability = {};
     const result = await continueCatalogBatches(
       async (excluded, requestLimit) => {
         await assertInputs();
         const batch = await runCatalogUpstreams(fixedArgs, {
           ...batchRuntime,
+          launcherRootAvailability,
           // One registry request per hosted opportunity, including partial responses.
           ...(prioritizeConfigured && modProviderRegistryFetch ? { modProviderRegistryFetch } : {}),
+          ...(prioritizeConfigured && gameBananaFetch ? { gameBananaFetch } : {}),
+          ...(prioritizeConfigured && quiverFetch ? { quiverFetch } : {}),
+          launcherModRequestLimit: Math.min(
+            launcherRequestsRemaining,
+            hostedLauncherModRequestLimit(config.budget.requests),
+          ),
+          reciprocalModRequestLimit: Math.min(reciprocalRequestsRemaining, requestLimit),
+          readmeModRequestLimit: Math.min(readmeRequestsRemaining, requestLimit),
+          repositoryPopularityRequestLimit: Math.min(popularityRequestsRemaining, requestLimit),
           observer: {
             ...runtime.observer,
             githubScope,
             ...(observationToken === undefined ? {} : { token: observationToken }),
           },
           repositoryMetadata,
+          ...(repositoryPopularityMetadata ? { repositoryPopularityMetadata } : {}),
           handoff,
           excludedSources: excluded,
           requestLimit,
+          offlinePolicyOnly: requestLimit === 0,
           rotateStaleSources: true,
           prioritizeConfigured,
           handoffByteLimit: hostedHandoffByteLimit,
@@ -810,10 +1378,13 @@ export async function runCatalogOpportunity(
       },
       {
         deadline: runtime.deadline,
-        maxRequests: runtime.requestCeiling ?? hostedRequestCeiling(process.env.GITHUB_EVENT_NAME),
+        maxRequests,
+        finishOffline: true,
         now,
         ...(runtime.observer?.signal ? { signal: runtime.observer.signal } : {}),
-        onBatch: (batch) => {
+        onBatch: (batch, allowance) => {
+          const offlinePolicyOnly = allowance === 0;
+          if (offlinePolicyOnly) offlinePolicyCompleted = batch.report.completed_source_keys.length;
           for (const failure of batch.report.failures) {
             const evidence = JSON.stringify({
               format: 1,
@@ -827,14 +1398,33 @@ export async function runCatalogOpportunity(
               );
             (runtime.log ?? console.log)(evidence);
           }
+          launcherRequestsRemaining -= batch.report.launcher_mod_sources?.requests ?? 0;
+          reciprocalRequestsRemaining -= batch.report.reciprocal_mod_sources?.requests ?? 0;
+          popularityRequestsRemaining = batch.report.repository_popularity?.capacity_blocked
+            ? 0
+            : popularityRequestsRemaining - (batch.report.repository_popularity?.requests ?? 0);
+          if (batch.report.readme_mod_sources?.capacity_blocked) {
+            readmeRequestsRemaining = 0;
+          } else {
+            readmeRequestsRemaining -= batch.report.readme_mod_sources?.requests ?? 0;
+          }
           (runtime.log ?? console.log)(
             JSON.stringify({
               format: 1,
               kind: "catalog-observation-batch",
+              offline_policy_only: offlinePolicyOnly,
+              gamebanana_sections: batch.report.gamebanana_sections,
+              quiver_mod_sources: batch.report.quiver_mod_sources,
+              launcher_mod_sources: batch.report.launcher_mod_sources,
+              reciprocal_mod_sources: batch.report.reciprocal_mod_sources,
+              readme_mod_sources: batch.report.readme_mod_sources,
+              repository_popularity: batch.report.repository_popularity,
               requests: batch.report.requests,
+              uncharged_conditional_requests: batch.report.uncharged_conditional_requests ?? 0,
               response_bytes: batch.report.response_bytes_charged,
               completed: batch.report.completed_source_keys.length,
               pending: batch.report.pending_source_keys.length,
+              controller_progress_writes: batch.controller_progress_writes,
               made_progress: batch.made_progress,
               handoff_exhausted: batch.handoff_exhausted,
             }),
@@ -851,12 +1441,16 @@ export async function runCatalogOpportunity(
       typeof batchSummary.artifact_byte_limit === "number"
         ? batchSummary.artifact_byte_limit
         : null;
-    let summary: unknown = {
-      ...result.report,
-      bounded_batches: result.batches,
-      artifact_bytes: handoff.bytes,
-      artifact_byte_limit: artifactByteLimit,
-    };
+    let summary: unknown = omitOversizedBindingInputs(
+      {
+        ...result.report,
+        bounded_batches: result.batches,
+        offline_policy_completed_sources: offlinePolicyCompleted,
+        artifact_bytes: handoff.bytes,
+        artifact_byte_limit: artifactByteLimit,
+      },
+      config.budget.response_bytes,
+    );
     if (Buffer.byteLength(JSON.stringify(summary)) > config.budget.response_bytes)
       summary = {
         format: 1,
@@ -864,11 +1458,19 @@ export async function runCatalogOpportunity(
         coverage:
           "partial diagnostic export; full obligations remain in current checkpoint and catalog",
         checkpoint_sha256: observationHash(result.checkpoint),
+        ...(result.report.gamebanana_sections
+          ? { gamebanana_sections: result.report.gamebanana_sections }
+          : {}),
+        ...(result.report.quiver_mod_sources
+          ? { quiver_mod_sources: result.report.quiver_mod_sources }
+          : {}),
         bounded_batches: result.batches,
+        offline_policy_completed_sources: offlinePolicyCompleted,
         total_sources: result.report.total_sources,
         pending_sources: result.report.pending_source_keys.length,
         failure_events: result.report.failures.length,
         requests: result.report.requests,
+        uncharged_conditional_requests: result.report.uncharged_conditional_requests ?? 0,
         response_bytes: result.report.response_bytes_charged,
         artifact_bytes: handoff.bytes,
         global_eligibility: "not-assessed",
@@ -921,6 +1523,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
             deadline: Date.parse(deadline),
             scheduledPrioritySources,
             modProviderRegistryFetch: fetch,
+            gameBananaFetch: fetch,
+            quiverFetch: fetch,
+            observeFirstPartyModLinks: true,
+            batchRepositoryPopularity: true,
           });
     if (process.env.GITHUB_OUTPUT && deadline === undefined) {
       if (/[\r\n]/u.test(result.handoff_directory)) throw new Error("Invalid artifact output path");

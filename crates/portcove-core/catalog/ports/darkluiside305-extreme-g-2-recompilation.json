@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "extreme-g-2",
+    "origin": {
+      "project_url": "https://github.com/Darkluiside305/Extreme-G-2-Recompilation",
+      "repository": {
+        "host": "github.com",
+        "id": "1344443521"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "darkluiside305-extreme-g-2-recompilation",
+    "project_url": "https://github.com/Darkluiside305/Extreme-G-2-Recompilation",
+    "name": "Extreme-G 2 (N64) / Extreme-G-2-Recompilation (Darkluiside305)",
+    "summary": "Extreme-G 2 Nintendo 64 recompilation and alpha launcher work.",
+    "issue_number": 9042,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "extreme-g-2",
+      "evidence_urls": ["https://github.com/Darkluiside305/Extreme-G-2-Recompilation"],
+      "source_editions": []
+    },
+    "original_game_title": "Extreme-G 2"
+  }
+}

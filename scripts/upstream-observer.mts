@@ -6,6 +6,7 @@ import type {
 } from "./github-client.mts";
 import { GitHubApiError } from "./github-operation.mts";
 import { orderedJsonSha256 as observationHash } from "./json-values.mts";
+import { bodyFirstLine } from "./release-text.mts";
 import { isRecord } from "./runtime-values.mts";
 
 /** Existing observer metadata contracts retain exact received bytes through the SDK. */
@@ -13,6 +14,7 @@ export async function readObserverMetadata(
   sdk: Awaited<ReturnType<typeof createGitHubClient>>,
   endpoint: string,
   policy: GitHubRequestPolicy = { replay: "once", attempts: 0 },
+  headers: Record<string, string> = {},
 ) {
   const evidence: { attempt?: GitHubAttemptObservation } = {};
   const previousObserve = policy.observe;
@@ -24,6 +26,7 @@ export async function readObserverMetadata(
     const response = await sdk.request({
       method: "GET",
       url: new URL(endpoint, "https://api.github.com/").href,
+      headers,
       request: { portcove: policy },
     });
     if (!evidence.attempt)
@@ -71,6 +74,12 @@ export interface ObserverConfig {
   budget: ObserverBudget;
   asset_scope?: "core-channel-candidates";
   policy_input_sha256?: string;
+  /**
+   * Keep the newest releases' own text in the facts (`releaseListFact`):
+   * set for a source whose consumers are all descriptive listings, the only
+   * ones whose generated registration reads it.
+   */
+  release_text?: "listing-window";
 }
 export interface GithubPinScope {
   repository: string;
@@ -121,7 +130,7 @@ export interface ProviderObservation extends Record<string, unknown> {
   facts_sha256: string;
   facts: {
     repository: ReturnType<typeof repositoryFact>;
-    releases: (ReturnType<typeof releaseFact> & { assets: ReturnType<typeof assetFact>[] })[];
+    releases: (ReturnType<typeof releaseListFact> & { assets: ReturnType<typeof assetFact>[] })[];
     checksum_sidecars?: ChecksumText[];
   };
   consumed: { requests: number; response_bytes: number; conditional_hits: number };
@@ -145,6 +154,8 @@ export interface ObservationContinuation {
   first_validated_at: string | null;
   validation_order_sha256: string | null;
   selected_asset_release_ids?: number[];
+  /** Collection inputs from the last complete read that still need current verification. */
+  tentative_pages?: string[];
   /** Operation-owned transport progress; never integrity or eligibility authority. */
   asset_redirects?: Record<string, string[]>;
   consumed: { requests: number; response_bytes: number; conditional_hits: number };
@@ -158,6 +169,8 @@ export interface ObserverGitHubScope {
 export interface ObserveOptions {
   cache?: unknown;
   continuation?: unknown;
+  /** Use matching cached pages as input to complete current provider validation. */
+  reuseValidatedPages?: boolean;
   onCheckpoint?: (continuation: ObservationContinuation) => void | Promise<void>;
   signal?: AbortSignal;
   selectAssetReleases?: (headers: ProviderObservation) => Promise<readonly number[]>;
@@ -166,6 +179,8 @@ export interface ObserveOptions {
   admitRequest?: () => void;
   observeResponse?: (response: Response) => void;
   consumeResponseBytes?: (bytes: number | null) => void;
+  /** Report the operation's measured provider usage even when it cannot checkpoint. */
+  onAttemptUsage?: (consumed: ProviderObservation["consumed"]) => void;
   fetch?: ObserverFetch;
   now?: () => number;
   /** Absolute caller boundary may only shorten this operation. */
@@ -300,8 +315,12 @@ export function boundedRetainedRetryClock(now: number, clock: string | null): st
   return clock === null || Date.parse(clock) <= now + providerRetryHorizonMs ? clock : null;
 }
 /** A provider status failure that keeps the HTTP status for stated coverage. */
-export function providerStatusFailure(status: number) {
-  const failure = new ObservationFailure("provider-status", `provider returned HTTP ${status}`);
+export function providerStatusFailure(status: number, retryAt: string | null = null) {
+  const failure = new ObservationFailure(
+    "provider-status",
+    `provider returned HTTP ${status}`,
+    retryAt,
+  );
   failure.httpStatus = status;
   return failure;
 }
@@ -335,7 +354,13 @@ function assertObserverConfig(config: unknown): asserts config is ObserverConfig
       "cadence_hours",
       "stale_after_hours",
       "budget",
-      ...(isRecord(config) && config.format === 2 ? ["asset_scope", "policy_input_sha256"] : []),
+      ...(isRecord(config) && config.format === 2
+        ? [
+            "asset_scope",
+            "policy_input_sha256",
+            ...(Object.hasOwn(config, "release_text") ? ["release_text"] : []),
+          ]
+        : []),
     ],
     "observer configuration",
   );
@@ -380,6 +405,12 @@ function assertObserverConfig(config: unknown): asserts config is ObserverConfig
       "invalid-config",
       "scoped observation requires an exact Core policy input identity",
     );
+  if (Object.hasOwn(config, "release_text"))
+    requireFact(
+      config.format === 2 && config.release_text === "listing-window",
+      "invalid-config",
+      "release text is kept only for a scoped listing window",
+    );
   const limits = {
     requests: 512,
     pages_per_collection: 20,
@@ -419,6 +450,22 @@ export function observerGitHubRateLimit(error: GitHubApiError, now: number): Obs
 export function validateObserverConfig(config: unknown): ObserverConfig {
   assertObserverConfig(config);
   return config;
+}
+
+/** Bind the configured artifact's scoped collection to the committed template.
+ * Keep the template itself unchanged so its retained checkpoint graph still restores.
+ */
+export function configuredCandidateObserverConfig(template: ObserverConfig): ObserverConfig {
+  if (template.format === 2) return template;
+  return validateObserverConfig({
+    ...template,
+    format: 2,
+    asset_scope: "core-channel-candidates",
+    policy_input_sha256: observationHash({
+      kind: "configured-core-candidate-assets-v1",
+      template: observationHash(template),
+    }),
+  });
 }
 
 function textFact(value: unknown, label: string, maximum = 1024) {
@@ -462,10 +509,21 @@ function timestamp(value: unknown, label: string, nullable = false) {
   return value;
 }
 
+/** GitHub owner and repository names are ASCII and case-insensitive. Tags and filenames are not. */
+export function githubRepositoryMatches(observed: unknown, repository: string) {
+  return (
+    typeof observed === "string" &&
+    /^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/u.test(observed) &&
+    observed.toLowerCase() === repository.toLowerCase()
+  );
+}
+
 function downloadUrl(value: unknown, config: { repository: string }, tag: string, name: string) {
   const observed = textFact(value, "asset URL", 4096);
   const url = new URL(observed);
-  const prefix = `/${config.repository}/releases/download/`;
+  const repoEnd = config.repository.length + 1;
+  const path = url.pathname.slice(repoEnd);
+  const prefix = "/releases/download/";
   const filename = encodeURIComponent(name);
   const encodedPath = `${prefix}${encodeURIComponent(tag)}/${filename}`;
   const tagSegments = tag.split("/");
@@ -473,30 +531,39 @@ function downloadUrl(value: unknown, config: { repository: string }, tag: string
   const matchingSegmentedTag =
     tagSegments.length > 1 &&
     tagSegments.every((segment) => segment !== "" && segment !== "." && segment !== "..") &&
-    url.pathname === `${prefix}${tagSegments.map(encodeURIComponent).join("/")}/${filename}`;
+    path === `${prefix}${tagSegments.map(encodeURIComponent).join("/")}/${filename}`;
   requireFact(
     url.origin === "https://github.com" &&
       !url.username &&
       !url.password &&
-      !url.search &&
-      !url.hash &&
-      (url.pathname === encodedPath || matchingSegmentedTag),
+      !observed.includes("?") &&
+      !observed.includes("#") &&
+      githubRepositoryMatches(url.pathname.slice(1, repoEnd), config.repository) &&
+      (path === encodedPath || matchingSegmentedTag),
     "asset-scope",
     "asset URL does not match the configured repository, tag and filename",
   );
-  return { observed, encoded: `${url.origin}${encodedPath}` };
+  const declaredRoot = `${url.origin}/${config.repository}`;
+  return {
+    observed,
+    // A plain link changes only its literal repository spelling. Preserve other
+    // input spellings for the existing Core boundary.
+    declared: observed === `${url.origin}${url.pathname}` ? `${declaredRoot}${path}` : observed,
+    encoded: `${declaredRoot}${encodedPath}`,
+  };
 }
 
-/** Older descriptive readers require one exact encoded tag segment. */
+/** Keep the declared GitHub spelling. Signed delivery also requires an encoded tag segment. */
 export function compatibleGithubListingAssetUrl(
   value: string,
   repository: string,
   tag: string,
   name: string,
+  form: "declared" | "encoded" = "encoded",
 ) {
-  if (!tag.includes("/")) return value;
   try {
-    return downloadUrl(value, { repository }, tag, name).encoded;
+    const links = downloadUrl(value, { repository }, tag, name);
+    return form === "encoded" && tag.includes("/") ? links.encoded : links.declared;
   } catch (error) {
     // Leave an invalid observation to the existing Core verification boundary.
     if (
@@ -592,6 +659,162 @@ export function releaseFact(release: unknown) {
   };
 }
 
+/**
+ * How many releases of a release list keep their own text in the facts: the
+ * newest non-draft releases by publication time, then id, as many as a
+ * descriptive listing observes (`listingReleaseLimit` restates this window).
+ * A bounded unit: only those releases are ever judged by their text.
+ */
+export const releaseTextWindow = 4;
+/**
+ * The catalog checkpoint's byte bound (`catalogCheckpointByteLimit` in
+ * `catalog-upstream-observer.mts`, pinned equal by a test).
+ */
+export const catalogCheckpointBytes = 32 * 1024 * 1024;
+/**
+ * The source population the catalog checkpoint's capacity model holds (the
+ * fact-growth model test), which keeps half the bound as headroom.
+ */
+export const modeledCatalogSources = 1_295;
+/**
+ * The bytes of release text (titles and judged lines, as JSON) one source may
+ * keep: the half of the checkpoint the capacity model leaves as headroom,
+ * shared by every modeled source, for the two copies the checkpoint holds
+ * (the page facts and the listing projection). A bounded unit: a source over
+ * it keeps no text, and its releases read as unobserved
+ * (`overflow_bytes` records how much it had), never as stating nothing.
+ */
+export const releaseTextSourceBytes = Math.floor(
+  catalogCheckpointBytes / 2 / 2 / modeledCatalogSources,
+);
+/**
+ * A release's own text as the facts keep it: its name (`title`) and, of its
+ * body, only the line the generated-registration release-text rule judges
+ * (`bodyFirstLine`: null when the body holds no readable line or there is no
+ * body). `line_complete` is false only for a source over
+ * `releaseTextSourceBytes`, whose title and line are then null and
+ * `overflow_bytes` says how much text it had.
+ */
+export interface ReleaseTextFact {
+  title: string | null;
+  line: string | null;
+  line_complete: boolean;
+  overflow_bytes?: number;
+}
+/**
+ * The release's own text from a provider release row (its name and the
+ * body's judged line), or undefined when the row states neither field
+ * (UNKNOWN, never empty text). A row the observer already projected
+ * carries `text` and is returned as kept, after checking its shape.
+ */
+export function releaseTextFact(release: Record<string, unknown>): ReleaseTextFact | undefined {
+  if (Object.hasOwn(release, "text")) {
+    const text: unknown = release.text;
+    requireFact(
+      isReleaseTextFact(text),
+      "invalid-metadata",
+      "release text is not a bounded projection",
+    );
+    return text.overflow_bytes === undefined
+      ? { title: text.title, line: text.line, line_complete: text.line_complete }
+      : { ...overflowText(text.overflow_bytes) };
+  }
+  if (!Object.hasOwn(release, "name") && !Object.hasOwn(release, "body")) return undefined;
+  return {
+    title: typeof release.name === "string" ? release.name : null,
+    line: typeof release.body === "string" ? bodyFirstLine(release.body) : null,
+    line_complete: true,
+  };
+}
+/** The text a source over `releaseTextSourceBytes` keeps: none, read as unobserved. */
+const overflowText = (bytes: number): ReleaseTextFact => ({
+  title: null,
+  line: null,
+  line_complete: false,
+  overflow_bytes: bytes,
+});
+/** A projected release text: a judged line or none, or a source's overflow. */
+function isReleaseTextFact(text: unknown): text is ReleaseTextFact {
+  if (!isRecord(text)) return false;
+  if (Object.hasOwn(text, "overflow_bytes"))
+    return (
+      Object.keys(text).length === 4 &&
+      text.title === null &&
+      text.line === null &&
+      text.line_complete === false &&
+      Number.isSafeInteger(text.overflow_bytes) &&
+      Number(text.overflow_bytes) > releaseTextSourceBytes
+    );
+  return (
+    Object.keys(text).length === 3 &&
+    (text.title === null || typeof text.title === "string") &&
+    (text.line === null || (typeof text.line === "string" && !/[\r\n]/u.test(text.line))) &&
+    text.line_complete === true
+  );
+}
+/**
+ * One row of a release list: `releaseFact`, with its own text when `text`
+ * asks for it (`release_text` in the configuration) and the row states it.
+ */
+export function releaseListFact(
+  release: unknown,
+  text = true,
+): ReturnType<typeof releaseFact> & { text?: ReleaseTextFact } {
+  const fact = releaseFact(release);
+  const kept = text ? releaseTextFact(release as Record<string, unknown>) : undefined;
+  return kept === undefined ? fact : { ...fact, text: kept };
+}
+/** The ids of the newest `releaseTextWindow` non-draft rows: publication time, then id. */
+function textWindowIds(
+  rows: readonly { id: number; draft: boolean; published_at: string | null }[],
+) {
+  return new Set(
+    rows
+      .filter((row) => !row.draft)
+      .toSorted(
+        (left, right) =>
+          (Date.parse(right.published_at ?? "") || 0) -
+            (Date.parse(left.published_at ?? "") || 0) || right.id - left.id,
+      )
+      .slice(0, releaseTextWindow)
+      .map((row) => row.id),
+  );
+}
+/**
+ * A release list's rows as facts (`releaseListFact`), reading release text
+ * only for the rows inside the text window, so untrusted text outside it is
+ * never parsed; with `text` false, no row keeps text.
+ */
+export function releaseListFacts(
+  rows: readonly unknown[],
+  text: boolean,
+): (ReturnType<typeof releaseFact> & { text?: ReleaseTextFact })[] {
+  const facts = rows.map((row) => releaseFact(row));
+  const kept = text ? textWindowIds(facts) : new Set<number>();
+  const listed: (ReturnType<typeof releaseFact> & { text?: ReleaseTextFact })[] = rows.map(
+    (row, index) => (kept.has(facts[index]!.id) ? releaseListFact(row) : facts[index]!),
+  );
+  // One source's kept text, as the checkpoint stores it, within its share.
+  const bytes = listed.reduce(
+    (sum, row) => sum + (row.text ? Buffer.byteLength(JSON.stringify(row.text)) : 0),
+    0,
+  );
+  if (bytes <= releaseTextSourceBytes) return listed;
+  return listed.map((row) => (row.text ? { ...row, text: overflowText(bytes) } : row));
+}
+/**
+ * Whether a release list page keeps text: only the first. The provider lists
+ * releases newest first, so the newest `releaseTextWindow` published releases
+ * are on it; a release of that window on a later page (behind more drafts
+ * than the page holds) reads as unobserved text. Keeping text on one page
+ * makes the page copy one window, so a source stores at most
+ * `releaseTextSourceBytes` of text per copy.
+ */
+const textPage = (address: string) => new URL(address).searchParams.get("page") === "1";
+/** Whether a configuration keeps release text (`release_text`). */
+const keepsText = (config: Pick<ObserverConfig, "release_text">) =>
+  config.release_text === "listing-window";
+
 export function repositoryFact(
   repository: unknown,
   config: Pick<ObserverConfig, "repository" | "repository_id">,
@@ -599,14 +822,14 @@ export function repositoryFact(
   requireFact(
     isRecord(repository) &&
       repository.id === config.repository_id &&
-      repository.full_name === config.repository &&
+      githubRepositoryMatches(repository.full_name, config.repository) &&
       typeof repository.archived === "boolean",
     "repository-identity",
     "configured repository identity changed",
   );
   return {
     id: repository.id,
-    full_name: repository.full_name,
+    full_name: config.repository,
     archived: repository.archived,
   };
 }
@@ -796,10 +1019,8 @@ export function validateGithubPinMetadata(
 
 function nextPage(link: string, pathname: string, page: number, config: ObserverConfig) {
   if (!link) return false;
-  const paths = [
-    pathname,
-    pathname.replace(`/repos/${config.repository}`, `/repositories/${config.repository_id}`),
-  ];
+  const namedRoot = `/repos/${config.repository}`;
+  const numericPath = pathname.replace(namedRoot, `/repositories/${config.repository_id}`);
   const relations = new Set();
   for (const part of link.split(",")) {
     const match = part.trim().match(/^<([^>]+)>; rel="(next|prev|first|last)"$/);
@@ -816,7 +1037,14 @@ function nextPage(link: string, pathname: string, page: number, config: Observer
         !url.username &&
         !url.password &&
         !url.hash &&
-        paths.includes(url.pathname) &&
+        (url.pathname === numericPath ||
+          (pathname.startsWith(namedRoot) &&
+            url.pathname.startsWith("/repos/") &&
+            githubRepositoryMatches(
+              url.pathname.slice("/repos/".length, namedRoot.length),
+              config.repository,
+            ) &&
+            url.pathname.slice(namedRoot.length) === pathname.slice(namedRoot.length))) &&
         url.searchParams.get("per_page") === "100" &&
         [...url.searchParams.keys()].length === 2 &&
         Number.isInteger(number) &&
@@ -878,7 +1106,7 @@ function observerPageFacts(
     "invalid-checkpoint",
     "page collection differs",
   );
-  if (tail === "/releases") return body.map(releaseFact);
+  if (tail === "/releases") return releaseListFacts(body, keepsText(config) && textPage(address));
   requireFact(/^\/releases\/\d+\/assets$/u.test(tail), "invalid-checkpoint", "page kind differs");
   const releaseId = Number(tail.split("/")[2]);
   const tags = new Set<string>();
@@ -1032,6 +1260,7 @@ export function validateObservationContinuation(
         ? ["selected_asset_release_ids"]
         : []),
       ...(isRecord(value) && Object.hasOwn(value, "asset_redirects") ? ["asset_redirects"] : []),
+      ...(isRecord(value) && Object.hasOwn(value, "tentative_pages") ? ["tentative_pages"] : []),
     ],
     "observation continuation",
   );
@@ -1122,6 +1351,22 @@ export function validateObservationContinuation(
       "continued page escaped its configured collection",
     );
     validatedPage(page, address, config, value.pages);
+  }
+  if (value.tentative_pages !== undefined) {
+    const pageAddresses = new Set(Object.keys(value.pages));
+    requireFact(
+      Array.isArray(value.tentative_pages) &&
+        value.tentative_pages.length <= pageAddresses.size &&
+        new Set(value.tentative_pages).size === value.tentative_pages.length &&
+        value.tentative_pages.every(
+          (url: unknown) =>
+            typeof url === "string" &&
+            pageAddresses.has(url) &&
+            /\/releases(?:\/\d+\/assets)?\?per_page=100&page=\d+$/u.test(url),
+        ),
+      "invalid-checkpoint",
+      "Tentative collection pages are outside their retained proof",
+    );
   }
   if (value.asset_redirects !== undefined) {
     requireFact(
@@ -1242,10 +1487,9 @@ export function reusableProviderObservation(
       if (!nextPage(page.link, pathname, index, config)) return records;
     }
   };
-  const releases = collection(`${root}/releases`).map((value) => ({
-    ...releaseFact(value),
-    assets: [] as ReturnType<typeof assetFact>[],
-  }));
+  const releases = releaseListFacts(collection(`${root}/releases`), keepsText(config)).map(
+    (fact) => ({ ...fact, assets: [] as ReturnType<typeof assetFact>[] }),
+  );
   const releaseIds = new Set(releases.map((release) => release.id));
   requireFact(
     releaseIds.size === releases.length,
@@ -1419,6 +1663,7 @@ export async function observeUpstream(
           consumed: { requests: 0, response_bytes: 0, conditional_hits: 0 },
         };
   const pages = continuation.pages;
+  const tentativePages = new Set(continuation.tentative_pages);
   const previouslyConsumed = { ...continuation.consumed };
   const consumed = { requests: 0, response_bytes: 0, conditional_hits: 0 };
   const requestOrder: {
@@ -1429,12 +1674,17 @@ export async function observeUpstream(
     value: CachedPage;
   }[] = [];
 
-  const retain = async () => {
+  const recordProgress = () => {
+    if (tentativePages.size) continuation.tentative_pages = [...tentativePages];
+    else delete continuation.tentative_pages;
     continuation.consumed = {
       requests: previouslyConsumed.requests + consumed.requests,
       response_bytes: previouslyConsumed.response_bytes + consumed.response_bytes,
       conditional_hits: previouslyConsumed.conditional_hits + consumed.conditional_hits,
     };
+  };
+  const retain = async () => {
+    recordProgress();
     await options.onCheckpoint?.(structuredClone(continuation));
   };
 
@@ -1762,6 +2012,13 @@ export async function observeUpstream(
         ? retainedPolicy
         : { replay: "safe-read", attempts: 0, maxAttempts: config.budget.retries + 1 };
     failedReads.set(url, policy);
+    const statusFailure = (status: number) =>
+      providerStatusFailure(
+        status,
+        status === 404 && pathname === `/repos/${config.repository}`
+          ? new Date(now() + config.cadence_hours * 3600_000).toISOString()
+          : null,
+      );
     try {
       const response = await sdk.request({
         method: "GET",
@@ -1780,7 +2037,7 @@ export async function observeUpstream(
         failedReads.delete(url);
         return { url, value: previous };
       }
-      if (response.status !== 200) throw providerStatusFailure(response.status);
+      if (response.status !== 200) throw statusFailure(response.status);
       requireFact(
         (response.headers["content-type"] ?? "").includes("application/json"),
         "invalid-metadata",
@@ -1835,7 +2092,7 @@ export async function observeUpstream(
             "invalid-metadata",
             "provider returned malformed UTF-8 JSON",
           );
-        if (error.status !== null) throw providerStatusFailure(error.status);
+        if (error.status !== null) throw statusFailure(error.status);
       }
       throw new ObservationFailure(
         "transport",
@@ -1848,11 +2105,16 @@ export async function observeUpstream(
     pathname: string,
     page: number | null,
     normalize: (value: unknown) => unknown,
-    deferCheckpoint = false,
+    { deferCheckpoint = false, useCompletePage = false } = {},
   ) {
     const url = `${apiRoot}${pathname}${page === null ? "" : `?per_page=100&page=${page}`}`;
     const replay = Object.hasOwn(pages, url);
-    const result = await request(pathname, page, replay ? pages[url] : null, replay);
+    const result = await request(
+      pathname,
+      page,
+      replay ? pages[url] : null,
+      replay || useCompletePage,
+    );
     normalize(result.value.body);
     result.value = compactPage(result.value, result.url, config, pages);
     // A truncated nonterminal page retains progress; malformed, escaping or
@@ -1864,14 +2126,45 @@ export async function observeUpstream(
     )
       throw partialObservationFailure("pagination", "nonterminal page is incomplete");
     pages[result.url] = result.value;
+    if (useCompletePage && !replay) tentativePages.add(result.url);
     requestOrder.push({ pathname, page, normalize, ...result });
     if (!replay && !deferCheckpoint) await retain();
     return result.value;
   }
 
+  async function revalidate(entry: (typeof requestOrder)[number]) {
+    try {
+      const current = await request(entry.pathname, entry.page, entry.value);
+      requireFact(
+        observationHash(entry.normalize(current.value.body)) ===
+          observationHash(entry.normalize(entry.value.body)) &&
+          current.value.link === entry.value.link,
+        "concurrent-change",
+        `provider collection changed during observation: ${entry.pathname}`,
+      );
+      entry.value = compactPage(current.value, current.url, config, pages);
+      pages[entry.url] = entry.value;
+      tentativePages.delete(entry.url);
+    } catch (error) {
+      if (
+        error instanceof ObservationFailure &&
+        error.rule === "provider-status" &&
+        (error.httpStatus === 404 || error.httpStatus === 410) &&
+        tentativePages.has(entry.url)
+      )
+        error.restartContinuation = true;
+      throw error;
+    }
+  }
+
+  const canReuseCompletePages = options.reuseValidatedPages === true && !retained;
+  let matchingReleaseFront = false;
   async function collection(
     pathname: string,
+    kind: "release-headers" | "release-assets",
     normalizeItem: (value: unknown) => unknown,
+    normalizeRows: (rows: unknown[], url: string) => unknown[] = (rows) => rows,
+    reuseAssetPages = false,
   ): Promise<unknown[]> {
     const all = [];
     const ids = new Set();
@@ -1894,10 +2187,29 @@ export async function observeUpstream(
             "invalid-metadata",
             "collection page must contain at most 100 objects",
           );
-          return body.map((value: unknown) => normalizeItem(value));
+          return normalizeRows(
+            body.map((value: unknown) => normalizeItem(value)),
+            url,
+          );
         },
-        true,
+        {
+          deferCheckpoint: true,
+          useCompletePage:
+            Object.hasOwn(completePages, url) &&
+            (kind === "release-assets" ? reuseAssetPages : matchingReleaseFront && page > 1),
+        },
       );
+      if (kind === "release-headers" && page === 1 && canReuseCompletePages) {
+        const previous = completePages[url];
+        // A changed frontier needs the ordinary release-header collection pass.
+        // Raw metadata outside the kept facts can change independently.
+        matchingReleaseFront =
+          isRecord(previous) &&
+          previous.link === response.link &&
+          (previous.sha256 === response.sha256 ||
+            (typeof previous.facts_sha256 === "string" &&
+              previous.facts_sha256 === response.facts_sha256));
+      }
       let more: boolean;
       try {
         requireFact(
@@ -1915,6 +2227,7 @@ export async function observeUpstream(
       } catch (error) {
         if (fresh) {
           delete pages[url];
+          tentativePages.delete(url);
           requestOrder.pop();
         }
         throw error;
@@ -1930,7 +2243,39 @@ export async function observeUpstream(
       (await read(repositoryPath, null, (value) => repositoryFact(value, config))).body,
       config,
     );
-    const headers = (await collection(`${repositoryPath}/releases`, releaseFact)).map(releaseFact);
+    // The kept release text is compared on validation like every other
+    // fact: a changed title or read body line is a concurrent change.
+    const keep = keepsText(config);
+    const headers = releaseListFacts(
+      await collection(
+        `${repositoryPath}/releases`,
+        "release-headers",
+        (row) => row,
+        (rows, url) => releaseListFacts(rows, keep && textPage(url)),
+      ),
+      keep,
+    );
+    const retainedReleaseIdentities = new Map<number, string>();
+    if (canReuseCompletePages && !matchingReleaseFront) {
+      for (const [url, page] of Object.entries(completePages)) {
+        if (new URL(url).pathname !== `${repositoryPath}/releases`) continue;
+        const prior = validatedPage(page, url, config, completePages);
+        requireFact(
+          Array.isArray(prior.body),
+          "invalid-checkpoint",
+          "retained release rows differ",
+        );
+        for (const row of prior.body as unknown[]) {
+          const fact = releaseFact(row);
+          requireFact(
+            !retainedReleaseIdentities.has(fact.id),
+            "invalid-checkpoint",
+            "retained release identities repeat",
+          );
+          retainedReleaseIdentities.set(fact.id, observationHash(fact));
+        }
+      }
+    }
     let selectedAssets: Set<number> | null = null;
     const releases: ProviderObservation["facts"]["releases"] = headers.map((header) => ({
       ...header,
@@ -2004,8 +2349,17 @@ export async function observeUpstream(
           continue;
         const normalizeAsset = (asset: unknown) =>
           collectedAssetFact(asset, config, release.tag_name);
+        const retainedIdentity = retainedReleaseIdentities.get(release.id);
         const assets = (
-          await collection(`${repositoryPath}/releases/${release.id}/assets`, normalizeAsset)
+          await collection(
+            `${repositoryPath}/releases/${release.id}/assets`,
+            "release-assets",
+            normalizeAsset,
+            undefined,
+            matchingReleaseFront ||
+              (retainedIdentity !== undefined &&
+                retainedIdentity === observationHash(releaseFact(release))),
+          )
         ).map(normalizeAsset);
         for (const asset of assets) {
           if (assetIds.has(asset.id)) {
@@ -2043,6 +2397,7 @@ export async function observeUpstream(
           prior[url] = page;
           priorContexts.set(url, pages);
           delete pages[url];
+          tentativePages.delete(url);
         }
       }
       await retain();
@@ -2070,6 +2425,15 @@ export async function observeUpstream(
       continuation.last_validated_at = null;
       continuation.validation_order_sha256 = null;
       await retain();
+    }
+    // Checksum transport needs current response identities before following an
+    // exact asset reference. Keep the normal final validation pass as well.
+    if (requestedChecksums.length && continuation.phase === "collect") {
+      for (const entry of requestOrder) {
+        if (!tentativePages.has(entry.url)) continue;
+        await revalidate(entry);
+        await retain();
+      }
     }
     const checksumPaths = new Set<string>();
     for (const source of requestedChecksums) {
@@ -2133,15 +2497,7 @@ export async function observeUpstream(
     );
     for (let index = continuation.validation_cursor; index < requestOrder.length; index++) {
       const entry = requestOrder[index]!;
-      const current = await request(entry.pathname, entry.page, entry.value);
-      requireFact(
-        observationHash(entry.normalize(current.value.body)) ===
-          observationHash(entry.normalize(entry.value.body)) &&
-          current.value.link === entry.value.link,
-        "concurrent-change",
-        `provider collection changed during observation: ${entry.pathname}`,
-      );
-      pages[entry.url] = compactPage(current.value, current.url, config, pages);
+      await revalidate(entry);
       const validationClock = now();
       requireFact(
         validationClock >= started &&
@@ -2199,20 +2555,24 @@ export async function observeUpstream(
     };
   } catch (error) {
     if (error instanceof ObservationFailure) {
-      if (error.rule === "concurrent-change" || error.restartContinuation) {
+      if (
+        error.rule === "concurrent-change" ||
+        error.restartContinuation ||
+        (tentativePages.size > 0 &&
+          error.statedCoverage !== "partial" &&
+          ["core-selection", "invalid-metadata", "pagination"].includes(error.rule))
+      ) {
         continuation.phase = "restart";
         continuation.validation_cursor = 0;
         continuation.last_validated_at = null;
         continuation.first_validated_at = null;
         continuation.validation_order_sha256 = null;
       }
-      continuation.consumed = {
-        requests: previouslyConsumed.requests + consumed.requests,
-        response_bytes: previouslyConsumed.response_bytes + consumed.response_bytes,
-        conditional_hits: previouslyConsumed.conditional_hits + consumed.conditional_hits,
-      };
+      recordProgress();
       error.continuation = structuredClone(continuation);
     }
     throw error;
+  } finally {
+    options.onAttemptUsage?.({ ...consumed });
   }
 }

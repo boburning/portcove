@@ -1,0 +1,52 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "lost-paradise-fwha-native",
+    "project_url": "https://github.com/Fwha/Lost-Paradise",
+    "name": "Fist of the North Star: Lost Paradise / Fwha Lost Paradise",
+    "summary": "Native PC port of Fist of the North Star: Lost Paradise for Windows and Linux.",
+    "issue_number": 6018,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "fist-of-the-north-star-lost-paradise",
+      "evidence_urls": [
+        "https://github.com/Fwha/Lost-Paradise",
+        "https://github.com/Fwha/Lost-Paradise/blob/336c6bad010a87bd312ca606bbc9a59be83ab0ac/README.md",
+        "https://store.playstation.com/en-us/product/UP0177-CUSA12776_00-HOKUTOGOTOUS0000/",
+        "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
+      ],
+      "source_editions": [
+        {
+          "id": "fist-of-the-north-star-lost-paradise-ps4-us-cusa12776",
+          "title": "Fist of the North Star: Lost Paradise (PlayStation 4 USA, CUSA12776)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/Fwha/Lost-Paradise/blob/336c6bad010a87bd312ca606bbc9a59be83ab0ac/README.md",
+            "https://store.playstation.com/en-us/product/UP0177-CUSA12776_00-HOKUTOGOTOUS0000/",
+            "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
+          ]
+        },
+        {
+          "id": "fist-of-the-north-star-lost-paradise-ps4-eu-cusa12781",
+          "title": "Fist of the North Star: Lost Paradise (PlayStation 4 Europe, CUSA12781)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/Fwha/Lost-Paradise/blob/336c6bad010a87bd312ca606bbc9a59be83ab0ac/README.md",
+            "https://store.playstation.com/en-us/product/UP0177-CUSA12776_00-HOKUTOGOTOUS0000/",
+            "https://store.playstation.com/en-gb/product/EP0177-CUSA12781_00-HOKUTOGOTOGB0000/"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Fist of the North Star: Lost Paradise",
+    "artwork": {
+      "game_id": 55112,
+      "cover_id": 246681,
+      "image_id": "co5ac9",
+      "image_sha256": "f9baa102bfbc51b00d071b3876e22767e3ee581e77e5844a781d6de689d59200",
+      "game_slug": "fist-of-the-north-star-lost-paradise",
+      "match_kind": "underlying-game"
+    }
+  }
+}

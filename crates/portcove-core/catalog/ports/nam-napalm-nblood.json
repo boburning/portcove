@@ -46,7 +46,34 @@
         "https://github.com/NBlood/NBlood/blob/497385d64b97f4fd13b6efb3929df0f2ab3adc87/README.md#rednukem",
         "https://github.com/ZDoom/Raze"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "nam-pc",
+          "title": "NAM (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/NBlood/NBlood/blob/497385d64b97f4fd13b6efb3929df0f2ab3adc87/README.md#rednukem",
+            "https://github.com/NBlood/NBlood/blob/497385d64b97f4fd13b6efb3929df0f2ab3adc87/source/duke3d/src/grpscan.cpp"
+          ]
+        },
+        {
+          "id": "nam-pc-napalm",
+          "title": "NAPALM (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/NBlood/NBlood/blob/497385d64b97f4fd13b6efb3929df0f2ab3adc87/README.md#rednukem",
+            "https://github.com/NBlood/NBlood/blob/497385d64b97f4fd13b6efb3929df0f2ab3adc87/source/duke3d/src/grpscan.cpp"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 2534,
+      "cover_id": 173650,
+      "image_id": "co3pzm",
+      "image_sha256": "0a934d6b1364dc322b01a1ede408ab9e4f9b63db7a62f53d94fbeba41b721f4f",
+      "game_slug": "nam",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

@@ -30,6 +30,13 @@ export function ApplicationUpdateSettings({
 }) {
   const { t } = useAppTranslation("applicationUpdate");
   const { status, preferences, busy, failure } = update;
+  const failureMessage = failure?.error === undefined ? undefined : failureCopy(t, failure.error);
+  const offerFailure =
+    failure?.action === "install" &&
+    failure.version === status?.available?.version &&
+    failure.generation === generation
+      ? failureMessage
+      : undefined;
   const locked = disabled || busy !== undefined || Boolean(status?.installing);
   return (
     <SettingsRow
@@ -121,6 +128,7 @@ export function ApplicationUpdateSettings({
             showProgress={busy === "install"}
             progress={update.progress}
             disabled={locked}
+            failure={offerFailure}
             install={() => void update.install(generation)}
           />
         )}
@@ -137,10 +145,28 @@ export function ApplicationUpdateSettings({
         </div>
       </section>
 
-      {failure !== undefined && <p role="alert">{failureCopy(t, failure)}</p>}
+      {failureMessage !== undefined && offerFailure === undefined && (
+        <p role="alert">{failureMessage}</p>
+      )}
     </SettingsRow>
   );
 }
+
+const applicationUpdateRefusalCopy = {
+  "library-busy": (t) => t("failure.libraryBusy"),
+  "library-in-use": (t) => t("failure.libraryInUse"),
+  "library-relocated": (t) => t("failure.libraryRelocated"),
+  "library-needs-recovery": (t) => t("failure.libraryNeedsRecovery"),
+  "package-managed": (t) => t("failure.packageManaged"),
+  "in-progress": (t) => t("failure.inProgress"),
+  "check-failed": (t) => t("failure.checkFailed"),
+  "release-not-found": (t) => t("failure.releaseNotFound"),
+  "download-failed": (t) => t("failure.downloadFailed"),
+  "install-failed": (t) => t("failure.installFailed"),
+  stale: (t) => t("failure.stale"),
+  "save-failed": (t) => t("failure.saveFailed"),
+  unavailable: (t) => t("failure.unavailable"),
+} satisfies Record<string, (t: TFunction<"applicationUpdate">) => string>;
 
 // The host names known refusals in a failure detail so this copy stays localized;
 // any other failure keeps its shared presentation.
@@ -151,34 +177,9 @@ function failureCopy(t: TFunction<"applicationUpdate">, failure: unknown) {
     typeof details === "object" && details && "application_update_refusal" in details
       ? details.application_update_refusal
       : undefined;
-  switch (reason) {
-    case "library-busy":
-      return t("failure.libraryBusy");
-    case "library-in-use":
-      return t("failure.libraryInUse");
-    case "library-relocated":
-      return t("failure.libraryRelocated");
-    case "library-needs-recovery":
-      return t("failure.libraryNeedsRecovery");
-    case "package-managed":
-      return t("failure.packageManaged");
-    case "in-progress":
-      return t("failure.inProgress");
-    case "check-failed":
-      return t("failure.checkFailed");
-    case "download-failed":
-      return t("failure.downloadFailed");
-    case "install-failed":
-      return t("failure.installFailed");
-    case "stale":
-      return t("failure.stale");
-    case "save-failed":
-      return t("failure.saveFailed");
-    case "unavailable":
-      return t("failure.unavailable");
-    default:
-      return errorText(failure);
-  }
+  if (typeof reason !== "string" || !Object.hasOwn(applicationUpdateRefusalCopy, reason))
+    return errorText(failure);
+  return applicationUpdateRefusalCopy[reason as keyof typeof applicationUpdateRefusalCopy](t);
 }
 
 function statusCopy(
@@ -202,12 +203,14 @@ function AvailableUpdate({
   showProgress,
   progress,
   disabled,
+  failure,
   install,
 }: {
   available: NonNullable<ApplicationUpdateStatus["available"]>;
   showProgress: boolean;
   progress: ApplicationUpdateProgress | undefined;
   disabled: boolean;
+  failure: string | undefined;
   install: () => void;
 }) {
   const { t } = useAppTranslation("applicationUpdate");
@@ -226,15 +229,12 @@ function AvailableUpdate({
           </p>
         )}
       </div>
-      {available.notes ? (
-        <div className="grid gap-1">
-          <h5 className="m-0 text-xs">{t("available.notesTitle")}</h5>
-          <p className="m-0 text-sm whitespace-pre-line">{available.notes}</p>
-        </div>
-      ) : (
-        <p className={mutedCopyClass}>{t("available.noNotes")}</p>
-      )}
       <p className={mutedCopyClass}>{t("available.restartDisclosure")}</p>
+      {failure !== undefined && (
+        <p className="m-0 text-sm wrap-anywhere" role="alert">
+          {failure}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Button data-focusable variant="primary" size="sm" disabled={disabled} onClick={install}>
           {t("available.install")}
@@ -245,6 +245,14 @@ function AvailableUpdate({
           </p>
         )}
       </div>
+      {available.notes ? (
+        <div className="grid gap-1">
+          <h5 className="m-0 text-xs">{t("available.notesTitle")}</h5>
+          <p className="m-0 text-sm wrap-anywhere whitespace-pre-line">{available.notes}</p>
+        </div>
+      ) : (
+        <p className={mutedCopyClass}>{t("available.noNotes")}</p>
+      )}
     </article>
   );
 }

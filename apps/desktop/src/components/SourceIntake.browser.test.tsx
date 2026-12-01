@@ -104,6 +104,176 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+const selectedSetupStores: Record<
+  string,
+  {
+    store: "steam" | "gog";
+    title: string;
+    productId: string;
+    profileId: string;
+    subfolder?: string;
+    relative?: boolean;
+  }
+> = {
+  "store originals": {
+    store: "steam",
+    title: "Dark Forces",
+    productId: "32400",
+    profileId: "dark-forces-pc-complete-installed-data",
+    subfolder: "Game",
+  },
+  "GOG originals": {
+    store: "gog",
+    title: "Dark Forces",
+    productId: "1421404433",
+    profileId: "dark-forces-pc-complete-installed-data",
+  },
+  Doom: {
+    store: "steam",
+    title: "DOOM 3",
+    productId: "9050",
+    profileId: "doom-3-classic-pc-131-pk4",
+    relative: true,
+  },
+  "BStone Steam AOG": {
+    store: "steam",
+    title: "Blake Stone",
+    productId: "358190",
+    profileId: "bstone-aliens-of-gold-originals",
+    subfolder: "Blake Stone - Aliens of Gold",
+  },
+  "BStone Steam PS": {
+    store: "steam",
+    title: "Planet Strike",
+    productId: "358310",
+    profileId: "bstone-planet-strike-originals",
+    subfolder: "Blake Stone - Planet Strike",
+  },
+  "BStone GOG AOG": {
+    store: "gog",
+    title: "Blake Stone",
+    productId: "1207658728",
+    profileId: "bstone-aliens-of-gold-originals",
+  },
+  "BStone GOG PS": {
+    store: "gog",
+    title: "Planet Strike",
+    productId: "1207658729",
+    profileId: "bstone-planet-strike-originals",
+  },
+  "BStone anthology AOG": {
+    store: "steam",
+    title: "Apogee Throwback Pack",
+    productId: "238050",
+    profileId: "bstone-aliens-of-gold-originals",
+    subfolder: "Blake Stone",
+  },
+  "BStone anthology PS": {
+    store: "steam",
+    title: "Apogee Throwback Pack",
+    productId: "238050",
+    profileId: "bstone-planet-strike-originals",
+    subfolder: "Planet Strike",
+  },
+};
+
+function mockSelectedSetupDiscovery(scenario: string) {
+  const selectedStore = selectedSetupStores[scenario];
+  const fromStore = selectedStore !== undefined;
+  const fromGog = selectedStore?.store === "gog";
+  const store = selectedStore?.store ?? "steam";
+  const title = selectedStore?.title ?? "Dark Forces";
+  const storeRoot = fromGog ? `D:/GOG Games/${title}` : `D:/Steam/steamapps/common/${title}`;
+  const folder = selectedStore?.subfolder ? `${storeRoot}/${selectedStore.subfolder}` : storeRoot;
+  const input = selectedStore
+    ? {
+        ...profile,
+        id: selectedStore.profileId,
+        kind: selectedStore.relative ? ("relative-file-set" as const) : ("file-set" as const),
+      }
+    : profile;
+  const pickerOpen = vi
+    .spyOn(picker, "pickSourcePath")
+    .mockImplementation(async ({ id }) => `D:/${id}.z64`);
+  const storeLookup = vi.spyOn(desktopApi, "storeGameInstalls");
+  if (selectedStore) {
+    storeLookup.mockResolvedValue({
+      checked_stores: [store],
+      skipped_entries: 0,
+      limited: false,
+      installs: [
+        {
+          store,
+          product_id: selectedStore.productId,
+          title,
+          saved_root_id: null,
+          path: storeRoot,
+          original_folder: { path: folder, profile_id: input.id },
+        },
+      ],
+    });
+  }
+  return { fromStore, fromGog, title, folder, input, pickerOpen, storeLookup };
+}
+
+function selectedSetupWorkspace(
+  input: SourceProfile,
+  bios: SourceProfile | null,
+  installedSources: SourceRecord[],
+) {
+  const snapshot = workspace("setup");
+  const port = snapshot.catalog.ports.find((port) => port.id === "orchard")!;
+  port.source_profile = input.id;
+  port.bios_source_profile = bios?.id ?? null;
+  snapshot.catalog.source_profiles = bios ? [input, bios] : [input];
+  snapshot.sources = [...installedSources];
+  const has = (id: string) => installedSources.some((source) => source.profile_id === id);
+  const reason = !has(input.id) ? "missing_source" : bios && !has(bios.id) ? "missing_bios" : null;
+  const status = snapshot.statuses.find((status) => status.port_id === port.id)!;
+  status.active = null;
+  status.staged = null;
+  status.readiness = {
+    launchable: false,
+    pending_setup: false,
+    blockers: reason ? [reason] : [],
+  };
+  status.port_actions = [
+    {
+      action: "install",
+      availability: reason ? "waiting" : "allowed",
+      reason: reason ?? "available",
+    },
+  ];
+  return snapshot;
+}
+
+async function openSelectedSetup(fromStore: boolean, first: "game" | "bios") {
+  await page.getByRole("button", { name: "Discover", exact: true }).click();
+  await page.getByRole("textbox", { name: "Search Discover" }).fill("Orchard Quest");
+  await page.getByRole("button", { name: /^Orchard Quest(?:[,. ·]|$)/u }).click();
+  if (fromStore) {
+    await page
+      .getByRole("region", { name: "Game actions", exact: true })
+      .getByRole("button", { name: "Choose game files", exact: true })
+      .click();
+    return;
+  }
+  await page.getByRole("tab", { name: "Game files", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: first === "game" ? "Check game files" : "Check required BIOS",
+      exact: true,
+    })
+    .click();
+}
+
+async function registerSelectedSource(label: string) {
+  await page.getByRole("button", { name: label, exact: true }).click();
+  await page.getByRole("button", { name: "Use current location", exact: true }).click();
+  await page.getByRole("button", { name: "Use current location", exact: true }).click();
+  await page.getByRole("button", { name: "Continue setup", exact: true }).click();
+}
+
 describe("source intake dialog", () => {
   let host: HTMLDivElement;
   let root: RenderResult;
@@ -346,7 +516,7 @@ describe("source intake dialog", () => {
     const imported = prepareImport();
     const refresh = vi.fn().mockRejectedValue(new Error("owned refresh failure"));
     await openImportReview(refresh);
-    await act(async () => button("Copy into Portcove")!.click());
+    await page.getByRole("button", { name: "Copy into Portcove", exact: true }).click();
 
     expect(imported).toHaveBeenCalledOnce();
     expect(refresh).toHaveBeenCalledOnce();
@@ -356,10 +526,20 @@ describe("source intake dialog", () => {
     expect(document.body.querySelector('[aria-label="Source import review"]')).toBeNull();
     expect(button("Close")!.disabled).toBe(false);
     expect(button("Copy into Portcove")).toBeUndefined();
+    const retry = page.getByRole("button", { name: "Retry refresh", exact: true });
+    await expect.element(retry).toHaveFocus();
     await captureParityState("source-import-refresh-failed-fixture");
-    refresh.mockResolvedValue(undefined);
-    await act(async () => button("Retry refresh")!.click());
+    const readback = deferred<undefined>();
+    refresh.mockReturnValue(readback.promise);
+    await retry.click();
+    await expect.element(retry).toHaveFocus();
+    await expect.element(retry).toBeDisabled();
+    await userEvent.keyboard("{Enter}");
     expect(refresh).toHaveBeenCalledTimes(2);
+    readback.resolve(undefined);
+    await expect
+      .element(page.getByRole("button", { name: "Return to game", exact: true }))
+      .toHaveFocus();
     expect(imported).toHaveBeenCalledOnce();
     expect(button("Return to game")!.disabled).toBe(false);
     expect(button("Retry refresh")).toBeUndefined();
@@ -424,13 +604,36 @@ describe("source intake dialog", () => {
 
   it("offers a return after saving and prevents a repeated import", async () => {
     const imported = prepareImport();
-    const refresh = vi.fn().mockResolvedValue(undefined);
+    const readback = deferred<undefined>();
+    const refresh = vi.fn().mockReturnValue(readback.promise);
     await openImportReview(refresh);
-    await act(async () => button("Copy into Portcove")!.click());
+    const apply = page.getByRole("button", { name: "Copy into Portcove", exact: true });
+    await apply.click();
+    await expect.element(apply).toHaveFocus();
+    await expect.element(apply).toBeDisabled();
+    await userEvent.keyboard("{Enter}");
     expect(imported).toHaveBeenCalledOnce();
+    readback.resolve(undefined);
+    await expect
+      .element(page.getByRole("button", { name: "Return to game", exact: true }))
+      .toHaveFocus();
     expect(button("Return to game")!.disabled).toBe(false);
     expect(button("Copy into Portcove")).toBeUndefined();
     expect(button("Use current location")).toBeUndefined();
+  });
+
+  it("keeps deliberate focus inside the dialog when the reviewed import finishes", async () => {
+    prepareImport();
+    const readback = deferred<undefined>();
+    await openImportReview(() => readback.promise);
+    await page.getByRole("button", { name: "Copy into Portcove", exact: true }).click();
+    const title = page.getByRole("heading", { name: "Check files for Example Port", exact: true });
+    title.element().focus();
+    readback.resolve(undefined);
+    await expect
+      .element(page.getByRole("button", { name: "Return to game", exact: true }))
+      .toBeEnabled();
+    await expect.element(title).toHaveFocus();
   });
 
   it("continues only after refresh and uses the saved copy rather than the picked path", async () => {
@@ -449,8 +652,10 @@ describe("source intake dialog", () => {
     await act(async () => button("Copy into Portcove")!.click());
     expect(button("Continue setup")).toBeUndefined();
     refresh.mockResolvedValue(undefined);
-    await act(async () => button("Retry refresh")!.click());
-    await page.getByRole("button", { name: "Continue setup", exact: true }).click();
+    await page.getByRole("button", { name: "Retry refresh", exact: true }).click();
+    const next = page.getByRole("button", { name: "Continue setup", exact: true });
+    await expect.element(next).toHaveFocus();
+    await next.click();
     expect(continueSetup).toHaveBeenCalledExactlyOnceWith(record("D:/Inbox/Game.z64"));
     expect(imported).toHaveBeenCalledOnce();
   });
@@ -659,149 +864,17 @@ describe("source intake dialog", () => {
     const installedSources: SourceRecord[] = [];
     const first = scenario === "bios" ? "bios" : "game";
     const replaceBios = scenario === "changed BIOS";
-    const storeCases: Record<
-      string,
-      {
-        store: "steam" | "gog";
-        title: string;
-        productId: string;
-        profileId: string;
-        subfolder?: string;
-        relative?: boolean;
-      }
-    > = {
-      "store originals": {
-        store: "steam",
-        title: "Dark Forces",
-        productId: "32400",
-        profileId: "dark-forces-pc-complete-installed-data",
-        subfolder: "Game",
-      },
-      "GOG originals": {
-        store: "gog",
-        title: "Dark Forces",
-        productId: "1421404433",
-        profileId: "dark-forces-pc-complete-installed-data",
-      },
-      Doom: {
-        store: "steam",
-        title: "DOOM 3",
-        productId: "9050",
-        profileId: "doom-3-classic-pc-131-pk4",
-        relative: true,
-      },
-      "BStone Steam AOG": {
-        store: "steam",
-        title: "Blake Stone",
-        productId: "358190",
-        profileId: "bstone-aliens-of-gold-originals",
-        subfolder: "Blake Stone - Aliens of Gold",
-      },
-      "BStone Steam PS": {
-        store: "steam",
-        title: "Planet Strike",
-        productId: "358310",
-        profileId: "bstone-planet-strike-originals",
-        subfolder: "Blake Stone - Planet Strike",
-      },
-      "BStone GOG AOG": {
-        store: "gog",
-        title: "Blake Stone",
-        productId: "1207658728",
-        profileId: "bstone-aliens-of-gold-originals",
-      },
-      "BStone GOG PS": {
-        store: "gog",
-        title: "Planet Strike",
-        productId: "1207658729",
-        profileId: "bstone-planet-strike-originals",
-      },
-      "BStone anthology AOG": {
-        store: "steam",
-        title: "Apogee Throwback Pack",
-        productId: "238050",
-        profileId: "bstone-aliens-of-gold-originals",
-        subfolder: "Blake Stone",
-      },
-      "BStone anthology PS": {
-        store: "steam",
-        title: "Apogee Throwback Pack",
-        productId: "238050",
-        profileId: "bstone-planet-strike-originals",
-        subfolder: "Planet Strike",
-      },
-    };
-    const selectedStore = storeCases[scenario];
-    const fromStore = selectedStore !== undefined;
-    const fromGog = selectedStore?.store === "gog";
-    const store = selectedStore?.store ?? "steam";
-    const title = selectedStore?.title ?? "Dark Forces";
-    const storeRoot = fromGog ? `D:/GOG Games/${title}` : `D:/Steam/steamapps/common/${title}`;
-    const folder = selectedStore?.subfolder ? `${storeRoot}/${selectedStore.subfolder}` : storeRoot;
-    const input = selectedStore
-      ? {
-          ...profile,
-          id: selectedStore.profileId,
-          kind: selectedStore.relative ? ("relative-file-set" as const) : ("file-set" as const),
-        }
-      : profile;
-    const pickerOpen = vi
-      .spyOn(picker, "pickSourcePath")
-      .mockImplementation(async ({ id }) => `D:/${id}.z64`);
-    const storeLookup = vi.spyOn(desktopApi, "storeGameInstalls");
-    if (selectedStore) {
-      storeLookup.mockResolvedValue({
-        checked_stores: [store],
-        skipped_entries: 0,
-        limited: false,
-        installs: [
-          {
-            store,
-            product_id: selectedStore.productId,
-            title,
-            saved_root_id: null,
-            path: storeRoot,
-            original_folder: { path: folder, profile_id: input.id },
-          },
-        ],
-      });
-    }
+    const { fromStore, fromGog, title, folder, input, pickerOpen, storeLookup } =
+      mockSelectedSetupDiscovery(scenario);
     const bios = { ...profile, id: "bios", label: "Fixture BIOS" };
     const transport = installInteractiveTransport("setup", (message) => {
       throw new Error(message);
     });
     const selectedRecord = (id: string, path: string) => ({ ...record(path), profile_id: id });
     if (replaceBios) installedSources.push(selectedRecord("bios", "D:/original-bios.z64"));
-    vi.spyOn(desktopApi, "workspaceSnapshot").mockImplementation(async () => {
-      const snapshot = workspace("setup");
-      const port = snapshot.catalog.ports.find((port) => port.id === "orchard")!;
-      port.source_profile = input.id;
-      port.bios_source_profile = fromStore ? null : bios.id;
-      snapshot.catalog.source_profiles = fromStore ? [input] : [input, bios];
-      snapshot.sources = [...installedSources];
-      const has = (id: string) => installedSources.some((source) => source.profile_id === id);
-      const reason = !has(input.id)
-        ? "missing_source"
-        : !fromStore && !has(bios.id)
-          ? "missing_bios"
-          : null;
-      const status = snapshot.statuses.find((status) => status.port_id === port.id)!;
-      status.active = null;
-      status.staged = null;
-      status.readiness = {
-        launchable: false,
-        pending_setup: false,
-        blockers: reason ? [reason] : [],
-      };
-      status.port_actions = [
-        {
-          action: "install",
-          availability: reason ? "waiting" : "allowed",
-          reason: reason ?? "available",
-        },
-      ];
-      return snapshot;
-    });
+    vi.spyOn(desktopApi, "workspaceSnapshot").mockImplementation(async () =>
+      selectedSetupWorkspace(input, fromStore ? null : bios, installedSources),
+    );
     vi.spyOn(desktopApi, "inspectSourceIntake").mockImplementation(async (id, paths) => ({
       ...intake(paths[0]!),
       profile_id: id,
@@ -878,17 +951,14 @@ describe("source intake dialog", () => {
     });
     const install = vi.spyOn(desktopApi, "install");
     const launch = vi.spyOn(desktopApi, "launch");
-    const register = async (id: string) => {
+    const register = (id: string) => {
       const label =
         id === "bios"
           ? "Choose BIOS file to check"
           : fromStore
             ? `Check ${title} files from ${fromGog ? "GOG" : "Steam"}`
             : "Choose game files to check";
-      await page.getByRole("button", { name: label, exact: true }).click();
-      await page.getByRole("button", { name: "Use current location", exact: true }).click();
-      await page.getByRole("button", { name: "Use current location", exact: true }).click();
-      await page.getByRole("button", { name: "Continue setup", exact: true }).click();
+      return registerSelectedSource(label);
     };
     try {
       localStorage.clear();
@@ -898,23 +968,7 @@ describe("source intake dialog", () => {
           <App />
         </LocalizationProvider>,
       );
-      await page.getByRole("button", { name: "Discover", exact: true }).click();
-      await page.getByRole("textbox", { name: "Search Discover" }).fill("Orchard Quest");
-      await page.getByRole("button", { name: /^Orchard Quest(?:[,. ·]|$)/u }).click();
-      if (fromStore) {
-        await page
-          .getByRole("region", { name: "Game actions", exact: true })
-          .getByRole("button", { name: "Choose game files", exact: true })
-          .click();
-      } else {
-        await page.getByRole("tab", { name: "Game files", exact: true }).click();
-        await page
-          .getByRole("button", {
-            name: first === "game" ? "Check game files" : "Check required BIOS",
-            exact: true,
-          })
-          .click();
-      }
+      await openSelectedSetup(fromStore, first);
       await register(first);
       const reviewsBeforeRemainingInput = fromStore ? null : review.mock.calls.length;
       const next = first === "game" ? "bios" : "game";

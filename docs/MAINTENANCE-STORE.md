@@ -47,6 +47,105 @@ unconfirmed writes. The schema owner can then set the singleton
 `portcove_maintenance_meta.discovery_intake_activation.active` to true. An
 executor login has read-only access to that flag.
 
+### Discovery collection
+
+Migration `0007` stores [unattended discovery collection](DAILY-PORT-DISCOVERY.md#unattended-collection).
+It adds the concepts the history tables cannot represent:
+
+- `discovery_collection_state`: one fenced collector state per scope (`primary`),
+  with its revision, the digest of the source and query definitions that wrote
+  it, and the current lease.
+- `discovery_collection_attempts`: each run's acquisition ticket (from
+  `acquire_collection()`), activation generation, Portcove revision, runner,
+  committed pages, outcome and bounded result. A run whose lease is taken over
+  closes as `expired`; its committed pages remain.
+- `discovery_observations` (append-only): positive provider evidence keyed by
+  provider, provider-issued repository ID, parser version and normalized content
+  digest. An observation exists before any canonical identity. The path at the
+  time is retained, and a reused path never inherits another repository's ID.
+- `discovery_watches` and `discovery_watch_transitions` (append-only): the
+  current typed waiting condition per provider subject and one row per episode.
+  Changed evidence or status opens a new generation, so A to B to A remains three
+  episodes; unchanged evidence is quiet.
+- `discovery_lead_records` (migration `0009`): the collector's lead records,
+  one row per provider repository ID in a scope. The state document keeps the
+  rest of the continuation. A commit upserts only records that changed and
+  rewrites no unchanged row. Hydration requires each lead ID to be a unique,
+  positive, safe JSON integer. A malformed ID fails the shared read. The
+  collector records the failure and closes its owned lease before querying
+  providers or committing any collection state.
+
+Writes go only through `discovery_acquire`, `discovery_commit` and
+`discovery_finish`. They check collection activation, the lease token and the
+lease generation; commits also check expiry and the expected revision. They then commit state, observations
+and watch changes in one transaction. The collector role may execute them; the
+report role reads.
+
+Stored state has no fixed size bound; migration `0008` removed the original
+8 MiB check. The worker sizes its transfer admission from the stored state and
+recent runs, so reads and commits stay inside an admitted, measured allowance.
+`definition_sha256` records the collector definitions (state format,
+parser version, search families and curated lists). A worker whose definitions
+differ resends its observations; cursor compatibility itself comes from each
+search slice's recorded query contract. Discovery tables are ordinary backup tables. A complete table whose digest and
+row count match the verified local seed is reused without sending its rows over
+the network. Changed lead and discovery observation tables compare full-row
+fingerprints by their existing primary keys; only changed or new rows cross the
+network, while removed rows are omitted from local reconstruction. Migration `0011` separates curated-list external hints into keyed rows under
+the existing collector revision. The migration preserves all hint values and
+recomputes the compact continuation digest. Complete logical acquire and
+commit wrappers retain the existing caller contract, while the old compact
+functions are private to the wrappers. Current collector and read-only consumers
+hydrate the normalized hints separately in bounded pages, including cold reads
+without a seed and invalidated warm reads. The complete legacy wrapper still
+reassembles hints on the server; older direct state readers must upgrade.
+The final pending migration and role contract commit together. A failed role
+contract cannot leave the latest migration ledger entry committed without its
+callable permissions. The new hint table participates in
+whole-table and row-delta recovery. The maintained collector submits changed
+hint rows and explicitly removed keys against its confirmed lease and revision,
+using a compact continuation and the existing atomic commit fence. When no
+confirmed client baseline is available, it submits the complete logical state
+instead. An exact retained revision reacquire omits the state without rebuilding
+the hint document on the server. For cold hosted reads, the discovery job can reuse the existing independently
+verified recovery artifact. It restores the seed in a separate local PostgreSQL
+instance without production credentials and reads bounded primary-key pages
+containing actual restored hint and lead payloads with their fingerprints.
+An earlier resource inspection can defer before another operation settles.
+Keep the seed available for discovery's own allowance check in that case, since
+the seeded read can fit while the cold read still exceeds the available bytes.
+After fenced compact acquisition, the
+production database compares those fingerprints and returns changed/new rows
+and removed keys. The current continuation always comes from production.
+An unavailable seed, a seed row beyond the local client response limit, or an
+oversized delta falls back to the complete read when admission permits it;
+no additional public cache or artifact is published. Initial admission can instead use a measured seed plan: a single read-only
+statement returns the exact delta JSON sizes and the production revision,
+activation generation and definition. The collector uses the same frozen seed
+fingerprints and acquires only that revision. Each response is capped at its
+measured size; a moved or oversized plan defers rather than falling back to an
+unadmitted complete read. If no usable plan exists, the complete-read admission
+remains the fallback. For the revision-fenced initial discovery read, the
+measured response envelope plus acknowledgement and protocol headroom replaces
+the 16 MB bootstrap estimate. A later pass can use the exact committed revision
+it holds in memory and reserve for grant and commit acknowledgements. The
+existing acquire fence checks the revision, generation, definition and
+committing attempt. On a mismatch PostgreSQL omits the state from the response,
+the worker releases the attempt it acquired, and the next run needs separate
+complete-read or measured-seed admission. The provider ceiling and recovery
+reserve do not change. Other operation estimates retain conservative defaults.
+Admission evidence identifies the reservation basis. Full-read discovery
+admission uses the larger of the measured previous receive payload and the
+current cold-read estimate, plus acknowledgement and protocol headroom, rather
+than counting the same acquire twice. The provider ceiling is unchanged.
+
+Collection has its own activation (`collection_active`) and
+`collection_generation` on the activation singleton. Portable restore clears
+both activation flags and advances the generation, so a lease taken before the
+backup cannot commit after reactivation. Reactivate collection only after
+deciding that the restored store is the single active writer; the worker resumes
+from the restored revision.
+
 ## Canonical identities
 
 `subject_key` is `<kind>:<identity>` using an existing canonical identity:
@@ -164,13 +263,13 @@ in this section runs unchanged against any PostgreSQL host and generic runner.
   transaction runs at `READ COMMITTED`, so its checks see every run committed
   while it waited for its locks.
 
-- **Reassessment.** Every complete collection re-reads Core for every authored
-  port; with unchanged inputs that only re-verifies (`verified_run_id`,
-  `verified_at`). A new assessment is recorded only when the subject's catalog
+- **Reassessment.** A full collection re-reads Core for every authored port,
+  and a selective one for every port the store selects; with unchanged inputs
+  a read only re-verifies (`verified_run_id`, `verified_at`). A new assessment is recorded only when the subject's catalog
   fact changes (authored record, operational definition or scoped
   qualification at the pinned revision), Core's output for the port changes
-  (embedded catalog and listings, Core code, catalog-wide hold policy, the
-  platform, or recommendation observations Core filters by the current time),
+  (embedded catalog and listings, Core code, the port's holds and listing
+  restrictions, the platform, or recommendation observations Core filters by the current time),
   or the assessment policy changes (API schema or projection version). Only a
   changed result records a transition. A rebuild with the same output, a failed
   run, or a port Core could not read in a partial run records neither. The
@@ -180,37 +279,96 @@ in this section runs unchanged against any PostgreSQL host and generic runner.
   latest of those and the assessment time, because assessments are deduplicated
   by input and a return to earlier inputs reuses the older assessment) and when
   it was last re-verified.
-  - **Selective reassessment (opt-in, migration 0004).** `collect --all
+  - **Selective reassessment (migrations 0004 and 0010).** `collect --all
     --targets --reassess changed` reuses a subject's stored Core result
-    without calling Core. Every condition must hold, otherwise the run is full
-    and `collect` reports why:
+    without calling Core. The daily workflow uses it. Every run-level
+    condition must hold, otherwise the run is full and `collect` reports why:
     - The Core build's source binding is verified: its recorded source
       revision is this checkout's, every keyed path is clean at collection
-      time, and it uses the compiled catalog with no features. The binding
-      trusts the build's recorded revision; the hosted workflow builds from the
-      checked-out commit. Build profile, flags and toolchain settings outside
-      the keyed files are assumed fixed.
-    - The reuse key matches the latest Core run of the source, which is
-      complete. The key is a digest of the Git object IDs of `crates`,
-      `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and `vendor`, the
-      producer's compiled catalog and listings digests and features, the API
-      schema, projection, platform and isolation; the binary digest is
-      excluded because every rebuild changes it.
-    - A full read under that key completed within 7 days (the latest full
-      read by store order, not by a runner's clock).
-    - No catalog `observed_at` falls between that full read and now: Core
-      shows clock-dated observations only once their time has passed.
-    - The subject's catalog fact and stored Core result are unchanged members
-      of the baselines the decision read; if another collection finishes in
-      between, the run is refused whole.
+      time, it uses the compiled catalog with no features, and its embedded
+      catalog and listings digests equal the reviewed files. The binding
+      trusts the build's recorded revision; the hosted workflow builds from
+      the checked-out commit. Build profile and flags outside the keyed
+      files are assumed fixed.
+    - The latest Core run of the source is complete, and the latest
+      complete full read is less than 7 days old. The store picks that read
+      by acquisition order; its age is its `started_at`, written by the
+      runner that took it, compared with the collecting runner's clock, so
+      clock skew between runners shifts the window by that skew. That weekly
+      full read is the periodic reconciliation: it re-reads every subject
+      under one build, so a dependency the model below missed cannot
+      persist for more than about a week.
+    - The binary's catalog inspection succeeded in the same run. Core
+      validates the whole embedded catalog on load and refuses every port
+      when it fails, so a selective run never reuses results across a
+      catalog that no longer loads.
+  - **Each subject's dependencies** (`scripts/maintenance-assessment-scope.mts`).
+    A fresh-library `port-capabilities` report depends on:
+    - the mechanism: each repository file in the binary's Cargo dep-info
+      (`target/<profile>/portcove.d`) by Git object ID, every package
+      manifest, `Cargo.lock`, `rust-toolchain.toml`, `vendor`, other
+      out-of-tree build inputs by content. Cargo's binary dep-info does not
+      record build environment values, so every variable compiled sources
+      read with `env!` or `option_env!` (other than Cargo's manifest-derived
+      `CARGO_*`) is declared with its readers and why it cannot change a
+      capability report: `PORTCOVE_SOURCE_REVISION` only labels the producer
+      in target inspection, and `PORTCOVE_GITHUB_CLIENT_ID` only serves
+      sign-in. A test fails when a source reads an undeclared variable or a
+      declared one elsewhere. Test-only modules, other crates and data that
+      the binary does not embed are not mechanism.
+    - the shared data: everything in the embedded `catalog.json` and
+      `listings.json` that is not partitioned to one port, including fields
+      or `source_catalog` arrays the module does not declare and records that
+      no port reaches;
+    - the subject's partition: its `ports[]` and `listings[]` entries and the
+      `source_catalog` records it reaches. A record is reached when it names
+      the port in `port_id` or `scope.port_id`, or when its `id` equals any
+      string already in the partition, repeated to a fixpoint. Another port's
+      or listing's entries join in both directions when either names the
+      other's ID in any field (today `original_game.id` and
+      `artwork.game_slug`), whether or not Core follows that field;
+    - the policy: API schema, projection, platform identity, compiled
+      features and isolation, and the Git blob IDs of the collector's own
+      code (`scripts/maintenance-inventory.mts` and
+      `scripts/maintenance-assessment-scope.mts`), so any edit to either
+      re-assesses every subject once even without a version bump;
+    - time: Core compares numeric `observed_at` values with its clock.
+  - The subject's scoped key digests the mechanism, shared data, policy and
+    its own partition. Doubt never narrows it. Missing, stale, unparseable or
+    foreign dep-info, or a dep-info input that is missing or dirty at the
+    revision, keys the mechanism by the whole Core tree as before; that tree
+    contains the catalog, so any change then reassesses everything.
+  - **Bindings (migration 0010).** `core_reuse_bindings` holds one row per
+    source and subject: the scoped key, catalog fact digest and Core result
+    digest of its last real read, the run and the run's start. Only an
+    in-progress run of the same source may write a row, and never over a row
+    from a newer acquisition; rows are never deleted. A read rewrites its row
+    only when the key, fact, result or newest visible clock value changed.
+    The row keeps the clock value its read saw (`visible_until`), or -1 when
+    a value became visible while Core read, so the next run reads it again.
+  - **Store-side selection.** `core_reassessment_due(source, desired)` takes
+    each subject's key, fact digest and newest `observed_at` visible now. It
+    returns only the subjects that need Core, with the first reason that
+    applies: `unbound`, `scope-changed`, `catalog-changed`, `result-changed`
+    (the binding's result is no longer the source's latest member) or `clock`
+    (the newest `observed_at` visible now differs from the one the read saw,
+    so a later value, or a runner whose clock is behind the reader's, both
+    force a read). The collector reads
+    those subjects and reuses the rest. Time-dependent inputs therefore stay
+    in the decision through each subject's read time; they are never cached.
   - A reused subject is an unchanged member: no observation, assessment,
     transition or verification, so its `verified_at` stays at the last real
     Core read. The run records `reassessment` (`full` or `selective`),
-    `reuse_key` and `reused_count`, all fixed when it starts; full runs record
-    their key too, as later anchors. The report's Sources table shows a
-    selective run's reused count. Because the key covers the whole `crates`
-    tree, reuse applies only while no Core code or catalog file changed; at
-    today's commit rate most runs are full. The daily workflow stays full.
+    `reuse_key` (the shared base key) and `reused_count`, all fixed when it
+    starts. `collect` also reports the mechanism mode, the selection's
+    reasons and the Core read's process count and duration. The report's
+    Sources table shows a selective run's reused count.
+  - Measured on `main` from 2026-11-17 to 2026-11-23 (550 first-parent
+    commits): 98 commits changed only catalog data and would reassess 1,495
+    subjects in total instead of 155,880; 35 changed only Core files outside
+    the binary and reassess none instead of 57,315. Every day in that window
+    also changed compiled Core code, which reassesses every subject, so the
+    daily scheduled run remained a full read.
 - **Reconsiderations.** Typed as `technical_hold`, `intentional_deferral`,
   `upstream_change` or `evidence_refresh`, each with the owner or policy reference
   required to revisit it. Conditions are immutable, and an intentional deferral is
@@ -232,11 +390,11 @@ in this section runs unchanged against any PostgreSQL host and generic runner.
 `scripts/maintenance-store/roles.sql` is idempotent and is applied after every
 migration and every restore. It defines three `NOLOGIN` group roles:
 
-| Role                             | May write                                                                            |
-| -------------------------------- | ------------------------------------------------------------------------------------ |
-| `portcove_maintenance_collector` | Runs, observations, assessments, transitions, reconsiderations and new notifications |
-| `portcove_maintenance_executor`  | Operations, intake checkpoints and notification delivery state                       |
-| `portcove_maintenance_report`    | Nothing; read-only                                                                   |
+| Role                             | May write                                                                                                                               |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `portcove_maintenance_collector` | Runs, observations, assessments, transitions, reconsiderations and new notifications; discovery collection through its fenced functions |
+| `portcove_maintenance_executor`  | Operations, intake checkpoints and notification delivery state                                                                          |
+| `portcove_maintenance_report`    | Nothing; read-only                                                                                                                      |
 
 All three can read. None owns or alters the schema. Operators grant membership
 to their own login roles outside the repository; the migrating role owns the
@@ -298,7 +456,8 @@ PORTCOVE_MAINTENANCE_DATABASE_URL="$RESTORE_TARGET_URL" node scripts/maintenance
   with the manifest in one transaction, so any difference rolls the whole restore
   back and the target stays empty for a retry. Verification uses the backup's
   own schema. Any newer migrations of the checkout, and the role contract, then
-  apply in that same transaction.
+  apply in that same transaction. The restore proof records the original schema
+  and its verified manifest separately from the current schema and its digests.
 - Use `psql`, `pg_dump` and `pg_restore` from one PostgreSQL client
   installation whose major version matches the server (set
   `PORTCOVE_POSTGRES_BIN` when `PATH` mixes versions). Restore renders the dump
@@ -379,8 +538,12 @@ node scripts/maintenance-inventory.mts report --output work/maintenance-report/2
   `index.html` to a new directory, renamed into place when complete. The report
   lists each source's latest run, coverage and revision, and each subject's
   current Core assessment, history and latest observations, and whether the
-  latest Core run assessed it, recorded a gap or did not include it. Unsupported sources
-  and published delivery are shown as unknown with their reasons.
+  latest Core run assessed it, recorded a gap or did not include it. The report
+  query returns shared port facts once per port and keeps platform-specific
+  assessments and Core observations separate. The same port facts also supply
+  the route coverage calculation for assessed ports. The report builder uses
+  that single database snapshot to produce the existing JSON and HTML.
+  Unsupported sources and published delivery are shown as unknown with their reasons.
   - The subjects table searches every column: each word must appear somewhere
     in the row, including linked work, upstream, offering, qualification,
     attention and next action. Filters narrow it by host platform, Core
@@ -416,7 +579,28 @@ node scripts/maintenance-inventory.mts collect --cli target/release/portcove --a
 ```
 
 - `--all` covers every authored record committed at `HEAD`, not a sample.
-  - Core is called for each port with bounded concurrency (`--concurrency`, default 4).
+  - Core is read with bounded concurrency (`--concurrency`, default 4). A CLI
+    that advertises `port-capabilities-batch` reads up to 200 ports (and
+    24,000 argument characters) per process with one catalog load; each
+    port's report, or refusal code and message, is what the single-port
+    command returns. A batch that exceeds its 120-second or 16 MiB budget is
+    split in half, down to single ports; a single port that still exceeds it
+    is a gap (`batch-time-budget` or `batch-output-budget`), so the run is
+    partial and the next one reads everything. `collect` reports the largest
+    batch output and the number of splits. Splitting alone could run up to
+    2n-1 processes for an n-port chunk (399 for 200 ports, about 13 hours at
+    120 seconds each), so the whole Core read also has a 15-minute deadline:
+    no process starts after it, each process's time budget is cut to what
+    remains, and every port not yet read is a gap (`core-read-deadline`).
+    The worst case is therefore the 15-minute read plus the 15-minute
+    collection transaction, inside the hosted step's 40 minutes; the run is
+    then partial and the next one is full. The one-process-per-port fallback
+    starts no process after the deadline either. A batch process whose output is
+    otherwise not a valid envelope stops the collection, which then records
+    nothing. On the 1,649-port catalog (debug build,
+    Linux x86-64) that is 9 processes and about 16 seconds instead of 1,649
+    processes and about 410 seconds. An older CLI is read one port per
+    process.
   - The Core source is per host platform, for example
     `core-port-capabilities-linux-x86-64`. Assessments, transitions and
     notifications use the platform-qualified subject `port:<id>@<platform>`, so
@@ -717,14 +901,20 @@ publication has been verified.
 
 `--upstream` (with `--all`) adds the `upstream-observations` source.
 
-- **Input:** the checkpoint recovery snapshot of the newest completed
-  `configured-upstream-observer.yml` run on `main` from a natural schedule or a
-  push (`producerEvents`), with a `success` or `failure` conclusion, created in
-  the last 24 hours, that still retains its unexpired
-  `upstream-observer-checkpoint-<config_sha256>-<run>-<attempt>` artifact. Gated
-  push runs and runs whose export did not retain a snapshot are passed over.
-  - The maintained GitHub client reads up to 24 completed runs per producer
-    event and checks candidates newest-first, with at most 56 metadata GETs.
+- **Input:** the newest unexpired checkpoint recovery snapshot from the
+  `configured-upstream-observer.yml` workflow on `main`, for a schedule or a
+  push (`producerEvents`) in the last 24 hours. Completed workflows with a
+  `success` or `failure` conclusion remain eligible. A queued or in-progress
+  workflow is eligible after its exact run attempt has one completed, successful
+  `observe` job. Independent package-drift jobs may still be running.
+  Gated push runs and runs without an
+  `upstream-observer-checkpoint-<config_sha256>-<run>-<attempt>` artifact are
+  passed over. An unverified active job leaves the completed-run path available.
+  - The maintained GitHub client samples up to 32 recent runs across all
+    states and the 24 most recent completed runs per producer event. It checks
+    up to eight active and 24 completed candidates per event, newest first,
+    with at most 90 metadata GETs. Active lookup verifies a complete inventory
+    of at most 32 jobs for the exact run attempt.
     Push runs that handled admission only cannot displace the scheduled window.
     The in-memory artifact transfer uses the observer's sixteen-MiB streaming
     snapshot limit.
@@ -1033,6 +1223,25 @@ nothing.
   roadmap identity no issue condition changes.
 - The condition records the source, the Project status or hold reason, and the
   issue's explicit blocker and resume condition when recorded (`null` otherwise).
+  For a Blocked issue without an explicit resume condition, existing GitHub
+  blocking relationships supply a sorted set of dependency issue references
+  with immutable node IDs and repository-qualified URLs. The report matches
+  each dependency's node ID, issue number, URL, and state against the complete
+  issue facts for the owner's repository. Legacy facts without identity and
+  dependencies outside that repository remain unknown. The report derives a wake signal:
+  `waiting` while a dependency is open, `review-ready` when every recorded
+  dependency is observed closed, and `unknown` when coverage or identity
+  disagrees. A dependency closing does not lift the hold, rewrite Project
+  fields, or replace an explicit owner condition. Deferred work never uses
+  dependency closure to change its authority.
+- The collection receipt includes a derived `backlog_lifecycle` summary when
+  the configured Project identity is known. The report uses complete repository
+  issue coverage and their memberships in that Project. It distinguishes neutral
+  Inbox and Triage Watchlist inventory, positive planning signals, missing
+  planning fields, active work, other dispositions, and unavailable membership.
+  Closed issues and known archived-only memberships are excluded.
+  Missing or ambiguous membership is reported, not interpreted as unassigned
+  work.
 - A complete read that no longer records a pending condition resolves it under
   its recorded authority, naming the observing run: `satisfied`
   (`condition-lifted`) when the Status or hold is gone, or `withdrawn`
@@ -1042,6 +1251,18 @@ nothing.
 - Technical viability never resolves a deferral. For each pending deferral, the
   report lists the linked port assessments that changed after it was recorded,
   for its authority to reconsider.
+- A pending technical hold can show `material_evidence` in the report. It uses
+  post-hold changes to retained upstream facts and verified Core capability
+  output. A Project hold needs a fresh complete issue read and the catalog's
+  canonical link to the open issue. A Core acquisition hold uses its exact port
+  identity. Upstream evidence needs an immutable repository identity, fresh
+  collection with verified membership, and complete evidence for that port.
+  The observer must record a change in comparable provider facts. A scheduling
+  clock reset after a catalog edit and a first observation do not count.
+  Core output must belong to the current verified platform read and come from
+  a changes-only observation. Each signal includes the port, date and
+  evidence digest. Upstream signals also identify the provider repository. A signal gives the recorded owner evidence to review and
+  leaves the hold and its workflow unchanged.
 - Episodes have their own IDs: a condition lifted and later recorded again
   becomes `<id>.1`, so a return to an earlier state stays in history, while an
   unchanged read writes nothing.
@@ -1174,7 +1395,11 @@ The intake workflow reads back the authenticated bot receipt and records its
 comment URL and exact body digest against the original planned operation. The
 daily inventory reuses its one verified native queue read to reconcile before
 refreshing handoff conditions. Failed or partial intake reads retain the original
-plan. A receipt transaction failure records an intake-specific gap. Other source
+plan. The scheduled workflow records a resource deferral separately from a
+verified receipt read or a failure. A deferred read supplies no revision fence
+or audit tickets and retries at the next scheduled opportunity. Its resource
+admission evidence records the limiting condition and provider reset, when
+available. A receipt transaction failure records an intake-specific gap. Other source
 collections, reporting, backup and restore continue, and the receipt outcome is
 checked after the report and backup are retained. An owner can use the intake workflow's `receipts` mode after an
 interruption. These paths make no new intake or Project mutation. They require
@@ -1224,15 +1449,17 @@ node scripts/maintenance-inventory.mts handoffs --record
 - No dispatch command exists.
 
 **Report.** "Next action" columns in the subjects and hosted-intake tables show
-the action, invocation, authority, `dispatch disabled: <reason>; resume:
+the action, invocation, authority, the agent route when one is authorized
+(`Agent route (<scope>): …`), `dispatch disabled: <reason>; resume:
 <condition>`, the receipt, and the open operation with its fence (marked stale
 when it predates the current sequence or applicable assessment). Handoffs are not listed as inventory
 subjects. The changes-only digest includes handoff transitions with their
 recorded condition (`handoff_condition`) and names the same action as the
 report.
 
-The registry keeps executor dispatch, separate handoff schedules, digest posting
-and publication disabled. The [hosted operation](#hosted-operation) records
+The registry keeps executor dispatch, separate handoff schedules and publication
+disabled. Scheduled runs deliver the changes-only digest
+([digest delivery](#changes-only-digest)). The [hosted operation](#hosted-operation) records
 handoffs daily and hands verified pending final audits to the native intake
 worker on the same run. Other work continues through its recorded resume
 condition and existing executor.
@@ -1240,9 +1467,24 @@ condition and existing executor.
 **Executor contract.** `handoffContracts` in the same module gives every kind a
 typed contract. It is pure data and a pure reducer, `applyHandoffEvent`. It
 reads no store, makes no network call, uses no credential and dispatches
-nothing. Dispatch stays `disabled` for all six kinds, and a test asserts it.
-That includes the three routine kinds: their dispatch also stays disabled
-until the owner explicitly decides how executor credentials are delegated.
+nothing. Store-driven dispatch stays `disabled` for all six kinds, and a test
+asserts it.
+
+**Agent routes.** On 2026-11-29 the owner authorized a daily agent executor
+(#9530). It reads the delivered digest on #4129 and acts through the owner
+account's existing guarded-merge route. It uses no new credential. Each
+registry entry's `agent_route` states its scope, and both the report's next
+action and the digest show it:
+
+| Kind                                                      | Route      | What the executor may do                                                                                                   |
+| --------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `release-health-condition`, `upstream-observer-exception` | `deliver`  | Open and guarded-merge the accounting or fix PR. The original scheduled report or retained checkpoint remains the receipt. |
+| `release-content-finding`                                 | `prepare`  | Open the hold PR. It merges only after a person confirms the finding.                                                      |
+| `release-health-relocation`                               | `evidence` | Dispatch the read-only `upstream-relocation-evidence.yml`. The rename stays a reviewed catalog change.                     |
+| `hosted-intake-blocked`, `hosted-intake-holds`            | none       | Owner-only: they spend the Project credential and change intake decisions.                                                 |
+
+The store still clears a handoff only from its original receipt. An agent PR or
+dispatch is never recorded as completion.
 
 - **Deciding facts:** the source, the stored facts, the condition fields covered
   by the assessment's `input_digest` and the excluded fields. They match the
@@ -1265,7 +1507,11 @@ until the owner explicitly decides how executor credentials are delegated.
   the open operation under the same key, so a holder must re-read. A changed
   finding abandons the open operation and plans a new one. Claim, checkpoint
   and complete events name the `operation_id` they act on. An event for an
-  earlier record of the handoff is refused as `superseded-operation`.
+  earlier record of the handoff is refused as `superseded-operation`. A new
+  completion event for the same record must still match its fence before it
+  can acknowledge an identical receipt. The adapter must serialize fresh
+  current-store observations and their application per subject. The opaque
+  run identifier alone cannot order delayed observations.
 - **Lease and checkpoint:** routine kinds have a 30-minute lease. A live lease
   has one holder; another claim is refused. The first claim after expiry
   reclaims it once, counts the reclaim and resumes after the last completed
@@ -1334,11 +1580,13 @@ never comment on or edit issues or Project fields, or dispatch any workflow. It
 must never use the Project, signing or publication credentials or any delegated
 token. It must never publish, call an AI service, choose a remedy or act on a
 moved fence. The release-content plan also never confirms game data, writes a
-hold or accounting entry, or starts relocation evidence.
+hold or accounting entry, or starts relocation evidence. These limits apply to
+this deterministic job. The owner-authorized daily agent executor acts
+separately, within each kind's [agent route](#executor-handoffs).
 
-The owner-only kinds (`release-health-relocation`, `hosted-intake-blocked`,
-`hosted-intake-holds`) stay inert owner intake. Their executors need owner
-authority, which has not been granted.
+The intake kinds (`hosted-intake-blocked`, `hosted-intake-holds`) stay inert
+owner intake. `release-health-relocation` remains owner authority for the
+rename. The agent executor may only dispatch its read-only evidence workflow.
 
 **Persistence not yet added.** The `operations` table holds the fence sequence
 and assessment, executor, state, revision and receipt reference and SHA-256.
@@ -1359,9 +1607,18 @@ checkpoint 5 and is recorded there.
 
 The daily 04:47 UTC run collects every declared source, records eligible
 handoffs, takes a portable recovery point and renders inventory and digest files
-from that recovery point on a local PostgreSQL server. Existing Core input
-digests let unchanged assessments be reused. A full Core pass still runs when
-inputs change or the last compatible full pass reaches seven days. A failed
+from that recovery point on a local PostgreSQL server. Core results whose
+[scoped dependencies](#storage-contract) are unchanged are reused; the store
+selects the subjects whose inputs changed or whose clock-dated facts became
+visible. A full Core pass still runs when no complete full pass finished in
+the last seven days. Collection is fenced to the hosted intake revision that
+`reconcile-intake-receipts` verified at the start of the run. Intake comments
+arrive continuously, so a newer revision at collection time (`revision_mismatch`)
+is a recorded deferral: the hosted-intake run is recorded as partial with an
+`intake-receipt-fence` gap, so its handoffs are not reassessed and the last
+reconciled ones stay current; the evidence records the reason, the run warns and
+the next run retries. A failed, incomplete or missing
+intake observation still fails the run. A failed
 source preserves its last verified data. The backup checks the committed store
 independently of the collection exit status.
 
@@ -1403,7 +1660,14 @@ record their own outcomes. The metered steps also require
 project. A personal token from a dedicated Neon Collaborator with only this
 project's Viewer grant can supply that access. Project-scoped organization keys
 have Editor rights. The application checks effective Viewer access before using
-the metadata response. See [Neon API keys](https://neon.com/docs/manage/api-keys)
+the metadata response. The meter makes three reads (project, production branch
+and endpoints). A failed reading names each read that failed, with its HTTP
+status and Neon's own error message, in the deferred admission's
+`resource.jsonl` evidence; the credential is never retained. When every read
+reports the project as not found, the reading also names the credential's
+identity by opaque ids only: the Neon user it belongs to and whether that user is
+a member of the owning organization (other memberships are not recorded), or
+that it is not a personal key. See [Neon API keys](https://neon.com/docs/manage/api-keys)
 and [Neon user permissions](https://neon.com/docs/manage/user-permissions).
 
 During local PostgreSQL replay, pass the existing `--database-env` or
@@ -1424,16 +1688,38 @@ There is no separately committed recovery time. The independent restore job
 retains its existing 20-minute job budget and records actual restore duration.
 
 The newest retained backup with matching independent restore evidence seeds the
-next export. A manual recovery request can reuse a verified backup under 20 hours
+next export. Recovery checks the output path and scratch connection settings
+before requesting provider admission and again when each attempt starts.
+A manual recovery request can reuse a verified backup under 20 hours
 old after matching protected table digests and sequence values. PostgreSQL compares ordered content hashes and row counts for the
 retained prefix of each large append-only table under one exported snapshot.
-When a prefix matches, only newer rows cross the network. A mismatch requires
+If the full-table digest and row count match the verified local history, that
+digest also proves the complete prefix. Only changed history needs a separate
+prefix query. When a prefix matches, only newer rows cross the network. A mismatch requires
 that table's full payload to fit the admission. The schedule requests a larger
-envelope when the retained recovery point is more than 30 hours old. Beyond 54
-hours, a live meter can admit a full recovery envelope. Incomplete GitHub
-inventory never implies that the prior backup is missing. All smaller tables, including
-mutable state and the migration ledger, come from the same snapshot. The
-independent reconstruction loads current schema and data, preserves sequence
+catch-up envelope when a verified recovery point is more than 30 hours old,
+regardless of age beyond that threshold. If an initial attempt has verified the
+seed locally but the live allowance cannot fit the requested envelope, admission
+can use the remaining bytes after outstanding charges and reserves. The remaining
+allowance must be at least 8 MB for preflight and protocol overhead. If the same-snapshot preflight finds
+that the export requires more capacity, recovery requests one newly admitted
+attempt sized to the measured estimate. Recovery without a verified seed
+starts with the full envelope. Incomplete GitHub inventory never implies that
+the prior backup is missing. The export compares
+all other protected tables with the actual restored local seed under the same
+production snapshot. Identical complete tables are copied locally; changed or
+unavailable tables are exported normally. The transfer ceiling excludes only
+the proven local copies. For the row-delta discovery tables, the source
+returns only changed or removed keys under the same exported snapshot; the
+export transfers current rows for those keys and loads matching rows from the
+local seed. If the key plan cannot fit admission or is not cheaper than the
+full export, the original table path applies. The receipt accounts for both
+key-plan and delta-row transfer and lists the reused tables. Full-table digest
+verification still covers every reconstructed row before a standalone backup
+is written. The
+activation singleton is always exported from production, and portable restore
+still deactivates writers. The independent reconstruction loads current schema
+and data, preserves sequence
 values and verifies all protected table hashes before writing a new standalone
 ordinary PostgreSQL dump. The new dump has no runtime dependency on its seed
 artifact. Portable restore still clears discovery intake activation.
@@ -1462,15 +1748,48 @@ run, attempt where needed, source revision and trigger. A successful delivery
 with a saved output can satisfy an equivalent request. Cancellation or an
 uncertain outcome leaves its full reservation charged for the period. A completed
 operation records a logical PostgreSQL response estimate with a protocol margin.
-It stays provisionally charged alongside the project meter until period reset
-because a rise in the meter can belong to another client. This deliberately
-overcounts overlap instead of treating an immediate API delta as command bytes.
+A recovery explicitly deferred before starting any file export also records its
+measured SQL response bytes, including exported-snapshot queries, with a
+conservative protocol allowance. Only that known preflight outcome can settle
+on its measured estimate; unknown and partially executed failures keep their
+full reservation. The measurement stays charged alongside the project meter until the meter has settled past it:
+once a sample is taken at least two hours after the operation finished, the
+cumulative counter already includes that transfer, whichever client caused it,
+and the estimate is no longer added on top. Neon refreshes usage roughly every
+15 minutes. A recent completion is still charged in full, because a rise in the
+meter can belong to another client and an immediate API delta is never treated
+as command bytes. Running, cancelled and uncertain operations keep their full
+reservation for the period. The window assumes Neon's counter has not stalled for more than
+two hours. With the November cutover reading, whose sample time is fixed, an
+operation that finished after that sample never settles and stays charged.
 Evidence shows the difference that can be attributed only as a lower bound
 and leaves exact unattributed transfer unknown.
 
 `resource.jsonl` in the existing evidence artifact records sample, operation,
 remaining bytes, unreconciled charges, future recovery provision, retry condition
-and outcome. The GitHub summary reports deferred work and the dated recovery point.
+and outcome. A settlement line also records the reservation, captured command
+stdout bytes and whether the operation is eligible for estimate-based settlement.
+The stdout count includes output captured before a failure. Use the Neon counter
+for provider transfer, and the recovery receipt for export file measurements.
+A failed ledger update still records the captured stdout in the run evidence
+with an unknown settlement basis. It is a lower bound on command output. The
+durable ledger and provider samples determine the actual charge.
+A command interrupted before settlement can leave only its admission line. Its
+reservation still applies. The GitHub summary reports deferred work and the dated
+recovery point.
+The hosted receipt records the collection ledger's completion criterion separately
+from the command outcome. It counts failed sources and Core gaps even when the
+command returned successfully. The receipt names recognized failed sources and
+keeps the collector's cover and media artwork coverage even when the full report
+is unavailable. The count includes any unrecognized failed source. Individual
+source coverage remains in the inventory. A coalesced request records reuse, and
+a missing or invalid result records unknown ledger completion.
+Admission evidence groups outstanding charges by operation, recorded outcome and
+charge basis. Unrecognized operation labels share one `other` group. The group
+totals sum to `unreconciled_bytes`. An estimate still
+within the provider settlement window and a full reservation for an unknown
+outcome both reduce allowance. These groups report ledger charges. The provider
+meter reports actual aggregate transfer separately.
 Publication and player routes keep their existing static signed catalog inputs.
 No paid fallback is used.
 
@@ -1484,9 +1803,15 @@ defers work. The next scheduled maintenance
 run, or the next existing discovery intake event, retries from its durable source
 or receipt. Retained-artifact reports and restore checks remain available offline.
 A repeated deferral stays visible as the age of the last verified recovery point
-and with its remaining allowance. If a large export cannot fit its reservation,
-work waits for a separately admissible baseline export. Normal collection
-failure does not grant permission for a full export.
+and with its remaining allowance. If a recovery's preflight finds that the conservative export estimate exceeds
+its admitted reservation, the same invocation can make one newly admitted
+attempt sized to that estimate. When the scratch connection is demonstrably
+separate from the source, recovery verifies and restores its seed and computes the
+local history prefixes before reserving provider capacity. An unreadable or corrupt
+seed fails here without creating a provider reservation. An admitted retry reuses
+the local proof and replans against a new production snapshot. The normal provider meter, recovery reserve
+and hard ceiling still apply; a denied initial admission or denied retry defers
+work. Normal collection failure does not grant permission for a full export.
 
 ### Workload model
 
@@ -1574,8 +1899,23 @@ node scripts/maintenance-inventory.mts acknowledge --digest work/maintenance-dig
   - Each entry names the subject and its previous and new state, and flags a
     return to an earlier result. A handoff entry also carries its recorded
     condition as `handoff_condition` (null for other subjects).
-- Posting the digest belongs to an existing authorized executor and is not
-  automated here; that dispatch stays disabled.
+- The scheduled workflow's `deliver-digest` job delivers a non-empty digest
+  rendered from that run's report. `scripts/maintenance-digest-delivery.mts`
+  posts one comment on #4129 through the shared GitHub client with the
+  workflow token (`issues: write` only; requests limited to that issue's comments) and acknowledges with the comment URL
+  as the receipt. The comment ends with the digest file's SHA-256 marker. A
+  retry with the same digest finds that marker and reuses the comment instead
+  of posting again. A digest with no entries posts nothing, so an unchanged
+  observation creates no repeated notification. A digest longer than 60,000
+  characters is truncated at a line boundary; the run's report artifact holds
+  the complete digest. If acknowledgement is resource-deferred, its
+  notifications stay pending and appear in the next digest. Acknowledgement
+  uses the executor login (`PORTCOVE_DISCOVERY_DATABASE_URL`) and its own
+  admission request, `github:<run>:acknowledge:<revision>:<attempt>`, so the
+  run's earlier migration never makes it look like an equivalent completed
+  request. The job downloads the collect attempt's own report artifact, so
+  rerunning only the delivery job reuses the marked comment. Executor
+  dispatch stays disabled.
 - `acknowledge` runs with the executor role. It records the delivering
   executor's own receipt reference against exactly that digest's still-pending
   notifications, and a replay changes nothing. The collector and report roles
@@ -1713,10 +2053,22 @@ GitHub repository name or family key, with the catalog as the dictionary
 (`ExternalProfilePolicy`, `ManagedInitialization`, `RuntimeDataPolicy` and the
 prepared runtime contracts) matched against definition values; the
 `native_external_profile` modules, covered through `ExternalProfilePolicy`;
-compiled provider binding tables; the `github_mods.rs` source table and
-`external-mod-portals.json`. Only `#[test]` functions and items gated on exactly
-`#[cfg(test)]`, and test-named files, are excluded; platform gates such as
-`cfg(any(test, windows))` are production code. Each kind reports its count,
+compiled provider binding tables; the bundled frozen artifact registries
+(`historical-artifact-registry`); and the retired `github_mods.rs` source
+table and `external-mod-portals.json`, which #8567 replaced with catalog
+`mod_sources` data and which must stay absent. The registry kind reads every
+section of Core's `historical-artifacts.json` and the reviewed
+`tool-artifacts.json` builder packs as declared members. A historical row covers its `port_id` or
+`projection`, the catalog definition whose release repository equals its
+`repository`, or the identity whose definition or port-scoped `source_catalog`
+record declares its exact `sha256`; otherwise the catalog title keys its text
+spells. A historical row that names no subject this way is an unattributed
+entry, so the gate turns unknown instead of passing. A builder pack is chosen
+only through a definition's admitted projection and names no title, so an
+unmatched tool row is counted and rot-checked but covers no identity. Only `#[test]` functions, items gated on a
+predicate that requires `test` (`cfg(test)`, `cfg(all(test, windows))`, nested
+`all`), and test-named files are excluded; platform gates such as
+`cfg(any(test, windows))` and `cfg(not(test))` are production code. Each kind reports its count,
 files, covered identities where derivable and any entries it cannot attribute,
 and is `retired` when its detector finds nothing.
 

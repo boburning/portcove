@@ -1,0 +1,39 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "fire-emblem-warriors",
+    "origin": {
+      "project_url": "https://github.com/Azzulin/FEW-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1467867141"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "fire-emblem-warriors-few-recomp",
+    "project_url": "https://github.com/Azzulin/FEW-Recomp",
+    "name": "Fire Emblem Warriors (Nintendo Switch) / FEW-Recomp",
+    "summary": "Static recompilation of Fire Emblem Warriors (Switch) for Windows x64 and Linux x64. You supply your own game dump.",
+    "issue_number": 9131,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "fire-emblem-warriors",
+      "evidence_urls": ["https://github.com/Azzulin/FEW-Recomp"],
+      "source_editions": [
+        {
+          "id": "fire-emblem-warriors-nintendo-switch-us-1-5-0",
+          "title": "Fire Emblem Warriors (Nintendo Switch, USA, 1.5.0)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/Azzulin/FEW-Recomp/blob/70d7d38a0fb29539abd1868c8ece3a7a4cae9389/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Fire Emblem Warriors"
+  }
+}

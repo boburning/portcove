@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "galaga-legions-dx",
       "evidence_urls": ["https://github.com/jedeyesniv-art/Galaga-Legions-DX-PC-Recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "galaga-legions-dx-xbox-360-xbla",
+          "title": "Galaga Legions DX (Xbox 360 XBLA package)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/jedeyesniv-art/Galaga-Legions-DX-PC-Recomp/blob/c1522259bfac9d66e46e8b376397d7c8c3f555ad/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

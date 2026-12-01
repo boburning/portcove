@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tukidev-pokemon-scarlet-switch-4-0-0-tera-recomp",
+    "project_url": "https://github.com/tukidev-lgtm/Tera-recomp",
+    "name": "Pokémon Scarlet (Switch 4.0.0) / tukidev Tera Recomp",
+    "summary": "pokemon scarlet native port",
+    "issue_number": 5022,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-scarlet",
+      "evidence_urls": ["https://github.com/tukidev-lgtm/Tera-recomp"],
+      "source_editions": [
+        {
+          "id": "pokemon-scarlet-nintendo-switch",
+          "title": "Pokémon Scarlet (Nintendo Switch)",
+          "system": "nintendo-switch",
+          "evidence_urls": ["https://github.com/tukidev-lgtm/Tera-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Pokémon Scarlet",
+    "artwork": {
+      "game_id": 191931,
+      "cover_id": 270126,
+      "image_id": "co5sfi",
+      "image_sha256": "1c56333839763bda92f97243f5041c3c4fcdbe7cb42dd4b7912d170a53a0e527",
+      "game_slug": "pokemon-scarlet",
+      "match_kind": "underlying-game"
+    }
+  }
+}

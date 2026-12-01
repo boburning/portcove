@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "escape-from-monster-manor",
-      "evidence_urls": ["https://github.com/vs-sr-dev/pc-escapefrommonstermanor"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/vs-sr-dev/pc-escapefrommonstermanor",
+        "https://github.com/vs-sr-dev/pc-escapefrommonstermanor/blob/019f36653903f117036badb350a6fb4d33f85ace/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "escape-from-monster-manor-3do-europe",
+          "title": "Escape from Monster Manor (3DO, Europe)",
+          "system": "3do",
+          "evidence_urls": [
+            "https://github.com/vs-sr-dev/pc-escapefrommonstermanor/blob/019f36653903f117036badb350a6fb4d33f85ace/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

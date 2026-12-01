@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "dark-cloud-2",
       "evidence_urls": ["https://github.com/Red-tv141/DC2-PS2RECOMP"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "dark-cloud-2-playstation-2-usa-scus97213",
+          "title": "Dark Cloud 2 (PlayStation 2, USA, SCUS-97213)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/Red-tv141/DC2-PS2RECOMP/blob/372adbee08878aae40654be665e81fecea4563c7/config_dc2_final.toml"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -1,0 +1,39 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "hack-outbreak",
+    "origin": {
+      "project_url": "https://github.com/Toyz/piney_apples",
+      "repository": {
+        "host": "github.com",
+        "id": "1392126257"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "hack-outbreak-piney-apples",
+    "project_url": "https://github.com/Toyz/piney_apples",
+    "name": ".hack//Outbreak / piney_apples (Toyz)",
+    "summary": "A native .hack engine reimplementation. To build Outbreak, provide your own North American Outbreak and Infection discs.",
+    "issue_number": 7097,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "hack-outbreak",
+      "evidence_urls": ["https://github.com/Toyz/piney_apples"],
+      "source_editions": [
+        {
+          "id": "hack-outbreak-playstation-2-slus-20563",
+          "title": ".hack//Outbreak (PlayStation 2, North America, SLUS-20563)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/Toyz/piney_apples/blob/220eee7f7aa38deef4b1ee6687e25bd9c1a99444/README.md#L82-L100"
+          ]
+        }
+      ]
+    },
+    "original_game_title": ".hack//Outbreak"
+  }
+}

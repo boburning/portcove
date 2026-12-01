@@ -34,9 +34,21 @@
       "id": "gearhead-garage",
       "evidence_urls": [
         "https://github.com/tymsky/OpenGG/blob/v0.2.2/README.md",
-        "https://github.com/tymsky/OpenGG"
+        "https://github.com/tymsky/OpenGG",
+        "https://github.com/tymsky/OpenGG/blob/ba557b1abbb1f2e6152f5ef6a6754f7d7478dffa/README.md#L31-L32",
+        "https://github.com/tymsky/OpenGG/blob/ba557b1abbb1f2e6152f5ef6a6754f7d7478dffa/README.md#L75-L78"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "gearhead-garage-pc",
+          "title": "Gearhead Garage: The Virtual Mechanic (PC install)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/tymsky/OpenGG/blob/ba557b1abbb1f2e6152f5ef6a6754f7d7478dffa/README.md#L31-L32",
+            "https://github.com/tymsky/OpenGG/blob/ba557b1abbb1f2e6152f5ef6a6754f7d7478dffa/README.md#L75-L78"
+          ]
+        }
+      ]
     }
   },
   "integration": {

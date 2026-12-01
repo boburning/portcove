@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "rocky",
+    "origin": {
+      "project_url": "https://github.com/poststructural/rocky-recompiled",
+      "repository": {
+        "host": "github.com",
+        "id": "1439885646"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "poststructural-rocky-recompiled",
+    "project_url": "https://github.com/poststructural/rocky-recompiled",
+    "name": "Rocky (original Xbox) / rocky-recompiled (poststructural)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 8938,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "rocky",
+      "evidence_urls": ["https://github.com/poststructural/rocky-recompiled"],
+      "source_editions": []
+    },
+    "original_game_title": "Rocky"
+  }
+}

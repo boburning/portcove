@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "marvel-ultimate-alliance-2-mua-bundle-recompiled",
+    "project_url": "https://github.com/saulob/marvel-ultimate-alliance-bundle-recompiled",
+    "name": "Marvel: Ultimate Alliance 2 / Marvel Ultimate Alliance Bundle Recompiled (saulob)",
+    "summary": "Marvel Ultimate Alliance 1, Gold Edition and 2 native PC ports via static recompilation, in one bundle with high frame rates, 4K rendering, ultrawide, HD Text, TRG launcher, and experimental Linux/Steam Deck support",
+    "issue_number": 7192,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "marvel-ultimate-alliance-2",
+      "evidence_urls": ["https://github.com/saulob/marvel-ultimate-alliance-bundle-recompiled"],
+      "source_editions": [
+        {
+          "id": "marvel-ultimate-alliance-2-xbox-360",
+          "title": "Marvel: Ultimate Alliance 2 (Xbox 360, Media ID 39B3E2C9)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/saulob/marvel-ultimate-alliance-bundle-recompiled/blob/9a081ed6cbeb03aa0e227c10e97e504c51efd725/README.md",
+            "https://github.com/saulob/marvel-ultimate-alliance-bundle-recompiled/blob/9a081ed6cbeb03aa0e227c10e97e504c51efd725/mua2.manifest.toml"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Marvel: Ultimate Alliance 2",
+    "artwork": {
+      "game_id": 568,
+      "cover_id": 114767,
+      "image_id": "co2gjz",
+      "image_sha256": "d4d93fc5940c6ff0f80f3d761ae413ae709c62f73bf4829cc2c416323d642a8b",
+      "game_slug": "marvel-ultimate-alliance-2",
+      "match_kind": "underlying-game"
+    }
+  }
+}

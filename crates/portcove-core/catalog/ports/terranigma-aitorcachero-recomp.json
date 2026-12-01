@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "terranigma-aitorcachero-recomp",
+    "project_url": "https://github.com/aitorcachero/ark-Recomp",
+    "name": "Terranigma / aitorcachero",
+    "summary": "Static recompilation of Terranigma (Spanish PAL) for Windows. Requires your own copy of the original game.",
+    "issue_number": 5699,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "terranigma",
+      "evidence_urls": ["https://github.com/aitorcachero/ark-Recomp"],
+      "source_editions": [
+        {
+          "id": "terranigma-super-nintendo-spanish-pal-input",
+          "title": "Terranigma (Super Nintendo, Spanish PAL input)",
+          "system": "super-nintendo",
+          "evidence_urls": [
+            "https://github.com/aitorcachero/ark-Recomp/blob/a9665209c2a3c3cfd6b6f46b224dafe710134c82/README.md",
+            "https://github.com/aitorcachero/ark-Recomp/blob/a9665209c2a3c3cfd6b6f46b224dafe710134c82/rom_identity.txt"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Terranigma",
+    "artwork": {
+      "game_id": 9633,
+      "cover_id": 101668,
+      "image_id": "co26g4",
+      "image_sha256": "1e71b5e8fa2a01bb689c38f26e8fe8d9abaa9d3bddcf2e5975940a820bf63c57",
+      "game_slug": "terranigma",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dig-dug-digdug-native",
+    "project_url": "https://github.com/TekRantGaming/digdug-native",
+    "name": "Dig Dug / DigDug Native",
+    "summary": "Native Windows and Linux port of Namco's Dig Dug arcade game (bring your own ROMs). Controller support, widescreen fill, in-game menu.",
+    "issue_number": 5917,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "dig-dug",
+      "evidence_urls": ["https://github.com/TekRantGaming/digdug-native"],
+      "source_editions": [
+        {
+          "title": "Dig Dug (arcade, Rev. 2, MAME digdug set)",
+          "id": "dig-dug-arcade-rev-2",
+          "evidence_urls": [
+            "https://github.com/Suspence00/digdug-decomp/blob/447efad5f960789dfac9d898b3c32ef8f8a92eee/README.md"
+          ],
+          "system": "arcade"
+        }
+      ]
+    },
+    "original_game_title": "Dig Dug"
+  }
+}

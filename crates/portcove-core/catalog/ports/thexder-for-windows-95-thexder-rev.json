@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "thexder-for-windows-95-thexder-rev",
+    "project_url": "https://github.com/iFocsy/thexder-rev",
+    "name": "Thexder for Windows 95 / Thexder Rev",
+    "summary": "Sierra's Thexder for Windows 95 (1995), re-implemented in C# for Windows 10 and 11. Bring your own game CD.",
+    "issue_number": 5795,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "thexder-for-windows-95",
+      "evidence_urls": ["https://github.com/iFocsy/thexder-rev"],
+      "source_editions": []
+    },
+    "original_game_title": "Thexder for Windows 95",
+    "artwork": {
+      "game_id": 57565,
+      "cover_id": 161746,
+      "image_id": "co3gsy",
+      "image_sha256": "e1134ac835ae35c47392335199a0713628bb530e9af3cb232165acbdfdd9cc62",
+      "game_slug": "thexder-95",
+      "match_kind": "underlying-game"
+    }
+  }
+}

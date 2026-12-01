@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "nitemare-3d-opennitemare3d",
+    "project_url": "https://github.com/BBQGiraffe/OpenNitemare3D",
+    "name": "Nitemare 3D / OpenNitemare3D (BBQGiraffe)",
+    "summary": "reimplementation of the 1994 FPS Nitemare 3D",
+    "issue_number": 7331,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "nitemare-3d",
+      "evidence_urls": ["https://github.com/BBQGiraffe/OpenNitemare3D"],
+      "source_editions": []
+    },
+    "original_game_title": "Nitemare 3D",
+    "artwork": {
+      "game_id": 50139,
+      "cover_id": 164268,
+      "image_id": "co3ir0",
+      "image_sha256": "cfaba50f025985d812b657c39948f2c57e4dbc3acee7fcf68eca9826d696ebce",
+      "game_slug": "nitemare-3d",
+      "match_kind": "underlying-game"
+    }
+  }
+}

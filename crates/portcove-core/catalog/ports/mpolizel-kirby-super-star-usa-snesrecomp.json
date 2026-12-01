@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mpolizel-kirby-super-star-usa-snesrecomp",
+    "project_url": "https://github.com/mpolizel/KSSSNESRecomp",
+    "name": "Kirby Super Star (SNES USA CRC32 89d0f7dc) / mpolizel KSSSNESRecomp",
+    "summary": "Kirby Super Star Snes Recomp",
+    "issue_number": 4430,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "kirby-super-star",
+      "evidence_urls": ["https://github.com/mpolizel/KSSSNESRecomp"],
+      "source_editions": [
+        {
+          "id": "kirby-super-star-super-nintendo",
+          "title": "Kirby Super Star (Super Nintendo)",
+          "system": "super-nintendo",
+          "evidence_urls": ["https://github.com/mpolizel/KSSSNESRecomp"]
+        }
+      ]
+    },
+    "original_game_title": "Kirby Super Star",
+    "artwork": {
+      "game_id": 3719,
+      "cover_id": 221562,
+      "image_id": "co4qyi",
+      "image_sha256": "d975555dcf94670a64c59e998b8660fab05512f72d5f816a163034ecd72e2323",
+      "game_slug": "kirby-super-star",
+      "match_kind": "underlying-game"
+    }
+  }
+}

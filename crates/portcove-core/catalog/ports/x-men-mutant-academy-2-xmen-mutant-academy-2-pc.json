@@ -60,7 +60,16 @@
       "format_version": 1,
       "id": "x-men-mutant-academy-2",
       "evidence_urls": ["https://github.com/GTTeancum/xmen-mutant-academy-2-pc"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "x-men-mutant-academy-2-playstation-slus-01382",
+          "title": "X-Men: Mutant Academy 2 (PlayStation USA, SLUS-01382)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/GTTeancum/xmen-mutant-academy-2-pc/blob/fccfbd2f7a6db28900402b26a911187e5e349b95/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "X-Men: Mutant Academy 2"
   }

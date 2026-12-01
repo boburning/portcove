@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "castlevania-harmony-of-despair-wrexxial",
+    "project_url": "https://github.com/Wrexxial/HarmonyRecomp",
+    "name": "Castlevania: Harmony of Despair (XBLA) / HarmonyRecomp (Wrexxial)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 8773,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "castlevania-harmony-of-despair",
+      "evidence_urls": ["https://github.com/Wrexxial/HarmonyRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Castlevania: Harmony of Despair",
+    "artwork": {
+      "game_id": 1147,
+      "cover_id": 126574,
+      "image_id": "co2pny",
+      "image_sha256": "0456313ad5b469b900e4fa900447807ce744aa4d201da56034104d8b587e7bb7",
+      "game_slug": "castlevania-harmony-of-despair",
+      "match_kind": "underlying-game"
+    }
+  }
+}

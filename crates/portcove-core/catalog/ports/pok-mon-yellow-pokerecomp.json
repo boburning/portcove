@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pok-mon-yellow-pokerecomp",
+    "project_url": "https://github.com/Decryptu/pokerecomp",
+    "name": "Pokémon Yellow / PokeRecomp (Decryptu)",
+    "summary": "Play Pokémon Yellow in the Godot 4 reimplementation of the Game Boy game. Use your own matching USA/Europe cartridge dump.",
+    "issue_number": 6988,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-yellow",
+      "evidence_urls": [
+        "https://github.com/Decryptu/pokerecomp",
+        "https://github.com/Decryptu/pokerecomp/blob/452c2fb13f7f1b04a475540bb59e691b8b9c9f3e/game/rom/rom_registry.gd#L53-L57"
+      ],
+      "source_editions": [
+        {
+          "id": "pokemon-yellow-game-boy",
+          "title": "Pokémon Yellow (Game Boy)",
+          "system": "game-boy",
+          "evidence_urls": [
+            "https://github.com/Decryptu/pokerecomp/blob/452c2fb13f7f1b04a475540bb59e691b8b9c9f3e/game/rom/rom_registry.gd#L53-L57"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Pokémon Yellow",
+    "artwork": {
+      "game_id": 1512,
+      "cover_id": 266345,
+      "image_id": "co5pih",
+      "image_sha256": "4be67775dc5afbbffb9c1a81c7ac009368ef1a2cefefab08defa813f73790f02",
+      "game_slug": "pokemon-yellow-version-special-pikachu-edition",
+      "match_kind": "underlying-game"
+    }
+  }
+}

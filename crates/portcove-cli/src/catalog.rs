@@ -52,7 +52,8 @@ pub(crate) enum CatalogCommand {
         /// Target operating system/architecture, independent of the source console.
         #[arg(long)]
         platform: Option<String>,
-        /// Explicit evidence environment ID; omission does not borrow other-device gameplay.
+        /// Recorded evidence environment ID for device-specific performance; omission uses no
+        /// device's performance. Other facts for the exact release apply on its whole platform.
         #[arg(long)]
         environment: Option<String>,
         /// Required capability ID, repeatable. Unknown is not treated as satisfied.
@@ -67,6 +68,14 @@ pub(crate) enum CatalogCommand {
         /// Unix timestamp for deterministic historical policy evaluation.
         #[arg(long)]
         evaluated_at: Option<u64>,
+    },
+    /// Prepare exact successor evidence from two already admitted libraries without downloading game bytes.
+    PrepareSuccessorEvidence {
+        /// ID of the port to compare in both libraries.
+        port_id: String,
+        /// Path to the library that admitted the predecessor release.
+        #[arg(long)]
+        predecessor_library: std::path::PathBuf,
     },
     /// List ports in the active catalog.
     List,
@@ -136,6 +145,27 @@ pub(crate) enum CatalogCommand {
         /// Count Linux executable-mode files by content, excluding verified ELF shared libraries.
         #[arg(long)]
         classify_linux_programs_by_format: bool,
+    },
+    /// List the native player candidates a verified listing release archive holds.
+    /// Read-only; nothing is executed and no catalog route is required.
+    InspectListingArtifact {
+        /// Local ZIP, TAR.GZ, or Linux x86-64 TAR.XZ release archive.
+        archive: PathBuf,
+        /// Archive reader rules (windows-x86-64, linux-x86-64, macos-x86-64, or macos-aarch64).
+        #[arg(long)]
+        platform: String,
+        /// Expected archive size in bytes from the publisher's release metadata.
+        #[arg(long)]
+        size: u64,
+        /// Expected 64-digit archive SHA-256 from the publisher's release metadata.
+        #[arg(long)]
+        sha256: String,
+    },
+    /// Classify listing release tags and asset names with Core's prerelease and
+    /// filename rules. Read-only; a filename never authorizes a runtime.
+    ClassifyListingNames {
+        /// JSON file with `releases` ({tag, provider_prerelease}) and `assets` (names).
+        input: PathBuf,
     },
     /// Derive a verified local archive's package shape and its shadow drift verdict.
     #[command(visible_alias = "inspect-package-drift")]
@@ -286,6 +316,7 @@ pub(crate) enum CatalogCommand {
 impl CatalogCommand {
     pub fn name(&self) -> &'static str {
         match self {
+            Self::PrepareSuccessorEvidence { .. } => "catalog.prepare-successor-evidence",
             Self::Compare { .. } => "catalog.compare",
             Self::List => "catalog.list",
             Self::Export { .. } => "catalog.export",
@@ -298,6 +329,8 @@ impl CatalogCommand {
             Self::InspectDefinitionDelivery => "catalog.inspect-definition-delivery",
             Self::InspectPackageLayout { .. } => "catalog.inspect-package-layout",
             Self::InspectPackageShape { .. } => "catalog.inspect-package-shape",
+            Self::InspectListingArtifact { .. } => "catalog.inspect-listing-artifact",
+            Self::ClassifyListingNames { .. } => "catalog.classify-listing-names",
             Self::InspectSettingsQualification { .. } => "catalog.inspect-settings-qualification",
             Self::InspectListings { .. } => "catalog.inspect-listings",
             Self::InspectDefinitionPublication { .. } => DEFINITION_PUBLICATION_INSPECTION_COMMAND,
@@ -326,6 +359,23 @@ pub(crate) async fn execute(
     let name = command.name();
     let library = service.library();
     match command {
+        CatalogCommand::PrepareSuccessorEvidence {
+            port_id,
+            predecessor_library,
+        } => {
+            let prior = PortcoveService::new_read_only(
+                portcove_core::Library::open_current_for_observation(&predecessor_library)?,
+            )?;
+            let prepared = service
+                .prepare_successor_support_evidence(&prior, &port_id)
+                .await?;
+            render_read_success(mode, name, prepared, |prepared| {
+                format!(
+                    "Prepared {} to {} for offline evidence review.",
+                    prepared.predecessor.tag, prepared.successor.tag,
+                )
+            })
+        }
         CatalogCommand::Compare {
             port_id,
             edition,
@@ -368,14 +418,7 @@ pub(crate) async fn execute(
         CatalogCommand::Listings { format_version } => render_read_success(
             mode,
             name,
-            if let Some(version) = format_version {
-                service
-                    .catalog()
-                    .listing_document()
-                    .export_format(version)?
-            } else {
-                service.catalog().listing_document().clone()
-            },
+            service.catalog().export_listings(format_version)?,
             |document| {
                 document
                     .listings
@@ -401,14 +444,12 @@ pub(crate) async fn execute(
         CatalogCommand::Status => {
             render_read_success(mode, name, library.catalog_status()?, human::catalog_status)
         }
-        CatalogCommand::ListingStatus => {
-            render_read_success(mode, name, library.listing_delivery_status()?, |value| {
-                format!(
-                    "Listing revision: {:?}; selected: {}; entries: {}",
-                    value.revision, value.selected, value.listing_count
-                )
-            })
-        }
+        CatalogCommand::ListingStatus => render_read_success(
+            mode,
+            name,
+            library.listing_delivery_status()?,
+            listing_status,
+        ),
         CatalogCommand::ListingRefresh {
             metadata_base_url,
             targets_base_url,
@@ -420,12 +461,7 @@ pub(crate) async fn execute(
             let refreshed = service
                 .refresh_listings(&source, progress_renderer(mode, service.catalog()))
                 .await?;
-            render_read_success(mode, name, refreshed, |value| {
-                format!(
-                    "Listing revision: {:?}; selected: {}; entries: {}",
-                    value.revision, value.selected, value.listing_count
-                )
-            })
+            render_read_success(mode, name, refreshed, listing_status)
         }
         CatalogCommand::DefinitionRefresh {
             stable_id,
@@ -511,6 +547,12 @@ pub(crate) async fn execute(
         }
         CatalogCommand::InspectPackageShape { .. } => {
             unreachable!("package shape inspection executes before opening a library")
+        }
+        CatalogCommand::InspectListingArtifact { .. } => {
+            unreachable!("listing artifact inspection executes before opening a library")
+        }
+        CatalogCommand::ClassifyListingNames { .. } => {
+            unreachable!("listing name classification executes before opening a library")
         }
         CatalogCommand::InspectSettingsQualification { .. } => {
             unreachable!("settings qualification executes before opening a library")
@@ -609,5 +651,84 @@ pub(crate) async fn execute(
                 )
             }
         }
+    }
+}
+
+fn listing_status(value: &portcove_core::ListingDeliveryStatus) -> String {
+    let mut text = format!(
+        "Listing revision: {:?}; selected: {}; entries: {}",
+        value.revision, value.selected, value.listing_count
+    );
+    if let Some(manifest) = &value.listing_manifest {
+        if manifest.selected {
+            text.push_str("; carrier: chunked manifest");
+        }
+        if let Some(failure) = &manifest.last_failure {
+            if failure.code == portcove_core::ListingManifestFailure::UpdateRequired {
+                // Compact may still deliver while a newer format is published.
+                text.push_str(if failure.compact_fallback {
+                    "\nCatalog updates are still arriving. Update Portcove to keep receiving them."
+                } else {
+                    "\nUpdate Portcove to receive catalog updates."
+                });
+            } else {
+                text.push_str(
+                    "\nThe latest catalog update was not applied; the current listings stay.",
+                );
+            }
+        }
+    }
+    text
+}
+
+#[cfg(test)]
+mod listing_status_tests {
+    use portcove_core::{
+        ListingDeliveryStatus, ListingManifestAttempt, ListingManifestFailure,
+        ListingManifestStatus,
+    };
+
+    #[test]
+    fn listing_status_names_the_manifest_only_when_core_reports_it() {
+        let mut status = ListingDeliveryStatus {
+            revision: Some(3),
+            selected: true,
+            listing_count: 2,
+            ..ListingDeliveryStatus::default()
+        };
+        assert_eq!(
+            super::listing_status(&status),
+            "Listing revision: Some(3); selected: true; entries: 2"
+        );
+        status.listing_manifest = Some(ListingManifestStatus {
+            selected: false,
+            last_failure: Some(ListingManifestAttempt {
+                code: ListingManifestFailure::UpdateRequired,
+                reason: "update Portcove to receive catalog updates: unsupported required feature"
+                    .into(),
+                attempted_at: "2026-11-30T00:00:00Z".into(),
+                compact_fallback: true,
+            }),
+        });
+        assert_eq!(
+            super::listing_status(&status),
+            "Listing revision: Some(3); selected: true; entries: 2\nCatalog updates are still arriving. Update Portcove to keep receiving them."
+        );
+        // A stored compact selection that is no longer published is not a
+        // delivery: only Core's record of the attempt decides.
+        if let Some(manifest) = &mut status.listing_manifest
+            && let Some(failure) = &mut manifest.last_failure
+        {
+            failure.compact_fallback = false;
+        }
+        assert!(
+            super::listing_status(&status)
+                .ends_with("\nUpdate Portcove to receive catalog updates.")
+        );
+        let json = serde_json::to_value(&status).unwrap();
+        assert_eq!(
+            json["listing_manifest"]["last_failure"]["code"],
+            "update_required"
+        );
     }
 }

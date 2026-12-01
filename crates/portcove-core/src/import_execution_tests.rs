@@ -195,7 +195,7 @@ fn successor_fixture(root: &Path, export: &Path) -> (LibraryMetadata, String) {
     (service.export_library_metadata().unwrap(), port_id)
 }
 
-fn fixture_library(root: &Path, installs: &[(&str, bool)]) -> Library {
+pub(crate) fn fixture_library(root: &Path, installs: &[(&str, bool)]) -> Library {
     let library = test_phase("import fixture: open library", || {
         Library::open(root).unwrap()
     });
@@ -368,12 +368,6 @@ fn import_retained_reference_metadata_rejects_forgery() {
             Platform::WindowsX86_64
         };
     cases.push(("manifest platform", changed));
-    let mut changed = metadata.clone();
-    changed.retained_build_references.resize(
-        crate::retained_build::MAX_REFERENCES + 1,
-        metadata.retained_build_references[0].clone(),
-    );
-    cases.push(("reference bound", changed));
 
     for (case, changed) in cases {
         fs::write(&export, serde_json::to_vec_pretty(&changed).unwrap()).unwrap();
@@ -1454,6 +1448,204 @@ fn import_carries_saved_library_entries_under_schema_seven_and_rejects_forgery()
 }
 
 #[test]
+fn listing_only_artwork_and_mod_choices_restore_without_an_embedded_definition() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    let export = temp.path().join("export.json");
+    let destination = temp.path().join("destination");
+    let artwork_path = temp.path().join("cover.png");
+    let port_id = "future-listing-artwork-fixture";
+    let mut service = PortcoveService::new(Library::open(&source).unwrap()).unwrap();
+    assert!(service.catalog().listing(port_id).is_err());
+    let mut listings = service.catalog().listing_document().clone();
+    listings.listings.push(
+        serde_json::from_value(serde_json::json!({
+            "id": port_id,
+            "name": "Future catalog listing",
+            "summary": "An artwork portability fixture",
+            "project_url": "https://github.com/fixture/listing-artwork"
+        }))
+        .unwrap(),
+    );
+    let catalog = service
+        .catalog()
+        .clone()
+        .with_listing_document(listings)
+        .unwrap();
+    service.replace_catalog_for_test(catalog.clone());
+    image::RgbImage::from_pixel(2, 2, image::Rgb([12, 34, 56]))
+        .save(&artwork_path)
+        .unwrap();
+    service
+        .import_artwork(port_id, ArtworkSlot::Cover, &artwork_path, 0)
+        .unwrap();
+    let artwork = service.artwork(port_id, ArtworkSlot::Cover).unwrap();
+    let mod_choices = crate::ModPortalChoices {
+        local_page: Some(crate::LocalModPage {
+            name: "Local source fixture".into(),
+            url: "https://example.org/listing-mods".into(),
+        }),
+        ..Default::default()
+    };
+    service
+        .set_mod_portal_preferences(port_id, 0, mod_choices.clone())
+        .unwrap();
+    service
+        .add_games_to_library(&[crate::LibraryMembershipRequest {
+            port_id: port_id.into(),
+            origin: crate::LibraryMembershipOrigin::Manual,
+            sources: Vec::new(),
+        }])
+        .unwrap();
+    service.write_library_metadata(&export).unwrap();
+    let plan = PortcoveService::plan_library_import(&export, &source, &destination).unwrap();
+    assert_eq!(plan.metadata.schema_version, 17);
+    let invalid = temp.path().join("invalid-export.json");
+    let mut invalid_metadata = plan.metadata.clone();
+    for invalid_id in ["../wrong-id".to_owned(), "a".repeat(129)] {
+        invalid_metadata.artwork.as_mut().unwrap().choices[0].port_id = invalid_id;
+        std::fs::write(&invalid, serde_json::to_vec(&invalid_metadata).unwrap()).unwrap();
+        assert!(PortcoveService::plan_library_import(&invalid, &source, &destination).is_err());
+    }
+    PortcoveService::import_library(&export, &source, &destination, &plan.plan_sha256).unwrap();
+
+    let mut restored = PortcoveService::new(Library::open(&destination).unwrap()).unwrap();
+    assert!(restored.artwork(port_id, ArtworkSlot::Cover).is_err());
+    assert!(restored.catalog().port(port_id).is_err());
+    assert_eq!(
+        restored.library_memberships().unwrap(),
+        service.library_memberships().unwrap()
+    );
+    restored.replace_catalog_for_test(catalog);
+    assert_eq!(
+        restored
+            .artwork(port_id, ArtworkSlot::Cover)
+            .unwrap()
+            .choice,
+        artwork.choice
+    );
+    assert_eq!(
+        restored.mod_portal_preferences(port_id).unwrap().choices,
+        mod_choices
+    );
+}
+
+#[test]
+fn mod_portal_choices_round_trip_through_export_and_interrupted_import() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    let export = temp.path().join("export.json");
+    let destination = temp.path().join("destination");
+    let library = Library::open(&source).unwrap();
+    let expected = crate::mod_portal_preferences::record_portability_fixture(&library);
+    let service = PortcoveService::new(library).unwrap();
+    service.write_library_metadata(&export).unwrap();
+    assert_eq!(
+        service.export_library_metadata().unwrap().schema_version,
+        17
+    );
+    drop(service);
+
+    let original = fs::read(&export).unwrap();
+    let metadata: LibraryMetadata = serde_json::from_slice(&original).unwrap();
+    let mut older = metadata.clone();
+    older.schema_version = 16;
+    let mut duplicate = metadata.clone();
+    duplicate.mod_portal_preferences.push(expected.clone());
+    let mut duplicate_binding = metadata.clone();
+    duplicate_binding.mod_portal_preferences[0]
+        .hidden_communities
+        .push(expected.hidden_communities[0].clone());
+    let mut invalid_scope = metadata.clone();
+    invalid_scope.mod_portal_preferences[0].hidden_communities[0].community =
+        Some("foreign/scope".into());
+    let mut invalid_revision = metadata.clone();
+    invalid_revision.mod_portal_preferences[0]
+        .preferences
+        .revision = 0;
+    let mut exhausted_revision = metadata.clone();
+    exhausted_revision.mod_portal_preferences[0]
+        .preferences
+        .revision = (1u64 << 53) - 2;
+    let mut imprecise_revision = metadata.clone();
+    imprecise_revision.mod_portal_preferences[0]
+        .preferences
+        .revision = i64::MAX as u64;
+    let mut empty_fence = metadata.clone();
+    empty_fence.mod_portal_preferences.clear();
+    for invalid in [
+        older,
+        duplicate,
+        duplicate_binding,
+        invalid_scope,
+        invalid_revision,
+        exhausted_revision,
+        imprecise_revision,
+        empty_fence,
+    ] {
+        fs::write(&export, serde_json::to_vec_pretty(&invalid).unwrap()).unwrap();
+        assert!(PortcoveService::plan_library_import(&export, &source, &destination).is_err());
+        assert!(!destination.exists());
+    }
+
+    fs::write(&export, original).unwrap();
+    let plan = PortcoveService::plan_library_import(&export, &source, &destination).unwrap();
+    assert_eq!(
+        plan.metadata.mod_portal_preferences.as_slice(),
+        std::slice::from_ref(&expected)
+    );
+    start_import(
+        &export,
+        &source,
+        &destination,
+        &plan.plan_sha256,
+        &|phase| {
+            if phase == TransferPhase::Verified {
+                return Err(PortcoveError::state(
+                    "fixture interruption after metadata restore",
+                ));
+            }
+            Ok(())
+        },
+    )
+    .unwrap_err();
+    assert!(
+        PortcoveService::resume_library_import(&destination)
+            .unwrap()
+            .completed
+    );
+    let restored = PortcoveService::new(Library::open(&destination).unwrap()).unwrap();
+    assert_eq!(
+        restored
+            .export_library_metadata()
+            .unwrap()
+            .mod_portal_preferences
+            .as_slice(),
+        std::slice::from_ref(&expected)
+    );
+    // A prior reader can write a new raw revision without knowing the sidecar.
+    restored
+        .library()
+        .connection()
+        .unwrap()
+        .execute(
+            "UPDATE mod_portal_preferences SET revision = 8 WHERE port_id=?1",
+            [&expected.port_id],
+        )
+        .unwrap();
+    let mut current = expected;
+    current.preferences.revision = 8;
+    current.hidden_communities.clear();
+    assert_eq!(
+        restored
+            .export_library_metadata()
+            .unwrap()
+            .mod_portal_preferences,
+        [current]
+    );
+}
+
+#[test]
 fn an_export_without_saved_library_entries_keeps_its_older_schema() {
     let temp = tempfile::tempdir().unwrap();
     let source = temp.path().join("source");
@@ -1540,4 +1732,408 @@ fn assert_library_import_keeps_inbox_original(register_external_default: bool) {
         restored_inbox_path
     );
     crate::source_inspection::verify_registered(restored.catalog(), &retained).unwrap();
+}
+
+/// Writes `count` setups for one installation in a single transaction. Each
+/// revision carries `limit_bytes` of recorded limits so a large library also
+/// crosses the old 16 MiB whole-document ceiling.
+pub(crate) fn add_scaled_profiles(root: &Path, install_id: &str, count: usize, limit_bytes: usize) {
+    let library = Library::open(root).unwrap();
+    let install = library
+        .all_installs()
+        .unwrap()
+        .into_iter()
+        .find(|install| install.id == install_id)
+        .unwrap();
+    let build = crate::install::retained_build_identity_for_install(&install).unwrap();
+    let limits = (0..limit_bytes.div_ceil(1000))
+        .map(|index| format!("{index:04}{}", "l".repeat(996)))
+        .collect::<Vec<_>>();
+    let mut connection = library.connection().unwrap();
+    let transaction = connection.transaction().unwrap();
+    for index in 0..count {
+        let mut profile = crate::profile::new_profile("starship", &format!("Setup {index}"), false);
+        profile.current_revision = 1;
+        let reference = crate::RetainedBuildReference {
+            id: uuid::Uuid::new_v4().to_string(),
+            setup_id: profile.id.clone(),
+            revision: 1,
+            build: build.clone(),
+            history: Vec::new(),
+            created_at: 1,
+            updated_at: 1,
+        };
+        let mut revision = crate::ProfileRevision {
+            profile_id: profile.id.clone(),
+            revision: 1,
+            parent_revision: None,
+            build: build.clone(),
+            originals: Vec::new(),
+            loader: None,
+            packages: Vec::new(),
+            recomp_companion_sets_v1: None,
+            orderings: Vec::new(),
+            settings: Default::default(),
+            save_group: uuid::Uuid::new_v4().to_string(),
+            limits: limits.clone(),
+            created_at: 1,
+            digest: String::new(),
+        };
+        crate::profile::seal(&mut revision).unwrap();
+        crate::retained_build::restore_references(&transaction, &[reference]).unwrap();
+        crate::profile::write_profile(&transaction, &profile).unwrap();
+        crate::profile::write_revision(&transaction, &revision).unwrap();
+    }
+    transaction.commit().unwrap();
+}
+
+const OLD_METADATA_CEILING: u64 = 16 * 1024 * 1024;
+
+fn assert_scaled_library_round_trip(count: usize, limit_bytes: usize, interrupt: TransferPhase) {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    let export = temp.path().join("export.json");
+    let destination = temp.path().join("destination");
+    drop(fixture_library(&source, &[("active", false)]));
+    add_scaled_profiles(&source, "active", count, limit_bytes);
+
+    // Successful creation implies a successful export the supported reader takes.
+    let written = PortcoveService::new(Library::open(&source).unwrap())
+        .unwrap()
+        .write_library_metadata(&export)
+        .unwrap();
+    let (file, metadata) = crate::library_import::read_metadata(&export).unwrap();
+    assert_eq!(
+        (file.sha256.as_str(), file.size),
+        (written.sha256.as_str(), written.size)
+    );
+    assert_eq!(metadata.profiles.len(), count);
+    // The streamed bytes equal the earlier in-memory encoding, so older receipts
+    // and reviewed plans keep verifying.
+    assert_eq!(
+        fs::read(&export).unwrap(),
+        serde_json::to_vec_pretty(&metadata).unwrap()
+    );
+
+    // An interrupted import resumes to completion without restarting the copy.
+    let plan = PortcoveService::plan_library_import(&export, &source, &destination).unwrap();
+    start_import(&export, &source, &destination, &plan.plan_sha256, &|at| {
+        if at == interrupt {
+            Err(PortcoveError::state("synthetic interruption"))
+        } else {
+            Ok(())
+        }
+    })
+    .unwrap_err();
+    assert!(
+        PortcoveService::resume_library_import(&destination)
+            .unwrap()
+            .completed
+    );
+    let restored = Library::open(&destination).unwrap();
+    let connection = restored.connection().unwrap();
+    assert_eq!(
+        crate::profile::export(&connection).unwrap(),
+        metadata.profiles
+    );
+    assert_eq!(
+        crate::retained_build::references_from(&connection)
+            .unwrap()
+            .len(),
+        count
+    );
+
+    // The imported library exports again and that export is importable too.
+    let again = temp.path().join("again.json");
+    let rewritten = PortcoveService::new(restored)
+        .unwrap()
+        .write_library_metadata(&again)
+        .unwrap();
+    PortcoveService::plan_library_import(&again, &destination, &temp.path().join("third")).unwrap();
+    if limit_bytes > 0 {
+        assert!(rewritten.size > OLD_METADATA_CEILING, "{}", rewritten.size);
+    }
+}
+
+#[test]
+fn a_library_export_past_the_old_profile_ceiling_round_trips_after_interruption() {
+    // 1,024 profiles was the export ceiling; 1,025 crosses it.
+    assert_scaled_library_round_trip(1_025, 0, TransferPhase::Copying);
+}
+
+#[test]
+fn a_ten_thousand_profile_library_beyond_the_old_document_ceiling_round_trips() {
+    // 10,000 profiles with about 2 KB each is a document well past 16 MiB.
+    assert_scaled_library_round_trip(10_000, 2_000, TransferPhase::Verified);
+}
+
+#[test]
+fn a_hostile_multi_million_record_document_is_refused_before_it_is_decoded() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    let export = temp.path().join("hostile.json");
+    let destination = temp.path().join("destination");
+    drop(fixture_library(&source, &[("active", false)]));
+    // Three million records of the smallest shape: about 9 MB of JSON that
+    // would decode into far more memory than the bytes suggest.
+    let mut document = String::from(
+        r#"{"schema_version":6,"exported_at":0,"original_root":"x","content_roots":[],"source_references":[],"application_versions":[],"port_settings":[],"launch_history":[],"profiles":["#,
+    );
+    document.push_str(&"{},".repeat(3_000_000));
+    document.push_str("{}]}");
+    fs::write(&export, &document).unwrap();
+    let error = crate::library_metadata_document::with_admission_budget(1024 * 1024, || {
+        PortcoveService::plan_library_import(&export, &source, &destination).unwrap_err()
+    });
+    assert_eq!(error.code, crate::ErrorCode::Unsupported, "{error:?}");
+    assert_eq!(
+        error.failure.mutation_state,
+        crate::MutationState::NoChanges
+    );
+    assert_eq!(
+        error.details["document_bytes"],
+        document.len().to_string(),
+        "{error:?}"
+    );
+    assert!(!destination.exists());
+}
+
+#[test]
+fn an_export_this_machine_could_not_import_is_refused_before_publication() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    let export = temp.path().join("export.json");
+    drop(fixture_library(&source, &[("active", false)]));
+    add_scaled_profiles(&source, "active", 200, 2_000);
+    let service = PortcoveService::new(Library::open(&source).unwrap()).unwrap();
+    let error = crate::library_metadata_document::with_admission_budget(64 * 1024, || {
+        service.write_library_metadata(&export).unwrap_err()
+    });
+    assert_eq!(error.code, crate::ErrorCode::Unsupported, "{error:?}");
+    assert!(!export.exists());
+    // The same library exports and imports under the real budget.
+    service.write_library_metadata(&export).unwrap();
+    PortcoveService::plan_library_import(&export, &source, &temp.path().join("destination"))
+        .unwrap();
+}
+
+#[test]
+fn transfer_capacity_reserves_the_actual_journal_size_beyond_the_old_flat_reserve() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    let export = temp.path().join("export.json");
+    let metadata = fixture(&source, &export);
+    // A synthetic inventory of 250,000 files with long relative paths encodes
+    // to well over the 64 MiB the preflight used to reserve.
+    let files = (0..250_000)
+        .map(|index| crate::AdoptionCopyFile {
+            relative_path: std::path::PathBuf::from(format!("{index:08}-{}", "p".repeat(200))),
+            size: 1,
+            sha256: "a".repeat(64),
+        })
+        .collect();
+    let content = vec![crate::LibraryTreePlan {
+        kind: crate::LibraryContentKind::UserData,
+        relative_path: "user".into(),
+        copy: crate::AdoptionCopyPlan {
+            directories: Vec::new(),
+            files,
+            skipped_entries: Vec::new(),
+            total_bytes: 250_000,
+        },
+    }];
+    let journal = crate::library_metadata_document::encoded_size(&(&metadata, &content)).unwrap();
+    assert!(journal > 64 * 1024 * 1024, "{journal}");
+    let reserve =
+        crate::library_metadata_document::transfer_reserve(&metadata, &content, 2).unwrap();
+    assert_eq!(reserve, 2 * journal + 1024 * 1024);
+}
+
+#[test]
+fn import_preflight_reserves_its_journal_and_refuses_before_any_copy() {
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    let export = temp.path().join("export.json");
+    let destination = temp.path().join("destination");
+    let metadata = fixture(&source, &export);
+    let plan = PortcoveService::plan_library_import(&export, &source, &destination).unwrap();
+    let content_bytes = plan
+        .content
+        .iter()
+        .map(|tree| tree.copy.total_bytes)
+        .sum::<u64>();
+    let reserve =
+        crate::library_metadata_document::transfer_reserve(&metadata, &plan.content, 2).unwrap();
+    assert_eq!(
+        plan.required_bytes,
+        plan.metadata_file.size * 4 + reserve + content_bytes
+    );
+    assert!(reserve > 1024 * 1024);
+
+    // One byte short of the requirement: refused at review, nothing written.
+    let error = crate::path::with_available_space(plan.required_bytes - 1, || {
+        PortcoveService::plan_library_import(&export, &source, &destination).unwrap_err()
+    });
+    assert!(
+        error.message.contains("insufficient free space"),
+        "{error:?}"
+    );
+    assert_eq!(
+        error.details["required_bytes"],
+        plan.required_bytes.to_string()
+    );
+    let error = crate::path::with_available_space(plan.required_bytes - 1, || {
+        PortcoveService::import_library(&export, &source, &destination, &plan.plan_sha256)
+            .unwrap_err()
+    });
+    assert!(
+        error.message.contains("insufficient free space"),
+        "{error:?}"
+    );
+    assert!(!destination.exists());
+}
+
+/// One setup at `packages` packages, saved `revisions` times: the history a
+/// player accumulates by editing a large setup. Every revision is kept and
+/// exported; none is pruned.
+fn add_setup_with_history(root: &Path, install_id: &str, packages: usize, revisions: u64) {
+    let library = Library::open(root).unwrap();
+    let install = library
+        .all_installs()
+        .unwrap()
+        .into_iter()
+        .find(|install| install.id == install_id)
+        .unwrap();
+    let build = crate::install::retained_build_identity_for_install(&install).unwrap();
+    let mut connection = library.connection().unwrap();
+    let transaction = connection.transaction().unwrap();
+    let mut profile = crate::profile::new_profile("starship", "Large setup", false);
+    profile.current_revision = revisions;
+    let save_group = uuid::Uuid::new_v4().to_string();
+    let references = (1..=revisions)
+        .map(|revision| crate::RetainedBuildReference {
+            id: uuid::Uuid::new_v4().to_string(),
+            setup_id: profile.id.clone(),
+            revision,
+            build: build.clone(),
+            history: Vec::new(),
+            created_at: 1,
+            updated_at: 1,
+        })
+        .collect::<Vec<_>>();
+    crate::retained_build::restore_references(&transaction, &references).unwrap();
+    crate::profile::write_profile(&transaction, &profile).unwrap();
+    for revision in 1..=revisions {
+        let mut record = crate::ProfileRevision {
+            profile_id: profile.id.clone(),
+            revision,
+            parent_revision: revision.checked_sub(1).filter(|parent| *parent > 0),
+            build: build.clone(),
+            originals: Vec::new(),
+            loader: None,
+            // Each save toggles one package, as an edit of a large setup does.
+            packages: (0..packages)
+                .map(|index| crate::ResolvedPackage {
+                    native_id: format!("mod-{index:05}.o2r"),
+                    native_version: Some("1.0.0".into()),
+                    provider: None,
+                    sha256: format!("{index:064x}"),
+                    size: 1024,
+                    enabled: index as u64 != revision,
+                    requires: Vec::new(),
+                    provider_requires: Vec::new(),
+                })
+                .collect(),
+            recomp_companion_sets_v1: None,
+            orderings: Vec::new(),
+            settings: Default::default(),
+            save_group: save_group.clone(),
+            limits: Vec::new(),
+            created_at: revision as i64,
+            digest: String::new(),
+        };
+        crate::profile::seal(&mut record).unwrap();
+        crate::profile::write_revision(&transaction, &record).unwrap();
+    }
+    transaction.commit().unwrap();
+}
+
+#[test]
+fn accumulated_setup_history_is_refused_early_by_the_admission_budget_and_round_trips_when_it_fits()
+{
+    let temp = tempfile::tempdir().unwrap();
+    let source = temp.path().join("source");
+    let export = temp.path().join("export.json");
+    let bundle = temp.path().join("bundle");
+    drop(fixture_library(&source, &[("active", false)]));
+    // 1,000 packages saved 12 times: past every former per-setup bound, within
+    // the shared capacity and the stored revision budget.
+    add_setup_with_history(&source, "active", 1_000, 12);
+    let service = PortcoveService::new(Library::open(&source).unwrap()).unwrap();
+    let document =
+        crate::library_metadata_document::digest(&service.export_library_metadata().unwrap())
+            .unwrap()
+            .size;
+    // The history alone is about 3 MiB of metadata.
+    assert!(document > 2 * 1024 * 1024, "{document}");
+
+    let refused_with_reason = |error: crate::PortcoveError| {
+        assert_eq!(error.code, crate::ErrorCode::Unsupported, "{error:?}");
+        assert_eq!(
+            error.failure.mutation_state,
+            crate::MutationState::NoChanges
+        );
+        assert_eq!(error.details["admission_basis"], "physical_memory_div_32");
+        assert!(error.details.contains_key("document_bytes"), "{error:?}");
+    };
+    let tight = document / 2;
+
+    // Too much history for the budget: every stage refuses before it changes
+    // anything, naming the document size, the budget and its basis.
+    crate::library_metadata_document::with_admission_budget(tight, || {
+        refused_with_reason(service.write_library_metadata(&export).unwrap_err());
+        assert!(!export.exists());
+        refused_with_reason(service.plan_library_recovery_bundle(&bundle).unwrap_err());
+        assert!(!bundle.exists());
+    });
+
+    // Within the budget the same history exports, imports completely and is
+    // admitted for a recovery bundle.
+    let fits = document + 1024 * 1024;
+    let destination = temp.path().join("destination");
+    let metadata = crate::library_metadata_document::with_admission_budget(fits, || {
+        let written = service.write_library_metadata(&export).unwrap();
+        assert_eq!(written.size, document);
+        let plan = PortcoveService::plan_library_import(&export, &source, &destination).unwrap();
+        start_import(&export, &source, &destination, &plan.plan_sha256, &|_| {
+            Ok(())
+        })
+        .unwrap();
+        service.plan_library_recovery_bundle(&bundle).unwrap();
+        crate::library_import::read_metadata(&export).unwrap().1
+    });
+    let restored = Library::open(&destination).unwrap();
+    let connection = restored.connection().unwrap();
+    let profiles = crate::profile::export(&connection).unwrap();
+    assert_eq!(profiles, metadata.profiles);
+    let setup = profiles
+        .iter()
+        .find(|setup| setup.profile.display_name == "Large setup")
+        .unwrap();
+    assert_eq!(setup.revisions.len(), 12);
+    assert!(
+        setup
+            .revisions
+            .iter()
+            .all(|revision| revision.packages.len() == 1_000)
+    );
+
+    // The export, read back on a machine with less memory, is refused before it is decoded.
+    crate::library_metadata_document::with_admission_budget(tight, || {
+        refused_with_reason(
+            PortcoveService::plan_library_import(&export, &source, &temp.path().join("other"))
+                .unwrap_err(),
+        );
+    });
+    assert!(!temp.path().join("other").exists());
 }

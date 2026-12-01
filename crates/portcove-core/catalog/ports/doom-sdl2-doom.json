@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "doom-sdl2-doom",
+    "project_url": "https://github.com/AlexOberhofer/sdl2-doom",
+    "name": "Doom / sdl2-doom (AlexOberhofer)",
+    "summary": "A Doom Source Port based on SDL2",
+    "issue_number": 7010,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "doom",
+      "evidence_urls": ["https://github.com/AlexOberhofer/sdl2-doom"],
+      "source_editions": []
+    },
+    "original_game_title": "Doom"
+  }
+}

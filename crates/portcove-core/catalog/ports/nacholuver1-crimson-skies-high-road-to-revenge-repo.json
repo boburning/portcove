@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "nacholuver1-crimson-skies-high-road-to-revenge-repo",
+    "project_url": "https://github.com/nacholuver1/Crimson-Skies-High-Road-To-Revenge-Repo",
+    "name": "Crimson Skies: High Road to Revenge (original Xbox) / Crimson-Skies-High-Road-To-Revenge-Repo (nacholuver1)",
+    "summary": "Native Windows port of Crimson Skies: High Road to Revenge (original Xbox) via static recompilation with Xbox XBE Recomp. 30-240 fps, launcher, FXAA. No emulator, no game data: bring your own disc.",
+    "issue_number": 8885,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "crimson-skies-high-road-to-revenge",
+      "evidence_urls": [
+        "https://github.com/nacholuver1/Crimson-Skies-High-Road-To-Revenge-Repo",
+        "https://github.com/nacholuver1/Crimson-Skies-High-Road-To-Revenge-Repo/blob/6fe4403525da46299b4441977bc4c8fc645d193d/README.md#L121-L123"
+      ],
+      "source_editions": [
+        {
+          "id": "crimson-skies-high-road-to-revenge-xbox-usa-retail",
+          "title": "Crimson Skies: High Road to Revenge (Original Xbox, USA retail)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/nacholuver1/Crimson-Skies-High-Road-To-Revenge-Repo/blob/6fe4403525da46299b4441977bc4c8fc645d193d/README.md#L121-L123"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Crimson Skies: High Road to Revenge",
+    "artwork": {
+      "game_id": 5793,
+      "cover_id": 114350,
+      "image_id": "co2g8e",
+      "image_sha256": "6aa5a3979828f4ea48d46caf071ecbfcc1c301e97462de673ccc270a953f3af1",
+      "game_slug": "crimson-skies-high-road-to-revenge",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "naruto-gekitou-ninja-taisen-3-clash-of-ninja-recomp",
+    "project_url": "https://github.com/mapleleafjack/ClashOfNinja-recomp",
+    "name": "Naruto: Gekitou Ninja Taisen! 3 / Naruto: Clash of Ninja recomp (mapleleafjack)",
+    "summary": "A recompilation of Naruto: Clash of Ninja (Gamecube)",
+    "issue_number": 7202,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "naruto-gekitou-ninja-taisen-3",
+      "evidence_urls": ["https://github.com/mapleleafjack/ClashOfNinja-recomp"],
+      "source_editions": [
+        {
+          "id": "naruto-gekitou-ninja-taisen-3-nintendo-gamecube",
+          "title": "Naruto: Gekitou Ninja Taisen! 3 (Nintendo GameCube)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": ["https://github.com/mapleleafjack/ClashOfNinja-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Naruto: Gekitou Ninja Taisen! 3",
+    "artwork": {
+      "game_id": 75836,
+      "cover_id": 293497,
+      "image_id": "co6agp",
+      "image_sha256": "a6962e0bc6cb37f116650b174a99f98f6d4b4aca60fd841f253caf2ba2927bd5",
+      "game_slug": "naruto-gekitou-ninja-taisen-3",
+      "match_kind": "underlying-game"
+    }
+  }
+}

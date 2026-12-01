@@ -50,7 +50,34 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-41044-f46459754605b5989c3e3ef9f89bd59baf9f61936bd9b9913116aecb467c863a",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "action-man-mission-xtreme",
+          "source_edition_id": "action-man-mission-xtreme-playstation"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/duvqctmuv3tpnmrydyyn.png",
+        "sha256": "822eb623df875fd9c72746e2fc98c74456667d0ea29c972ec9b15ece096ed80b",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/action-man-operation-extreme",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 28090,
+          "record_id": 41044,
+          "kind": "screenshot",
+          "image_id": "duvqctmuv3tpnmrydyyn",
+          "game_slug": "action-man-operation-extreme"
+        }
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,

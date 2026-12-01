@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "speedbreakerproject-speedbreaker-carbon",
+    "project_url": "https://github.com/SpeedBreakerProject/speedbreaker-carbon",
+    "name": "Need for Speed: Carbon (Xbox 360 USA Collector's Edition) / SpeedBreaker: Carbon",
+    "summary": "Unofficial static recompilation of the Xbox 360 version of Need for Speed: Carbon (2006): a native port for Steam Deck, Steam Machine, Steam Frame, Linux and Mac, plus a Windows beta (iPhone/iPad: sideload the experimental IPA or build it yourself). Bring your own disc: no game files included. Not affiliated with EA or Valve.",
+    "issue_number": 4072,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "need-for-speed-carbon",
+      "evidence_urls": ["https://github.com/SpeedBreakerProject/speedbreaker-carbon"],
+      "source_editions": [
+        {
+          "id": "need-for-speed-carbon-xbox-360",
+          "title": "Need for Speed: Carbon (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": ["https://github.com/SpeedBreakerProject/speedbreaker-carbon"]
+        }
+      ]
+    },
+    "original_game_title": "Need for Speed: Carbon",
+    "artwork": {
+      "game_id": 99,
+      "cover_id": 93656,
+      "image_id": "co209k",
+      "image_sha256": "2819bcf9df96d507f27cdf3b3806b041198c79e882a4528254695b7f7ca55e6e",
+      "game_slug": "need-for-speed-carbon",
+      "match_kind": "underlying-game"
+    }
+  }
+}

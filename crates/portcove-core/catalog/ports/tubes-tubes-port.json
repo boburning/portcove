@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tubes-tubes-port",
+    "project_url": "https://github.com/stev0760/tubes-port",
+    "name": "Tubes / Tubes Port",
+    "summary": "An SDL/C++ reimplementation of Tubes, a 1994 DOS puzzle game - transliterated from the original Borland Pascal binary rather than rewritten. Engine only; you supply your own copy of the game.",
+    "issue_number": 5796,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "tubes",
+      "evidence_urls": [
+        "https://github.com/stev0760/tubes-port",
+        "https://github.com/stev0760/tubes-port/blob/bdb5e61473ae3c2845f6afdd07ea0e69b3d1fd48/README.md#L3-L18"
+      ],
+      "source_editions": [
+        {
+          "id": "tubes-dos",
+          "title": "Tubes (DOS, 1994)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/stev0760/tubes-port/blob/bdb5e61473ae3c2845f6afdd07ea0e69b3d1fd48/README.md#L3-L18"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Tubes",
+    "artwork": {
+      "game_id": 69731,
+      "cover_id": 548862,
+      "image_id": "cobri6",
+      "image_sha256": "73a6b19b881d281acd25250a7cc601e9bf32fa69e8f673868772d38cf9444683",
+      "game_slug": "tubes",
+      "match_kind": "underlying-game"
+    }
+  }
+}

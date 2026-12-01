@@ -58,7 +58,15 @@ import {
   reusableProviderObservation,
   validateObservationContinuation,
   checksumSourcesFromProjections,
+  releaseListFact,
+  releaseListFacts,
+  releaseTextWindow,
+  catalogCheckpointBytes,
+  modeledCatalogSources,
+  releaseTextSourceBytes,
 } from "./upstream-observer.mts";
+import { listingReleaseLimit } from "./listing-upstream-observation.mts";
+import { catalogCheckpointByteLimit } from "./catalog-upstream-observer.mts";
 import {
   advanceObservation,
   withCheckpointLock,
@@ -431,6 +439,250 @@ void test("scheduled observation keeps the configured cadence, read-only authori
   assert.match(workflow, /retention-days: 7/);
 });
 
+void test("warm collection validates the retained release tail and selected assets once", async () => {
+  const server = fixture();
+  const first = `${root}/releases?per_page=100&page=1`;
+  const tail = `${root}/releases?per_page=100&page=2`;
+  const assets = `${root}/releases/1/assets?per_page=100&page=1`;
+  server.replies.set(first, {
+    body: Array.from({ length: 100 }, (_, index) => release(index + 1)),
+    link: `<${tail}>; rel="next"`,
+  });
+  server.replies.set(tail, { body: [release(101)] });
+  const scoped = validateObserverConfig({
+    ...config,
+    format: 2,
+    asset_scope: "core-channel-candidates",
+    policy_input_sha256: "a".repeat(64),
+  });
+  const options = {
+    fetch: server.fetch,
+    reuseValidatedPages: true,
+    selectAssetReleases: async () => [1],
+  };
+  const cold = await observeUpstream(scoped, options);
+  assert.equal(cold.observation.consumed.requests, 8);
+  server.requests.length = 0;
+  const warm = await observeUpstream(scoped, { ...options, cache: cold.cache });
+  assert.equal(warm.observation.consumed.requests, 6);
+  assert.equal(warm.observation.facts_sha256, cold.observation.facts_sha256);
+  for (const url of [root, first])
+    assert.equal(server.requests.filter((request) => request.url === url).length, 2);
+  for (const url of [tail, assets])
+    assert.equal(server.requests.filter((request) => request.url === url).length, 1);
+
+  server.replies.get(first).body = Array.from({ length: 100 }, (_, index) => ({
+    ...release(index + 1),
+    provider_only_counter: index + 1,
+  }));
+  server.requests.length = 0;
+  const sameFacts = await observeUpstream(scoped, { ...options, cache: warm.cache });
+  assert.equal(sameFacts.observation.facts_sha256, warm.observation.facts_sha256);
+  assert.notEqual(sameFacts.cache.pages[first]?.sha256, warm.cache.pages[first]?.sha256);
+  assert.equal(sameFacts.cache.pages[first]?.facts_sha256, warm.cache.pages[first]?.facts_sha256);
+  assert.equal(sameFacts.observation.consumed.requests, 6);
+  for (const url of [tail, assets])
+    assert.equal(server.requests.filter((request) => request.url === url).length, 1);
+
+  server.replies.get(tail).body = [release(101, { prerelease: true })];
+  let restart: ObservationFailure["continuation"];
+  await assert.rejects(observeUpstream(scoped, { ...options, cache: warm.cache }), (error) => {
+    assert.ok(error instanceof ObservationFailure);
+    assert.equal(error.rule, "concurrent-change");
+    restart = error.continuation;
+    assert.equal(restart?.phase, "restart");
+    return true;
+  });
+  server.requests.length = 0;
+  const repaired = await observeUpstream(scoped, {
+    ...options,
+    cache: warm.cache,
+    continuation: restart,
+  });
+  assert.equal(repaired.observation.facts.releases.at(-1)?.prerelease, true);
+  for (const url of [tail, assets])
+    assert.equal(server.requests.filter((request) => request.url === url).length, 2);
+});
+
+void test("a changed release frontier reuses assets only for unchanged release headers", async () => {
+  const server = fixture();
+  const first = `${root}/releases?per_page=100&page=1`;
+  const assetsFor = (id: number) => `${root}/releases/${id}/assets?per_page=100&page=1`;
+  server.replies.get(first).body = [release(1), release(2)];
+  server.replies.set(assetsFor(2), { body: [] });
+  const scoped = validateObserverConfig({
+    ...config,
+    format: 2,
+    asset_scope: "core-channel-candidates",
+    policy_input_sha256: "a".repeat(64),
+  });
+  const options = { fetch: server.fetch, reuseValidatedPages: true };
+  const prior = await observeUpstream(scoped, {
+    ...options,
+    selectAssetReleases: async () => [1, 2],
+  });
+  server.replies.get(first).body = [
+    release(3),
+    release(1),
+    release(2, { tag_name: "v2.1.0", prerelease: true }),
+  ];
+  server.replies.set(assetsFor(3), { body: [] });
+  const expanded = { ...options, cache: prior.cache, selectAssetReleases: async () => [1, 2, 3] };
+  server.requests.length = 0;
+  const refreshed = await observeUpstream(scoped, expanded);
+  assert.deepEqual(
+    refreshed.observation.facts.releases.map(({ id }) => id),
+    [3, 1, 2],
+  );
+  assert.equal(refreshed.observation.facts.releases[2]?.tag_name, "v2.1.0");
+  assert.deepEqual(refreshed.observation.coverage?.asset_release_ids, [1, 2, 3]);
+  assert.equal(server.requests.filter(({ url }) => url === assetsFor(1)).length, 1);
+  for (const url of [first, assetsFor(2), assetsFor(3)])
+    assert.equal(server.requests.filter((request) => request.url === url).length, 2);
+
+  server.replies.get(assetsFor(1)).body = [asset(4)];
+  await assert.rejects(observeUpstream(scoped, expanded), (error) => {
+    assert.ok(error instanceof ObservationFailure);
+    assert.equal(error.rule, "concurrent-change");
+    assert.equal(error.continuation?.phase, "restart");
+    return true;
+  });
+});
+
+void test("a truncated fresh asset page retains its warm collection", async () => {
+  const server = fixture();
+  const headers = `${root}/releases?per_page=100&page=1`;
+  const cachedAssets = `${root}/releases/1/assets?per_page=100&page=1`;
+  const freshAssets = `${root}/releases/2/assets?per_page=100&page=1`;
+  server.replies.get(headers).body = [release(1), release(2)];
+  const scoped = validateObserverConfig({
+    ...config,
+    format: 2,
+    asset_scope: "core-channel-candidates",
+    policy_input_sha256: "a".repeat(64),
+  });
+  const options = { fetch: server.fetch, reuseValidatedPages: true };
+  const first = await observeUpstream(scoped, { ...options, selectAssetReleases: async () => [1] });
+  server.replies.set(freshAssets, {
+    body: [],
+    link: `<${root}/releases/2/assets?per_page=100&page=2>; rel="next"`,
+  });
+  const expanded = { ...options, cache: first.cache, selectAssetReleases: async () => [1, 2] };
+  let retained: ObservationFailure["continuation"];
+  await assert.rejects(observeUpstream(scoped, expanded), (error) => {
+    assert.ok(error instanceof ObservationFailure);
+    assert.equal(error.rule, "pagination");
+    assert.equal(error.statedCoverage, "partial");
+    retained = error.continuation;
+    assert.equal(retained?.phase, "collect");
+    assert.deepEqual(retained?.tentative_pages, [cachedAssets]);
+    assert.ok(!Object.hasOwn(retained.pages, freshAssets));
+    return true;
+  });
+  server.replies.set(freshAssets, { body: [] });
+  const resumed = await observeUpstream(scoped, { ...expanded, continuation: retained });
+  assert.deepEqual(resumed.observation.coverage?.asset_release_ids, [1, 2]);
+});
+
+void test("a temporary provider outage retains warm validation progress", async () => {
+  const assets = `${root}/releases/1/assets?per_page=100&page=1`;
+  let outage = false;
+  const server = fixture({
+    intercept: (url) =>
+      outage && url === assets ? new Response("Unavailable", { status: 503 }) : null,
+  });
+  const noRetries = validateObserverConfig({
+    ...config,
+    budget: { ...config.budget, retries: 0 },
+  });
+  const options = { fetch: server.fetch, reuseValidatedPages: true };
+  const baseline = await observeUpstream(noRetries, options);
+  outage = true;
+  let retained: ObservationFailure["continuation"];
+  await assert.rejects(
+    observeUpstream(noRetries, { ...options, cache: baseline.cache }),
+    (error) => {
+      assert.ok(error instanceof ObservationFailure);
+      assert.equal(error.rule, "provider-status");
+      assert.equal(error.httpStatus, 503);
+      retained = error.continuation;
+      assert.equal(retained?.phase, "validate");
+      assert.equal(retained?.validation_cursor, 2);
+      assert.deepEqual(retained?.tentative_pages, [assets]);
+      return true;
+    },
+  );
+  outage = false;
+  server.requests.length = 0;
+  const resumed = await observeUpstream(noRetries, {
+    ...options,
+    cache: baseline.cache,
+    continuation: retained,
+  });
+  assert.deepEqual(
+    server.requests.map(({ url }) => url),
+    [assets],
+  );
+  assert.equal(resumed.observation.facts_sha256, baseline.observation.facts_sha256);
+});
+
+void test("warm checksum transport verifies tentative assets after a budget continuation", async () => {
+  const server = checksumFixture(false);
+  const assets = `${root}/releases/1/assets?per_page=100&page=1`;
+  const checksum = `${root}/releases/assets/3`;
+  const options = {
+    fetch: server.fetch,
+    reuseValidatedPages: true,
+    selectChecksumSources: async (observation: ProviderObservation) =>
+      observation.facts.releases.some((item) => item.assets.some((value) => value.id === 3))
+        ? checksumSelection()
+        : [],
+  };
+  const full = await observeUpstream(config, options);
+  let requests = 0;
+  let retained: ObservationFailure["continuation"];
+  await assert.rejects(
+    observeUpstream(config, {
+      ...options,
+      cache: full.cache,
+      admitRequest: () => {
+        if (++requests === 3) throw new ObservationFailure("budget", "fixture boundary");
+      },
+    }),
+    (error) => {
+      assert.ok(error instanceof ObservationFailure);
+      assert.equal(error.rule, "budget");
+      retained = error.continuation;
+      assert.deepEqual(retained?.tentative_pages, [assets]);
+      return true;
+    },
+  );
+  server.replies.get(assets).body = [{ ...asset(), digest: null }];
+  server.requests.length = 0;
+  let restart: ObservationFailure["continuation"];
+  await assert.rejects(
+    observeUpstream(config, { ...options, cache: full.cache, continuation: retained }),
+    (error) => {
+      assert.ok(error instanceof ObservationFailure);
+      assert.equal(error.rule, "concurrent-change");
+      restart = error.continuation;
+      assert.equal(restart?.phase, "restart");
+      return true;
+    },
+  );
+  assert.deepEqual(
+    server.requests.map(({ url }) => url),
+    [assets],
+  );
+  const refreshed = await observeUpstream(config, {
+    ...options,
+    cache: full.cache,
+    continuation: restart,
+  });
+  assert.equal(refreshed.observation.facts.checksum_sidecars, undefined);
+  assert.ok(!server.requests.some(({ url }) => url === checksum));
+});
+
 void test("records exact release and asset facts, conditional cache and changed fixture artifacts", async () => {
   const server = fixture();
   const first = await observeUpstream(config, {
@@ -718,11 +970,31 @@ void test("traverses complete asset pagination and rejects partial, repeated or 
   const next = `${root}/releases/1/assets?per_page=100&page=2`;
   server.replies.set(page, {
     body: Array.from({ length: 100 }, (_, index) => asset(index + 1)),
-    link: `<${next}>; rel="next"`,
+    link: `<${next.replace(config.repository, config.repository.toLowerCase())}>; rel="next"`,
   });
-  server.replies.set(next, { body: [asset(101)] });
+  const download = asset(101);
+  const mixedCase = {
+    ...download,
+    browser_download_url: download.browser_download_url.replace(
+      config.repository,
+      config.repository.toLowerCase(),
+    ),
+  };
+  server.replies.set(next, { body: [mixedCase] });
   const complete = await observeUpstream(config, { fetch: server.fetch });
   assert.equal(requiredFixture(complete.observation.facts.releases[0]).assets.length, 101);
+  assert.throws(
+    () =>
+      assetFact(
+        {
+          ...mixedCase,
+          browser_download_url: mixedCase.browser_download_url.replace("v1.0.0", "V1.0.0"),
+        },
+        config,
+        "v1.0.0",
+      ),
+    (error: unknown) => error instanceof ObservationFailure && error.rule === "asset-scope",
+  );
   server.replies.get(next).body = [asset(1)];
   await assert.rejects(
     observeUpstream(config, { fetch: server.fetch }),
@@ -732,6 +1004,12 @@ void test("traverses complete asset pagination and rejects partial, repeated or 
   await assert.rejects(
     observeUpstream(config, { fetch: server.fetch }),
     /nonterminal page is incomplete/,
+  );
+  server.replies.get(page).link =
+    `<${next.replace(config.repository, "other/project")}>; rel="next"`;
+  await assert.rejects(
+    observeUpstream(config, { fetch: server.fetch }),
+    /escaped its configured collection/,
   );
   server.replies.get(page).link =
     '<https://foreign.invalid/private?per_page=100&page=2>; rel="next"';
@@ -777,7 +1055,7 @@ void test("unrelated GitHub counters do not invalidate exact observed release fa
           requiredFixture(
             arrayFixture(replies.get(`${root}/releases?per_page=100&page=1`).body)[0],
           ),
-        ).body = "untrusted release prose changed";
+        ).mentions_count = 7;
         objectFixture(
           requiredFixture(
             arrayFixture(replies.get(`${root}/releases/1/assets?per_page=100&page=1`).body)[0],
@@ -793,6 +1071,73 @@ void test("unrelated GitHub counters do not invalidate exact observed release fa
   assert.equal(page.representation, "observer-facts-v1");
   assert.equal(page.sha256, observationHash(changing.replies.get(root).body));
   assert.equal(page.facts_sha256, observationHash(page.body));
+  // A release's own text within the kept window is a fact (the generated
+  // registration rule reads it): a changed body is a concurrent change.
+  const changedText = fixture({
+    intercept: (_url, _options, count, replies) => {
+      const row = objectFixture(
+        requiredFixture(arrayFixture(replies.get(`${root}/releases?per_page=100&page=1`).body)[0]),
+      );
+      if (count === 1) {
+        row.name = "v1.0.0";
+        row.body = "Bug fixes";
+      }
+      if (count === 4) row.body = "Beta 2: changed release text";
+    },
+  });
+  const listingWindow = validateObserverConfig({
+    ...config,
+    format: 2,
+    asset_scope: "core-channel-candidates",
+    policy_input_sha256: "a".repeat(64),
+    release_text: "listing-window",
+  });
+  const everyRelease = async (observation: ProviderObservation) =>
+    observation.facts.releases.map((release) => release.id);
+  await assert.rejects(
+    observeUpstream(listingWindow, { fetch: changedText.fetch, selectAssetReleases: everyRelease }),
+    (error: unknown) => error instanceof ObservationFailure && error.rule === "concurrent-change",
+  );
+  // A configuration without the listing window keeps no text: a body change
+  // stays unrelated, so managed sources' facts are unchanged.
+  const quietText = fixture({
+    intercept: (_url, _options, count, replies) => {
+      if (count === 4)
+        objectFixture(
+          requiredFixture(
+            arrayFixture(replies.get(`${root}/releases?per_page=100&page=1`).body)[0],
+          ),
+        ).body = "Beta 2: changed release text";
+    },
+  });
+  assert.equal(
+    (await observeUpstream(config, { fetch: quietText.fetch })).observation.facts_sha256,
+    baseline.observation.facts_sha256,
+  );
+  // The listing window keeps the text in the observation's facts.
+  const titled = fixture({
+    intercept: (_url, _options, count, replies) => {
+      if (count === 1)
+        objectFixture(
+          requiredFixture(
+            arrayFixture(replies.get(`${root}/releases?per_page=100&page=1`).body)[0],
+          ),
+        ).name = "v1.0.0 Beta";
+    },
+  });
+  const kept = await observeUpstream(listingWindow, {
+    fetch: titled.fetch,
+    selectAssetReleases: everyRelease,
+  });
+  assert.deepEqual(kept.observation.facts.releases[0]!.text, {
+    title: "v1.0.0 Beta",
+    line: null,
+    line_complete: true,
+  });
+  assert.throws(
+    () => validateObserverConfig({ ...config, release_text: "listing-window" }),
+    /observer configuration|release text/u,
+  );
   const changedAsset = fixture({
     intercept: (_url, _options, count, replies) => {
       if (count === 4)
@@ -999,6 +1344,7 @@ void test("checkpoints preserve the last complete snapshot, deduplicate failures
   assert.equal(failed.notify_exception, true);
   assert.deepEqual(first.checkpoint, original);
   assert.deepEqual(failed.checkpoint.last_complete, first.checkpoint.last_complete);
+  assert.equal(failed.report.attempt_provider_usage?.requests, broken.requests.length);
   assert.equal(
     requiredFixture(failed.report.fallback).facts_sha256,
     requiredFixture(first.report.observation).facts_sha256,
@@ -1029,6 +1375,12 @@ void test("deferred checkpoints honor retry clocks without requests and mismatch
   const first = await advanceObservation(config, null, options);
   const second = await advanceObservation(config, first.checkpoint, options);
   assert.equal(second.report.transition, "deferred");
+  assert.equal(first.report.attempt_provider_usage?.requests, 1);
+  assert.deepEqual(second.report.attempt_provider_usage, {
+    requests: 0,
+    response_bytes: 0,
+    conditional_hits: 0,
+  });
   assert.equal(second.notify_exception, false);
   assert.equal(limited.requests.length, 1);
   clock += 120_000;
@@ -1388,6 +1740,7 @@ void test("collector-only continuation crosses twenty pages without advancing pa
       },
     });
     assert.ok(server.requests.length - before <= 5);
+    assert.equal(result.report.attempt_provider_usage?.requests, server.requests.length - before);
     checkpoint = result.checkpoint;
     if (result.report.transition === "initial-baseline") {
       completed = result;
@@ -1430,6 +1783,8 @@ void test("interruption and cancellation retain completed pages without repeatin
   });
   assert.equal(interrupted.report.observation, null);
   assert.equal(interrupted.report.continuation?.retained_pages, 1);
+  assert.equal(interrupted.report.attempt_provider_usage?.requests, 1);
+  assert.ok(requiredFixture(interrupted.report.attempt_provider_usage).response_bytes > 0);
   const recovered = await advanceObservation(config, interrupted.checkpoint, {
     fetch: server.fetch,
     project,
@@ -2196,6 +2551,7 @@ void test("pure observer hashes load in a clean dependency-free checkout without
     "github-operation.mts",
     "json-values.mts",
     "runtime-values.mts",
+    "release-text.mts",
   ])
     await copyFile(new URL(file, import.meta.url), path.join(root, file));
   const result = execFileSync(
@@ -2212,12 +2568,20 @@ void test("pure observer hashes load in a clean dependency-free checkout without
 
 void test("push runs observe only to fill schedule gaps and use a reduced request ceiling (#4779)", async () => {
   const { admitObservation, pushCooldownMs } = await import("./observer-push-admission.mts");
-  const { hostedRequestCeiling, hostedRequestLimit, pushRequestLimit } =
-    await import("./observe-catalog-upstreams.mts");
+  const {
+    hostedLauncherModRequestLimit,
+    hostedRequestCeiling,
+    hostedRequestLimit,
+    pushRequestLimit,
+  } = await import("./observe-catalog-upstreams.mts");
   assert.equal(hostedRequestCeiling("schedule"), hostedRequestLimit);
   assert.equal(hostedRequestCeiling("workflow_dispatch"), hostedRequestLimit);
   assert.equal(hostedRequestCeiling("push"), pushRequestLimit);
   assert.ok(pushRequestLimit * 2 <= hostedRequestLimit);
+  assert.equal(hostedLauncherModRequestLimit(hostedRequestCeiling("schedule")), 180);
+  assert.equal(hostedLauncherModRequestLimit(hostedRequestCeiling("push")), 90);
+  assert.equal(hostedLauncherModRequestLimit(256), 25);
+  assert.equal(hostedLauncherModRequestLimit(9), 0);
 
   const now = Date.parse("2026-11-10T03:00:00Z");
   const run = (id: number, event: string, minutesAgo: number, extra: object = {}) => ({
@@ -2229,20 +2593,43 @@ void test("push runs observe only to fill schedule gaps and use a reduced reques
     created_at: new Date(now - minutesAgo * 60000).toISOString(),
     ...extra,
   });
-  const fixture = (runsByEvent: Record<string, object[]>, observed: Record<number, string>) => {
+  const fixture = (
+    runsByEvent: Record<string, ReturnType<typeof run>[]>,
+    observed: Record<number, string>,
+    overrides: { pushTotal?: number; jobTotal?: number; jobs?: object[] } = {},
+  ) => {
     const routes: string[] = [];
     return {
       routes,
       read: async (route: string) => {
         routes.push(route);
-        const event = new URLSearchParams(route.split("?")[1]).get("event");
-        if (event) return { workflow_runs: runsByEvent[event] ?? [] };
+        const params = new URLSearchParams(route.split("?")[1]);
+        const event = params.get("event");
+        if (event) {
+          const created = params.get("created");
+          assert.equal(created, ">=2026-11-10T02:05:00Z");
+          const cutoff = Date.parse(created.slice(2));
+          const matching = (runsByEvent[event] ?? []).filter(
+            (item) => Date.parse(item.created_at) >= cutoff,
+          );
+          return {
+            total_count: (event === "push" ? overrides.pushTotal : undefined) ?? matching.length,
+            workflow_runs: matching.slice(0, Number(params.get("per_page"))),
+          };
+        }
         const id = Number(route.match(/runs\/(\d+)\/jobs/u)?.[1]);
+        const jobs = overrides.jobs ?? [
+          { name: "admit", conclusion: "success" },
+          {
+            name: "observe",
+            run_id: id,
+            status: "completed",
+            conclusion: observed[id] ?? "skipped",
+          },
+        ];
         return {
-          jobs: [
-            { name: "admit", conclusion: "success" },
-            { name: "observe", conclusion: observed[id] ?? "skipped" },
-          ],
+          total_count: overrides.jobTotal ?? jobs.length,
+          jobs,
         };
       },
     };
@@ -2294,18 +2681,53 @@ void test("push runs observe only to fill schedule gaps and use a reduced reques
   const active = fixture({ schedule: [run(15, "schedule", 3, { status: "in_progress" })] }, {});
   assert.equal((await admit("push", active)).observe, false);
   assert.ok(active.routes.every((route) => !route.includes("/jobs")));
-  // A full page still inside the cooldown is incomplete coverage and declines,
-  // even when every listed run skipped observing.
-  const crowded = Array.from({ length: 10 }, (_, i) => run(30 + i, "push", 2 + i * 4));
+  // Busy main branches can still be completely read. Inspect the older
+  // in-window run even after the original ten-row window would have ended.
+  const crowded = Array.from({ length: 16 }, (_, i) => run(30 + i, "push", 2 + i * 3));
   const full = fixture({ push: crowded }, {});
-  assert.deepEqual(await admit("push", full), {
+  assert.deepEqual(await admit("push", full), { observe: true, reason: "no-recent-observation" });
+  assert.equal(full.routes.filter((route) => route.includes("/jobs")).length, 16);
+  assert.deepEqual(await admit("push", fixture({ push: crowded }, { 45: "success" })), {
     observe: false,
-    reason: "push runs exceed one page within the cooldown",
+    reason: "run 45 observed recently",
   });
-  assert.ok(full.routes.every((route) => !route.includes("/jobs")));
-  // A full page reaching past the cooldown is complete for it.
-  const spread = Array.from({ length: 10 }, (_, i) => run(50 + i, "push", 2 + i * 7));
-  assert.equal((await admit("push", fixture({ push: spread }, {}))).observe, true);
+  const capped = Array.from({ length: 31 }, (_, i) => run(100 + i, "push", 1 + i));
+  await assert.rejects(
+    admit("push", fixture({ push: capped }, {})),
+    /cooldown history is incomplete/u,
+  );
+  await assert.rejects(
+    admit("push", fixture({ push: crowded }, {}, { pushTotal: 17 })),
+    /cooldown history is incomplete/u,
+  );
+  await assert.rejects(
+    admit("push", fixture({ push: [run(22, "push", 19)] }, {}, { jobTotal: 3 })),
+  );
+  const job = { name: "observe", run_id: 22, status: "completed", conclusion: "skipped" };
+  for (const jobs of [[], [job, job], [{ ...job, run_id: 99 }], [{ ...job, conclusion: null }]]) {
+    await assert.rejects(
+      admit("push", fixture({ push: [run(22, "push", 19)] }, {}, { jobs })),
+      /observer job is not conclusively accounted for/u,
+    );
+  }
+  await assert.rejects(
+    admit("push", fixture({ push: [run(23, "push", 1), run(23, "push", 1)] }, {})),
+  );
+  await assert.rejects(
+    admit("push", fixture({ push: [run(24, "push", 1)], schedule: [run(24, "schedule", 1)] }, {})),
+  );
+  const combined = fixture(
+    {
+      push: crowded,
+      schedule: crowded.map((_, i) => run(200 + i, "schedule", 2 + i * 3)),
+    },
+    {},
+  );
+  assert.deepEqual(await admit("push", combined), {
+    observe: false,
+    reason: "combined cooldown history exceeds the job read limit",
+  });
+  assert.equal(combined.routes.length, 2);
   // Inconsistent records refuse rather than admit.
   await assert.rejects(admit("push", fixture({ push: [run(16, "schedule", 1)] }, {})));
   await assert.rejects(
@@ -2419,6 +2841,97 @@ function n64RuntimeFixtureBlob(path: string, text: string) {
     sha: createHash("sha1").update(`blob ${raw.length}\0`).update(raw).digest("hex"),
   };
 }
+
+void test("N64 release source checks the alternate layout only after an exact 404", async () => {
+  const target = {
+    repository: "fixture/new-game",
+    repository_id: 72,
+    release_id: 418,
+    release_tag: "release-1",
+    artifacts: [{ platform: "windows-x86-64", sha256: "d".repeat(64) }],
+  };
+  const sha = "a".repeat(40);
+  const contents = "/repos/fixture/new-game/contents/";
+  const preferred = `${contents}src/main/main.cpp?ref=${sha}`;
+  const alternate = `${contents}src/main.cpp?ref=${sha}`;
+  const paths: string[] = [];
+  const game = `std::vector<recomp::GameEntry> supported_games = {
+    { .game_id = u8"fixture.original", .rom_hash = 0x1234567812345678ULL,
+      .mod_game_id = "fixture-native" }
+  };`;
+  let preferredResult: unknown = new GitHubApiError("operation_failed", "file absent", {
+    status: 404,
+  });
+  let alternation = n64RuntimeFixtureBlob("src/main.cpp", game);
+  const read = async (endpoint: string) => {
+    if (endpoint.startsWith(contents)) {
+      paths.push(endpoint);
+      if (endpoint === preferred) {
+        if (preferredResult instanceof Error) throw preferredResult;
+        return preferredResult;
+      }
+      assert.equal(endpoint, alternate);
+      return alternation;
+    }
+    if (endpoint === "/repos/fixture/new-game")
+      return { id: target.repository_id, full_name: target.repository };
+    assert.equal(endpoint, "/repos/fixture/new-game/git/ref/tags/release-1");
+    return { ref: "refs/tags/release-1", object: { type: "commit", sha } };
+  };
+  const observed = await observeOriginalSource(target, read, "n64-recomp");
+  assert.deepEqual(paths, [preferred, alternate]);
+  assert.equal(observed.source_path, "src/main.cpp");
+  assert.equal(observed.source_blob_sha1, alternation.sha);
+  assert.ok("games" in observed);
+  assert.equal(observed.games[0]?.mod_game_id, "fixture-native");
+  const progress = {
+    state: "observed",
+    last_complete: {
+      binding: observationHash(target),
+      observed_at: "2026-11-20T00:00:00Z",
+      fact: observed,
+    },
+  };
+  assert.deepEqual(readOriginalSourceProgress(progress, target, "n64-recomp"), progress);
+  assert.equal(
+    readOriginalSourceProgress(
+      {
+        ...progress,
+        last_complete: {
+          ...progress.last_complete,
+          fact: { ...observed, source_path: "elsewhere/main.cpp" },
+        },
+      },
+      target,
+      "n64-recomp",
+    ),
+    undefined,
+  );
+
+  alternation = { ...alternation, path: "unexpected/main.cpp" };
+  await assert.rejects(
+    observeOriginalSource(target, read, "n64-recomp"),
+    /metadata is incomplete/u,
+  );
+  for (const failure of [
+    new GitHubApiError("operation_failed", "access denied", { status: 403 }),
+    new GitHubApiError("response_limit", "response exceeded its allowance", { status: 404 }),
+    new GitHubApiError("cancelled", "request cancelled", { status: 404 }),
+    n64RuntimeFixtureBlob("src/main/main.cpp", "int main() { return 0; }"),
+  ]) {
+    paths.length = 0;
+    preferredResult = failure;
+    await assert.rejects(observeOriginalSource(target, read, "n64-recomp"));
+    assert.deepEqual(paths, [preferred]);
+  }
+  preferredResult = n64RuntimeFixtureBlob("src/main/main.cpp", game);
+  paths.length = 0;
+  assert.equal(
+    (await observeOriginalSource(target, read, "n64-recomp")).source_path,
+    "src/main/main.cpp",
+  );
+  assert.deepEqual(paths, [preferred]);
+});
 
 void test("N64 runtime reads bind the pinned canonical gitlink and checked blob", async () => {
   const target = {
@@ -3215,4 +3728,163 @@ void test("a rate-limited single-port observation states unavailable coverage wi
     fetch: fixture().fetch,
   });
   assert.equal(legacyRead.report.transition, "deferred");
+});
+
+void test("release lists keep each newest release's own text, bounded to what the release-text rule reads", () => {
+  // The text window is the listing observation window, and the per-source
+  // text budget is the checkpoint's headroom shared by its modeled sources.
+  assert.equal(releaseTextWindow, listingReleaseLimit);
+  assert.equal(catalogCheckpointBytes, catalogCheckpointByteLimit);
+  assert.equal(
+    releaseTextSourceBytes,
+    Math.floor(catalogCheckpointByteLimit / 2 / 2 / modeledCatalogSources),
+  );
+  // Capacity: every modeled source at its full budget, in both copies,
+  // stays inside the half of the checkpoint the model leaves as headroom.
+  // The measured listing population (#1422 review: about 565 bytes per
+  // repository on average, at most about 4.2 KB, ~1,146 repositories) fits
+  // each source's share with room to spare.
+  assert.ok(releaseTextSourceBytes * modeledCatalogSources * 2 <= catalogCheckpointByteLimit / 2);
+  assert.ok(4_200 < releaseTextSourceBytes);
+  assert.ok(565 * 1_146 * 2 < catalogCheckpointByteLimit / 16);
+  const row = (id: number, published: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    tag_name: `v${id}`,
+    draft: false,
+    prerelease: false,
+    created_at: published,
+    published_at: published,
+    name: `Release ${id}`,
+    body: `Notes ${id}\nMore notes`,
+    ...extra,
+  });
+  const long = "x".repeat(5000);
+  const raw = [
+    row(1, "2026-01-01T00:00:00Z"),
+    row(2, "2026-02-01T00:00:00Z", { body: `<p>${"<b>x</b>".repeat(800)} beta</p>` }),
+    row(3, "2026-03-01T00:00:00Z", { name: null, body: null }),
+    row(4, "2026-04-01T00:00:00Z", {
+      body: '![banner](b.png)\r\n<img src="a"\r\nalt=x>\r\n## Beta 2 is here\r\nDetails',
+    }),
+    row(5, "2026-05-01T00:00:00Z", { draft: true, published_at: null }),
+    row(6, "2026-06-01T00:00:00Z"),
+  ];
+  const facts = releaseListFacts(raw, true);
+  const text = (id: number) => facts.find((fact) => fact.id === id)!.text;
+  // The newest four published releases keep text; a draft and older ones do not.
+  assert.equal(text(1), undefined);
+  assert.equal(text(5), undefined);
+  // Of a body only its judged line is kept: tags (also across lines) and
+  // banners never become it, and a long HTML line is judged whole.
+  assert.deepEqual(text(6), { title: "Release 6", line: "Notes 6", line_complete: true });
+  assert.deepEqual(text(4), { title: "Release 4", line: "Beta 2 is here", line_complete: true });
+  assert.deepEqual(text(3), { title: null, line: null, line_complete: true });
+  assert.match(text(2)!.line!, / beta$/u);
+  // Projection is idempotent: projected rows project to themselves.
+  assert.deepEqual(releaseListFacts(facts, true), facts);
+  // Without the listing window, no text is kept at all.
+  assert.equal("text" in releaseListFact(row(6, "2026-06-01T00:00:00Z"), false), false);
+  // A row stating neither field has no text (UNKNOWN, never empty text).
+  const { name: _name, body: _body, ...bare } = row(7, "2026-07-01T00:00:00Z");
+  assert.equal("text" in releaseListFact(bare), false);
+  // A source over its budget keeps no text: every kept row reads as
+  // unobserved and states how much it had; the outcome is idempotent too.
+  const heavy = releaseListFacts(
+    [1, 2, 3, 4].map((id) => row(id, `2026-0${id}-01T00:00:00Z`, { body: long })),
+    true,
+  );
+  for (const fact of heavy) {
+    assert.equal(fact.text?.line_complete, false);
+    assert.equal(fact.text?.line, null);
+    assert.ok((fact.text?.overflow_bytes ?? 0) > releaseTextSourceBytes);
+  }
+  assert.deepEqual(releaseListFacts(heavy, true), heavy);
+  // An over-long title counts against the same budget.
+  const titled = releaseListFacts(
+    [row(1, "2026-01-01T00:00:00Z", { name: long.repeat(2), body: null })],
+    true,
+  );
+  assert.equal(titled[0]!.text?.title, null);
+  // A projected row whose text is not a judged line or a budget overflow is refused.
+  for (const text of [
+    { title: null, line: "two\nlines", line_complete: true },
+    { title: null, line: null, line_complete: false },
+    { title: 7, line: null, line_complete: true },
+    { title: null, line: null },
+    { title: null, line: null, line_complete: false, overflow_bytes: 10 },
+  ])
+    assert.throws(
+      () => releaseListFact({ ...row(8, "2026-08-01T00:00:00Z"), text }),
+      /bounded projection/u,
+    );
+});
+
+void test("only the first release page keeps text, so a source stores one window of it (#1422)", async () => {
+  const listingWindow = validateObserverConfig({
+    ...config,
+    format: 2,
+    asset_scope: "core-channel-candidates",
+    policy_input_sha256: "a".repeat(64),
+    release_text: "listing-window",
+  });
+  const server = fixture();
+  // Page 1 holds one published release behind 99 drafts; the three newest
+  // published releases of the window are on page 2.
+  server.replies.set(`${root}/releases?per_page=100&page=1`, {
+    body: [
+      release(1, { name: "v1 Beta", body: "Notes" }),
+      ...Array.from({ length: 99 }, (_, index) =>
+        release(index + 2, { draft: true, published_at: null }),
+      ),
+    ],
+    link: `<${root}/releases?per_page=100&page=2>; rel="next"`,
+  });
+  server.replies.set(`${root}/releases?per_page=100&page=2`, {
+    body: [101, 102, 103].map((id) => release(id, { name: `v${id} Beta`, body: "Beta notes" })),
+    link: "",
+  });
+  const result = await observeUpstream(listingWindow, {
+    fetch: server.fetch,
+    selectAssetReleases: async () => [],
+  });
+  const texts = new Map(
+    result.observation.facts.releases.map((fact) => [fact.id, fact.text ?? null]),
+  );
+  assert.deepEqual(texts.get(1), { title: "v1 Beta", line: "Notes", line_complete: true });
+  // Inside the window but on page 2: no text, read as unobserved.
+  for (const id of [101, 102, 103]) assert.equal(texts.get(id), null, `release ${id}`);
+  const stored = arrayFixture(
+    requiredFixture(result.cache.pages[`${root}/releases?per_page=100&page=2`]).body,
+  );
+  assert.ok(stored.every((row) => !Object.hasOwn(objectFixture(row), "text")));
+});
+
+void test("release text outside the window is never read", () => {
+  const at = (day: number) => `2026-01-${String(day).padStart(2, "0")}T00:00:00Z`;
+  const rows = Array.from({ length: 6 }, (_, index) => {
+    const row: Record<string, unknown> = {
+      id: index + 1,
+      tag_name: `v${index + 1}`,
+      draft: false,
+      prerelease: false,
+      created_at: at(index + 1),
+      published_at: at(index + 1),
+      name: `Release ${index + 1}`,
+    };
+    // The two oldest rows' bodies fail if anything reads them.
+    Object.defineProperty(row, "body", {
+      enumerable: true,
+      get: () => {
+        if (index < 2) throw new Error(`body ${index + 1} was read`);
+        return "Notes";
+      },
+    });
+    return row;
+  });
+  const facts = releaseListFacts(rows, true);
+  assert.deepEqual(
+    facts.map((fact) => fact.text?.title ?? null),
+    [null, null, "Release 3", "Release 4", "Release 5", "Release 6"],
+  );
+  assert.ok(releaseListFacts(rows, false).every((fact) => !("text" in fact)));
 });

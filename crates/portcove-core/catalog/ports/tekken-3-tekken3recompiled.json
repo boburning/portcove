@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tekken-3-tekken3recompiled",
+    "project_url": "https://github.com/FishB0nes98/Tekken3Recompiled",
+    "name": "Tekken 3 / Tekken 3 Recompiled (FishB0nes98)",
+    "summary": "Tekken 3 hybrid recompilation preview with Jun Kazama, widescreen, custom skins and local asset import tools.",
+    "issue_number": 7056,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "tekken-3",
+      "evidence_urls": [
+        "https://github.com/FishB0nes98/Tekken3Recompiled",
+        "https://github.com/FishB0nes98/Tekken3Recompiled/blob/3d3acc81ba84752c711f3b047d1779a816046d11/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "tekken-3-playstation-usa-slus-00402",
+          "title": "Tekken 3 (PlayStation USA, SLUS-00402, original disc)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/FishB0nes98/Tekken3Recompiled/blob/3d3acc81ba84752c711f3b047d1779a816046d11/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Tekken 3",
+    "artwork": {
+      "game_id": 306134,
+      "cover_id": 390375,
+      "image_id": "co8d7r",
+      "image_sha256": "fc798e151ef18b8f60df2a6328c7e4635d301229a034f5e50d6164647a08c8f4",
+      "game_slug": "tekken-3--1",
+      "match_kind": "underlying-game"
+    }
+  }
+}

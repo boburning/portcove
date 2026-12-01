@@ -1,21 +1,18 @@
 use std::{
-    collections::HashMap,
     fs,
-    num::NonZeroU64,
     path::{Path, PathBuf},
 };
 
-use aws_lc_rs::{rand::SystemRandom, signature::Ed25519KeyPair};
+use aws_lc_rs::rand::SystemRandom;
 use jiff::Timestamp;
 use reqwest::Url;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 use tough::{
-    FilesystemTransport, TargetName,
-    editor::{RepositoryEditor, signed::PathExists, signed::SignedRole},
-    key_source::{KeySource, LocalKeySource},
-    schema::{KeyHolder, PathPattern, PathSet, RoleKeys, RoleType, Root, Target},
+    FilesystemTransport,
+    editor::signed::SignedRole,
+    schema::{KeyHolder, RoleType, Root},
 };
 
 use crate::definition_eligibility::DefinitionOperationContext;
@@ -26,20 +23,11 @@ use crate::{
     test_fixture::{indexed_catalog_bundle, post_client_catalog},
 };
 
+use super::fixture::{Key, RepositoryFixture, later, nz};
 use super::{
     DEFINITION_ROLE_PATHS, DefinitionHttpsTransport, DefinitionReplayDisposition,
     DefinitionRepositorySource, INDEX_TARGET, acquire_with_transport,
 };
-
-fn nz(value: u64) -> NonZeroU64 {
-    NonZeroU64::new(value).unwrap()
-}
-
-fn later() -> Timestamp {
-    Timestamp::now()
-        .checked_add(std::time::Duration::from_secs(86_400))
-        .unwrap()
-}
 
 fn earlier() -> Timestamp {
     Timestamp::new(0, 0).unwrap()
@@ -58,343 +46,6 @@ fn publisher(
     status: DefinitionPublisherStatus,
 ) -> DefinitionPublisherObservation {
     DefinitionPublisherObservation::for_test(candidate, "official", stable_id, status).unwrap()
-}
-
-#[derive(Clone)]
-struct Key(PathBuf);
-
-impl Key {
-    fn new(directory: &Path) -> Self {
-        let document = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
-        let file = tempfile::NamedTempFile::new_in(directory).unwrap();
-        let (_, path) = file.keep().unwrap();
-        fs::write(&path, document.as_ref()).unwrap();
-        Self(path)
-    }
-
-    fn source(&self) -> Box<dyn KeySource> {
-        Box::new(LocalKeySource {
-            path: self.0.clone(),
-        })
-    }
-}
-
-struct RepositoryFixture {
-    _directory: TempDir,
-    offline: [Key; 3],
-    online: Key,
-    definitions: Key,
-    separated_roles: Option<[Key; 3]>,
-    root_path: PathBuf,
-    source: PathBuf,
-    metadata: PathBuf,
-    targets: PathBuf,
-}
-
-impl RepositoryFixture {
-    fn new() -> Self {
-        let directory = tempfile::tempdir().unwrap();
-        let offline = [
-            Key::new(directory.path()),
-            Key::new(directory.path()),
-            Key::new(directory.path()),
-        ];
-        let online = Key::new(directory.path());
-        let definitions = Key::new(directory.path());
-        let root_path = directory.path().join("trusted-root.json");
-        let source = directory.path().join("source");
-        let metadata = directory.path().join("metadata");
-        let targets = directory.path().join("targets");
-        fs::create_dir(&source).unwrap();
-        fs::create_dir(&metadata).unwrap();
-        fs::create_dir(&targets).unwrap();
-        Self {
-            _directory: directory,
-            offline,
-            online,
-            definitions,
-            separated_roles: None,
-            root_path,
-            source,
-            metadata,
-            targets,
-        }
-    }
-
-    async fn root(&self, consistent_snapshot: bool) -> Vec<u8> {
-        self.root_with_protected_delegation(consistent_snapshot, false)
-            .await
-    }
-
-    async fn root_with_protected_delegation(
-        &self,
-        consistent_snapshot: bool,
-        protected_delegation: bool,
-    ) -> Vec<u8> {
-        let mut root = Root {
-            spec_version: "1.0.0".into(),
-            consistent_snapshot,
-            version: nz(1),
-            expires: later(),
-            keys: HashMap::new(),
-            roles: HashMap::new(),
-            _extra: HashMap::new(),
-        };
-        let mut root_ids = Vec::new();
-        for key in &self.offline {
-            let public = key.source().as_sign().await.unwrap().tuf_key();
-            let id = public.key_id().unwrap();
-            root_ids.push(id.clone());
-            root.keys.insert(id, public);
-        }
-        root.roles.insert(
-            RoleType::Root,
-            RoleKeys {
-                keyids: root_ids.clone(),
-                threshold: nz(2),
-                _extra: HashMap::new(),
-            },
-        );
-        let public = self.online.source().as_sign().await.unwrap().tuf_key();
-        let id = public.key_id().unwrap();
-        root.keys.insert(id.clone(), public);
-        for (index, role) in [RoleType::Targets, RoleType::Snapshot, RoleType::Timestamp]
-            .into_iter()
-            .enumerate()
-        {
-            let role_id = if let Some(keys) = &self.separated_roles {
-                let public = keys[index].source().as_sign().await.unwrap().tuf_key();
-                let role_id = public.key_id().unwrap();
-                root.keys.insert(role_id.clone(), public);
-                role_id
-            } else if protected_delegation && role == RoleType::Targets {
-                root_ids[0].clone()
-            } else {
-                id.clone()
-            };
-            root.roles.insert(
-                role,
-                RoleKeys {
-                    keyids: vec![role_id],
-                    threshold: nz(1),
-                    _extra: HashMap::new(),
-                },
-            );
-        }
-        if self.separated_roles.is_some() {
-            root.keys.remove(&id);
-        }
-        let keys = self
-            .offline
-            .iter()
-            .take(2)
-            .map(Key::source)
-            .collect::<Vec<_>>();
-        let signed = SignedRole::new(
-            root.clone(),
-            &KeyHolder::Root(root),
-            &keys,
-            &SystemRandom::new(),
-        )
-        .await
-        .unwrap();
-        let bytes = signed.buffer().clone();
-        fs::write(&self.root_path, &bytes).unwrap();
-        bytes
-    }
-
-    async fn publish(
-        &self,
-        targets: &[(String, Vec<u8>)],
-        consistent_snapshot: bool,
-        role_paths: &[&str],
-        expires: Timestamp,
-    ) -> Vec<u8> {
-        self.publish_with_policy(targets, consistent_snapshot, role_paths, expires, None)
-            .await
-    }
-
-    async fn publish_with_policy(
-        &self,
-        targets: &[(String, Vec<u8>)],
-        consistent_snapshot: bool,
-        role_paths: &[&str],
-        expires: Timestamp,
-        policy: Option<(&Key, u64)>,
-    ) -> Vec<u8> {
-        let version = policy.map_or(1, |(_, version)| version);
-        let root = if policy.is_some() && self.root_path.exists() {
-            fs::read(&self.root_path).unwrap()
-        } else if policy.is_some() {
-            self.root_with_protected_delegation(consistent_snapshot, true)
-                .await
-        } else {
-            self.root(consistent_snapshot).await
-        };
-        let delegation_key = if let Some(keys) = &self.separated_roles {
-            &keys[0]
-        } else if policy.is_some() {
-            &self.offline[0]
-        } else {
-            &self.online
-        };
-        let mut inputs = Vec::new();
-        for (name, bytes) in targets {
-            let path = self.source.join(name);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(&path, bytes).unwrap();
-            inputs.push((TargetName::new(name).unwrap(), path));
-        }
-        let paths = role_paths
-            .iter()
-            .map(|path| PathPattern::new(*path).unwrap())
-            .collect();
-        let mut editor = RepositoryEditor::new(&self.root_path).await.unwrap();
-        editor
-            .targets_version(nz(version))
-            .unwrap()
-            .targets_expires(expires)
-            .unwrap()
-            .snapshot_version(nz(version))
-            .snapshot_expires(expires)
-            .timestamp_version(nz(version))
-            .timestamp_expires(expires)
-            .delegate_role(
-                "official-definitions",
-                &[self.definitions.source()],
-                PathSet::Paths(paths),
-                true,
-                nz(1),
-                expires,
-                nz(version),
-            )
-            .await
-            .unwrap();
-        if let Some((key, version)) = policy {
-            // Policy validity is shorter than definition validity so runtime cache
-            // tests can distinguish the two authenticated expiration boundaries.
-            let policy_expires = expires
-                .checked_sub(std::time::Duration::from_secs(60))
-                .unwrap();
-            editor
-                .delegate_role(
-                    super::publisher_policy::POLICY_ROLE,
-                    &[key.source()],
-                    PathSet::Paths(vec![
-                        PathPattern::new(super::publisher_policy::POLICY_PATH).unwrap(),
-                    ]),
-                    true,
-                    nz(1),
-                    policy_expires,
-                    nz(version),
-                )
-                .await
-                .unwrap();
-        }
-        editor
-            .sign_targets_editor(&[delegation_key.source()])
-            .await
-            .unwrap()
-            .change_delegated_targets("official-definitions")
-            .unwrap();
-        for (name, path) in &inputs {
-            if name.raw().starts_with("policy/") {
-                continue;
-            }
-            editor
-                .add_target(name.clone(), Target::from_path(path).await.unwrap())
-                .unwrap();
-        }
-        editor
-            .targets_version(nz(version))
-            .unwrap()
-            .targets_expires(expires)
-            .unwrap()
-            .sign_targets_editor(&[self.definitions.source()])
-            .await
-            .unwrap()
-            .change_delegated_targets("targets")
-            .unwrap();
-        if let Some((key, version)) = policy {
-            let policy_expires = expires
-                .checked_sub(std::time::Duration::from_secs(60))
-                .unwrap();
-            editor
-                .targets_version(nz(version))
-                .unwrap()
-                .targets_expires(expires)
-                .unwrap()
-                .sign_targets_editor(&[delegation_key.source()])
-                .await
-                .unwrap()
-                .change_delegated_targets(super::publisher_policy::POLICY_ROLE)
-                .unwrap();
-            for (name, path) in &inputs {
-                if name.raw().starts_with("policy/") {
-                    editor
-                        .add_target(name.clone(), Target::from_path(path).await.unwrap())
-                        .unwrap();
-                }
-            }
-            editor
-                .targets_version(nz(version))
-                .unwrap()
-                .targets_expires(policy_expires)
-                .unwrap()
-                .sign_targets_editor(&[key.source()])
-                .await
-                .unwrap()
-                .change_delegated_targets("targets")
-                .unwrap();
-        }
-        editor
-            .targets_version(nz(version))
-            .unwrap()
-            .targets_expires(expires)
-            .unwrap();
-        let mut signing_keys = vec![self.online.source()];
-        if let Some(keys) = &self.separated_roles {
-            signing_keys = keys.iter().map(Key::source).collect();
-        }
-        if policy.is_some() {
-            signing_keys.push(delegation_key.source());
-        }
-        let signed = editor.sign(&signing_keys).await.unwrap();
-        signed.write(&self.metadata).await.unwrap();
-        for (name, path) in &inputs {
-            signed
-                .copy_target(
-                    path,
-                    &self.targets,
-                    if policy.is_some() {
-                        PathExists::Skip
-                    } else {
-                        PathExists::Fail
-                    },
-                    Some(name),
-                )
-                .await
-                .unwrap();
-        }
-        root
-    }
-
-    fn metadata_url(&self) -> Url {
-        Url::from_directory_path(&self.metadata).unwrap()
-    }
-
-    fn targets_url(&self) -> Url {
-        Url::from_directory_path(&self.targets).unwrap()
-    }
-
-    fn published_target(&self, name: &str, bytes: &[u8], consistent: bool) -> PathBuf {
-        if consistent {
-            self.targets
-                .join(format!("{}.{}", hex::encode(Sha256::digest(bytes)), name))
-        } else {
-            self.targets.join(name)
-        }
-    }
 }
 
 #[path = "definition_publisher_policy_tests.rs"]
@@ -2493,7 +2144,130 @@ async fn replay_evaluation_allows_independent_monotonic_metadata_advance() {
 }
 
 #[tokio::test]
+async fn signed_named_advice_preserves_operational_and_installed_contracts() {
+    let fixture = RepositoryFixture::new();
+    let catalog = metadata_catalog();
+    let port_id = &catalog.ports()[0].id;
+    let bundle =
+        crate::test_fixture::IndexedCatalogFixture::new(&catalog, port_id).with_entry(7, |entry| {
+            entry["definition_schema"] = 4.into();
+            entry["required_features"] = serde_json::json!([]);
+            entry["advisory"] = serde_json::json!({"future-summary": ["descriptive content"]});
+        });
+    let mut targets = vec![(INDEX_TARGET.to_owned(), bundle.index)];
+    targets.extend(bundle.contents);
+    let root = fixture
+        .publish(&targets, true, &DEFINITION_ROLE_PATHS, later())
+        .await;
+    let candidate = acquire(&fixture, &root).await.unwrap();
+    let projection = candidate
+        .inspect_catalog_projection("official", port_id)
+        .unwrap();
+    assert_eq!(
+        serde_json::to_value(projection.catalog().authoritative_document()).unwrap(),
+        serde_json::to_value(catalog.authoritative_document()).unwrap(),
+    );
+    let installed =
+        crate::installed_contract::InstalledContract::capture(projection.catalog(), port_id)
+            .unwrap();
+    let bytes = serde_json::to_vec(&installed).unwrap();
+    let decoded: crate::installed_contract::InstalledContract =
+        serde_json::from_slice(&bytes).unwrap();
+    let restored = decoded.catalog(port_id).unwrap();
+    assert_eq!(
+        serde_json::to_vec(
+            &crate::installed_contract::InstalledContract::capture(&restored, port_id).unwrap()
+        )
+        .unwrap(),
+        bytes,
+    );
+}
+
+#[tokio::test]
+async fn authenticated_named_loader_requires_schema_three_projection_when_fresh_and_retained() {
+    let catalog = Catalog::embedded().unwrap();
+    let port_id = "banjo-recomp";
+    for schema in [1, 2, 3] {
+        let fixture = RepositoryFixture::new();
+        let bundle = crate::test_fixture::IndexedCatalogFixture::with_projection_schema(
+            &catalog, port_id, schema,
+        )
+        .with_entry(7, |entry| {
+            entry["definition_schema"] = 4.into();
+            entry["required_features"] = serde_json::json!([
+                "mods.native-loader-binding-v1",
+                "release.archive-file-links-v1"
+            ]);
+        });
+        let mut targets = vec![(INDEX_TARGET.to_owned(), bundle.index)];
+        targets.extend(bundle.contents);
+        let root = fixture
+            .publish(&targets, true, &DEFINITION_ROLE_PATHS, later())
+            .await;
+        let candidate = acquire(&fixture, &root).await.unwrap();
+        let index = candidate.index();
+        let entry = candidate
+            .content_bytes(index.definitions()[0].target())
+            .unwrap();
+        let inspected = index.inspect_entry("official", port_id, entry).unwrap();
+        let leaf = candidate
+            .content_bytes(inspected.execution_contract())
+            .unwrap();
+        for result in [
+            candidate.inspect_catalog_projection("official", port_id),
+            index.inspect_retained_catalog_projection("official", port_id, entry, leaf),
+        ] {
+            if schema == 3 {
+                assert_eq!(
+                    result.unwrap().entry().port().mod_loader,
+                    catalog.port(port_id).unwrap().mod_loader
+                );
+            } else {
+                assert!(
+                    result
+                        .unwrap_err()
+                        .message
+                        .contains("require catalog projection schema 3")
+                );
+            }
+        }
+    }
+}
+
+#[tokio::test]
 async fn unsupported_sibling_does_not_block_a_supported_definition() {
+    unsupported_sibling(|entry| {
+        entry["required_capabilities"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({
+                "template":"future-template","minimum_version":1,"maximum_version":1
+            }));
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn unknown_named_feature_does_not_block_a_supported_definition() {
+    unsupported_sibling(|entry| {
+        entry["definition_schema"] = 4.into();
+        entry["required_features"] = serde_json::json!(["native.future-layout-v7"]);
+    })
+    .await;
+}
+
+/// A released reader that meets a future entry schema records that one
+/// definition as needing a newer engine; its siblings remain usable.
+#[tokio::test]
+async fn newer_definition_schema_does_not_block_a_supported_definition() {
+    unsupported_sibling(|entry| {
+        entry["definition_schema"] = 5.into();
+        entry["future_layout"] = serde_json::json!({"shape": "unknown to this reader"});
+    })
+    .await;
+}
+
+async fn unsupported_sibling(change: impl FnOnce(&mut Value)) {
     let fixture = RepositoryFixture::new();
     let (port_id, mut targets) = repository_targets();
     let supported_entry = targets
@@ -2509,12 +2283,7 @@ async fn unsupported_sibling_does_not_block_a_supported_definition() {
     incompatible["stable_id"] = "future-incompatible".into();
     incompatible["revision"] = 8.into();
     incompatible["port"]["id"] = "future-incompatible".into();
-    incompatible["required_capabilities"]
-        .as_array_mut()
-        .unwrap()
-        .push(serde_json::json!({
-            "template":"future-template","minimum_version":1,"maximum_version":1
-        }));
+    change(&mut incompatible);
     let incompatible = serde_json::to_vec_pretty(&incompatible).unwrap();
     let digest = hex::encode(Sha256::digest(&incompatible));
     let target = format!("sha256/{digest}.json");
@@ -2680,6 +2449,31 @@ async fn expired_metadata_is_refused_as_verification_failure() {
         error.details.get("delivery").map(String::as_str),
         Some("expired")
     );
+}
+
+#[test]
+fn a_full_tuf_datastore_reports_local_storage_failure() {
+    use std::{backtrace::Backtrace, io::ErrorKind};
+
+    for kind in [ErrorKind::StorageFull, ErrorKind::QuotaExceeded] {
+        let failures = [
+            tough::error::Error::DatastoreInit {
+                source: kind.into(),
+                backtrace: Backtrace::disabled(),
+            },
+            tough::error::Error::DatastoreCreate {
+                path: "timestamp.json".into(),
+                source: kind.into(),
+                backtrace: Backtrace::disabled(),
+            },
+        ];
+        for failure in failures {
+            let error = super::map_tough_error(failure);
+            assert_eq!(error.code, ErrorCode::State);
+            assert_eq!(error.catalog_fallback(), None);
+            assert_eq!(error.report().presentation.presentation_key, "storage_full");
+        }
+    }
 }
 
 #[tokio::test]

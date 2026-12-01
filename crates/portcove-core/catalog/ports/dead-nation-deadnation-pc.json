@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dead-nation-deadnation-pc",
+    "project_url": "https://github.com/rcostanza/dead-nation-ps4-recomp",
+    "name": "Dead Nation / rcostanza PS4 recomp",
+    "summary": "Dead Nation (PS4) - Recompiled to PC",
+    "issue_number": 6009,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "dead-nation",
+      "evidence_urls": ["https://github.com/rcostanza/dead-nation-ps4-recomp"],
+      "source_editions": [
+        {
+          "id": "dead-nation-playstation-4",
+          "title": "Dead Nation (PlayStation 4)",
+          "system": "playstation-4",
+          "evidence_urls": ["https://github.com/rcostanza/dead-nation-ps4-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Dead Nation",
+    "artwork": {
+      "game_id": 2134,
+      "cover_id": 111455,
+      "image_id": "co2dzz",
+      "image_sha256": "3a48b55c84e22b371ef0a14929624607d2bd758d1f591a867a15f91a74110dab",
+      "game_slug": "dead-nation",
+      "match_kind": "underlying-game"
+    }
+  }
+}

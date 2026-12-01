@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "ot-switch2-rekarina",
+    "project_url": "https://git.rekarina.dev/rekarina/rekarina",
+    "name": "The Legend of Zelda: Ocarina of Time (Switch 2) / Rekarina",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-legend-of-zelda-ocarina-of-time",
+      "evidence_urls": [
+        "https://git.rekarina.dev/rekarina/rekarina/src/commit/e0f24fa3530e4d039a96d949ef6a7378dcaaa578/docs/oot-architecture.md"
+      ],
+      "source_editions": [
+        {
+          "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2",
+          "title": "The Legend of Zelda: Ocarina of Time (Nintendo Switch 2 remake)",
+          "system": "nintendo-switch-2",
+          "evidence_urls": [
+            "https://git.rekarina.dev/rekarina/rekarina/src/commit/e0f24fa3530e4d039a96d949ef6a7378dcaaa578/README.md",
+            "https://git.rekarina.dev/rekarina/rekarina/src/commit/e0f24fa3530e4d039a96d949ef6a7378dcaaa578/docs/oot-architecture.md"
+          ]
+        }
+      ]
+    },
+    "summary": "A native recompilation built on your PC from your own copy of the Switch 2 remake.",
+    "listed_at": "2026-11-30",
+    "original_game_title": "The Legend of Zelda: Ocarina of Time",
+    "issue_number": 8647,
+    "setup_url": "https://git.rekarina.dev/rekarina/rekarina/src/commit/e0f24fa3530e4d039a96d949ef6a7378dcaaa578/README.md",
+    "release_url": "https://git.rekarina.dev/rekarina/rekarina/releases"
+  }
+}

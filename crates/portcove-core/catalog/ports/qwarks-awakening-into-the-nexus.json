@@ -1,0 +1,51 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "qwarks-awakening-into-the-nexus",
+    "project_url": "https://github.com/undecuple/qwarks-awakening",
+    "name": "Ratchet & Clank: Into the Nexus (PS3) / Qwark's Awakening",
+    "summary": "An early PC recompilation from the documented PlayStation 3 game data. Upstream reports a successful build and limited startup tests. Gameplay support is still in development.",
+    "issue_number": 8864,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "ratchet-and-clank-into-the-nexus",
+      "evidence_urls": ["https://github.com/undecuple/qwarks-awakening"],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-into-the-nexus-playstation-3-bcus99245-update-1-01",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: Into the Nexus (PlayStation 3, US, BCUS99245, update 1.01)"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-into-the-nexus-playstation-3-bces01908-update-1-01",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: Into the Nexus (PlayStation 3, Europe, BCES01908, update 1.01)"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/undecuple/qwarks-awakening/blob/955bfb6107ca7300c2a966fa7a9607056338b8fa/README.md#L77-L94"
+          ],
+          "id": "ratchet-and-clank-into-the-nexus-playstation-3-bces01949-update-1-01",
+          "system": "playstation-3",
+          "title": "Ratchet & Clank: Into the Nexus (PlayStation 3, Europe, BCES01949, update 1.01)"
+        }
+      ]
+    },
+    "original_game_title": "Ratchet & Clank: Into the Nexus",
+    "artwork": {
+      "game_id": 2589,
+      "cover_id": 89586,
+      "image_id": "co1x4i",
+      "image_sha256": "a55a6f3b23df7351bcc1436fdfed1f031c76ca62cfcfa2552c8a47710db91825",
+      "game_slug": "ratchet-clank-into-the-nexus",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "duislingr-cr2-u-chaos-rings-ii",
+    "project_url": "https://github.com/DuIslingr/CR2-U",
+    "name": "Chaos Rings II / CR2-U (DuIslingr)",
+    "summary": "CR2-U - a from-scratch reimplementation of Chaos Rings II (iPad 2.1.0, Android 2.1.2, PS Vita). Bring your own copy; no game data included.",
+    "issue_number": 3795,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "chaos-rings-ii",
+      "evidence_urls": [
+        "https://github.com/DuIslingr/CR2-U",
+        "https://github.com/DuIslingr/CR2-U/blob/e9d610f82b0bb1e4c41602fdfd4aba02dbb92d4a/README.md#L17-L23"
+      ],
+      "source_editions": [
+        {
+          "id": "chaos-rings-ii-android-2-1-2",
+          "title": "Chaos Rings II (Android 2.1.2)",
+          "system": "android",
+          "evidence_urls": [
+            "https://github.com/DuIslingr/CR2-U/blob/e9d610f82b0bb1e4c41602fdfd4aba02dbb92d4a/README.md#L17-L23"
+          ]
+        },
+        {
+          "id": "chaos-rings-ii-playstation-vita-pcsg00498",
+          "title": "Chaos Rings II (PlayStation Vita PCSG00498)",
+          "system": "playstation-vita",
+          "evidence_urls": [
+            "https://github.com/DuIslingr/CR2-U/blob/e9d610f82b0bb1e4c41602fdfd4aba02dbb92d4a/README.md#L17-L23"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Chaos Rings II",
+    "artwork": {
+      "game_id": 38896,
+      "cover_id": 44268,
+      "image_id": "octoqj4luywrxaobcsy3",
+      "image_sha256": "d8ba64ecb14701cca544d837436c6ce8409cde48960a336e5ae7b79184765bcb",
+      "game_slug": "chaos-rings-ii",
+      "match_kind": "underlying-game"
+    }
+  }
+}

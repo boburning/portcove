@@ -1,5 +1,14 @@
 import { upstreamFacts } from "./maintenance-upstream.mts";
 import { createHash } from "node:crypto";
+import {
+  observeLauncherModPortals,
+  observeReciprocalThunderstoreDocument,
+} from "./port-upstream-facts.mts";
+import { launcherRootQuery, verifiedLauncherRootReads } from "./launcher-mod-root-batch.mts";
+import {
+  observeModProviderRegistry,
+  validateModProviderRegistryProgress,
+} from "./upstream-mod-provider-registry.mts";
 import { inputEvidenceKey, readOriginalSourceProgress } from "./upstream-original-recognition.mts";
 import {
   n64AuthoringScope,
@@ -10,7 +19,7 @@ import {
 import { n64GameTablePath, parseN64GameTable } from "./upstream-n64-game-entry.mts";
 import { n64RuntimeLinkPath } from "./upstream-n64-runtime-input.mts";
 import type { ProviderObservation } from "./upstream-observer.mts";
-import { ObservationFailure } from "./upstream-observer.mts";
+import { modeledCatalogSources, ObservationFailure } from "./upstream-observer.mts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { GitHubApiError } from "./github-operation.mts";
@@ -21,6 +30,7 @@ import {
   runCatalogUpstreams,
   runCatalogOpportunity,
   hostedHandoffByteLimit,
+  omitOversizedBindingInputs,
   retireObserverConfigurations,
 } from "./observe-catalog-upstreams.mts";
 import {
@@ -32,6 +42,7 @@ import {
 import {
   advanceCatalogObservations,
   catalogObservationSources,
+  catalogCheckpointByteLimit,
   newCatalogObserverCheckpoint,
   orderHostedObservationTurns,
   validateCatalogObserverCheckpoint,
@@ -41,11 +52,12 @@ import type {
   CatalogObserverCheckpoint,
 } from "./catalog-upstream-observer.mts";
 import {
+  configuredCandidateObserverConfig,
   observationHash,
   reusableProviderObservation,
   validateObserverConfig,
 } from "./upstream-observer.mts";
-import { config, release } from "./fixtures/upstream-observation-fixtures.mts";
+import { asset, config, release } from "./fixtures/upstream-observation-fixtures.mts";
 import {
   collectObserverSnapshot,
   publishObserverSnapshot,
@@ -69,6 +81,8 @@ import {
 import { isRecord } from "./runtime-values.mts";
 import { createAuditZip } from "./fixtures/audit-zip-fixture.mts";
 import { encodeObserverRecords } from "./observer-snapshot-records.mts";
+import { readmeModSubjects, recordReadmeModAttempt } from "./readme-mod-sources.mts";
+import type { ReadmeModObservation } from "./readme-mod-sources.mts";
 
 function harness(requests = 256) {
   let now = Date.parse("2026-10-27T00:00:00Z");
@@ -105,8 +119,8 @@ function harness(requests = 256) {
     save: async (config, value) => {
       states.set(observationHash(config), structuredClone(value));
     },
-    commit: async (value) => {
-      snapshots.push(structuredClone(value));
+    commit: async (contents) => {
+      snapshots.push(JSON.parse(contents) as CatalogObserverCheckpoint);
     },
     withSourceLock: async (_config, operation) => operation(),
     repositoryId: async (source, transport) => {
@@ -184,6 +198,54 @@ function harness(requests = 256) {
     },
   };
 }
+
+void test("unexpected source failures retain the last operation without exposing exception text", async () => {
+  const h = harness();
+  const privateDetail = "fixture private exception text";
+  const cleanupDetail = "fixture private cleanup exception";
+  const closeLock = (repository: string) =>
+    repository === "owner/shared" ? Promise.reject(new Error(cleanupDetail)) : Promise.resolve();
+  const result = await advanceCatalogObservations(h.input, null, {
+    ...h.options,
+    load: async (current) => {
+      if (current.repository === "owner/shared") throw new Error(privateDetail);
+      return h.options.load(current);
+    },
+    withSourceLock: async (current, operation) => {
+      try {
+        return await h.options.withSourceLock(current, operation);
+      } finally {
+        await closeLock(current.repository);
+      }
+    },
+    export: async (...values) => {
+      if (values[0].repository === "owner/other") throw new Error(privateDetail);
+      await h.options.export(...values);
+    },
+  });
+  assert.deepEqual(
+    result.report.failures
+      .map(({ repository, rule, details }) => ({ repository, rule, details }))
+      .toSorted((left, right) => left.repository.localeCompare(right.repository)),
+    [
+      {
+        repository: "owner/other",
+        rule: "source-operation-failed",
+        details:
+          "Unexpected source failure. Last recorded operation was exporting the source handoff.",
+      },
+      {
+        repository: "owner/shared",
+        rule: "source-operation-failed",
+        details:
+          "Unexpected source failure. Last recorded operation was loading the source checkpoint.",
+      },
+    ],
+  );
+  const retained = JSON.stringify({ report: result.report, checkpoint: result.checkpoint });
+  assert.equal(retained.includes(privateDetail), false);
+  assert.equal(retained.includes(cleanupDetail), false);
+});
 
 void test("fresh-baseline provenance survives real bounded provider progress without supplying freshness", async () => {
   const h = harness(2);
@@ -983,7 +1045,9 @@ void test(factGrowthTest, { timeout: 120_000 }, async (t) => {
     assert.ok(isRecord(value));
     return value;
   }
-  for (let index = 0; index < 1295; index++) {
+  // The modeled population is the one release-text budgets are shared by.
+  assert.equal(modeledCatalogSources, 1295);
+  for (let index = 0; index < modeledCatalogSources; index++) {
     const repository = `fixture/repository-${index}`;
     const config = validateObserverConfig({
       ...templateConfig,
@@ -1909,6 +1973,548 @@ void test("untouched managed sources are admitted before listing-only sources", 
   assert.ok(listingPositions.every((position) => position > lastManaged));
 });
 
+void test("README discovery follows the exact project even when download channels differ", async () => {
+  const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
+  const h = harness();
+  const listings = [
+    {
+      id: "separate-a",
+      project_url: "https://github.com/owner/project",
+      release_url: "https://example.org/downloads",
+    },
+    {
+      id: "separate-b",
+      project_url: "https://github.com/Owner/Project",
+      release_url: "https://github.com/owner/distribution/releases",
+    },
+  ];
+  const input = { ...h.input, listings };
+  const sources = catalogObservationSources(input).sources;
+  assert.ok(sources.some((source) => source.repository === "owner/distribution"));
+  assert.ok(sources.every((source) => source.repository.toLowerCase() !== "owner/project"));
+
+  const requests: (string | number)[] = [];
+  const options: CatalogObservationOptions = {
+    ...h.options,
+    excludedSources: new Set(sources.map((source) => source.key)),
+    readmeModRequestLimit: 2,
+    readmeProjectId: async (slug, account) => {
+      account.admitRequest();
+      requests.push(slug);
+      return 55;
+    },
+    observeReadmeMods: async (subject, account) => {
+      account.admitRequest();
+      requests.push(subject.repository_id);
+      assert.deepEqual(subject.port_ids, ["separate-a", "separate-b"]);
+      return {
+        state: "observed",
+        repository_id: subject.repository_id,
+        path: "README.md",
+        blob: "a".repeat(40),
+        destinations: [
+          {
+            rule: "provider-community",
+            site: "mod_io",
+            name: "mod.io",
+            url: "https://mod.io/g/project",
+          },
+        ],
+        ambiguities: [],
+      };
+    },
+  };
+  const first = await advanceCatalogObservations(input, null, options);
+  assert.deepEqual(requests, ["owner/project", 55]);
+  assert.equal(first.report.readme_mod_sources?.requests, 2);
+  assert.equal(first.report.readme_mod_sources?.with_sources, 1);
+  assert.equal(first.report.readme_mod_sources?.deferred, 0);
+  assert.equal(Object.keys(first.checkpoint.sources).length, 0);
+  validateCatalogObserverCheckpoint(first.checkpoint, h.options.now!());
+  const project = (checkpoint: unknown) =>
+    firstPartyListingModDefaults(h.input, listings, checkpoint, new Set(), h.options.now!());
+  for (const listing of listings)
+    assert.deepEqual(
+      project(first.checkpoint)(listing, undefined).map(({ url }) => url),
+      ["https://mod.io/g/project"],
+    );
+  const notDue = await advanceCatalogObservations(
+    input,
+    structuredClone(first.checkpoint),
+    options,
+  );
+  assert.equal(notDue.report.readme_mod_sources?.requests, 0);
+
+  h.advanceClock(9 * 24 * 3_600_000);
+  const reused = await advanceCatalogObservations(input, structuredClone(first.checkpoint), {
+    ...options,
+    readmeProjectId: async (_slug, account) => {
+      account.admitRequest();
+      return 56;
+    },
+    observeReadmeMods: async () => {
+      throw Error("A reused project slug cannot grant authority");
+    },
+  });
+  assert.equal(reused.checkpoint.readme_project_sources?.["owner/project"]?.repository_id, 55);
+  assert.equal(
+    reused.checkpoint.readme_project_sources?.["owner/project"]?.reason,
+    "project-repository-id-changed",
+  );
+  assert.equal(reused.report.readme_mod_sources?.held, 1);
+  assert.deepEqual(project(reused.checkpoint)(listings[0]!, undefined), []);
+});
+
+void test("a project identity survives an interrupted README request and stale unbound rows", async () => {
+  const h = harness();
+  const listing = {
+    id: "separate-a",
+    project_url: "https://github.com/owner/project",
+    release_url: "https://example.org/downloads",
+  };
+  const input = { ...h.input, listings: [listing] };
+  const sources = catalogObservationSources(input).sources;
+  const now = new Date(h.options.now!()).toISOString();
+  const prior = {
+    ...newCatalogObserverCheckpoint(),
+    readme_project_sources: Object.fromEntries(
+      Array.from({ length: 16384 }, (_, index) => [
+        `old/project-${index}`,
+        { repository_id: null, progress: null, next_due_at: now, reason: "provider-transport" },
+      ]),
+    ),
+  };
+  const options: CatalogObservationOptions = {
+    ...h.options,
+    excludedSources: new Set(sources.map((source) => source.key)),
+    readmeModRequestLimit: 2,
+    readmeProjectId: async (_slug, account) => {
+      account.admitRequest();
+      return 55;
+    },
+    observeReadmeMods: async () => {
+      throw new ObservationFailure("budget", "fixture deadline");
+    },
+  };
+  const interrupted = await advanceCatalogObservations(input, prior, options);
+  assert.deepEqual(Object.keys(interrupted.checkpoint.readme_project_sources ?? {}), [
+    "owner/project",
+  ]);
+  assert.equal(interrupted.checkpoint.readme_project_sources?.["owner/project"]?.repository_id, 55);
+  assert.equal(interrupted.report.readme_mod_sources?.identity_bound, 1);
+  assert.equal(interrupted.report.readme_mod_sources?.deferred, 1);
+  const reused = await advanceCatalogObservations(input, interrupted.checkpoint, {
+    ...options,
+    readmeProjectId: async (_slug, account) => {
+      account.admitRequest();
+      return 56;
+    },
+  });
+  assert.equal(
+    reused.checkpoint.readme_project_sources?.["owner/project"]?.reason,
+    "project-repository-id-changed",
+  );
+  assert.equal(reused.checkpoint.readme_project_sources?.["owner/project"]?.repository_id, 55);
+});
+
+void test("changing the download channel preserves the verified README project identity", async () => {
+  const h = harness();
+  const listing = { id: "stable-port", project_url: "https://github.com/owner/shared" };
+  const initial = await advanceCatalogObservations(
+    { ...h.input, listings: [listing] },
+    null,
+    h.options,
+  );
+  const latest = await advanceCatalogObservations(
+    { ...h.input, listings: [listing] },
+    initial.checkpoint,
+    {
+      ...h.options,
+      readmeModRequestLimit: 1,
+      observeReadmeMods: async (subject, account) => {
+        account.admitRequest();
+        return {
+          state: "observed",
+          repository_id: subject.repository_id,
+          path: "README.md",
+          blob: "a".repeat(40),
+          destinations: [
+            {
+              rule: "provider-community",
+              site: "mod_io",
+              name: "mod.io",
+              url: "https://mod.io/g/project",
+            },
+          ],
+          ambiguities: [],
+        };
+      },
+    },
+  );
+  assert.ok(latest.checkpoint.readme_mod_sources?.["7"]?.last_success);
+  const input = {
+    ...h.input,
+    listings: [{ ...listing, release_url: "https://example.org/downloads" }],
+  };
+  const sources = catalogObservationSources(input).sources;
+  const deferred = await advanceCatalogObservations(input, structuredClone(latest.checkpoint), {
+    ...h.options,
+    excludedSources: new Set(sources.map(({ key }) => key)),
+    readmeModRequestLimit: 1,
+    readmeProjectId: async () => {
+      throw Error("Two request slots are necessary");
+    },
+    observeReadmeMods: async () => {
+      throw Error("Two request slots are necessary");
+    },
+  });
+  assert.deepEqual(
+    deferred.checkpoint.readme_mod_sources?.["7"],
+    latest.checkpoint.readme_mod_sources?.["7"],
+  );
+  assert.equal(deferred.report.readme_mod_sources?.deferred, 1);
+  const { firstPartyListingModDefaults } = await import("./listing-mod-portal-projection.mts");
+  assert.deepEqual(
+    firstPartyListingModDefaults(
+      h.input,
+      input.listings,
+      deferred.checkpoint,
+      new Set(),
+      h.options.now!(),
+    )(input.listings[0]!, undefined).map(({ url }) => url),
+    ["https://mod.io/g/project"],
+  );
+  const retry = await advanceCatalogObservations(input, structuredClone(latest.checkpoint), {
+    ...h.options,
+    excludedSources: new Set(sources.map(({ key }) => key)),
+    readmeModRequestLimit: 2,
+    readmeProjectId: async (_slug, account) => {
+      account.admitRequest();
+      return 7;
+    },
+    observeReadmeMods: async () => ({ state: "unavailable", reason: "provider-transport" }),
+  });
+  assert.deepEqual(
+    retry.checkpoint.readme_project_sources?.["owner/shared"]?.progress?.last_success,
+    latest.checkpoint.readme_mod_sources?.["7"]?.last_success,
+  );
+  const result = await advanceCatalogObservations(input, latest.checkpoint, {
+    ...h.options,
+    excludedSources: new Set(sources.map((source) => source.key)),
+    readmeModRequestLimit: 2,
+    readmeProjectId: async (_slug, account) => {
+      account.admitRequest();
+      return 56;
+    },
+    observeReadmeMods: async () => {
+      throw Error("A changed repository must not be read");
+    },
+  });
+  assert.equal(result.checkpoint.readme_project_sources?.["owner/shared"]?.repository_id, 7);
+  assert.equal(
+    result.checkpoint.readme_project_sources?.["owner/shared"]?.reason,
+    "project-repository-id-changed",
+  );
+});
+
+void test("GitLab project READMEs share the bounded lane and resume due projects", async () => {
+  const h = harness();
+  const input = {
+    ...h.input,
+    listings: ["one", "two", "three"].map((name) => ({
+      id: name,
+      name,
+      summary: name,
+      project_url: `https://gitlab.com/example/${name}`,
+    })),
+  };
+  const calls: string[] = [];
+  const observe = (prior: unknown) =>
+    advanceCatalogObservations(input, prior, {
+      ...h.options,
+      excludedSources: new Set(catalogObservationSources(input).sources.map(({ key }) => key)),
+      readmeModRequestLimit: 8,
+      observeReadmeMods: async () => {
+        throw Error("GitLab must use its own provider");
+      },
+      observeGitlabReadmeProject: async (project, _pin, account) => {
+        account.admitRequest();
+        account.admitRequest();
+        calls.push(project.slug);
+        const id = calls.length;
+        return {
+          id,
+          result: {
+            state: "observed",
+            repository_id: id,
+            path: "",
+            blob: "",
+            destinations: [],
+            ambiguities: [],
+          },
+        };
+      },
+    });
+  const first = await observe(null);
+  assert.equal(first.report.readme_mod_sources?.enrolled, 3);
+  assert.equal(first.report.readme_mod_sources?.absent, 2);
+  assert.equal(first.report.readme_mod_sources?.deferred, 1);
+  assert.equal(first.report.readme_mod_sources?.requests, 4);
+  assert.deepEqual(calls, ["example/one", "example/three"]);
+  const held = await observe({
+    ...first.checkpoint,
+    provider_capacities: {
+      "https://gitlab.com": {
+        remaining: 0,
+        limit: 100,
+        reset_at: new Date(h.options.now!() + 60_000).toISOString(),
+        retry_at: new Date(h.options.now!() + 120_000).toISOString(),
+      },
+    },
+  });
+  assert.equal(held.report.readme_mod_sources?.deferred, 1);
+  assert.equal(held.report.readme_mod_sources?.requests, 0);
+  assert.equal(calls.length, 2);
+  const next = await observe({
+    ...first.checkpoint,
+    provider_retry_at: new Date(h.options.now!() + 60_000).toISOString(),
+  });
+  assert.deepEqual(calls, ["example/one", "example/three", "example/two"]);
+  assert.equal(next.report.readme_mod_sources?.deferred, 0);
+  assert.equal(next.checkpoint.readme_gitlab_projects?.["example/two"]?.repository_id, 3);
+  const small = await advanceCatalogObservations(input, null, {
+    ...h.options,
+    config: { ...h.options.config, budget: { ...h.options.config.budget, requests: 2 } },
+    excludedSources: new Set(catalogObservationSources(input).sources.map(({ key }) => key)),
+    readmeModRequestLimit: 8,
+    observeReadmeMods: async () => {
+      throw Error("GitLab must use its own provider");
+    },
+    observeGitlabReadmeProject: async (_project, _pin, account) => {
+      account.admitRequest();
+      account.admitRequest();
+      return { result: { state: "unavailable", reason: "provider-transport" } };
+    },
+  });
+  assert.equal(small.report.readme_mod_sources?.requests, 2);
+});
+
+void test("a full checkpoint retains the fitting README prefix and keeps later subjects due", async () => {
+  const h = harness();
+  const input = {
+    ...h.input,
+    listings: [
+      {
+        id: "stable-port",
+        name: "Shared",
+        summary: "Shared",
+        project_url: "https://github.com/owner/shared",
+      },
+      {
+        id: "other-port",
+        name: "Other",
+        summary: "Other",
+        project_url: "https://github.com/owner/other",
+      },
+    ],
+  };
+  const initial = await advanceCatalogObservations(input, null, h.options);
+  const catalog = catalogObservationSources(input);
+  const subjects = readmeModSubjects(catalog.sources, initial.checkpoint.sources);
+  assert.deepEqual(
+    subjects.map(({ repository_id }) => repository_id),
+    [7, 8],
+  );
+
+  const absent = (id: number): ReadmeModObservation => ({
+    state: "observed",
+    repository_id: id,
+    path: "",
+    blob: "",
+    destinations: [],
+    ambiguities: [],
+  });
+  const prefix = recordReadmeModAttempt(subjects[0]!, absent(7), undefined, h.options.now!(), 6);
+  const capacityFixture = { ...initial.checkpoint, fixture_padding: "" };
+  const withPrefix = { ...capacityFixture, readme_mod_sources: { 7: prefix } };
+  capacityFixture.fixture_padding = "x".repeat(
+    catalogCheckpointByteLimit - Buffer.byteLength(JSON.stringify(withPrefix)) - 32,
+  );
+
+  const retryAt = new Date(h.options.now!() + 60_000).toISOString();
+  const readmeRequests: number[] = [];
+  const run = (checkpoint: unknown, rateLimited = false) =>
+    advanceCatalogObservations(input, checkpoint, {
+      ...h.options,
+      excludedSources: new Set(catalog.sources.map(({ key }) => key)),
+      readmeModRequestLimit: 2,
+      observeReadmeMods: async ({ repository_id }, account) => {
+        account.admitRequest();
+        readmeRequests.push(repository_id);
+        if (rateLimited && repository_id === 8)
+          throw new ObservationFailure("rate-limit", "README rate limited", retryAt);
+        return absent(repository_id);
+      },
+    });
+  const partial = await run(capacityFixture);
+  assert.deepEqual(Object.keys(partial.checkpoint.readme_mod_sources ?? {}), ["7"]);
+  assert.deepEqual(readmeRequests, [7, 8]);
+  assert.equal(partial.report.readme_mod_sources?.capacity_blocked, true);
+  assert.equal(partial.report.readme_mod_sources?.attempted, 2);
+  assert.equal(partial.report.readme_mod_sources?.absent, 1);
+  assert.equal(partial.report.readme_mod_sources?.deferred, 1);
+  assert.ok(partial.report.failures.some(({ rule }) => rule === "checkpoint-size"));
+
+  const withRoom = { ...partial.checkpoint, fixture_padding: "" };
+  const resumed = await run(withRoom);
+  assert.deepEqual(Object.keys(resumed.checkpoint.readme_mod_sources ?? {}), ["7", "8"]);
+  assert.deepEqual(readmeRequests, [7, 8, 8]);
+  assert.equal(resumed.report.readme_mod_sources?.deferred, 0);
+  assert.equal(resumed.report.readme_mod_sources?.capacity_blocked, false);
+
+  const rateLimited = recordReadmeModAttempt(
+    subjects[1]!,
+    { state: "unavailable", reason: "rate-limit" },
+    undefined,
+    h.options.now!(),
+    h.options.config.cadence_hours,
+  );
+  const retryFixture = { ...initial.checkpoint, fixture_padding: "" };
+  const tooLargeWithRetry = {
+    ...retryFixture,
+    readme_mod_sources: { 7: prefix, 8: rateLimited },
+  };
+  retryFixture.fixture_padding = "x".repeat(
+    catalogCheckpointByteLimit - Buffer.byteLength(JSON.stringify(tooLargeWithRetry)) - 4,
+  );
+  const rateLimit = await run(retryFixture, true);
+  assert.equal(rateLimit.checkpoint.provider_retry_at, retryAt);
+  assert.deepEqual(Object.keys(rateLimit.checkpoint.readme_mod_sources ?? {}), ["7"]);
+  assert.equal(rateLimit.report.readme_mod_sources?.capacity_blocked, true);
+  assert.equal(rateLimit.report.readme_mod_sources?.deferred, 1);
+});
+
+void test("a README candidate cannot consume storage needed for required source growth", async () => {
+  const h = harness();
+  const initialInput = {
+    ...h.input,
+    listings: [
+      {
+        id: "stable-port",
+        name: "Shared",
+        summary: "Shared",
+        project_url: "https://github.com/owner/shared",
+      },
+    ],
+  };
+  const seed = await advanceCatalogObservations(initialInput, null, h.options);
+  const required = { id: "new-port", channels: ["stable"], release: { repository: "owner/new" } };
+  const input = { ...initialInput, ports: [...initialInput.ports, required] };
+  const options = {
+    ...h.options,
+    definitionHash: (id: string) =>
+      id === required.id ? observationHash(required) : h.options.definitionHash(id),
+    excludedSources: new Set(Object.keys(seed.checkpoint.sources)),
+  };
+  const baseline = await advanceCatalogObservations(
+    input,
+    structuredClone(seed.checkpoint),
+    options,
+  );
+  const requiredSource = catalogObservationSources(input).sources.find(
+    (source) => source.repository === "owner/new",
+  );
+  assert.ok(requiredSource && baseline.checkpoint.sources[requiredSource.key]);
+  const fixture = { ...structuredClone(seed.checkpoint), fixture_padding: "" };
+  fixture.fixture_padding = "x".repeat(
+    catalogCheckpointByteLimit -
+      Buffer.byteLength(JSON.stringify({ ...baseline.checkpoint, fixture_padding: "" })) -
+      64,
+  );
+
+  const result = await advanceCatalogObservations(input, fixture, {
+    ...options,
+    readmeModRequestLimit: 1,
+    observeReadmeMods: async ({ repository_id }, account) => {
+      account.admitRequest();
+      return {
+        state: "observed",
+        repository_id,
+        path: "",
+        blob: "",
+        destinations: [],
+        ambiguities: [],
+      };
+    },
+  });
+  assert.ok(result.checkpoint.sources[requiredSource.key]);
+  assert.equal(result.report.readme_mod_sources?.attempted, 1);
+  assert.equal(result.report.readme_mod_sources?.observed, 0);
+  assert.equal(result.report.readme_mod_sources?.capacity_blocked, true);
+  assert.equal(result.report.readme_mod_sources?.deferred, 1);
+  assert.deepEqual(Object.keys(result.checkpoint.readme_mod_sources ?? {}), []);
+});
+
+void test("a README fetched at capacity uses space freed by a required completion", async () => {
+  const h = harness();
+  const input = {
+    ...h.input,
+    listings: [
+      {
+        id: "stable-port",
+        name: "Shared",
+        summary: "Shared",
+        project_url: "https://github.com/owner/shared",
+      },
+    ],
+  };
+  const seed = await advanceCatalogObservations(input, null, h.options);
+  const catalog = catalogObservationSources(input);
+  const observed = catalog.sources.find((source) => source.repository === "owner/other");
+  assert.ok(observed);
+  const previous = seed.checkpoint.sources[observed.key]?.last_complete_policies[0];
+  assert.ok(previous);
+  previous.fixture_retained_policy = "x".repeat(4000);
+  h.advanceClock(h.options.config.cadence_hours * 3_600_000);
+  const fixture = { ...seed.checkpoint, fixture_padding: "" };
+  fixture.fixture_padding = "x".repeat(
+    catalogCheckpointByteLimit - Buffer.byteLength(JSON.stringify(fixture)) - 1_000,
+  );
+  const result = await advanceCatalogObservations(input, fixture, {
+    ...h.options,
+    excludedSources: new Set(
+      catalog.sources.filter(({ key }) => key !== observed.key).map(({ key }) => key),
+    ),
+    readmeModRequestLimit: 1,
+    observeReadmeMods: async ({ repository_id }, account) => {
+      account.admitRequest();
+      return {
+        state: "observed",
+        repository_id,
+        path: "README.md",
+        blob: "a".repeat(40),
+        destinations: Array.from({ length: 6 }, (_, index) => ({
+          rule: "project-mods-page",
+          site: "community_site",
+          name: "Fixture mod source " + "x".repeat(55),
+          url: `https://mods.example.org/${index}-${"a".repeat(88)}/mods`,
+        })),
+        ambiguities: [],
+      };
+    },
+  });
+  assert.ok(result.report.completed_source_keys.includes(observed.key));
+  assert.equal(
+    result.checkpoint.sources[observed.key]?.last_complete_policies[0]?.fixture_retained_policy,
+    undefined,
+  );
+  assert.equal(result.report.readme_mod_sources?.attempted, 1);
+  assert.equal(result.report.readme_mod_sources?.observed, 1);
+  assert.equal(result.report.readme_mod_sources?.capacity_blocked, false);
+  assert.equal(result.report.readme_mod_sources?.deferred, 0);
+  assert.deepEqual(Object.keys(result.checkpoint.readme_mod_sources ?? {}), ["7"]);
+});
+
 void test("hosted recovery rotates stale sources through ordinary managed backlog", () => {
   const hour = 3_600_000;
   const now = Date.parse("2026-11-21T04:37:34.422Z");
@@ -1919,10 +2525,18 @@ void test("hosted recovery rotates stale sources through ordinary managed backlo
     freshnessObservedAt: string | null,
     managed = false,
     appointment = false,
-  ) => ({ key, attemptedSequence, freshnessObservedAt, managed, appointment });
+  ) => ({
+    key,
+    attemptedSequence,
+    freshnessObservedAt,
+    managed,
+    appointment,
+    listingOnly: !managed,
+  });
   const stale = turn("stale", 7, clock(20));
   const never = turn("never", -1, null);
   const recentlyFailed = turn("exception", 21, null);
+  const appointment = turn("appointed", 30, clock(6), false, true);
   const ordinary = Array.from({ length: 9 }, (_, index) =>
     turn(`ordinary-${index}`, index, clock(8), true),
   );
@@ -1933,7 +2547,7 @@ void test("hosted recovery rotates stale sources through ordinary managed backlo
     never,
     turn("fresh-listing", 0, clock(8)),
     turn("critical", 9, clock(11.99), true),
-    turn("appointed", 30, clock(6), false, true),
+    appointment,
   ];
   const limits = { now, deadline: now + 60_000, freshnessMs: 12 * hour };
   const order = (turns: typeof candidates) =>
@@ -1960,6 +2574,91 @@ void test("hosted recovery rotates stale sources through ordinary managed backlo
       candidates.map((item) => (item === never ? { ...item, attemptedSequence: 32 } : item)),
     ).slice(0, 3),
     ["appointed", "critical", "stale"],
+  );
+  const expiring = Array.from({ length: 9 }, (_, index) =>
+    turn(`expiring-${index}`, index, clock(11.99), true),
+  );
+  assert.deepEqual(order([...expiring, never, stale, appointment]).slice(0, 7), [
+    "appointed",
+    "expiring-0",
+    "never",
+    "expiring-1",
+    "expiring-2",
+    "expiring-3",
+    "stale",
+  ]);
+});
+
+void test("hosted rotation gives due listings a turn before their freshness expires", () => {
+  const hour = 3_600_000;
+  const minute = 60_000;
+  const now = Date.parse("2026-11-30T14:20:31Z");
+  const freshness = {
+    now,
+    deadline: now + 3 * minute,
+    listingDeadline: now + 40 * minute,
+    freshnessMs: 12 * hour,
+  };
+  const turn = (
+    key: string,
+    attemptedSequence: number,
+    minutesUntilExpiry: number | null,
+    role: "appointment" | "managed" | "listing" | "failed-managed",
+  ) => ({
+    key,
+    attemptedSequence,
+    freshnessObservedAt:
+      minutesUntilExpiry === null
+        ? null
+        : new Date(now - freshness.freshnessMs + minutesUntilExpiry * minute).toISOString(),
+    appointment: role === "appointment",
+    managed: role === "managed",
+    listingOnly: role === "listing",
+  });
+  const expiring = [
+    turn("listing-due-first", 12, 17, "listing"),
+    turn("listing-due-next", 13, 40, "listing"),
+  ];
+  const stale = turn("listing-never", -1, null, "listing");
+  const otherStale = turn("listing-stale", 7, 0, "listing");
+  const later = turn("listing-later", 1, 41, "listing");
+  const failedManaged = turn("failed-managed", 2, 10, "failed-managed");
+  const candidates = [
+    later,
+    failedManaged,
+    expiring[1]!,
+    otherStale,
+    turn("managed-expiring", 25, 2, "managed"),
+    turn("managed-beyond-batch", 14, 10, "managed"),
+    turn("managed-ordinary", 0, 60, "managed"),
+    stale,
+    expiring[0]!,
+    turn("appointment", 42, 60, "appointment"),
+  ];
+
+  assert.deepEqual(
+    orderHostedObservationTurns(candidates, freshness).map(({ key }) => key),
+    [
+      "appointment",
+      "managed-expiring",
+      "listing-due-first",
+      "managed-ordinary",
+      "managed-beyond-batch",
+      "listing-never",
+      "listing-due-next",
+      "listing-stale",
+      "listing-later",
+      "failed-managed",
+    ],
+  );
+  assert.deepEqual(
+    orderHostedObservationTurns(
+      candidates.map((item) => (item === expiring[0] ? { ...item, attemptedSequence: 50 } : item)),
+      freshness,
+    )
+      .slice(0, 3)
+      .map(({ key }) => key),
+    ["appointment", "managed-expiring", "listing-due-next"],
   );
 });
 
@@ -2082,6 +2781,21 @@ void test("hosted listing turns protect expiring managed work and reduce purely 
     Date.parse(resumed.checkpoint.sources[critical.key]!.freshness_observed_at!) >
       Date.parse(initial),
   );
+
+  h.advanceClock(baselineTime - options.now!() - 16 * 60_000);
+  h.states.clear();
+  for (const [key, value] of beforeSourceCheckpoints) h.states.set(key, value);
+  const opportunityStart = options.now!();
+  const horizonPrior = structuredClone(prior);
+  horizonPrior.sources[deferred.key]!.retry_at = null;
+  const withinOpportunity = await advanceCatalogObservations(input, horizonPrior, {
+    ...displace,
+    rotateStaleSources: true,
+    deadline: opportunityStart + 3 * 60_000,
+    listingFreshnessDeadline: opportunityStart + 40 * 60_000,
+  });
+  assert.equal(withinOpportunity.report.attempted_source_keys[0], deferred.key);
+  assert.ok(withinOpportunity.report.completed_source_keys.includes(deferred.key));
 });
 
 void test("failing managed sources rejoin ordinary rotation instead of starving listings", async () => {
@@ -2680,6 +3394,64 @@ void test("new provider exceptions notify once and failed refresh retains every 
   assert.equal(repeated.notify_exception, false);
 });
 
+void test("a missing GitHub repository retries at cadence and retains its completed observation", async () => {
+  const h = harness();
+  const source = catalogObservationSources(h.input).sources.find(
+    (entry) => entry.repository === "owner/shared",
+  )!;
+  const other = catalogObservationSources(h.input).sources.find(
+    (entry) => entry.repository === "owner/other",
+  )!;
+  const fetch = h.options.fetch!;
+  let missing = false;
+  let rejectedReads = 0;
+  const options = {
+    ...h.options,
+    fetch: async (url: string, init: Parameters<typeof fetch>[1]) => {
+      if (missing && new URL(url).pathname === "/repos/owner/shared") {
+        rejectedReads++;
+        return new Response(JSON.stringify({ message: "Not Found" }), {
+          status: 404,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      return fetch(url, init);
+    },
+  };
+  const first = await advanceCatalogObservations(h.input, null, options);
+  const completedAt = first.checkpoint.sources[source.key]!.completed_at;
+  assert.ok(completedAt);
+  const cadence = options.config.cadence_hours * 3600_000;
+  h.advanceClock(cadence);
+  missing = true;
+
+  const failed = await advanceCatalogObservations(h.input, first.checkpoint, options);
+  const retryAt = new Date(options.now!() + cadence).toISOString();
+  assert.equal(rejectedReads, 1);
+  assert.equal(failed.notify_exception, true);
+  assert.equal(failed.checkpoint.provider_retry_at, null);
+  assert.ok(failed.report.completed_source_keys.includes(other.key));
+  assert.equal(failed.checkpoint.sources[source.key]!.completed_at, completedAt);
+  assert.deepEqual(failed.checkpoint.sources[source.key]!.coverage, {
+    kind: "failed",
+    rule: "provider-status",
+    retry_at: retryAt,
+  });
+  assert.equal(failed.checkpoint.sources[source.key]!.retry_at, retryAt);
+
+  h.tick();
+  const waiting = await advanceCatalogObservations(h.input, failed.checkpoint, options);
+  assert.equal(waiting.notify_exception, false);
+  assert.equal(rejectedReads, 1);
+  assert.ok(!waiting.report.attempted_source_keys.includes(source.key));
+  assert.equal(waiting.checkpoint.sources[source.key]!.retry_at, retryAt);
+
+  missing = false;
+  h.advanceClock(Date.parse(retryAt) - options.now!());
+  const recovered = await advanceCatalogObservations(h.input, waiting.checkpoint, options);
+  assert.ok(recovered.report.completed_source_keys.includes(source.key));
+  assert.equal(recovered.checkpoint.sources[source.key]!.retry_at, null);
+});
 void test("listing-only provider exceptions are reported without failing the job", async () => {
   const h = harness();
   const input = {
@@ -2814,7 +3586,19 @@ void test("operational coordinator isolates handoff files, preserves failure not
     inspectCatalog: async () =>
       new Map(h.input.ports.map((port) => [port.id, observationHash(port)])),
     now: h.options.now!,
-    observer: { fetch: h.options.fetch!, sleep: h.options.sleep! },
+    observer: {
+      fetch: async (
+        url: string,
+        init: Parameters<NonNullable<CatalogObservationOptions["fetch"]>>[1],
+      ) => {
+        const response = await h.options.fetch!(url, init);
+        if (new URL(url).pathname !== "/repos/owner/shared") return response;
+        const body: unknown = await response.json();
+        assert.ok(isRecord(body));
+        return Response.json({ ...body, full_name: "Owner/SHARED" }, { headers: response.headers });
+      },
+      sleep: h.options.sleep!,
+    },
     project: async (
       _cli: string,
       config: Parameters<typeof h.options.load>[0],
@@ -2824,7 +3608,7 @@ void test("operational coordinator isolates handoff files, preserves failure not
     repositoryMetadata: async (repository: string) => {
       const body = {
         id: repository === "owner/shared" ? 7 : 8,
-        full_name: repository,
+        full_name: repository === "owner/shared" ? "Owner/SHARED" : repository,
         archived: false,
       };
       return {
@@ -2893,7 +3677,9 @@ void test("operational coordinator isolates handoff files, preserves failure not
     release: { repository: "owner/unavailable" },
   });
   await writeFile(catalog, JSON.stringify(h.input));
+  let unavailableLookups = 0;
   runtime.repositoryMetadata = async () => {
+    unavailableLookups++;
     throw new GitHubApiError(
       "command_failed",
       "private transport detail must stay out of proposal evidence",
@@ -2904,6 +3690,18 @@ void test("operational coordinator isolates handoff files, preserves failure not
   assert.equal(unavailable.report.failures[0]!.rule, "repository-unavailable");
   assert.match(unavailable.report.failures[0]!.details, /HTTP 404/);
   assert.doesNotMatch(JSON.stringify(unavailable.report), /private transport detail/);
+  const retryAt = new Date(runtime.now() + h.options.config.cadence_hours * 3600_000).toISOString();
+  const unavailableStatus = unavailable.report.source_statuses.find(
+    (entry) => entry.repository === "owner/unavailable",
+  );
+  assert.equal(unavailableStatus?.retry_at, retryAt);
+  const waiting = await runCatalogUpstreams(["--cli", cli], runtime);
+  assert.equal(unavailableLookups, 1);
+  assert.equal(
+    waiting.report.source_statuses.find((entry) => entry.repository === "owner/unavailable")
+      ?.retry_at,
+    retryAt,
+  );
 });
 
 void test("retired cache cleanup preserves live snapshots, contention, foreign files and unknown ownership", async (t) => {
@@ -2991,7 +3789,97 @@ void test("measured quiet activity defers inside freshness and catalog changes r
   assert.equal(reset.mean_change_interval_ms, null);
 });
 
-void test("legacy artifact retains its original report shape while shared ports get separate catalog policies", async (t) => {
+void test("configured coverage rolls forward only after saving its scoped checkpoint", async (t) => {
+  const h = harness();
+  const baseline = await advanceCatalogObservations(h.input, null, h.options);
+  const source = catalogObservationSources(h.input).sources.find(
+    (candidate) => candidate.repository === "owner/shared",
+  )!;
+  const legacy = validateObserverConfig({
+    ...h.options.config,
+    port_id: "stable-port",
+    repository: source.repository,
+    repository_id: 7,
+  });
+  const full = await advanceObservation(legacy, null, {
+    now: h.options.now!,
+    fetch: h.options.fetch!,
+    project: (observation) => h.options.project(legacy.port_id, legacy.repository_id, observation),
+  });
+  assert.equal(full.report.exception, null);
+  const oldHash = observationHash(legacy);
+  const scoped = configuredCandidateObserverConfig(legacy);
+  const scopedHash = observationHash(scoped);
+  h.states.set(oldHash, structuredClone(full.checkpoint));
+  const progress = baseline.checkpoint.sources[source.key]!;
+  progress.current_config = legacy;
+  progress.last_complete_config = legacy;
+  progress.completed_at = full.report.last_complete_at;
+  progress.freshness_observed_at = full.report.freshness_observed_at;
+  progress.last_complete_facts_sha256 = full.report.observation!.facts_sha256;
+  h.advanceClock(7 * 3600000);
+  const options: CatalogObservationOptions = {
+    ...h.options,
+    config: legacy,
+    excludedSources: new Set(
+      catalogObservationSources(h.input)
+        .sources.filter(({ key }) => key !== source.key)
+        .map(({ key }) => key),
+    ),
+    commit: async (contents) => {
+      const checkpoint = JSON.parse(contents) as CatalogObserverCheckpoint;
+      const current = checkpoint.sources[source.key]?.current_config;
+      if (current) assert.ok(h.states.has(observationHash(current)));
+    },
+  };
+  const blocked = await advanceCatalogObservations(h.input, baseline.checkpoint, {
+    ...options,
+    withSourceLock: async () => {
+      throw new Error("fixture lock unavailable");
+    },
+  });
+  assert.deepEqual(blocked.checkpoint.sources[source.key]!.current_config, legacy);
+  assert.equal(h.states.has(scopedHash), false);
+
+  const partial = await advanceCatalogObservations(h.input, blocked.checkpoint, {
+    ...options,
+    requestLimit: 1,
+  });
+  const retained = partial.checkpoint.sources[source.key]!;
+  assert.deepEqual(retained.current_config, scoped);
+  assert.deepEqual(retained.last_complete_config, legacy);
+  assert.equal(retained.freshness_observed_at, full.report.freshness_observed_at);
+  assert.ok(retained.retired_configs.some((config) => observationHash(config) === oldHash));
+
+  h.tick();
+  const completed = await advanceCatalogObservations(h.input, partial.checkpoint, options);
+  const current = completed.checkpoint.sources[source.key]!;
+  assert.deepEqual(current.last_complete_config, scoped);
+  assert.notEqual(current.freshness_observed_at, full.report.freshness_observed_at);
+  assert.equal(current.change_intervals, retained.change_intervals);
+  assert.deepEqual(h.states.get(oldHash), full.checkpoint);
+
+  const work = fileURLToPath(new URL("../work/", import.meta.url));
+  await mkdir(work, { recursive: true });
+  const root = await mkdtemp(path.join(work, "configured-standalone-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const standalone = path.join(root, "work/upstream-observer", oldHash, "checkpoint.json");
+  await mkdir(path.dirname(standalone), { recursive: true });
+  await writeFile(standalone, JSON.stringify(full.checkpoint));
+  const statePath = path.join(root, "work/upstream-observer/catalog/checkpoint.json");
+  await retireObserverConfigurations(
+    root,
+    statePath,
+    completed.checkpoint,
+    Infinity,
+    h.options.now,
+    legacy,
+  );
+  assert.deepEqual(JSON.parse(await readFile(standalone, "utf8")), full.checkpoint);
+  assert.ok(!current.retired_configs.some((config) => observationHash(config) === oldHash));
+});
+
+void test("configured artifact is staged separately and uses Core-selected coverage", async (t) => {
   const work = fileURLToPath(new URL("../work/", import.meta.url));
   await mkdir(work, { recursive: true });
   const root = await mkdtemp(path.join(work, "catalog-legacy-test-"));
@@ -3029,18 +3917,25 @@ void test("legacy artifact retains its original report shape while shared ports 
       h.options.project(source.port_id, source.repository_id, observation),
   });
   assert.equal(result.notify_exception, false);
+  await assert.rejects(
+    readFile(path.join(root, "work/upstream-observer", observationHash(legacy), "report.json")),
+    { code: "ENOENT" },
+  );
   const legacyReport = JSON.parse(
-    await readFile(
-      path.join(root, "work/upstream-observer", observationHash(legacy), "report.json"),
-      "utf8",
-    ),
+    await readFile(path.join(root, "work/upstream-observer-configured/report.json"), "utf8"),
   ) as Record<string, unknown>;
-  assert.equal(legacyReport.config_sha256, observationHash(legacy));
+  const scoped = configuredCandidateObserverConfig(legacy);
+  assert.equal(legacyReport.config_sha256, observationHash(scoped));
+  assert.ok(isRecord(legacyReport.observation));
+  assert.equal(legacyReport.observation.format, 2);
+  assert.equal(legacyReport.observation.config_sha256, observationHash(scoped));
+  assert.ok(isRecord(legacyReport.observation.coverage));
+  assert.equal(legacyReport.observation.coverage.complete_release_headers, true);
   assert.equal(Object.hasOwn(legacyReport, "catalog_policies"), false);
   assert.equal(Object.hasOwn(legacyReport, "source_port_ids"), false);
   assert.deepEqual(legacyReport.unmonitored_port_ids, ["rolling-port"]);
   const handoff = JSON.parse(
-    await readFile(path.join(result.handoff_directory, `${observationHash(legacy)}.json`), "utf8"),
+    await readFile(path.join(result.handoff_directory, `${observationHash(scoped)}.json`), "utf8"),
   ) as Record<string, unknown>;
   assert.ok(Array.isArray(handoff.catalog_policies) && handoff.catalog_policies.length === 2);
   assert.equal(Object.hasOwn(handoff, "unmonitored_port_ids"), false);
@@ -3335,6 +4230,57 @@ void test("known changed partial provider facts cannot be replaced by an older f
     Object.values(first.checkpoint.sources).find((source) => source.repository === "owner/other")!
       .last_complete_facts_sha256,
   );
+});
+
+void test("offline policy leaves a configured source's interrupted continuation intact", async () => {
+  const h = harness();
+  h.input.ports = h.input.ports.slice(0, 2);
+  const [source] = catalogObservationSources(h.input).sources;
+  assert.ok(source);
+  const options = {
+    ...h.options,
+    config: validateObserverConfig({
+      ...h.options.config,
+      port_id: "stable-port",
+      repository: "owner/shared",
+      repository_id: 7,
+    }),
+  };
+  const first = await advanceCatalogObservations(h.input, null, options);
+  assert.deepEqual(first.report.completed_source_keys, [source.key]);
+  const progress = first.checkpoint.sources[source.key]!;
+  assert.equal(progress.exception_key, null);
+  assert.equal(progress.selection_progress?.binding, progress.completed_scope_sha256);
+  const [, config, initial] = h.exported[0]!;
+  const stored = structuredClone(initial.checkpoint);
+  const cache = stored.last_complete!.cache as {
+    pages: NonNullable<typeof stored.continuation>["pages"];
+  };
+  const [url, page] = Object.entries(cache.pages)[0]!;
+  stored.continuation = {
+    format: 1,
+    config_sha256: observationHash(config),
+    started_at: first.report.generated_at,
+    phase: "collect",
+    pages: { [url]: page },
+    validation_cursor: 0,
+    first_validated_at: null,
+    last_validated_at: null,
+    validation_order_sha256: null,
+    consumed: { requests: 1, response_bytes: 1, conditional_hits: 0 },
+  };
+  h.states.set(observationHash(config), stored);
+  const requests = h.network.length;
+  const resumed = await advanceCatalogObservations(h.input, first.checkpoint, {
+    ...options,
+    policyIdentity: "b".repeat(64),
+    offlinePolicyOnly: true,
+  });
+  assert.deepEqual(h.states.get(observationHash(config)), stored);
+  assert.deepEqual(resumed.report.failures, []);
+  assert.deepEqual(resumed.report.pending_source_keys, [source.key]);
+  assert.deepEqual(resumed.report.completed_source_keys, []);
+  assert.equal(h.network.length, requests);
 });
 
 void test("a Core executable changed during projection cannot publish a completed source scope", async (t) => {
@@ -3651,6 +4597,24 @@ void test("hosted opportunity drains accepted progress without retrying failed s
           failures: turns === 1 ? [failure] : [],
           requests: 12,
           response_bytes_charged: 120,
+          launcher_mod_sources: {
+            enrolled: 7,
+            due: 8 - turns,
+            attempted: 1,
+            complete: 1,
+            deferred: 7 - turns,
+            requests: 1,
+            ...(turns <= 2
+              ? {
+                  graphql: {
+                    requests: 1,
+                    points: turns === 1 ? 1 : 0,
+                    unknown_points: turns - 1,
+                    elapsed_ms: turns * 20,
+                  },
+                }
+              : {}),
+          },
         },
         made_progress: true,
         handoff_exhausted: false,
@@ -3663,6 +4627,12 @@ void test("hosted opportunity drains accepted progress without retrying failed s
   assert.equal(result.notify_exception, true);
   assert.equal(result.report.requests, 84);
   assert.equal(result.report.response_bytes_charged, 840);
+  assert.deepEqual(result.report.launcher_mod_sources?.graphql, {
+    requests: 2,
+    points: 1,
+    unknown_points: 1,
+    elapsed_ms: 60,
+  });
   assert.deepEqual(result.report.failures, [failure]);
   assert.deepEqual(result.report.pending_source_keys, ["broken"]);
   assert.deepEqual(result.report.completed_source_keys, ["large"]);
@@ -3695,6 +4665,72 @@ void test("hosted opportunity hands each batch only its remaining request allowa
   assert.deepEqual(limits, [1000, 700, 400, 100]);
   assert.equal(result.report.requests, 1000);
   assert.deepEqual(result.report.pending_source_keys, ["large"]);
+});
+
+void test("hosted opportunity leaves one zero-request turn for retained policy", async () => {
+  const { continueCatalogBatches } = await import("./catalog-observer-continuation.mts");
+  const limits: number[] = [];
+  const result = await continueCatalogBatches(
+    async (_, allowance) => {
+      limits.push(allowance);
+      return {
+        report: {
+          pending_source_keys: ["still-due"],
+          attempted_source_keys: allowance > 0 ? ["provider"] : ["retained"],
+          completed_source_keys: allowance > 0 ? ["provider"] : ["retained"],
+          requests: allowance,
+          response_bytes_charged: allowance * 100,
+          failures: [],
+          unknown_response_size_requests: allowance > 0 ? 2 : 0,
+          provider_capacity:
+            allowance > 0
+              ? { availability: "observed", remaining: 35 }
+              : { availability: "unknown" },
+        },
+        made_progress: true,
+        handoff_exhausted: false,
+        notify_exception: false,
+      };
+    },
+    { deadline: 100, now: () => 0, maxRequests: 5, finishOffline: true },
+  );
+  assert.deepEqual(limits, [5, 0]);
+  assert.equal(result.report.requests, 5);
+  assert.equal(result.report.response_bytes_charged, 500);
+  assert.equal(result.report.unknown_response_size_requests, 2);
+  assert.deepEqual(result.report.provider_capacity, { availability: "observed", remaining: 35 });
+  assert.deepEqual(result.report.completed_source_keys, ["provider", "retained"]);
+});
+
+void test("a later provider batch with unreported capacity supersedes the earlier sample", async () => {
+  const { continueCatalogBatches } = await import("./catalog-observer-continuation.mts");
+  const limits: number[] = [];
+  const result = await continueCatalogBatches(
+    async (_, allowance) => {
+      limits.push(allowance);
+      return {
+        report: {
+          pending_source_keys: ["still-due"],
+          attempted_source_keys: [],
+          completed_source_keys: [],
+          requests: Math.min(5, allowance),
+          response_bytes_charged: 0,
+          failures: [],
+          provider_capacity:
+            allowance === 10
+              ? { availability: "observed", remaining: 35 }
+              : { availability: "unknown" },
+        },
+        made_progress: true,
+        handoff_exhausted: false,
+        notify_exception: false,
+      };
+    },
+    { deadline: 100, now: () => 0, maxRequests: 10, finishOffline: true },
+  );
+  assert.deepEqual(limits, [10, 5, 0]);
+  assert.equal(result.report.requests, 10);
+  assert.deepEqual(result.report.provider_capacity, { availability: "unknown" });
 });
 
 void test("opportunity refuses unknown capacity and stops on no accepted progress, byte exhaustion, deadline and cancellation", async () => {
@@ -3805,6 +4841,34 @@ void test("accepted checkpoint advancement ignores request counts, clocks, clear
     false,
   );
   assert.equal(advanced(a, position({ continuation: { pages: { a: {}, b: {} } } })), true);
+  const preflight = {
+    phase: "collect",
+    started_at: "2026-11-27T00:00:00Z",
+    pages: { a: {}, b: {} },
+    validation_cursor: 0,
+    tentative_pages: ["a", "b"],
+  };
+  const preflightStart = position({ continuation: preflight });
+  assert.equal(
+    advanced(preflightStart, position({ continuation: { ...preflight, tentative_pages: ["b"] } })),
+    true,
+  );
+  assert.equal(
+    advanced(
+      preflightStart,
+      position({ continuation: { ...preflight, tentative_pages: [], phase: "restart" } }),
+    ),
+    false,
+  );
+  assert.equal(
+    advanced(
+      preflightStart,
+      position({
+        continuation: { ...preflight, tentative_pages: [], started_at: "2026-11-27T00:01:00Z" },
+      }),
+    ),
+    false,
+  );
   // Changed last-good facts advance only without a stated incomplete coverage.
   const facts = (sha: string, kind?: string) =>
     position({
@@ -3938,29 +5002,42 @@ void test("hosted opportunity wires its request ceiling into every batch (#4779)
   assert.equal(result.report.requests, 6);
 });
 
-void test("hosted opportunity preserves one aggregate handoff and refuses changed catalog after accepted progress", async (t) => {
+void test("a README-only hosted batch resumes after its own deadline", async (t) => {
   const work = fileURLToPath(new URL("../work/", import.meta.url));
   await mkdir(work, { recursive: true });
-  const root = await mkdtemp(path.join(work, "catalog-opportunity-test-"));
+  const root = await mkdtemp(path.join(work, "catalog-readme-continuation-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const h = harness(4);
+  const h = harness();
+  const listings = [
+    ["stable-port", "shared"],
+    ["shared-sibling", "shared"],
+    ["other-port", "other"],
+    ["other-sibling", "other"],
+    ["separate-project", "project"],
+  ].map(([id, repository]) => ({
+    id,
+    name: id,
+    summary: id,
+    project_url: `https://github.com/owner/${repository}`,
+    ...(id === "separate-project" ? { release_url: "https://example.org/downloads" } : {}),
+  }));
+
   await mkdir(path.join(root, "release"), { recursive: true });
-  await mkdir(path.join(root, "crates/portcove-core/catalog"), { recursive: true });
-  await writeFile(
-    path.join(root, "crates/portcove-core/catalog/listings.json"),
-    JSON.stringify({ format_version: 1, listings: [] }),
-  );
-  const cli = path.join(root, "inspector"),
-    catalog = path.join(root, "crates/portcove-core/catalog/catalog.json");
+  const catalogDirectory = path.join(root, "crates/portcove-core/catalog");
+  await mkdir(catalogDirectory, { recursive: true });
+  const cli = path.join(root, "inspector");
   await writeFile(cli, "fixture inspector identity; native execution is mocked");
   await writeFile(
     path.join(root, "release/upstream-observer.json"),
     JSON.stringify(h.options.config),
   );
-  await writeFile(catalog, JSON.stringify(h.input));
+  await writeFile(path.join(catalogDirectory, "catalog.json"), JSON.stringify(h.input));
+  await writeFile(
+    path.join(catalogDirectory, "listings.json"),
+    JSON.stringify({ format_version: 1, listings }),
+  );
   const runtime = {
     root,
-    deadline: h.options.now!() + 500000,
     now: h.options.now!,
     inspectCatalog: async () =>
       new Map(h.input.ports.map((port) => [port.id, observationHash(port)])),
@@ -3986,9 +5063,190 @@ void test("hosted opportunity preserves one aggregate handoff and refuses change
     },
     log: () => {},
   };
+  const seed = await runCatalogUpstreams(["--cli", cli], runtime);
+  assert.equal(seed.report.pending_source_keys.length, 0);
+  assert.equal(seed.report.readme_mod_sources, undefined);
+
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", async (request: URL | string | Request) => {
+    const href = typeof request === "object" && "url" in request ? request.url : String(request);
+    const pathname = new URL(href).pathname;
+    requests.push(pathname);
+    const headers = { "content-type": "application/json" };
+    if (pathname === "/repos/owner/project")
+      return new Response(JSON.stringify({ id: 55, full_name: "owner/project", private: false }), {
+        headers,
+      });
+    assert.match(pathname, /^\/repositories\/(?:7|8|55)\/readme$/u);
+    if (pathname === "/repositories/55/readme") h.advanceClock(h.options.config.budget.duration_ms);
+    const slug = pathname.includes("/55/")
+      ? "owner/project"
+      : pathname.includes("/7/")
+        ? "owner/shared"
+        : "owner/other";
+    const bytes = Buffer.from("No mods are named here.");
+    return new Response(
+      JSON.stringify({
+        type: "file",
+        encoding: "base64",
+        content: bytes.toString("base64"),
+        size: bytes.length,
+        sha: createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex"),
+        path: "README.md",
+        html_url: `https://github.com/${slug}/blob/main/README.md`,
+      }),
+      { headers: { "content-type": "application/json" } },
+    );
+  });
+  const previousToken = process.env.GH_TOKEN;
+  process.env.GH_TOKEN = "synthetic-readme-continuation";
+  t.after(() => {
+    if (previousToken === undefined) delete process.env.GH_TOKEN;
+    else process.env.GH_TOKEN = previousToken;
+  });
+  const batches: { completed: number; made_progress: boolean }[] = [];
+  const starReads: string[] = [];
+  const result = await runCatalogOpportunity(["--cli", cli], {
+    ...runtime,
+    deadline: h.options.now!() + 3 * h.options.config.budget.duration_ms,
+    requestCeiling: 24,
+    observeFirstPartyModLinks: true,
+    repositoryPopularityMetadata: async (repository: string) => {
+      starReads.push(repository.toLowerCase());
+      const body = { id: starReads.length + 100, full_name: repository, stargazers_count: 1 };
+      return {
+        status: 200,
+        headers: new Map<string, string>(),
+        body,
+        bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      };
+    },
+    log: (line: string) => {
+      const parsed: unknown = JSON.parse(line);
+      if (
+        isRecord(parsed) &&
+        parsed.kind === "catalog-observation-batch" &&
+        !parsed.offline_policy_only &&
+        typeof parsed.completed === "number" &&
+        typeof parsed.made_progress === "boolean"
+      )
+        batches.push({ completed: parsed.completed, made_progress: parsed.made_progress });
+    },
+  });
+  assert.deepEqual(requests, [
+    "/repos/owner/project",
+    "/repositories/55/readme",
+    "/repositories/7/readme",
+    "/repositories/8/readme",
+  ]);
+  assert.equal(result.report.readme_mod_sources?.absent, 3);
+  assert.equal(result.checkpoint.readme_project_sources?.["owner/project"]?.repository_id, 55);
+  assert.equal(result.report.readme_mod_sources?.deferred, 0);
+  assert.equal(batches.length, 2);
+  assert.ok(batches.every((batch) => batch.completed === 0 && batch.made_progress));
+  // The hosted path reads stars within its own share (24 / 12 = 2 requests),
+  // reserving two requests per subject for a possible moved repository.
+  assert.equal(starReads.length, 1);
+  assert.deepEqual(
+    Object.keys(result.checkpoint.repository_popularity ?? {}).sort(),
+    [...starReads].sort(),
+  );
+});
+
+void test("hosted opportunity preserves one aggregate handoff and refuses changed catalog after accepted progress", async (t) => {
+  const work = fileURLToPath(new URL("../work/", import.meta.url));
+  await mkdir(work, { recursive: true });
+  const root = await mkdtemp(path.join(work, "catalog-opportunity-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const h = harness(4);
+  await mkdir(path.join(root, "release"), { recursive: true });
+  await mkdir(path.join(root, "crates/portcove-core/catalog"), { recursive: true });
+  await writeFile(
+    path.join(root, "crates/portcove-core/catalog/listings.json"),
+    JSON.stringify({ format_version: 1, listings: [] }),
+  );
+  const cli = path.join(root, "inspector"),
+    catalog = path.join(root, "crates/portcove-core/catalog/catalog.json");
+  await writeFile(cli, "fixture inspector identity; native execution is mocked");
+  await writeFile(
+    path.join(root, "release/upstream-observer.json"),
+    JSON.stringify(h.options.config),
+  );
+  await writeFile(catalog, JSON.stringify(h.input));
+  const gameBananaRequests: string[] = [];
+  const quiverRequests: string[] = [];
+  const reports: unknown[] = [];
+  const runtime = {
+    root,
+    deadline: h.options.now!() + 500000,
+    gameBananaFetch: (async (input) => {
+      gameBananaRequests.push(new Request(input).url);
+      return new Response(null, { status: 503 });
+    }) as typeof fetch,
+    quiverFetch: (async (input) => {
+      quiverRequests.push(new Request(input).url);
+      return new Response(null, { status: 503 });
+    }) as typeof fetch,
+    now: h.options.now!,
+    inspectCatalog: async () =>
+      new Map(h.input.ports.map((port) => [port.id, observationHash(port)])),
+    observer: { fetch: h.options.fetch!, sleep: h.options.sleep! },
+    project: async (
+      _cli: string,
+      config: Parameters<typeof h.options.load>[0],
+      _directory: string,
+      observation: Parameters<typeof h.options.project>[2],
+    ) => h.options.project(config.port_id, config.repository_id, observation),
+    repositoryMetadata: async (repository: string) => {
+      const body = {
+        id: repository === "owner/shared" ? 7 : 8,
+        full_name: repository,
+        archived: false,
+      };
+      return {
+        status: 200,
+        headers: new Map<string, string>(),
+        body,
+        bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      };
+    },
+    log: (line: string) => {
+      reports.push(JSON.parse(line));
+    },
+  };
   const result = await runCatalogOpportunity(["--cli", cli], runtime);
   assert.ok(result.batches > 1);
+  assert.deepEqual(gameBananaRequests, [
+    "https://gamebanana.com/apiv11/Game/Index?_nPage=1&_nPerpage=50",
+  ]);
+  const gameBanana = { requests: 1, indexed: null, sections: null, exception: "unavailable" };
+  assert.deepEqual(result.report.gamebanana_sections, gameBanana);
+  const summary: unknown = JSON.parse(
+    await readFile(path.join(result.handoff_directory, "summary.json"), "utf8"),
+  );
+  assert.ok(isRecord(summary));
+  assert.deepEqual(summary.gamebanana_sections, gameBanana);
+  assert.equal(result.checkpoint.gamebanana_sections?.exception, "unavailable");
+  assert.deepEqual(quiverRequests, [
+    "https://api.quiverlauncher.com/api/v1/apps?limit=100&sort=added",
+  ]);
+  assert.equal(result.checkpoint.quiver_mod_sources?.exception, "unavailable");
+  const quiver = { requests: 1, catalog_apps: null, curated: null, exception: "unavailable" };
+  assert.deepEqual(result.report.quiver_mod_sources, quiver);
+  assert.deepEqual(summary.quiver_mod_sources, quiver);
+  assert.deepEqual(
+    reports.flatMap((report) =>
+      isRecord(report) && report.kind === "catalog-observation-batch" && report.quiver_mod_sources
+        ? [report.quiver_mod_sources]
+        : [],
+    ),
+    [quiver],
+  );
   assert.equal(result.report.pending_source_keys.length, 0);
+  assert.equal(
+    await readFile(path.join(root, "work/upstream-observer/catalog/checkpoint.json"), "utf8"),
+    JSON.stringify(result.checkpoint),
+  );
   const files = await readdir(result.handoff_directory);
   assert.equal(files.length, 3);
   const actualBytes = (
@@ -4170,6 +5428,55 @@ void test("descriptive consumers share one repository collection without managed
   assert.equal(h.network.filter((url) => url === "identity:owner/shared").length, 1);
 });
 
+void test("retained canonical prose cannot crowd a new source out of the checkpoint", async () => {
+  const h = harness();
+  const listing = {
+    id: "shared-listing",
+    name: "Shared listing",
+    summary: "Current canonical description",
+    project_url: "https://github.com/owner/shared",
+    availability: "unknown",
+  };
+  const initial = { ports: [], listings: [listing] };
+  const [source] = catalogObservationSources(initial).sources;
+  const first = await advanceCatalogObservations(initial, null, h.options);
+  assert.ok(source);
+  const previous = first.checkpoint.sources[source.key]!;
+  const policy = previous.last_complete_policies[0]!;
+  assert.ok(isRecord(policy.listing_update));
+  assert.equal(policy.listing_update.summary, undefined);
+
+  const legacy = { ...structuredClone(first.checkpoint), fixture_padding: "" };
+  legacy.sources[source.key]!.last_complete_policies[0]!.listing_update = {
+    ...policy.listing_update,
+    summary: "Old description",
+    manual_setup: { obsolete_prose: "x".repeat(16_384) },
+  };
+  legacy.fixture_padding = "x".repeat(
+    catalogCheckpointByteLimit - Buffer.byteLength(JSON.stringify(legacy)),
+  );
+  assert.equal(Buffer.byteLength(JSON.stringify(legacy)), catalogCheckpointByteLimit);
+
+  const added = { ...listing, id: "other-listing", project_url: "https://github.com/owner/other" };
+  const second = await advanceCatalogObservations(
+    { ports: [], listings: [listing, added] },
+    legacy,
+    { ...h.options, excludedSources: new Set([source.key]) },
+  );
+  assert.equal(second.report.completed_source_keys.length, 1);
+  assert.deepEqual(second.report.failures, []);
+  assert.deepEqual(second.checkpoint.sources[source.key]!.last_complete_policies, [policy]);
+  assert.equal(
+    second.checkpoint.sources[source.key]!.freshness_observed_at,
+    previous.freshness_observed_at,
+  );
+  assert.equal(
+    second.checkpoint.sources[source.key]!.completed_scope_sha256,
+    previous.completed_scope_sha256,
+  );
+  assert.ok(second.report.checkpoint_storage.bytes < catalogCheckpointByteLimit);
+});
+
 void test("Core rebuilds retain pure listing completion and invalidate exact managed and mixed scopes", async () => {
   const h = harness();
   const catalog = {
@@ -4210,6 +5517,23 @@ void test("Core rebuilds retain pure listing completion and invalidate exact man
   }
   const pureProgress = first.checkpoint.sources[pure.key]!;
   assert.ok(pureProgress.completed_scope_sha256);
+  const initialInputs = first.report.scope_binding_inputs;
+  const managedSource = managed[0]!;
+  const definitionSet = managedSource.ports.map((port) => [
+    port.id,
+    port.kind === "listing" ? port.definition_sha256 : h.options.definitionHash(port.id),
+  ]);
+  assert.equal(initialInputs.core_executable_sha256, h.options.policyIdentity);
+  assert.equal(initialInputs.listing_stale_after_hours, h.options.config.stale_after_hours);
+  assert.deepEqual(initialInputs.sources[managedSource.key], {
+    contract: "normalized-current-catalog-core-policy-v1",
+    provider_proof: null,
+    source_sha256: managedSource.scope_sha256,
+    definitions_sha256: observationHash(definitionSet),
+    current_sha256: previousBinding(managedSource),
+    retained_sha256: previousBinding(managedSource),
+  });
+  assert.equal(initialInputs.sources[pure.key]?.definitions_sha256, null);
   assert.equal(
     pureProgress.last_complete_policies[0]!.authority,
     "descriptive-listing-observation-only",
@@ -4217,6 +5541,55 @@ void test("Core rebuilds retain pure listing completion and invalidate exact man
   assert.deepEqual(pureProgress.last_complete_policies[0]!.projections, []);
 
   h.advanceClock(1000);
+  const held = await advanceCatalogObservations(catalog, structuredClone(first.checkpoint), {
+    ...h.options,
+    policyIdentity: "b".repeat(64),
+    excludedSources: new Set(sources.map(({ key }) => key)),
+  });
+  const heldInputs = held.report.scope_binding_inputs;
+  assert.equal(heldInputs.core_executable_sha256, "b".repeat(64));
+  assert.deepEqual(heldInputs.sources[pure.key], initialInputs.sources[pure.key]);
+  assert.deepEqual(heldInputs.sources[managedSource.key], {
+    ...initialInputs.sources[managedSource.key],
+    current_sha256: previousBinding(managedSource, "b".repeat(64)),
+  });
+
+  const outdatedClock = new Date(
+    Date.parse(first.report.generated_at) - 13 * 3600000,
+  ).toISOString();
+  const offlineInput = structuredClone(first.checkpoint);
+  const expired = managed[1]!;
+  offlineInput.sources[expired.key]!.freshness_observed_at = outdatedClock;
+  const requestCount = h.network.length;
+  const stored = structuredClone(h.states);
+  const missing = await advanceCatalogObservations(catalog, offlineInput, {
+    ...h.options,
+    policyIdentity: "b".repeat(64),
+    offlinePolicyOnly: true,
+    load: async () => null,
+  });
+  assert.deepEqual(h.states, stored);
+  assert.deepEqual(missing.report.completed_source_keys, []);
+  assert.deepEqual(missing.report.failures, []);
+  assert.ok(missing.report.pending_source_keys.includes(managedSource.key));
+  assert.equal(missing.report.requests, 0);
+  assert.equal(h.network.length, requestCount);
+  const offline = await advanceCatalogObservations(catalog, offlineInput, {
+    ...h.options,
+    policyIdentity: "b".repeat(64),
+    offlinePolicyOnly: true,
+  });
+  assert.equal(offline.report.requests, 0);
+  assert.equal(h.network.length, requestCount);
+  assert.deepEqual(offline.report.failures, []);
+  assert.deepEqual(offline.report.completed_source_keys, [managedSource.key]);
+  assert.equal(
+    offline.checkpoint.sources[managedSource.key]!.freshness_observed_at,
+    first.checkpoint.sources[managedSource.key]!.freshness_observed_at,
+  );
+  assert.deepEqual(offline.checkpoint.sources[expired.key], offlineInput.sources[expired.key]);
+  assert.deepEqual(offline.checkpoint.sources[pure.key], pureProgress);
+
   const rebuilt = await advanceCatalogObservations(catalog, first.checkpoint, {
     ...h.options,
     policyIdentity: "b".repeat(64),
@@ -4229,6 +5602,24 @@ void test("Core rebuilds retain pure listing completion and invalidate exact man
     managed.map(({ key }) => key).toSorted(),
   );
   assert.deepEqual(rebuilt.checkpoint.sources[pure.key], pureProgress);
+
+  const officialSetupOnly = {
+    ...catalog,
+    listings: catalog.listings.map((listing) =>
+      listing.id === "pure-description"
+        ? { ...listing, official_setup_id: "reviewed-setup" }
+        : listing,
+    ),
+  };
+  const withSetup = await advanceCatalogObservations(officialSetupOnly, rebuilt.checkpoint, {
+    ...h.options,
+    policyIdentity: "b".repeat(64),
+    requestLimit: 0,
+  });
+  assert.deepEqual(withSetup.report.attempted_source_keys, []);
+  assert.equal(withSetup.report.requests, 0);
+  assert.deepEqual(withSetup.checkpoint.sources[pure.key], pureProgress);
+
   for (const source of managed) {
     assert.equal(
       rebuilt.checkpoint.sources[source.key]!.completed_scope_sha256,
@@ -4295,11 +5686,201 @@ void test("Core rebuilds retain pure listing completion and invalidate exact man
   );
 });
 
+void test("offline listing reprojection loads fresh provider proof from the previous policy checkpoint", async () => {
+  const h = harness();
+  const listing = {
+    id: "description",
+    name: "Original listing name",
+    project_url: "https://github.com/owner/shared",
+  };
+  const catalog = { ports: [], listings: [listing] };
+  const [source] = catalogObservationSources(catalog).sources;
+  assert.ok(source);
+  const first = await advanceCatalogObservations(catalog, null, h.options);
+  assert.deepEqual(first.report.completed_source_keys, [source.key]);
+  const before = first.checkpoint.sources[source.key]!;
+  const previousHash = observationHash(before.last_complete_config);
+  const previousProof = structuredClone(h.states.get(previousHash));
+
+  h.advanceClock(1000);
+  const updated = { ...catalog, listings: [{ ...listing, name: "Corrected listing name" }] };
+  const requestCount = h.network.length;
+  const differentClock = structuredClone(previousProof);
+  assert.ok(isRecord(differentClock) && isRecord(differentClock.last_complete));
+  assert.ok(isRecord(differentClock.last_complete.observation));
+  differentClock.last_complete.observation.completed_at = new Date(
+    Date.parse(before.completed_at!) + 1,
+  ).toISOString();
+  const rejected = await advanceCatalogObservations(updated, first.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+    load: async (config) => (observationHash(config) === previousHash ? differentClock : null),
+  });
+  assert.deepEqual(rejected.report.completed_source_keys, []);
+  assert.deepEqual(rejected.report.failures, []);
+  assert.equal(h.states.size, 1);
+  assert.equal(h.network.length, requestCount);
+
+  const unreadable = await advanceCatalogObservations(updated, first.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+    load: async (config) => {
+      if (observationHash(config) === previousHash) throw new SyntaxError("optional proof is torn");
+      return null;
+    },
+  });
+  assert.deepEqual(unreadable.report.completed_source_keys, []);
+  assert.deepEqual(unreadable.report.failures, []);
+  assert.equal(h.states.size, 1);
+  assert.equal(h.network.length, requestCount);
+
+  const differentCollection = await advanceCatalogObservations(updated, first.checkpoint, {
+    ...h.options,
+    config: {
+      ...h.options.config,
+      budget: { ...h.options.config.budget, pages_per_collection: 1 },
+    },
+    offlinePolicyOnly: true,
+  });
+  assert.deepEqual(differentCollection.report.completed_source_keys, []);
+  assert.deepEqual(differentCollection.report.failures, []);
+  assert.equal(h.states.size, 1);
+  assert.equal(h.network.length, requestCount);
+
+  const cancellation = new AbortController();
+  const cancelled = await advanceCatalogObservations(updated, first.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+    signal: cancellation.signal,
+    load: async (config) => {
+      if (observationHash(config) === previousHash) cancellation.abort();
+      return h.options.load(config);
+    },
+  });
+  assert.deepEqual(cancelled.report.completed_source_keys, []);
+  assert.equal(h.states.size, 1);
+  assert.equal(h.network.length, requestCount);
+
+  const interrupted = await advanceCatalogObservations(updated, cancelled.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+    export: async () => {
+      throw new ObservationFailure("budget", "fixture handoff deferred");
+    },
+  });
+  assert.deepEqual(interrupted.report.completed_source_keys, []);
+  assert.deepEqual(
+    interrupted.report.failures.map(({ rule }) => rule),
+    ["budget"],
+  );
+  assert.equal(h.states.size, 2);
+  assert.equal(h.network.length, requestCount);
+
+  const replay = await advanceCatalogObservations(updated, interrupted.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+  });
+  assert.deepEqual(replay.report.failures, []);
+  assert.deepEqual(replay.report.completed_source_keys, [source.key]);
+  assert.equal(replay.report.requests, 0);
+  assert.equal(h.network.length, requestCount);
+  const after = replay.checkpoint.sources[source.key]!;
+  assert.notEqual(after.completed_scope_sha256, before.completed_scope_sha256);
+  assert.notEqual(observationHash(after.last_complete_config), previousHash);
+  assert.equal(after.last_complete_facts_sha256, before.last_complete_facts_sha256);
+  assert.equal(after.freshness_observed_at, before.freshness_observed_at);
+  assert.equal(after.completed_at, before.completed_at);
+  assert.equal(after.next_due_at, before.next_due_at);
+  assert.deepEqual(h.states.get(previousHash), previousProof);
+
+  const currentHash = observationHash(after.last_complete_config);
+  const olderDestination = structuredClone(h.states.get(currentHash));
+  assert.ok(isRecord(olderDestination) && isRecord(olderDestination.last_complete));
+  assert.ok(isRecord(olderDestination.last_complete.observation));
+  const olderObservation = olderDestination.last_complete.observation;
+  for (const field of ["validation_started_at", "started_at", "completed_at"]) {
+    const clock = olderObservation[field];
+    if (typeof clock === "string")
+      olderObservation[field] = new Date(Date.parse(clock) - 1).toISOString();
+  }
+  const staleDestination = await advanceCatalogObservations(updated, first.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+    load: async (config) => (observationHash(config) === currentHash ? olderDestination : null),
+  });
+  assert.deepEqual(staleDestination.report.completed_source_keys, []);
+  assert.equal(staleDestination.checkpoint.sources[source.key]!.completed_at, before.completed_at);
+  assert.equal(h.network.length, requestCount);
+});
+
+void test("only comparable completed GitHub facts count as material changes", async () => {
+  const h = harness();
+  const listing = { id: "mixed-description", project_url: "https://github.com/owner/shared" };
+  const catalog = { ...h.input, listings: [listing] };
+  const key = catalogObservationSources(catalog).sources.find(
+    (source) => source.repository === "owner/shared",
+  )!.key;
+  const first = await advanceCatalogObservations(catalog, null, h.options);
+  assert.deepEqual(first.report.failures, []);
+  const initial = first.checkpoint.sources[key]!;
+  assert.ok(initial.last_complete_facts_sha256);
+  assert.equal(initial.last_material_facts_change_at, undefined);
+
+  const revised = { ...catalog, listings: [{ ...listing, artwork: [{ image_id: "new-cover" }] }] };
+  h.advanceClock(36 * 3600000);
+  const refresh = await advanceCatalogObservations(revised, first.checkpoint, h.options);
+  assert.deepEqual(refresh.report.failures, []);
+  const reobserved = refresh.checkpoint.sources[key]!;
+  assert.notEqual(reobserved.completed_scope_sha256, initial.completed_scope_sha256);
+  assert.notEqual(reobserved.last_change_at, initial.last_change_at);
+  assert.equal(reobserved.last_complete_facts_sha256, initial.last_complete_facts_sha256);
+  assert.equal(reobserved.last_material_facts_change_at, undefined);
+
+  h.bumpRelease();
+  h.advanceClock(36 * 3600000);
+  const changed = await advanceCatalogObservations(revised, refresh.checkpoint, h.options);
+  assert.deepEqual(changed.report.failures, []);
+  const observed = changed.checkpoint.sources[key]!;
+  assert.notEqual(observed.last_complete_facts_sha256, reobserved.last_complete_facts_sha256);
+  assert.equal(observed.last_material_facts_change_at, new Date(h.options.now!()).toISOString());
+  validateCatalogObserverCheckpoint(changed.checkpoint, h.options.now!());
+
+  const invalid = structuredClone(changed.checkpoint);
+  invalid.sources[key]!.last_material_facts_change_at = "2027-01-01T00:00:00Z";
+  assert.throws(() => validateCatalogObserverCheckpoint(invalid, h.options.now!()), /progress/u);
+
+  h.advanceClock(36 * 3600000);
+  const projectionOnly = await advanceCatalogObservations(catalog, changed.checkpoint, h.options);
+  assert.deepEqual(projectionOnly.report.failures, []);
+  assert.equal(
+    projectionOnly.checkpoint.sources[key]!.last_complete_facts_sha256,
+    observed.last_complete_facts_sha256,
+  );
+  assert.equal(projectionOnly.checkpoint.sources[key]!.last_material_facts_change_at, undefined);
+});
+
+void test("binding diagnostics fit the summary budget without removing source coverage", () => {
+  const summary = { source_statuses: ["source"], scope_binding_inputs: { value: "入力" } };
+  const bytes = Buffer.byteLength(JSON.stringify(summary));
+  assert.deepEqual(omitOversizedBindingInputs(summary, bytes), summary);
+  assert.deepEqual(omitOversizedBindingInputs(summary, bytes - 1), {
+    source_statuses: ["source"],
+  });
+});
+
 void test("descriptive projection retains asset identity without manufacturing package or managed eligibility", async () => {
   const { projectListingObservation, listingDeclarationHash } =
     await import("./listing-upstream-observation.mts");
   const h = harness();
-  await advanceCatalogObservations(h.input, null, h.options);
+  const providerUrl =
+    "https://github.com/Owner/SHARED/releases/download/v1.0.0/fixture-2-windows.zip";
+  await advanceCatalogObservations(h.input, null, {
+    ...h.options,
+    fetch: (url, options) =>
+      new URL(url).pathname === "/repos/owner/shared/releases/1/assets"
+        ? Promise.resolve(Response.json([{ ...asset(), browser_download_url: providerUrl }]))
+        : h.options.fetch!(url, options),
+  });
   const observed = h.exported.find((entry) => entry[0].repository === "owner/shared")![2].report
     .observation! as ProviderObservation;
   const listing = {
@@ -4314,6 +5895,11 @@ void test("descriptive projection retains asset identity without manufacturing p
   assert.equal(report.listing_update.availability, "unknown");
   assert.equal(report.listing_update.upstream_observation.status, "complete");
   assert.equal(report.listing_update.upstream_observation.facts_sha256, observed.facts_sha256);
+  const observedAsset = observed.facts.releases.flatMap((release) => release.assets)[0];
+  assert.equal(observedAsset?.browser_download_url, providerUrl);
+  assert.partialDeepStrictEqual(report.listing_update.upstream_observation.releases, [
+    { assets: [{ url: providerUrl.replace("Owner/SHARED", "owner/shared") }] },
+  ]);
   assert.equal(
     listingDeclarationHash(report.listing_update),
     listingDeclarationHash(listing),
@@ -4411,6 +5997,134 @@ void test("descriptive release windows and pin reconsideration are bounded obser
   assert.throws(() => listingObservationReleaseIds(invalid), /publication clock/);
   invalid.facts.releases[0]!.draft = true;
   assert.ok(!listingObservationReleaseIds(invalid).includes(invalid.facts.releases[0]!.id));
+});
+
+void test("the revised listing projection earns completion under its exact fingerprint", async () => {
+  const { listingDeclarationHash } = await import("./listing-upstream-observation.mts");
+  const whole = { id: "ordinary", project_url: "https://github.com/owner/shared" };
+  const namespaced = {
+    id: "scoped",
+    project_url: whole.project_url,
+    release_url: whole.project_url + "/releases/tag/client%2Fv1",
+  };
+  const managed = { id: "managed", channels: ["stable"], release: { repository: "owner/shared" } };
+  const resolver = (listings: (typeof whole)[], ports: (typeof managed)[] = []) =>
+    catalogObservationSources({ listings, ports }).sources[0]!.scope_sha256;
+  const expectedListing = (listing: typeof whole, projection_policy: string) => ({
+    id: listing.id,
+    definition_sha256: listingDeclarationHash(listing),
+    kind: "listing",
+    listing_sha256: listingDeclarationHash(listing),
+    projection_policy,
+  });
+  const v2 = "1a8bff196672b3afd6709757b1ca15056754076d6ed4d16fd99f1be8beece566";
+  const v3 = "13c61fcbe971e5cea1187b7ce2f43aa37beb93187ed7dfd6ca1423830893f378";
+  const updatedPolicy = "ee273bd816089be2ad31974701c55e7a50a7c0caf87bec0e3de5090af4ac5a8f";
+  assert.notEqual(resolver([whole]), observationHash([expectedListing(whole, v2)]));
+  assert.notEqual(resolver([namespaced]), observationHash([expectedListing(namespaced, v3)]));
+  assert.equal(resolver([whole]), observationHash([expectedListing(whole, updatedPolicy)]));
+  assert.equal(
+    resolver([namespaced]),
+    observationHash([expectedListing(namespaced, updatedPolicy)]),
+  );
+  assert.equal(
+    resolver([namespaced, whole]),
+    observationHash([
+      expectedListing(whole, updatedPolicy),
+      expectedListing(namespaced, updatedPolicy),
+    ]),
+  );
+  assert.equal(
+    resolver([whole], [managed]),
+    observationHash([
+      { id: managed.id, definition_sha256: observationHash(managed) },
+      expectedListing(whole, updatedPolicy),
+    ]),
+  );
+  const updated = { ...whole, name: "Updated reviewed listing" };
+  assert.notEqual(resolver([updated]), resolver([whole]));
+});
+
+void test("a namespaced listing keeps its own four releases beside repository-wide package evidence", async () => {
+  const {
+    listingAssetReleaseIds,
+    listingObservationReleaseIds,
+    listingPublicationUpdate,
+    projectListingObservation,
+  } = await import("./listing-upstream-observation.mts");
+  const h = harness();
+  await advanceCatalogObservations(h.input, null, h.options);
+  const observed = structuredClone(
+    h.exported.find((entry) => entry[0].repository === "owner/shared")![2].report
+      .observation! as ProviderObservation,
+  );
+  const names = [
+    "client/v1",
+    "client/v2",
+    "client/v3",
+    "client/v4",
+    "client/v5",
+    "server/v1",
+    "server/v2",
+    "client/tools/v6",
+    "client-extra/v9",
+  ];
+  observed.facts.releases = names.map((tag_name, index) => ({
+    ...observed.facts.releases[0]!,
+    id: index + 1,
+    tag_name,
+    draft: false,
+    published_at: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+    assets: [],
+  }));
+  observed.facts_sha256 = observationHash(observed.facts);
+  const listing = {
+    id: "description",
+    project_url: "https://github.com/owner/shared",
+    release_url: "https://github.com/owner/shared/releases/tag/client%2Fv1",
+  };
+  assert.deepEqual(listingObservationReleaseIds(observed, listing), [5, 4, 3, 2]);
+  assert.deepEqual(listingObservationReleaseIds(observed), [9, 8, 7, 6]);
+  assert.deepEqual(listingAssetReleaseIds(observed, listing), [9, 8, 7, 6, 5, 4, 3, 2]);
+  const covered = {
+    ...observed,
+    format: 2,
+    coverage: {
+      kind: "channel-candidate-assets" as const,
+      complete_release_headers: true as const,
+      asset_release_ids: [2, 3, 4, 5, 6, 7, 8, 9],
+    },
+  };
+  const report = projectListingObservation(listing, covered, 12);
+  const broad = report.listing_update.upstream_observation;
+  assert.equal(broad.status, "complete");
+  assert.deepEqual(
+    (broad.releases as { version: string }[]).map(({ version }) => version),
+    names.slice(5),
+  );
+  const scoped = listingPublicationUpdate(report)?.upstream_observation;
+  assert.ok(isRecord(scoped));
+  assert.equal(scoped.status, "complete");
+  assert.deepEqual(
+    (scoped.releases as { version: string }[]).map(({ version }) => version),
+    names.slice(1, 5),
+  );
+  const broadOnly = {
+    ...covered,
+    coverage: { ...covered.coverage, asset_release_ids: [6, 7, 8, 9] },
+  };
+  const partial = listingPublicationUpdate(
+    projectListingObservation({ ...listing, upstream_observation: broad }, broadOnly, 12),
+  )?.upstream_observation;
+  assert.ok(isRecord(partial));
+  assert.equal(partial.status, "incomplete");
+  assert.deepEqual(
+    partial.releases,
+    (scoped.releases as Record<string, unknown>[]).map((release) => ({
+      ...release,
+      assets_complete: false,
+    })),
+  );
 });
 
 void test("failed refresh invalidates only derived platform labels after authored hint correction", async () => {
@@ -4582,6 +6296,7 @@ void test("GitLab descriptive listings reuse the provider collector and export n
   const calls: string[] = [];
   let exported: unknown[] = [];
   let providerObservations: Record<string, unknown>[] = [];
+  let archived = false;
   const options: CatalogObservationOptions = {
     ...h.options,
     projectProvider: async () => {
@@ -4618,7 +6333,7 @@ void test("GitLab descriptive listings reuse the provider collector and export n
                   file_sha256: "a".repeat(64),
                 },
               ]
-            : { id: 27, path_with_namespace: "owner/subgroup/lab", archived: false };
+            : { id: 27, path_with_namespace: "owner/subgroup/lab", archived };
       return new Response(JSON.stringify(body), {
         headers: { "x-page": "1", "x-per-page": "100", "x-next-page": "" },
       });
@@ -4736,6 +6451,16 @@ void test("GitLab descriptive listings reuse the provider collector and export n
     new Date(h.options.now!()).toISOString(),
   );
   assert.equal(providerObservations[0]?.completed_at, new Date(h.options.now!()).toISOString());
+  const sameFacts = refreshed.checkpoint.sources[key]!;
+  assert.equal(sameFacts.last_material_facts_change_at, undefined);
+
+  archived = true;
+  h.advanceClock(36 * 3600000);
+  const updated = await advanceCatalogObservations(catalog, refreshed.checkpoint, options);
+  assert.deepEqual(updated.report.failures, []);
+  const newFacts = updated.checkpoint.sources[key]!;
+  assert.notEqual(newFacts.last_complete_facts_sha256, sameFacts.last_complete_facts_sha256);
+  assert.equal(newFacts.last_material_facts_change_at, new Date(h.options.now!()).toISOString());
 });
 
 void test("descriptive provider identity refuses arbitrary hosts and reports unsupported observation without release absence", async () => {
@@ -4930,6 +6655,85 @@ void test("GitLab provider failures export a descriptive failure candidate witho
   assert.equal(state.last_complete_facts_sha256, null);
 });
 
+void test("an older healthy mod registry projection can refresh once without bypassing retry-after", async () => {
+  const h = harness();
+  const input = {
+    ...h.input,
+    listings: [{ id: "other-port", project_url: "https://github.com/owner/other" }],
+  };
+  const label = "example-port";
+  const thunderstore = { listed: true, wikiUrl: "https://github.com/Example/Port" };
+  const body = {
+    schemaVersion: "0.3.0",
+    games: { [label]: { label, uuid: "da521cd3-560c-45df-8f43-000000000000", thunderstore } },
+    communities: { [label]: thunderstore },
+  };
+  const now = h.options.now!;
+  const retryDelay = 120_000;
+  let fail = false;
+  let requests = 0;
+  h.options.modProviderRegistryFetch = async () => {
+    requests++;
+    return fail
+      ? new Response(null, { status: 429, headers: { "retry-after": "120" } })
+      : Response.json(body);
+  };
+  const observe = (prior: CatalogObserverCheckpoint | null) =>
+    advanceCatalogObservations(input, prior, h.options);
+
+  const first = await observe(null);
+  const legacy = structuredClone(first.checkpoint);
+  const prior = legacy.mod_provider_registry;
+  assert.ok(prior?.last_complete);
+  delete prior.last_complete.projection_version;
+  for (const community of prior.last_complete.communities) delete community.github_document;
+  prior.last_complete.communities_sha256 = observationHash(prior.last_complete.communities);
+  assert.ok(Date.parse(prior.next_due_at) > now());
+  const saved = validateCatalogObserverCheckpoint(JSON.parse(JSON.stringify(legacy)), now());
+
+  const exhausted = await advanceCatalogObservations(input, saved, {
+    ...h.options,
+    requestLimit: 4,
+    launcherModRequestLimit: 4,
+    observeLauncherMods: async (repository, account) => {
+      for (let read = 0; read < 4; read++) account.admitRequest();
+      return {
+        state: "absent",
+        repository_id: repository.id,
+        commit: "a".repeat(40),
+        tree: "b".repeat(40),
+      };
+    },
+  });
+  assert.equal(exhausted.report.launcher_mod_sources?.requests, 4);
+  assert.equal(requests, 1);
+  assert.deepEqual(exhausted.checkpoint.mod_provider_registry, prior);
+
+  fail = true;
+  const limited = await observe(saved);
+  assert.equal(requests, 2);
+  assert.equal(limited.checkpoint.mod_provider_registry?.exception, "rate-limit");
+  assert.equal(
+    limited.checkpoint.mod_provider_registry?.next_due_at,
+    new Date(now() + retryDelay).toISOString(),
+  );
+  assert.deepEqual(limited.checkpoint.mod_provider_registry?.last_complete, prior.last_complete);
+  await observe(limited.checkpoint);
+  assert.equal(requests, 2);
+
+  fail = false;
+  h.advanceClock(retryDelay);
+  const refreshed = await observe(limited.checkpoint);
+  assert.equal(requests, 3);
+  assert.equal(refreshed.checkpoint.mod_provider_registry?.last_complete?.projection_version, 1);
+  assert.deepEqual(
+    refreshed.checkpoint.mod_provider_registry?.last_complete?.communities[0]?.github_document,
+    { repository: "Example/Port", path: null, ref: null },
+  );
+  await observe(refreshed.checkpoint);
+  assert.equal(requests, 3);
+});
+
 void test("the mod-provider registry keeps exact discovery evidence across observer restart and incomplete reads", async () => {
   const h = harness();
   const { upstreamFacts } = await import("./maintenance-upstream.mts");
@@ -5013,8 +6817,8 @@ void test("the mod-provider registry keeps exact discovery evidence across obser
   await advanceCatalogObservations(h.input, restarted.checkpoint, {
     ...h.options,
     signal: controller.signal,
-    commit: async (checkpoint) => {
-      beforeSource ??= structuredClone(checkpoint);
+    commit: async (contents) => {
+      beforeSource ??= JSON.parse(contents) as CatalogObserverCheckpoint;
     },
     withSourceLock: async () => {
       controller.abort();
@@ -5031,8 +6835,18 @@ void test("the mod-provider registry keeps exact discovery evidence across obser
   response = () => Response.json(registry(ship));
   const incomplete = await observe(limited.checkpoint);
   assert.equal(incomplete.checkpoint.mod_provider_registry?.exception, "identity-changed");
+  assert.deepEqual(incomplete.checkpoint.mod_provider_registry?.identity_conflicts, [
+    "2-ship-2-harkinian",
+  ]);
   assert.deepEqual(incomplete.checkpoint.mod_provider_registry?.last_complete, complete);
 
+  h.advanceClock(h.options.config.cadence_hours * 3600000);
+  response = () => new Response(null, { status: 503 });
+  const outage = await observe(incomplete.checkpoint);
+  assert.equal(outage.checkpoint.mod_provider_registry?.exception, "unavailable");
+  assert.deepEqual(outage.checkpoint.mod_provider_registry?.identity_conflicts, [
+    "2-ship-2-harkinian",
+  ]);
   h.advanceClock(h.options.config.cadence_hours * 3600000);
   response = () =>
     Response.json(
@@ -5041,8 +6855,9 @@ void test("the mod-provider registry keeps exact discovery evidence across obser
         thunderstore: { listed: false, wikiUrl: "https://example.com/games/20371" },
       }),
     );
-  const recovered = await observe(incomplete.checkpoint);
+  const recovered = await observe(outage.checkpoint);
   assert.equal(recovered.checkpoint.mod_provider_registry?.exception, null);
+  assert.equal(recovered.checkpoint.mod_provider_registry?.identity_conflicts, undefined);
   assert.equal(
     recovered.checkpoint.mod_provider_registry?.last_complete?.communities[0]?.gamebanana_game,
     null,
@@ -5606,4 +7421,1623 @@ void test("a non-quota GitLab 403 is a failed rejection that notifies and is not
     assert.ok(g.requests() > before);
     assert.equal(next.notify_exception, false, "the same exception notifies only once");
   }
+});
+
+void test("retains only bounded GitHub document pointers from the provider registry", async () => {
+  const now = Date.parse("2026-11-28T00:00:00Z");
+  const urls = {
+    root: "https://github.com/SomeOwner/Port?tab=readme-ov-file#creating-mods",
+    document: "https://github.com/SomeOwner/OtherPort/blob/main/docs/Mods.md",
+    wiki: "https://github.com/SomeOwner/OtherPort/wiki/Getting-Started",
+    credentials: "https://example.org@github.com/SomeOwner/Port",
+    lookalike: "https://github.com.example.org/SomeOwner/Port",
+    encoded: "https://github.com/SomeOwner/Port/blob/main/docs/mods%2Fguide.md",
+    gamebanana: "https://gamebanana.com/games/16121/",
+  };
+  const communities = Object.fromEntries(
+    Object.entries(urls).map(([label, wikiUrl]) => [label, { wikiUrl, listed: true }]),
+  );
+  const games = Object.fromEntries(
+    Object.entries(communities).map(([label, thunderstore], index) => [
+      label,
+      {
+        label,
+        uuid: `da521cd3-560c-45df-8f43-${String(index).padStart(12, "0")}`,
+        thunderstore,
+      },
+    ]),
+  );
+  const result = await observeModProviderRegistry(undefined, {
+    now: () => now,
+    timeout: 1_000,
+    cadenceMs: 60_000,
+    staleAfterMs: 120_000,
+    responseBytes: 4_096,
+    fetch: async () => Response.json({ schemaVersion: "0.3.0", games, communities }),
+  });
+  validateModProviderRegistryProgress(result.progress, now);
+  const checkpoint = result.progress.last_complete;
+  assert.ok(checkpoint);
+  assert.deepEqual(
+    checkpoint.communities.flatMap(({ community, github_document }) =>
+      github_document ? [[community, github_document]] : [],
+    ),
+    [
+      ["document", { repository: "SomeOwner/OtherPort", ref: "main", path: "docs/Mods.md" }],
+      ["root", { repository: "SomeOwner/Port", ref: null, path: null }],
+    ],
+  );
+  assert.equal(
+    checkpoint.communities.find(({ community }) => community === "gamebanana")?.gamebanana_game,
+    16121,
+  );
+
+  const legacy = structuredClone(result.progress);
+  assert.ok(legacy.last_complete);
+  for (const community of legacy.last_complete.communities) delete community.github_document;
+  legacy.last_complete.communities_sha256 = observationHash(legacy.last_complete.communities);
+  validateModProviderRegistryProgress(legacy, now);
+
+  const injected = structuredClone(result.progress);
+  assert.ok(injected.last_complete);
+  const root = injected.last_complete.communities.find(({ community }) => community === "root");
+  assert.ok(root);
+  root.github_document = { repository: "SomeOwner/Port", ref: "main", path: "docs/../Mods.md" };
+  injected.last_complete.communities_sha256 = observationHash(injected.last_complete.communities);
+  assert.throws(() => validateModProviderRegistryProgress(injected, now), /community/u);
+});
+
+void test("binds a reciprocal link to the exact public repository, commit and document", async () => {
+  const repository = { slug: "SomeOwner/SomePort", id: 18 };
+  const document = { repository: repository.slug, path: null, ref: null };
+  const commit = "a".repeat(40);
+  const root = "repositories/18";
+  const project = { id: repository.id, private: false, full_name: repository.slug };
+  const link = "[Official mods](https://thunderstore.io/c/some-port/)";
+  const readDocument = (
+    text: string,
+    options: { name?: string; badDigest?: boolean; failure?: string } = {},
+  ) => {
+    const requests: string[] = [];
+    const read = async (endpoint: string) => {
+      requests.push(endpoint);
+      if (endpoint === root)
+        return {
+          status: "observed",
+          body: { ...project, full_name: options.name ?? project.full_name },
+        } as const;
+      if (endpoint === `${root}/commits?per_page=1`)
+        return { status: "observed", body: [{ sha: commit }] } as const;
+      assert.equal(endpoint, `${root}/readme?ref=${commit}`);
+      if (options.failure) return { status: "unavailable", reason: options.failure } as const;
+      const bytes = Buffer.from(text);
+      const sha = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+      return {
+        status: "observed",
+        body: {
+          type: "file",
+          path: "README.md",
+          encoding: "base64",
+          size: bytes.length,
+          content: bytes.toString("base64"),
+          sha: options.badDigest ? "b".repeat(40) : sha,
+        },
+      } as const;
+    };
+    return { read, requests };
+  };
+
+  const positive = readDocument(link);
+  const found = await observeReciprocalThunderstoreDocument(
+    repository,
+    document,
+    "some-port",
+    positive.read,
+  );
+  assert.equal(found.state, "observed");
+  if (found.state === "observed") {
+    assert.equal(found.commit, commit);
+    assert.equal(found.repository_id, repository.id);
+    assert.equal(found.sha256, createHash("sha256").update(link).digest("hex"));
+  }
+  assert.deepEqual(positive.requests, [
+    root,
+    `${root}/commits?per_page=1`,
+    `${root}/readme?ref=${commit}`,
+  ]);
+  const inlineCode = readDocument("Find " + link + " for `our-game`.");
+  assert.equal(
+    (
+      await observeReciprocalThunderstoreDocument(
+        repository,
+        document,
+        "some-port",
+        inlineCode.read,
+      )
+    ).state,
+    "observed",
+  );
+  for (const text of [
+    "<https://thunderstore.io/c/some-port>",
+    "<https://THUNDERSTORE.IO/c/some-port/>",
+    "Official mods are on https://thunderstore.io/c/some-port/.",
+    "[Mods][site]\n\n[site]: https://thunderstore.io/c/some-port/",
+  ]) {
+    const result = await observeReciprocalThunderstoreDocument(
+      repository,
+      document,
+      "some-port",
+      readDocument(text).read,
+    );
+    assert.equal(result.state, "observed", text);
+  }
+
+  for (const rejected of [
+    readDocument(`${link}\n[Other game](https://thunderstore.io/c/different/)`),
+    readDocument(`${link}\n<https://thunderstore.io/c/different/>`),
+    readDocument(`${link}\n<https://THUNDERSTORE.IO/c/different/>`),
+    readDocument(`<!-- ${link} -->`),
+    readDocument("```md\n" + link + "\n```"),
+    readDocument("`" + link + "`"),
+    readDocument(`> ${link}`),
+    readDocument(`> Example\n${link}`),
+    readDocument(`<pre>\n${link}\n</pre>`),
+    readDocument(`<div>\n${link}\n</div>`),
+    readDocument(`<![CDATA[\n${link}\n]]>`),
+    readDocument(`Inline <code>${link}</code>`),
+    readDocument(`Inline <code>Outer <code>inner</code> ${link}</code>`),
+    readDocument("- ```markdown\n  " + link + "\n  ```\n"),
+    readDocument("https://example.org/?link=https://thunderstore.io/c/some-port/"),
+    readDocument("[See https://thunderstore.io/c/some-port/ ](https://example.org/)"),
+    readDocument(link, { name: "SomeoneElse/Replacement" }),
+  ]) {
+    const result = await observeReciprocalThunderstoreDocument(
+      repository,
+      document,
+      "some-port",
+      rejected.read,
+    );
+    assert.equal(result.state, "held");
+  }
+  for (const failure of [
+    readDocument(link, { failure: "provider-quota" }),
+    readDocument(link, { badDigest: true }),
+    readDocument(link + " ".repeat(65_536)),
+  ]) {
+    const result = await observeReciprocalThunderstoreDocument(
+      repository,
+      document,
+      "some-port",
+      failure.read,
+    );
+    assert.equal(result.state, "unavailable");
+  }
+  const deleted = readDocument(link, { failure: "provider-not-found" });
+  assert.deepEqual(
+    await observeReciprocalThunderstoreDocument(repository, document, "some-port", deleted.read),
+    { state: "held", reason: "project-document-removed" },
+  );
+});
+
+void test("reciprocal mod work continues from a bounded checkpoint without a game input contract", async () => {
+  const h = harness();
+  const input = {
+    ...h.input,
+    listings: [{ id: "other-port", project_url: "https://github.com/owner/other" }],
+  };
+  const first = await advanceCatalogObservations(input, null, h.options);
+  const now = h.options.now!();
+  const communities = [
+    {
+      community: "other",
+      game_uuid: "65f499f1-ea2e-46aa-9b5c-a9d26a2d3706",
+      listed: true,
+      gamebanana_game: null,
+      github_document: { repository: "owner/other", path: null, ref: null },
+    },
+  ];
+  first.checkpoint.mod_provider_registry = {
+    next_due_at: new Date(now + 3600_000).toISOString(),
+    exception: null,
+    last_complete: {
+      format: 1,
+      source: "https://thunderstore.io/api/experimental/schema/ecosystem-json-data/latest/",
+      schema: "0.3.0",
+      observed_at: new Date(now).toISOString(),
+      expires_at: new Date(now + 3600_000 * 24 * 30).toISOString(),
+      response_sha256: "a".repeat(64),
+      communities_sha256: observationHash(communities),
+      communities,
+    },
+  };
+  const proof = {
+    state: "observed" as const,
+    repository_id: 8,
+    commit: "b".repeat(40),
+    path: "README.md",
+    blob: "c".repeat(40),
+    sha256: "d".repeat(64),
+    community: "other",
+  };
+  let calls = 0;
+  h.options.observeReciprocalMods = async (subject, account) => {
+    calls++;
+    assert.equal(subject.repository_id, 8);
+    assert.equal(subject.community, "other");
+    for (let request = 0; request < 3; request++) {
+      account.admitRequest();
+      account.observeResponse(new Response());
+      account.consumeResponseBytes(20);
+    }
+    return calls === 1 ? proof : { state: "unavailable", reason: "provider-outage" };
+  };
+  h.options.reciprocalModRequestLimit = 2;
+  const deferred = await advanceCatalogObservations(input, first.checkpoint, h.options);
+  assert.deepEqual(deferred.report.reciprocal_mod_sources, {
+    enrolled: 1,
+    ambiguous: 0,
+    attempted: 0,
+    observed: 0,
+    deferred: 1,
+    requests: 0,
+  });
+
+  h.options.reciprocalModRequestLimit = 3;
+  const observed = await advanceCatalogObservations(input, deferred.checkpoint, h.options);
+  assert.equal(observed.report.reciprocal_mod_sources?.requests, 3);
+  const accepted = observed.checkpoint.reciprocal_mod_sources?.["other-port"]?.last_success;
+  assert.deepEqual(accepted?.proof, proof);
+  const replay = await advanceCatalogObservations(input, observed.checkpoint, h.options);
+  assert.equal(replay.report.reciprocal_mod_sources?.attempted, 0);
+
+  h.advanceClock(8 * 24 * 3600_000);
+  const unavailable = await advanceCatalogObservations(input, replay.checkpoint, h.options);
+  assert.equal(
+    unavailable.checkpoint.reciprocal_mod_sources?.["other-port"]?.outcome,
+    "unavailable",
+  );
+  assert.deepEqual(
+    unavailable.checkpoint.reciprocal_mod_sources?.["other-port"]?.last_success,
+    accepted,
+  );
+  assert.equal(calls, 2);
+
+  const snapshot = unavailable.checkpoint.mod_provider_registry!.last_complete!;
+  snapshot.communities[0]!.listed = false;
+  snapshot.communities_sha256 = observationHash(snapshot.communities);
+  const offline = await advanceCatalogObservations(input, unavailable.checkpoint, {
+    ...h.options,
+    offlinePolicyOnly: true,
+    requestLimit: 0,
+  });
+  assert.equal(offline.report.requests, 0);
+  assert.equal(offline.report.reciprocal_mod_sources, undefined);
+  assert.deepEqual(
+    offline.checkpoint.reciprocal_mod_sources,
+    unavailable.checkpoint.reciprocal_mod_sources,
+  );
+  assert.equal(calls, 2);
+  const withdrawn = await advanceCatalogObservations(input, offline.checkpoint, h.options);
+  assert.equal(withdrawn.report.reciprocal_mod_sources?.enrolled, 0);
+  assert.deepEqual(withdrawn.checkpoint.reciprocal_mod_sources, {});
+  assert.equal(calls, 2);
+
+  const ambiguousSnapshot = withdrawn.checkpoint.mod_provider_registry!.last_complete!;
+  const candidate = { ...ambiguousSnapshot.communities[0]!, listed: true };
+  ambiguousSnapshot.communities = [
+    candidate,
+    {
+      ...candidate,
+      community: "other-two",
+      game_uuid: "b6b98dfe-9207-4fbe-ba65-5f13e81dbe12",
+    },
+  ];
+  ambiguousSnapshot.communities_sha256 = observationHash(ambiguousSnapshot.communities);
+  const ambiguous = await advanceCatalogObservations(input, withdrawn.checkpoint, h.options);
+  assert.equal(ambiguous.report.reciprocal_mod_sources?.ambiguous, 1);
+  assert.equal(ambiguous.report.reciprocal_mod_sources?.enrolled, 0);
+  assert.equal(calls, 2);
+});
+
+void test("first-party mod observation shares the opportunity budget and retains last success on outage", async () => {
+  const h = harness();
+  const input = {
+    ...h.input,
+    ports: h.input.ports.map((port) =>
+      port.id === "other-port" ? { ...port, source_profile: "fixture-disc" } : port,
+    ),
+    listings: [
+      {
+        id: "other-port",
+        project_url: "https://github.com/owner/other",
+        original_game: { source_editions: [{ system: "nintendo-gamecube" }] },
+      },
+    ],
+    source_catalog: {
+      contracts: [
+        {
+          port_id: "other-port",
+          role: "game",
+          admission_mode: "enforced",
+          profile_id: "fixture-disc",
+          supported_variant_ids: ["usa", "europe"],
+        },
+      ],
+      identities: [
+        {
+          id: "fixture-disc",
+          variants: [
+            { id: "usa", product_codes: ["GPIE01"] },
+            { id: "europe", product_codes: ["GPIP01"] },
+          ],
+        },
+      ],
+    },
+  };
+  const first = await advanceCatalogObservations(input, null, h.options);
+  const proof = {
+    state: "observed" as const,
+    repository_id: 8,
+    commit: "a".repeat(40),
+    tree: "b".repeat(40),
+    blob: "c".repeat(40),
+    manifest_sha256: "d".repeat(64),
+    game_input_ids: ["GPIE01", "GPIP01"],
+    mod_portals: [
+      {
+        id: "upstream-gamebanana",
+        site: "community_site" as const,
+        name: "GameBanana",
+        url: "https://gamebanana.com/games/123",
+        instructions: "The upstream project lists this community. Follow its setup instructions.",
+      },
+    ],
+  };
+  const modResults = [
+    proof,
+    { state: "unavailable", reason: "provider-outage" },
+    { ...proof, game_input_ids: ["GPIE01", "GPI"] },
+  ] satisfies Awaited<ReturnType<NonNullable<CatalogObservationOptions["observeLauncherMods"]>>>[];
+  let reads = 0;
+  h.options.observeLauncherMods = async (repository, account) => {
+    assert.deepEqual(repository, { id: 8, slug: "owner/other" });
+    account.admitRequest();
+    account.observeResponse(new Response());
+    account.consumeResponseBytes(18);
+    reads++;
+    return modResults.shift()!;
+  };
+  h.options.launcherModRequestLimit = 3;
+  const deferred = await advanceCatalogObservations(input, first.checkpoint, h.options);
+  assert.equal(reads, 0);
+  assert.deepEqual(deferred.report.launcher_mod_sources, {
+    enrolled: 1,
+    due: 1,
+    attempted: 0,
+    complete: 0,
+    deferred: 1,
+    requests: 0,
+  });
+  h.options.launcherModRequestLimit = 4;
+  const observed = await advanceCatalogObservations(input, deferred.checkpoint, h.options);
+  assert.equal(reads, 1);
+  assert.equal(observed.report.launcher_mod_sources?.requests, 1);
+  assert.equal(observed.report.launcher_mod_sources?.complete, 1);
+  const row = observed.checkpoint.launcher_mod_sources?.["other-port"];
+  assert.equal(row?.outcome, "observed");
+  assert.deepEqual(row?.last_complete?.result, proof);
+  assert.deepEqual(
+    validateCatalogObserverCheckpoint(
+      decodeStoredObserverCheckpoint(
+        encodeStoredObserverCheckpoint(observed.checkpoint),
+        h.options.now!() + 1000,
+        h.options.now,
+      ),
+      h.options.now!(),
+    ).launcher_mod_sources,
+    observed.checkpoint.launcher_mod_sources,
+  );
+  const replay = await advanceCatalogObservations(input, observed.checkpoint, h.options);
+  assert.equal(reads, 1);
+  h.advanceClock(24 * 3600000);
+  const outage = await advanceCatalogObservations(input, replay.checkpoint, h.options);
+  assert.equal(reads, 2);
+  assert.equal(outage.report.launcher_mod_sources?.complete, 0);
+  assert.equal(outage.checkpoint.launcher_mod_sources?.["other-port"]?.outcome, "unavailable");
+  assert.deepEqual(
+    outage.checkpoint.launcher_mod_sources?.["other-port"]?.last_complete,
+    row?.last_complete,
+  );
+  h.advanceClock(24 * 3600000);
+  const conflicting = await advanceCatalogObservations(input, outage.checkpoint, h.options);
+  assert.equal(reads, 3);
+  assert.equal(conflicting.report.launcher_mod_sources?.complete, 0);
+  const held = conflicting.checkpoint.launcher_mod_sources?.["other-port"];
+  assert.equal(held?.outcome, "held");
+  assert.equal(held?.reason, "game-input-scope-conflict");
+  assert.equal(held?.last_complete, undefined);
+});
+
+void test("the observer enrolls a listing-only port using its accepted shared edition", async () => {
+  const h = harness();
+  const original_game = {
+    id: "shared-fixture-original",
+    source_editions: [{ id: "fixture-usa", system: "playstation" }],
+  };
+  const input = {
+    ports: h.input.ports.flatMap((port) => {
+      if (port.id === "other-port") return [];
+      return [port.id === "held-port" ? { ...port, source_profile: "fixture-disc" } : port];
+    }),
+    listings: [
+      { id: "held-port", original_game },
+      { id: "other-port", project_url: "https://github.com/owner/other", original_game },
+    ],
+    source_catalog: {
+      contracts: [
+        {
+          port_id: "held-port",
+          role: "game",
+          admission_mode: "enforced",
+          profile_id: "fixture-disc",
+          supported_variant_ids: ["usa"],
+        },
+      ],
+      identities: [
+        {
+          id: "fixture-disc",
+          variants: [{ id: "usa", product_codes: ["SLUS-01212"] }],
+        },
+      ],
+    },
+  };
+  const first = await advanceCatalogObservations(input, null, h.options);
+  const visits: number[] = [];
+  h.options.launcherModRequestLimit = 4;
+  h.options.observeLauncherMods = async (repo, account) => {
+    account.admitRequest();
+    visits.push(repo.id);
+    return {
+      state: "absent",
+      repository_id: repo.id,
+      commit: "a".repeat(40),
+      tree: "b".repeat(40),
+    };
+  };
+  const assessment = await advanceCatalogObservations(input, first.checkpoint, h.options);
+  assert.deepEqual(visits, [8]);
+  assert.equal(assessment.report.launcher_mod_sources?.enrolled, 1);
+  const old = assessment.checkpoint.launcher_mod_sources?.["other-port"];
+  assert.equal(old?.outcome, "absent");
+  const corrected = structuredClone(input);
+  corrected.source_catalog.identities[0]!.variants[0]!.product_codes = ["SLUS-03434"];
+  const reassessed = await advanceCatalogObservations(corrected, assessment.checkpoint, h.options);
+  assert.deepEqual(visits, [8, 8]);
+  assert.notEqual(
+    reassessed.checkpoint.launcher_mod_sources?.["other-port"]?.binding,
+    old?.binding,
+  );
+});
+
+void test("first-party due work reserves a share for missing scopes and follows the oldest lane with one slot", async () => {
+  const { selectLauncherModWork } = await import("./upstream-launcher-mod-progress.mts");
+  const reviewed = ["old-reviewed", "new-reviewed", "later-reviewed", "last-reviewed"];
+  const unresolved = ["old-unresolved", "new-unresolved", "later-unresolved"];
+  assert.deepEqual(selectLauncherModWork(reviewed, unresolved, 0, "", ""), []);
+  assert.deepEqual(selectLauncherModWork(reviewed, unresolved, 1, "", ""), ["old-reviewed"]);
+  assert.deepEqual(selectLauncherModWork(reviewed, unresolved, 1, "2026-11-27T00:00:00Z", ""), [
+    "old-unresolved",
+  ]);
+  assert.deepEqual(selectLauncherModWork(reviewed, unresolved, 4, "", ""), [
+    "old-reviewed",
+    "new-reviewed",
+    "later-reviewed",
+    "old-unresolved",
+  ]);
+  assert.deepEqual(selectLauncherModWork([...reviewed, "more-reviewed"], unresolved, 6, "", ""), [
+    ...reviewed,
+    "old-unresolved",
+    "new-unresolved",
+  ]);
+  assert.deepEqual(selectLauncherModWork(reviewed.slice(0, 1), unresolved, 3, "", ""), [
+    "old-reviewed",
+    "old-unresolved",
+    "new-unresolved",
+  ]);
+});
+
+void test("first-party coverage moves past reviewed renewals and retains their reserved slots", async () => {
+  const { recordLauncherModAttempt, selectLauncherModAssessmentWork } =
+    await import("./upstream-launcher-mod-progress.mts");
+  const subjects = (...ids: string[]) => ids.map((port_id) => ({ port_id }));
+  const reviewed = subjects("due-a", "due-b", "due-c", "due-d");
+  const unresolved = subjects("new-a", "new-b", "new-c", "new-d", "new-e");
+  const prior = recordLauncherModAttempt(
+    "same-binding",
+    undefined,
+    { state: "absent", repository_id: 1, commit: "a".repeat(40), tree: "b".repeat(40) },
+    Date.parse("2026-11-27T00:00:00Z"),
+    1000,
+  );
+  const progress = Object.fromEntries(reviewed.map(({ port_id }) => [port_id, prior]));
+  const plan = (limit: number, fresh = unresolved) =>
+    selectLauncherModAssessmentWork(reviewed, fresh, progress, limit, "", "").map(
+      ({ port_id }) => port_id,
+    );
+  assert.deepEqual(plan(6), ["due-a", "new-a", "new-b", "new-c", "new-d", "due-b"]);
+  assert.deepEqual(plan(4), ["due-a", "new-a", "new-b", "new-c"]);
+  assert.deepEqual(plan(3, unresolved.slice(0, 1)), ["due-a", "new-a", "due-b"]);
+  assert.deepEqual(plan(3, []), ["due-a", "due-b", "due-c"]);
+  assert.deepEqual(plan(1), ["due-a"]);
+});
+
+void test("first-party short runs resume from persisted turns and service both classes", async () => {
+  const {
+    recordLauncherModAttempt,
+    selectLauncherModAssessmentWork,
+    validateFirstPartyModProgress,
+  } = await import("./upstream-launcher-mod-progress.mts");
+  const binding = "f".repeat(64);
+  const absent = {
+    state: "absent" as const,
+    repository_id: 1,
+    commit: "a".repeat(40),
+    tree: "b".repeat(40),
+  };
+  const start = Date.parse("2026-11-27T00:00:00Z");
+  const legacy = recordLauncherModAttempt(binding, undefined, absent, start, 1000);
+  delete legacy.last_attempt_kind;
+  for (const slots of [1, 6]) {
+    const due = ["due-a", "due-b", "due-c"].map((port_id) => ({ port_id }));
+    const fresh = ["fresh-a", "fresh-b", "fresh-c"].map((port_id) => ({ port_id }));
+    let progress = Object.fromEntries(due.map(({ port_id }) => [port_id, legacy]));
+    const attempted = [];
+    for (let cycle = 1; cycle <= 4; cycle++) {
+      const current = start + cycle * 1000;
+      const selected = selectLauncherModAssessmentWork(due, fresh, progress, slots, "", "")[0];
+      assert.ok(selected);
+      const { port_id } = selected;
+      attempted.push(port_id);
+      progress[port_id] = recordLauncherModAttempt(
+        binding,
+        progress[port_id],
+        absent,
+        current,
+        1000,
+      );
+      progress = JSON.parse(JSON.stringify(progress)) as typeof progress;
+      validateFirstPartyModProgress(progress, current);
+      const queue = port_id.startsWith("due-") ? due : fresh;
+      queue.splice(
+        queue.findIndex((subject) => subject.port_id === port_id),
+        1,
+      );
+    }
+    assert.deepEqual(attempted, ["fresh-a", "due-a", "fresh-b", "due-b"]);
+  }
+});
+
+void test("first-party renewal passes absence only for the current subject binding", async () => {
+  const h = harness();
+  const listing = {
+    id: "other-port",
+    project_url: "https://github.com/owner/other",
+    original_game: { id: "first-game", source_editions: [] },
+  };
+  const input = { ...h.input, listings: [listing] };
+  const first = await advanceCatalogObservations(input, null, h.options);
+  const absence = {
+    state: "absent" as const,
+    repository_id: 8,
+    commit: "a".repeat(40),
+    tree: "b".repeat(40),
+  };
+  const supplied: unknown[] = [];
+  h.options.launcherModRequestLimit = 4;
+  h.options.observeLauncherMods = async (repo, account) => {
+    if (repo.id !== absence.repository_id) return { state: "held", reason: "other-project" };
+    account.admitRequest();
+    supplied.push(repo.priorAbsence);
+    return absence;
+  };
+  const observed = await advanceCatalogObservations(input, first.checkpoint, h.options);
+  assert.equal(observed.checkpoint.launcher_mod_sources?.["other-port"]?.outcome, "absent");
+  h.advanceClock(7 * 24 * 3600000);
+  const renewed = await advanceCatalogObservations(input, observed.checkpoint, h.options);
+  const corrected = {
+    ...input,
+    listings: [{ ...listing, original_game: { ...listing.original_game, id: "corrected-game" } }],
+  };
+  await advanceCatalogObservations(corrected, renewed.checkpoint, h.options);
+  assert.deepEqual(supplied, [undefined, absence, undefined]);
+});
+
+void test("first-party observation retains a missing game scope and reassesses when exact evidence arrives", async () => {
+  const h = harness();
+  const listings = [
+    {
+      id: "other-port",
+      project_url: "https://github.com/owner/other",
+      original_game: {
+        id: "fixture-original",
+        source_editions: [{ id: "fixture-usa", system: "playstation" }],
+      },
+    },
+  ];
+  const input = { ...h.input, listings };
+  const first = await advanceCatalogObservations(input, null, h.options);
+  const proof = {
+    state: "observed" as const,
+    repository_id: 8,
+    commit: "a".repeat(40),
+    tree: "b".repeat(40),
+    blob: "c".repeat(40),
+    manifest_sha256: "d".repeat(64),
+    game_input_ids: ["SLUS-01212"],
+    mod_portals: [
+      {
+        id: "upstream-gamebanana",
+        site: "community_site" as const,
+        name: "GameBanana",
+        url: "https://gamebanana.com/games/123",
+        instructions: "The upstream project lists this community. Follow its setup instructions.",
+      },
+    ],
+  };
+  let requests = 0;
+  h.options.launcherModRequestLimit = 4;
+  h.options.observeLauncherMods = async (repo, account) => {
+    assert.equal(repo.id, 8);
+    account.admitRequest();
+    requests++;
+    // The parser can produce no accepted portal from a present but unsupported declaration.
+    return requests === 1 ? { ...proof, mod_portals: [] } : proof;
+  };
+  const unproven = await advanceCatalogObservations(input, first.checkpoint, h.options);
+  const held = unproven.checkpoint.launcher_mod_sources?.["other-port"];
+  assert.equal(held?.outcome, "held");
+  assert.equal(held?.reason, "game-input-scope-unproven");
+  assert.equal(held?.last_complete, undefined);
+  assert.equal(requests, 1);
+  const replay = await advanceCatalogObservations(input, unproven.checkpoint, h.options);
+  assert.equal(requests, 1);
+  const known = {
+    ...input,
+    ports: input.ports.map((port) =>
+      port.id === "other-port" ? { ...port, source_profile: "fixture-disc" } : port,
+    ),
+    source_catalog: {
+      identities: [
+        { id: "fixture-disc", variants: [{ id: "usa", product_codes: ["SLUS-01212"] }] },
+      ],
+      contracts: [
+        {
+          port_id: "other-port",
+          role: "game",
+          admission_mode: "enforced",
+          profile_id: "fixture-disc",
+          supported_variant_ids: ["usa"],
+        },
+      ],
+    },
+  };
+  const reassessed = await advanceCatalogObservations(known, replay.checkpoint, h.options);
+  const resolved = reassessed.checkpoint.launcher_mod_sources?.["other-port"];
+  assert.equal(requests, 2);
+  assert.notEqual(resolved?.binding, held?.binding);
+  assert.equal(resolved?.outcome, "observed");
+  assert.deepEqual(resolved?.last_complete?.result, proof);
+});
+
+void test("verified GraphQL roots keep manifest absence and ambiguity on the existing policy path", async () => {
+  const candidates = [
+    { id: 1001, slug: "owner/first" },
+    { id: 1002, slug: "owner/second" },
+  ];
+  const blob = "b".repeat(40);
+  const commit = "a".repeat(40);
+  const project = ({ id, slug }: (typeof candidates)[number], paths: string[]) => {
+    const bytes = Buffer.concat(
+      paths
+        .toSorted()
+        .map((name) => Buffer.concat([Buffer.from(`100644 ${name}\0`), Buffer.from(blob, "hex")])),
+    );
+    const oid = createHash("sha1").update(`tree ${bytes.length}\0`).update(bytes).digest("hex");
+    return {
+      databaseId: id,
+      nameWithOwner: slug,
+      isPrivate: false,
+      defaultBranchRef: {
+        target: {
+          oid: commit,
+          tree: {
+            oid,
+            entries: paths.map((name) => ({
+              nameRaw: Buffer.from(name).toString("base64"),
+              mode: 0o100644,
+              oid: blob,
+            })),
+          },
+        },
+      },
+    };
+  };
+  const data = {
+    project0: project(candidates[0]!, ["readme.md"]),
+    project1: project(candidates[1]!, ["recomplauncher.json", ".recomp.json"]),
+  };
+  const query = launcherRootQuery(candidates);
+  assert.match(query, /query PortcoveLauncherRoots/u);
+  assert.match(query, /project1: repository\(owner: "owner", name: "second"\)/u);
+  assert.throws(() => launcherRootQuery([{ id: 1, slug: 'malicious"/name' }, candidates[1]!]));
+  const reads = verifiedLauncherRootReads(candidates, data);
+  assert.equal(reads.size, 6);
+  const read = async (endpoint: string) => {
+    assert.ok(reads.has(endpoint), endpoint);
+    return { status: "observed" as const, body: reads.get(endpoint) };
+  };
+  const absence = await observeLauncherModPortals(candidates[0]!, read);
+  assert.equal(absence.state, "absent");
+  assert.deepEqual(await observeLauncherModPortals(candidates[1]!, read), {
+    state: "held",
+    reason: "multiple-manifest-subjects",
+  });
+
+  data.project1.defaultBranchRef.target.tree.entries.pop();
+  const incomplete = verifiedLauncherRootReads(candidates, data);
+  assert.equal(incomplete.size, 3);
+  assert.equal(incomplete.has("repositories/1002"), false);
+  data.project0.databaseId = candidates[1]!.id;
+  assert.equal(verifiedLauncherRootReads(candidates, data).size, 0);
+});
+
+void test("launcher root prefetch reserves the complete fallback and stops at a spent byte envelope", async () => {
+  for (const budget of [8, 9, 10]) {
+    const h = harness();
+    const input = {
+      ports: h.input.ports.filter(({ id }) => id !== "rolling-port"),
+      listings: [
+        { id: "stable-port", project_url: "https://github.com/owner/shared" },
+        { id: "other-port", project_url: "https://github.com/owner/other" },
+      ],
+    };
+    const baseline = await advanceCatalogObservations(input, null, h.options);
+    h.advanceClock(8 * 3600000);
+    const attemptsBefore = h.network.length;
+    const deferredUntil = new Date(h.options.now!() + 120000).toISOString();
+    let queried = 0;
+    let fallback = 0;
+    h.options.launcherModRequestLimit = budget;
+    h.options.prepareLauncherModReads = async (repos, account) => {
+      assert.equal(repos.length, 2);
+      account.admitRequest();
+      account.settleRequest(1);
+      queried++;
+      if (budget === 10)
+        throw new ObservationFailure("rate-limit", "fixture shared cooldown", deferredUntil);
+      account.consumeResponseBytes(account.availableBytes + 1);
+    };
+    h.options.observeLauncherMods = async (repo, account) => {
+      for (let read = 0; read < 4; read++) account.admitRequest();
+      fallback++;
+      return {
+        state: "absent",
+        repository_id: repo.id,
+        commit: "a".repeat(40),
+        tree: "b".repeat(40),
+      };
+    };
+    const result = await advanceCatalogObservations(input, baseline.checkpoint, h.options);
+    assert.equal(result.report.launcher_mod_sources?.enrolled, 2);
+    assert.equal(queried, budget === 8 ? 0 : 1);
+    assert.equal(fallback, budget === 8 ? 2 : 0);
+    assert.equal(result.report.launcher_mod_sources?.deferred, budget === 8 ? 0 : 2);
+    assert.deepEqual(
+      result.report.launcher_mod_sources?.graphql,
+      budget === 8 ? undefined : { requests: 1, points: 1, unknown_points: 0, elapsed_ms: 0 },
+    );
+    if (budget === 10) {
+      assert.equal(result.checkpoint.provider_retry_at, deferredUntil);
+      assert.equal(h.network.length, attemptsBefore);
+    } else {
+      assert.ok(h.network.length > attemptsBefore, "keeps independent release watches moving");
+    }
+  }
+});
+
+void test("verified launcher roots expand coverage without displacing the original REST selection", async () => {
+  for (const mode of ["none", "partial", "full"] as const) {
+    const h = harness();
+    const originalFetch = h.options.fetch!;
+    const originalRepositoryId = h.options.repositoryId;
+    const fixtureId = (path: string) => {
+      const match = /owner\/assessment-([0-9][0-9])/u.exec(path);
+      return match ? 1000 + Number(match[1]) : null;
+    };
+    const input = {
+      ...h.input,
+      listings: Array.from({ length: 14 }, (_, index) => {
+        const id = `assessment-${String(index + 1).padStart(2, "0")}`;
+        return { id, project_url: `https://github.com/owner/${id}` };
+      }),
+    };
+    h.options.repositoryId = async (source, account) => {
+      const id = fixtureId(source.repository);
+      if (id === null) return originalRepositoryId(source, account);
+      account.admitRequest();
+      return id;
+    };
+    h.options.fetch = async (request, init) => {
+      const url = String(request);
+      const id = fixtureId(url);
+      if (id === null) return originalFetch(request, init);
+      if (url.endsWith("/releases")) return Response.json([]);
+      const slug = /owner\/assessment-[0-9][0-9]/u.exec(url)![0];
+      return Response.json({ id, full_name: slug, archived: false });
+    };
+
+    const baseline = await advanceCatalogObservations(input, null, h.options);
+    const attempted: number[] = [];
+    const prepared = new Set<number>();
+    h.options.launcherModRequestLimit = 25;
+    h.options.prepareLauncherModReads = async (repos, account) => {
+      assert.deepEqual(
+        repos.map(({ id }) => id),
+        Array.from({ length: 12 }, (_, i) => i + 1001),
+      );
+      assert.equal(account.timeoutMs, 5000);
+      account.admitRequest();
+      // Even a transport that reports a late failure cannot poison the
+      // baseline REST response forecast.
+      if (mode === "none") h.advanceClock(37000);
+      account.settleRequest(1);
+      for (const { id } of repos)
+        if (mode === "full" || (mode === "partial" && id !== 1002 && id !== 1008)) prepared.add(id);
+      return prepared;
+    };
+    h.options.observeLauncherMods = async ({ id }, account) => {
+      attempted.push(id);
+      const requests = prepared.has(id) ? 1 : 4;
+      for (let index = 0; index < requests; index++) account.admitRequest();
+      return { state: "absent", repository_id: id, commit: "a".repeat(40), tree: "b".repeat(40) };
+    };
+
+    const result = await advanceCatalogObservations(input, baseline.checkpoint, h.options);
+    assert.deepEqual(attempted.slice(0, 6), [1001, 1002, 1003, 1004, 1005, 1006]);
+    assert.equal(result.report.launcher_mod_sources?.enrolled, 14);
+    assert.equal(
+      result.report.launcher_mod_sources?.attempted,
+      mode === "none" ? 6 : mode === "partial" ? 11 : 12,
+    );
+    assert.equal(
+      result.report.launcher_mod_sources?.requests,
+      mode === "none" ? 25 : mode === "partial" ? 15 : 13,
+    );
+    assert.equal(attempted.includes(1008), mode === "full");
+    assert.equal(attempted.includes(1013), false);
+    assert.equal(
+      result.report.launcher_mod_sources?.graphql?.elapsed_ms,
+      mode === "none" ? 37000 : 0,
+    );
+  }
+});
+
+void test("GitHub stars enroll every project, resume in bounded batches and stay outside release facts", async () => {
+  const { listingPopularityDefaults } = await import("./repository-popularity.mts");
+  const h = harness();
+  const listings = [
+    { id: "engine-a", project_url: "https://github.com/owner/engine" },
+    { id: "engine-b", project_url: "https://github.com/Owner/Engine" },
+    { id: "fork", project_url: "https://github.com/fork/engine" },
+    { id: "solo", project_url: "https://github.com/solo/game" },
+    { id: "elsewhere", project_url: "https://example.org/game" },
+  ];
+  const input = { ...h.input, listings };
+  const sources = catalogObservationSources(input).sources;
+  const stars: Record<string, number> = { "owner/engine": 10, "fork/engine": 0, "solo/game": 3 };
+  const ids: Record<string, number> = { "owner/engine": 1, "fork/engine": 2, "solo/game": 3 };
+  const reads: string[] = [];
+  const options = (limit: number, fail?: string): CatalogObservationOptions => ({
+    ...h.options,
+    excludedSources: new Set(sources.map((source) => source.key)),
+    repositoryPopularityRequestLimit: limit,
+    observeRepositoryPopularity: async (subject, etag, _pinnedId, account) => {
+      account.admitRequest();
+      reads.push(subject.key);
+      if (fail === subject.key)
+        throw new ObservationFailure("rate-limit", "fixture quota", undefined);
+      if (etag === `"${subject.key}:${stars[subject.key]}"`) return { status: "not-modified" };
+      return {
+        status: "observed",
+        etag: `"${subject.key}:${stars[subject.key]}"`,
+        body: {
+          id: ids[subject.key],
+          full_name: subject.slug,
+          stargazers_count: stars[subject.key],
+        },
+      };
+    },
+  });
+  // Two of three projects fit this batch (each reserves a possible
+  // second, ID-bound read); the rest stays due, not lost.
+  const first = await advanceCatalogObservations(input, null, options(3));
+  assert.deepEqual(reads, ["fork/engine", "owner/engine"]);
+  assert.equal(first.report.repository_popularity?.enrolled_projects, 3);
+  assert.equal(first.report.repository_popularity?.enrolled_listings, 4);
+  assert.equal(first.report.repository_popularity?.observed, 2);
+  assert.equal(first.report.repository_popularity?.never_attempted, 1);
+  assert.equal(first.report.repository_popularity?.zero_stars, 1);
+  // Popularity never creates release progress.
+  assert.equal(Object.keys(first.checkpoint.sources).length, 0);
+  validateCatalogObserverCheckpoint(first.checkpoint, h.options.now!());
+
+  // Resume: only the remaining project is read; a quota stop keeps progress.
+  reads.length = 0;
+  const limited = await advanceCatalogObservations(
+    input,
+    structuredClone(first.checkpoint),
+    options(5, "solo/game"),
+  );
+  assert.deepEqual(reads, ["solo/game"]);
+  assert.deepEqual(
+    limited.checkpoint.repository_popularity,
+    first.checkpoint.repository_popularity,
+  );
+  reads.length = 0;
+  const resumed = await advanceCatalogObservations(
+    input,
+    structuredClone(first.checkpoint),
+    options(5),
+  );
+  assert.deepEqual(reads, ["solo/game"]);
+  assert.equal(resumed.report.repository_popularity?.never_attempted, 0);
+
+  // After the cadence, unchanged repositories revalidate with 304 and a
+  // changed count updates only popularity.
+  h.advanceClock(4 * 24 * 3_600_000);
+  stars["owner/engine"] = 11;
+  reads.length = 0;
+  const renewed = await advanceCatalogObservations(
+    input,
+    structuredClone(resumed.checkpoint),
+    options(5),
+  );
+  assert.equal(reads.length, 3);
+  const defaults = listingPopularityDefaults(renewed.checkpoint, listings, h.options.now!())!;
+  assert.equal(defaults(listings[0]!)?.stargazers, 11);
+  assert.equal(defaults(listings[1]!)?.stargazers, 11);
+  assert.equal(defaults(listings[2]!)?.stargazers, 0);
+  assert.equal(defaults(listings[2]!)?.repository_id, 2);
+  assert.equal(defaults(listings[4]!), undefined);
+  assert.equal(
+    renewed.checkpoint.repository_popularity?.["solo/game"]?.last_success?.observed_at,
+    new Date(h.options.now!()).toISOString(),
+  );
+  assert.equal(Object.keys(renewed.checkpoint.sources).length, 0);
+});
+
+void test("the hosted coordinator wires GitHub stars through conditional repository reads", async (t) => {
+  const work = fileURLToPath(new URL("../work/", import.meta.url));
+  await mkdir(work, { recursive: true });
+  const root = await mkdtemp(path.join(work, "catalog-coordinator-test-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const h = harness();
+  await mkdir(path.join(root, "release"), { recursive: true });
+  await mkdir(path.join(root, "crates/portcove-core/catalog"), { recursive: true });
+  await writeFile(
+    path.join(root, "crates/portcove-core/catalog/listings.json"),
+    JSON.stringify({
+      format_version: 1,
+      listings: [
+        {
+          id: "stable-port",
+          name: "Stable listing",
+          summary: "Reviewed description",
+          project_url: "https://github.com/owner/shared",
+        },
+      ],
+    }),
+  );
+  const cli = path.join(root, "inspector");
+  await writeFile(cli, "fixture inspector identity; native execution is mocked");
+  await writeFile(
+    path.join(root, "release/upstream-observer.json"),
+    JSON.stringify(h.options.config),
+  );
+  await writeFile(
+    path.join(root, "crates/portcove-core/catalog/catalog.json"),
+    JSON.stringify(h.input),
+  );
+  const reads: { repository: string; etag: string | undefined }[] = [];
+  const runtime = {
+    root,
+    inspectCatalog: async () =>
+      new Map(h.input.ports.map((port) => [port.id, observationHash(port)])),
+    now: h.options.now!,
+    observer: { fetch: h.options.fetch!, sleep: h.options.sleep! },
+    project: async (
+      _cli: string,
+      config: Parameters<typeof h.options.load>[0],
+      _directory: string,
+      observation: Parameters<typeof h.options.project>[2],
+    ) => h.options.project(config.port_id, config.repository_id, observation),
+    repositoryMetadata: async (repository: string) => {
+      const body = {
+        id: repository === "owner/shared" ? 7 : 8,
+        full_name: repository,
+        archived: false,
+      };
+      return {
+        status: 200,
+        headers: new Map<string, string>(),
+        body,
+        bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      };
+    },
+    repositoryPopularityRequestLimit: 5,
+    repositoryPopularityMetadata: async (
+      repository: string,
+      _endpoint: string | undefined,
+      etag?: string,
+    ) => {
+      reads.push({ repository, etag });
+      if (etag === '"stars-v1"')
+        return {
+          status: 304,
+          headers: new Map([["etag", '"stars-v1"']]),
+          body: null,
+          bodyBytes: 0,
+        };
+      const body = { id: 7, full_name: repository, stargazers_count: 0 };
+      return {
+        status: 200,
+        headers: new Map([["etag", '"stars-v1"']]),
+        body,
+        bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      };
+    },
+    log: () => {},
+  };
+  const first = await runCatalogUpstreams(["--cli", cli], runtime);
+  assert.deepEqual(reads, [{ repository: "owner/shared", etag: undefined }]);
+  const entry = first.checkpoint.repository_popularity?.["owner/shared"];
+  assert.equal(entry?.last_success?.stargazers_count, 0);
+  assert.equal(entry?.etag, '"stars-v1"');
+  // Popularity leaves every release source and its facts untouched.
+  const source = Object.values(first.checkpoint.sources).find(
+    (candidate) => candidate.repository === "owner/shared",
+  )!;
+  const facts = source.last_complete_facts_sha256;
+  h.advanceClock(4 * 24 * 3_600_000);
+  reads.length = 0;
+  const second = await runCatalogUpstreams(["--cli", cli], runtime);
+  assert.deepEqual(reads, [{ repository: "owner/shared", etag: '"stars-v1"' }]);
+  const renewed = second.checkpoint.repository_popularity?.["owner/shared"];
+  assert.equal(renewed?.outcome, "observed");
+  assert.equal(renewed?.last_success?.stargazers_count, 0);
+  assert.equal(renewed?.last_success?.observed_at, new Date(h.options.now!()).toISOString());
+  assert.equal(
+    Object.values(second.checkpoint.sources).find(
+      (candidate) => candidate.repository === "owner/shared",
+    )?.last_complete_facts_sha256,
+    facts,
+  );
+  // A renamed repository redirects; only its pinned numeric ID may answer.
+  h.advanceClock(4 * 24 * 3_600_000);
+  reads.length = 0;
+  const renamedRuntime = {
+    ...runtime,
+    repositoryPopularityMetadata: async (
+      repository: string,
+      endpoint: string | undefined,
+      etag?: string,
+    ) => {
+      reads.push({
+        repository: endpoint ?? repository,
+        etag: etag ?? undefined,
+      } as (typeof reads)[number]);
+      if (endpoint === undefined)
+        return {
+          status: 301,
+          headers: new Map<string, string>(),
+          body: null as unknown,
+          bodyBytes: 0,
+        };
+      const body: unknown = { id: 7, full_name: "new-owner/shared", stargazers_count: 2 };
+      return {
+        status: 200,
+        headers: new Map<string, string>([["etag", '"stars-v2"']]),
+        body,
+        bodyBytes: Buffer.byteLength(JSON.stringify(body)),
+      };
+    },
+  };
+  const third = await runCatalogUpstreams(["--cli", cli], renamedRuntime);
+  assert.deepEqual(reads, [
+    { repository: "owner/shared", etag: '"stars-v1"' },
+    { repository: "/repositories/7", etag: '"stars-v1"' },
+  ]);
+  const moved = third.checkpoint.repository_popularity?.["owner/shared"];
+  assert.equal(moved?.outcome, "observed");
+  assert.equal(moved?.last_success?.full_name, "new-owner/shared");
+  assert.equal(moved?.last_success?.stargazers_count, 2);
+
+  // A missing alias must not discard an independently verified sibling.
+  h.advanceClock(4 * 24 * 3_600_000);
+  reads.length = 0;
+  await writeFile(
+    path.join(root, "crates/portcove-core/catalog/listings.json"),
+    JSON.stringify({
+      format_version: 1,
+      listings: [
+        { id: "missing-port", project_url: "https://github.com/owner/missing" },
+        { id: "stable-port", project_url: "https://github.com/owner/shared" },
+      ],
+    }),
+  );
+  const token = "synthetic-stars-partial";
+  const previousToken = process.env.GH_TOKEN;
+  process.env.GH_TOKEN = token;
+  t.after(() => {
+    if (previousToken === undefined) delete process.env.GH_TOKEN;
+    else process.env.GH_TOKEN = previousToken;
+  });
+  let throttled = false;
+  t.mock.method(globalThis, "fetch", async (request: URL | string | Request) => {
+    const url = typeof request === "object" && "url" in request ? request.url : String(request);
+    assert.equal(url, "https://api.github.com/graphql");
+    return Response.json({
+      data: {
+        project0: null,
+        project1: {
+          databaseId: 7,
+          nameWithOwner: "owner/shared",
+          isPrivate: false,
+          stargazerCount: throttled ? 99 : 17,
+        },
+      },
+      errors: [
+        throttled
+          ? { type: "RATE_LIMITED", message: "rate limit exceeded" }
+          : { type: "NOT_FOUND", path: ["project0"], message: "Could not resolve to a Repository" },
+      ],
+    });
+  });
+  const batchRuntime = {
+    ...runtime,
+    observer: { ...runtime.observer, token },
+    batchRepositoryPopularity: true,
+    repositoryPopularityMetadata: async (repository: string) => {
+      reads.push({ repository, etag: undefined });
+      return { status: 404, headers: new Map<string, string>(), body: null, bodyBytes: 0 };
+    },
+  };
+  const partial = await runCatalogUpstreams(["--cli", cli], batchRuntime);
+  assert.deepEqual(reads, [{ repository: "owner/missing", etag: undefined }]);
+  assert.equal(
+    partial.checkpoint.repository_popularity?.["owner/shared"]?.last_success?.stargazers_count,
+    17,
+  );
+  assert.equal(partial.report.repository_popularity?.rest_requests, 1);
+  assert.deepEqual(partial.report.repository_popularity?.graphql, {
+    requests: 1,
+    submitted_projects: 2,
+    verified_projects: 1,
+    stopped: null,
+  });
+
+  h.advanceClock(4 * 24 * 3_600_000);
+  throttled = true;
+  const deferred = await runCatalogUpstreams(["--cli", cli], batchRuntime);
+  assert.equal(
+    deferred.checkpoint.repository_popularity?.["owner/shared"]?.last_success?.stargazers_count,
+    17,
+  );
+  assert.equal(deferred.report.repository_popularity?.graphql.verified_projects, 0);
+  assert.equal(deferred.report.repository_popularity?.graphql.stopped, "rate-limit");
+});
+
+void test("a failed stars read cannot exhaust the release identity read of the same repository", async (t) => {
+  const { repositoryMetadataReader } = await import("./observe-catalog-upstreams.mts");
+  const previousToken = process.env.GH_TOKEN;
+  process.env.GH_TOKEN = "synthetic-stars-policy";
+  t.after(() => {
+    if (previousToken === undefined) delete process.env.GH_TOKEN;
+    else process.env.GH_TOKEN = previousToken;
+  });
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (request: URL | string | Request) => {
+    const href = typeof request === "object" && "url" in request ? request.url : String(request);
+    calls.push(new URL(href).pathname);
+    // The repository is unavailable for the stars read, then available.
+    return calls.length === 1
+      ? new Response(JSON.stringify({ message: "Not Found" }), {
+          status: 404,
+          headers: { "content-type": "application/json" },
+        })
+      : new Response(JSON.stringify({ id: 9, full_name: "owner/project", private: false }), {
+          headers: { "content-type": "application/json" },
+        });
+  });
+  const scope = {
+    deadline: performance.now() + 60_000,
+    failedReads: new Map(),
+    deferral: { primary: new Map<string, number>(), secondary: 0 },
+  };
+  const stars = repositoryMetadataReader(1024 * 1024, scope, "synthetic-stars-policy");
+  const identity = repositoryMetadataReader(1024 * 1024, scope, "synthetic-stars-policy");
+  await assert.rejects(stars("owner/project"), (error: unknown) => {
+    assert.ok(isRecord(error));
+    assert.equal(error.status, 404);
+    return true;
+  });
+  const response = await identity("owner/project");
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, ["/repos/owner/project", "/repos/owner/project"]);
+});
+
+void test("the stars lane stops enrolling at its bound while existing projects keep renewing", async () => {
+  const { repositoryPopularityMaximum } = await import("./repository-popularity.mts");
+  const h = harness();
+  const listings = Array.from({ length: repositoryPopularityMaximum + 1 }, (_, index) => ({
+    id: `listing-${index}`,
+    project_url: `https://github.com/owner/p${String(index).padStart(5, "0")}`,
+  }));
+  const at = new Date(h.options.now!() - 4 * 24 * 3_600_000).toISOString();
+  const full = Object.fromEntries(
+    listings.slice(0, repositoryPopularityMaximum).map((listing, index) => [
+      new URL(listing.project_url).pathname.slice(1),
+      {
+        repository_id: index + 1,
+        last_attempt_at: at,
+        outcome: "observed",
+        reason: null,
+        next_due_at: new Date(Date.parse(at) + 3_600_000).toISOString(),
+        etag: null,
+        last_success: {
+          observed_at: at,
+          full_name: new URL(listing.project_url).pathname.slice(1),
+          stargazers_count: 1,
+        },
+      },
+    ]),
+  );
+  const input = { ...h.input, listings };
+  const seeded = await advanceCatalogObservations(input, null, {
+    ...h.options,
+    excludedSources: new Set(catalogObservationSources(input).sources.map(({ key }) => key)),
+  });
+  const reads: string[] = [];
+  const result = await advanceCatalogObservations(
+    input,
+    { ...seeded.checkpoint, repository_popularity: full },
+    {
+      ...h.options,
+      excludedSources: new Set(catalogObservationSources(input).sources.map(({ key }) => key)),
+      repositoryPopularityRequestLimit: 6,
+      observeRepositoryPopularity: async (subject, _etag, _pinned, account) => {
+        account.admitRequest();
+        reads.push(subject.key);
+        return {
+          status: "observed",
+          etag: null,
+          body: {
+            id: Number(subject.key.slice(7)) + 1,
+            full_name: subject.slug,
+            stargazers_count: 2,
+          },
+        };
+      },
+    },
+  );
+  // The never-attempted project sorts first but cannot be enrolled.
+  assert.ok(!reads.includes(`owner/p${String(repositoryPopularityMaximum).padStart(5, "0")}`));
+  assert.equal(reads.length, 5);
+  assert.equal(result.report.repository_popularity?.capacity_blocked, true);
+  assert.equal(
+    Object.keys(result.checkpoint.repository_popularity ?? {}).length,
+    repositoryPopularityMaximum,
+  );
+  validateCatalogObserverCheckpoint(result.checkpoint, h.options.now!());
+});
+
+void test("authorized GitHub 304 revalidations do not consume the hosted request ceiling", async () => {
+  const run = async (resourceHeader: string | null, authorized = true) => {
+    const h = harness(400);
+    const ids = new Map<string, number>();
+    for (let index = 0; index < 12; index++) {
+      const repository = `owner/unchanged-${index}`;
+      ids.set(repository, 100 + index);
+      h.input.ports.push({
+        id: `unchanged-${index}`,
+        channels: ["stable"],
+        release: { repository },
+      });
+    }
+    h.input.ports = h.input.ports.filter((port) => port.id.startsWith("unchanged-"));
+    let conditional = 0;
+    const options = {
+      ...h.options,
+      token: authorized ? "fixture-token" : undefined,
+      repositoryId: async (source: { repository: string }, transport: { admitRequest(): void }) => {
+        transport.admitRequest();
+        return ids.get(source.repository)!;
+      },
+      fetch: async (url: string, init?: RequestInit) => {
+        h.network.push(url);
+        if (new Headers(init?.headers).get("if-none-match") === '"same"') {
+          conditional++;
+          const headers: Record<string, string> = { etag: '"same"' };
+          if (resourceHeader !== null) headers["x-ratelimit-resource"] = resourceHeader;
+          return new Response(null, { status: 304, headers });
+        }
+        const pathname = new URL(url).pathname;
+        const repository = pathname.split("/").slice(2, 4).join("/");
+        const body = pathname.endsWith(repository)
+          ? { id: ids.get(repository), full_name: repository, archived: false }
+          : pathname.endsWith("/releases")
+            ? [release(1, { tag_name: "v1.0.0" })]
+            : [];
+        return new Response(JSON.stringify(body), {
+          headers: { "content-type": "application/json", etag: '"same"' },
+        });
+      },
+    } as typeof h.options;
+    let first = await advanceCatalogObservations(h.input, null, options);
+    for (let pass = 0; first.report.pending_source_keys.length > 0 && pass < 8; pass++) {
+      h.tick();
+      first = await advanceCatalogObservations(h.input, structuredClone(first.checkpoint), options);
+    }
+    assert.deepEqual(first.report.failures, []);
+    assert.equal(first.report.pending_source_keys.length, 0);
+    // Validation already revalidates collected pages within one observation.
+    conditional = 0;
+    h.advanceClock(7 * 24 * 3_600_000);
+    const limit = 12;
+    const second = await advanceCatalogObservations(h.input, structuredClone(first.checkpoint), {
+      ...options,
+      requestLimit: limit,
+    });
+    return { second, conditional, limit };
+  };
+
+  const core = await run("core");
+  assert.ok(core.conditional > 0, "unchanged sources revalidate conditionally");
+  assert.equal(core.second.report.uncharged_conditional_requests, core.conditional);
+  // Attempts may exceed the ceiling only by provider-uncharged revalidations.
+  assert.ok(core.second.report.requests > core.limit, String(core.second.report.requests));
+  assert.ok(core.second.report.requests - core.conditional <= core.limit);
+
+  // Without GitHub's own core-resource evidence every attempt stays charged.
+  const unproven = await run(null);
+  assert.equal(unproven.second.report.uncharged_conditional_requests, 0);
+  assert.ok(unproven.second.report.requests <= unproven.limit);
+  assert.ok(
+    unproven.second.report.completed_source_keys.length <
+      core.second.report.completed_source_keys.length,
+  );
+
+  // GitHub charges anonymous conditional requests, so an anonymous 304 stays charged.
+  const anonymous = await run("core", false);
+  assert.ok(anonymous.conditional > 0);
+  assert.equal(anonymous.second.report.uncharged_conditional_requests, 0);
+  assert.ok(anonymous.second.report.requests <= anonymous.limit);
+});
+
+void test("bounded batches charge only provider-charged requests against the opportunity ceiling", async () => {
+  const { continueCatalogBatches } = await import("./catalog-observer-continuation.mts");
+  const limits: number[] = [];
+  const result = await continueCatalogBatches(
+    async (_, requestLimit) => {
+      limits.push(requestLimit);
+      const charged = Math.min(300, requestLimit);
+      return {
+        report: {
+          pending_source_keys: ["large"],
+          attempted_source_keys: ["large"],
+          completed_source_keys: [],
+          failures: [],
+          requests: charged + 200,
+          uncharged_conditional_requests: 200,
+          response_bytes_charged: 10,
+        },
+        made_progress: true,
+        handoff_exhausted: false,
+        notify_exception: false,
+      };
+    },
+    { deadline: 100, now: () => 0, maxRequests: 1000 },
+  );
+  assert.deepEqual(limits, [1000, 700, 400, 100]);
+  assert.equal(result.report.requests, 1800);
+  assert.equal(result.report.uncharged_conditional_requests, 800);
+});
+
+void test("bounded batches retain repository popularity transport totals and the last reported stop", async () => {
+  const { continueCatalogBatches } = await import("./catalog-observer-continuation.mts");
+  const popularity = {
+    enrolled_projects: 100,
+    enrolled_listings: 110,
+    observed: 70,
+    fresh: 70,
+    stale_retained: 0,
+    unavailable_without_count: 0,
+    held_identity: 0,
+    never_attempted: 30,
+    zero_stars: 0,
+    reasons: {},
+    attempted: 4,
+    requests: 3,
+    due: 30,
+    capacity_blocked: false,
+    rest_requests: 2,
+    graphql: {
+      requests: 1,
+      submitted_projects: 4,
+      verified_projects: 2,
+      stopped: null as string | null,
+    },
+  };
+  const batches = [
+    popularity,
+    {
+      ...popularity,
+      observed: 72,
+      fresh: 72,
+      never_attempted: 28,
+      attempted: 2,
+      requests: 3,
+      due: 28,
+      capacity_blocked: true,
+      graphql: { requests: 1, submitted_projects: 3, verified_projects: 0, stopped: "rate-limit" },
+    },
+    {
+      ...popularity,
+      observed: 72,
+      fresh: 72,
+      never_attempted: 28,
+      attempted: 0,
+      requests: 0,
+      due: 28,
+      rest_requests: 0,
+      graphql: { requests: 0, submitted_projects: 0, verified_projects: 0, stopped: null },
+    },
+  ];
+  let index = 0;
+  const result = await continueCatalogBatches(
+    async () => {
+      const batch = batches[index++]!;
+      return {
+        report: {
+          pending_source_keys: index < batches.length ? ["remaining"] : [],
+          attempted_source_keys: [],
+          completed_source_keys: [],
+          failures: [],
+          requests: batch.requests,
+          response_bytes_charged: 0,
+          repository_popularity: batch,
+        },
+        made_progress: true,
+        handoff_exhausted: false,
+        notify_exception: false,
+      };
+    },
+    { deadline: 100, now: () => 0, maxRequests: 20 },
+  );
+  assert.equal(result.batches, 3);
+  assert.deepEqual(result.report.repository_popularity, {
+    ...batches[2],
+    attempted: 6,
+    requests: 6,
+    capacity_blocked: true,
+    rest_requests: 4,
+    graphql: { requests: 2, submitted_projects: 7, verified_projects: 2, stopped: "rate-limit" },
+  });
+});
+
+void test("GitHub stars batch many projects per request and leave unverified ones to REST", async () => {
+  const h = harness();
+  const listings = Array.from({ length: 150 }, (_, index) => ({
+    id: `port-${index}`,
+    project_url: `https://github.com/owner/project-${index}`,
+  }));
+  const input = { ...h.input, listings };
+  const sources = catalogObservationSources(input).sources;
+  const batches: number[][] = [];
+  const rest: string[] = [];
+  const options = (
+    batch: CatalogObservationOptions["observeRepositoryPopularityBatch"],
+  ): CatalogObservationOptions => ({
+    ...h.options,
+    excludedSources: new Set(sources.map((source) => source.key)),
+    repositoryPopularityRequestLimit: 20,
+    ...(batch ? { observeRepositoryPopularityBatch: batch } : {}),
+    observeRepositoryPopularity: async (subject, _etag, _pinnedId, account) => {
+      account.admitRequest();
+      rest.push(subject.key);
+      return {
+        status: "observed",
+        etag: null,
+        body: { id: 9000 + rest.length, full_name: subject.slug, stargazers_count: 1 },
+      };
+    },
+  });
+  // The provider verifies everything except project-7, which is left due.
+  const first = await advanceCatalogObservations(
+    input,
+    null,
+    options(async (subjects, account) => {
+      account.admitRequest();
+      batches.push(subjects.map(({ slug }) => Number(slug.split("-")[1])));
+      return {
+        reads: new Map(
+          subjects
+            .filter(({ key }) => key !== "owner/project-7")
+            .map(({ key, slug }, index) => [
+              key,
+              { id: 100 + index, full_name: slug, stargazers_count: index },
+            ]),
+        ),
+      };
+    }),
+  );
+  assert.deepEqual(
+    batches.map((batch) => batch.length),
+    [100, 50],
+  );
+  assert.ok(batches.every((batch) => batch.every((index) => Number.isInteger(index))));
+  assert.deepEqual(rest, ["owner/project-7"]);
+  const summary = first.report.repository_popularity!;
+  assert.equal(summary.observed, 150);
+  assert.equal(summary.never_attempted, 0);
+  // Two batched requests plus one REST read for the unverified project.
+  assert.equal(summary.requests, 3);
+  assert.equal(summary.rest_requests, 1);
+  assert.deepEqual(summary.graphql, {
+    requests: 2,
+    submitted_projects: 150,
+    verified_projects: 149,
+    stopped: null,
+  });
+  assert.equal(Object.keys(first.checkpoint.sources).length, 0);
+  validateCatalogObserverCheckpoint(first.checkpoint, h.options.now!());
+
+  // A batch quota failure falls back to bounded REST reads; nothing is lost.
+  rest.length = 0;
+  const fallback = await advanceCatalogObservations(
+    input,
+    null,
+    options(async (_subjects, account) => {
+      account.admitRequest();
+      throw new ObservationFailure("rate-limit", "fixture GraphQL quota", undefined);
+    }),
+  );
+  // One failed batch request, then REST reads within the remaining allowance.
+  assert.equal(fallback.report.repository_popularity?.requests, 1 + rest.length);
+  assert.ok(rest.length > 0 && rest.length <= 19);
+  assert.equal(fallback.report.repository_popularity?.observed, rest.length);
+  assert.equal(fallback.report.repository_popularity?.rest_requests, rest.length);
+  assert.deepEqual(fallback.report.repository_popularity?.graphql, {
+    requests: 1,
+    submitted_projects: 100,
+    verified_projects: 0,
+    stopped: "rate-limit",
+  });
+
+  // An unavailable batch path (no token or GraphQL quota) is the REST lane.
+  rest.length = 0;
+  const unavailable = await advanceCatalogObservations(
+    input,
+    null,
+    options(async () => ({ unavailable: "shared-quota-reserve" })),
+  );
+  assert.equal(unavailable.report.repository_popularity?.requests, rest.length);
+  assert.equal(unavailable.report.repository_popularity?.rest_requests, rest.length);
+  assert.deepEqual(unavailable.report.repository_popularity?.graphql, {
+    requests: 0,
+    submitted_projects: 0,
+    verified_projects: 0,
+    stopped: "shared-quota-reserve",
+  });
+  assert.ok(rest.length > 0);
 });

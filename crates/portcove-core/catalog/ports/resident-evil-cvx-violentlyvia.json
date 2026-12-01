@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "resident-evil-cvx-violentlyvia",
+    "project_url": "https://github.com/ViolentlyVia/recvx-pc",
+    "name": "Resident Evil Code Veronica X / ViolentlyVia RECVX PC",
+    "summary": "Resident Evil Code: Veronica X decomp - native Windows PC port (requires your own disc)",
+    "issue_number": 5653,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "resident-evil-code-veronica-x",
+      "evidence_urls": [
+        "https://github.com/ViolentlyVia/recvx-pc",
+        "https://github.com/ViolentlyVia/recvx-pc/blob/0bb9a7a85ff99e2125e8ac1f485d1f7528432601/README.md#L3-L17"
+      ],
+      "source_editions": [
+        {
+          "id": "resident-evil-code-veronica-x-playstation-2-slus-20184",
+          "title": "Resident Evil Code: Veronica X (PlayStation 2 USA, SLUS-20184)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/ViolentlyVia/recvx-pc/blob/0bb9a7a85ff99e2125e8ac1f485d1f7528432601/README.md#L3-L17"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Resident Evil Code: Veronica X",
+    "artwork": {
+      "game_id": 24369,
+      "cover_id": 134779,
+      "image_id": "co2vzv",
+      "image_sha256": "116af5d59a8459585ff058f9eb5185abeaa3dd06c6365927827d6ba719e66e6c",
+      "game_slug": "resident-evil-code-veronica-x",
+      "match_kind": "underlying-game"
+    }
+  }
+}

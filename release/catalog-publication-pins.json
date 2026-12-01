@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "pins": [
+    {
+      "name": "last-good-before-body-window",
+      "pages_commit": "c912fc37b87a34da26a5944c7aa656e8a70eb92c",
+      "policy_version": 60,
+      "reason": "Last catalog publication measured before the listing-body window (#1422, 2026-11-23): restore point if a later window run or the compact cutover must be undone."
+    },
+    {
+      "name": "last-good-compact-before-body-window",
+      "pages_commit": "09c61fcd82da4d5b16b4546bd8efece6604dade2",
+      "policy_version": 108,
+      "reason": "Last compact catalog publication measured before the listing-body window was activated (#1422, 2026-11-29): compact-era restore point if a window run must be undone."
+    }
+  ]
+}

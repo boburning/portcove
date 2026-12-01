@@ -150,19 +150,32 @@ it("keeps unconfigured releases inert without asking for trust bytes or addresse
 });
 
 it("shows automatic updates on by default and refreshes on request without a confirmation", async () => {
+  const pending = deferred<ListingDeliveryStatus>();
+  vi.mocked(desktopApi.refreshOfficialCatalog).mockReturnValue(pending.promise);
   await render();
   await expect.element(automaticBox()).toBeChecked();
   await expect
     .element(page.getByText("Portcove checks for catalog updates shortly after it opens."))
     .toBeVisible();
   await captureParityState("official-catalog-automatic-updates");
+  const button = refreshButton().element();
+  const receipt = button.parentElement!.querySelector('[role="status"]');
+  expect(receipt).not.toBeNull();
   await click(refreshButton());
+  await expect.element(refreshButton()).toBeDisabled();
+  await expect.element(refreshButton()).toHaveFocus();
+  await act(async () => pending.resolve(delivered));
   expect(desktopApi.refreshOfficialCatalog).toHaveBeenCalledExactlyOnceWith(
     7,
     expect.any(Function),
   );
   expect(changed).toHaveBeenCalledOnce();
   await expect.element(page.getByText("Official catalog refreshed.")).toBeVisible();
+  await expect.element(refreshButton()).toHaveFocus();
+  expect(receipt?.textContent).toBe("Official catalog refreshed.");
+  expect(receipt!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    button.getBoundingClientRect().top,
+  );
   expect(page.getByRole("dialog").query()).toBeNull();
 });
 
@@ -212,7 +225,7 @@ it("reports a lost choice reply without guessing what was saved", async () => {
   await expect.element(automaticBox()).toBeChecked();
 });
 
-it("checks shortly after startup and then daily, quietly reporting an unpublished catalog", async () => {
+it("checks shortly after startup and then every twelve hours, quietly reporting an unpublished catalog", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   await renderScheduled();
   await advance(14_000);
@@ -228,12 +241,39 @@ it("checks shortly after startup and then daily, quietly reporting an unpublishe
     serving: null,
     status: delivered,
   });
-  await advance(23 * 60 * 60 * 1000);
+  await advance(11 * 60 * 60 * 1000);
   expect(automaticCalls()).toHaveLength(1);
   await advance(60 * 60 * 1000);
   expect(automaticCalls()).toHaveLength(2);
   expect(changed).toHaveBeenCalledOnce();
   expect(host.textContent).toContain("Catalog information verified.");
+});
+
+it("tells the player to update Portcove when listings use a newer format", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.mocked(desktopApi.refreshOfficialCatalogAutomatically).mockResolvedValue({
+    outcome: "unavailable",
+    serving: "requires_newer_portcove",
+    status: null,
+  });
+  await renderScheduled();
+  await advance(16_000);
+  expect(host.textContent).toContain(
+    "Newer catalog listings need a newer version of Portcove. Update Portcove to receive them.",
+  );
+  expect(host.textContent).not.toContain("couldn’t check for catalog updates");
+  expect(host.querySelector("[role=alert]")).toBeNull();
+
+  // Definitions that verified do not hide it behind "verified".
+  vi.mocked(desktopApi.refreshOfficialCatalogAutomatically).mockResolvedValue({
+    outcome: "refreshed",
+    serving: "requires_newer_portcove",
+    status: delivered,
+  });
+  await advance(12 * 60 * 60 * 1000);
+  expect(automaticCalls()).toHaveLength(2);
+  expect(host.textContent).toContain("Update Portcove to receive them.");
+  expect(host.textContent).not.toContain("Catalog information verified.");
 });
 
 it("reports verified catalog information after a definition-only check", async () => {
@@ -303,7 +343,7 @@ it("keeps Refresh available when only the automatic-update choice cannot be read
   expect(host.querySelector("[role=checkbox]")).toBeNull();
 });
 
-it("keeps failures quiet, keeps the current catalog and tries again the next day", async () => {
+it("keeps failures quiet, keeps the current catalog and tries again twelve hours later", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   vi.mocked(desktopApi.refreshOfficialCatalogAutomatically).mockRejectedValueOnce(
     new Error("offline"),
@@ -315,7 +355,10 @@ it("keeps failures quiet, keeps the current catalog and tries again the next day
   );
   expect(host.querySelector("[role=alert]")).toBeNull();
   expect(changed).not.toHaveBeenCalled();
-  await advance(24 * 60 * 60 * 1000);
+  // The failed check ran at about 15 seconds; the next one follows twelve hours later.
+  await advance(12 * 60 * 60 * 1000 - 2_000);
+  expect(automaticCalls()).toHaveLength(1);
+  await advance(2_000);
   expect(automaticCalls()).toHaveLength(2);
 });
 

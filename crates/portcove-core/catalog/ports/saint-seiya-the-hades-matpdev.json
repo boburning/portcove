@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "saint-seiya-the-hades-matpdev",
+    "project_url": "https://github.com/matpdev/SaintSeiyaRecomp",
+    "name": "Saint Seiya: The Hades / matpdev",
+    "summary": "Native Linux port of Saint Seiya: The Hades (PS2) by static recompilation: Vulkan, 16:9, 60 Hz. Bring your own disc.",
+    "issue_number": 5535,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "saint-seiya-the-hades",
+      "evidence_urls": ["https://github.com/matpdev/SaintSeiyaRecomp"],
+      "source_editions": [
+        {
+          "id": "saint-seiya-the-hades-playstation-2",
+          "title": "Saint Seiya: The Hades (PlayStation 2)",
+          "system": "playstation-2",
+          "evidence_urls": ["https://github.com/matpdev/SaintSeiyaRecomp"]
+        }
+      ]
+    },
+    "original_game_title": "Saint Seiya: The Hades",
+    "artwork": {
+      "game_id": 23113,
+      "cover_id": 161199,
+      "image_id": "co3gdr",
+      "image_sha256": "84723039fa317db57ce1b831a8347627bf22f13fb7b86b0c3f9fa497fbd8c4fa",
+      "game_slug": "saint-seiya-the-hades",
+      "match_kind": "underlying-game"
+    }
+  }
+}

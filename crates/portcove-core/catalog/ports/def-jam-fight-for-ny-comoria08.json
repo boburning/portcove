@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "def-jam-fight-for-ny-comoria08",
+    "project_url": "https://github.com/comoria08/defjam_recomp",
+    "name": "Def Jam: Fight for NY / comoria08",
+    "summary": "Def Jam: Fight for NY (Xbox) - recompilation statique pour Windows",
+    "issue_number": 6604,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "def-jam-fight-for-ny",
+      "evidence_urls": ["https://github.com/comoria08/defjam_recomp"],
+      "source_editions": [
+        {
+          "id": "def-jam-fight-for-ny-xbox",
+          "title": "Def Jam: Fight for NY (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/comoria08/defjam_recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Def Jam: Fight for NY",
+    "artwork": {
+      "game_id": 3875,
+      "cover_id": 463478,
+      "image_id": "co9xme",
+      "image_sha256": "d1a6333b311d1daa7f81254e2b25ccba66b992825bca75b9438b2cd7f87e9508",
+      "game_slug": "def-jam-fight-for-ny",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -723,7 +723,7 @@ export const DESKTOP_SCENARIOS = Object.freeze([
     {
       prerequisites: ["desktop", "owned-fixture", "native-dialog"],
       host_resources: [...nativeResources, "native-dialog"],
-      platforms: ["win32"],
+      platforms: ["win32", "linux"],
       qualification_only: true,
       source: "desktop-library-handoff-test.mts",
     },
@@ -1021,9 +1021,11 @@ export function resolveDesktopSelection({
     throw new Error("native-external-runtime-review requires one exact standalone scenario");
   if (
     uniqueRequested.includes("native-library-recovery-bundle") &&
-    (uniqueRequested.length !== 1 || platform !== "win32")
+    (uniqueRequested.length !== 1 || !["win32", "linux"].includes(platform))
   )
-    throw new Error("native-library-recovery-bundle requires one standalone Windows scenario");
+    throw new Error(
+      "native-library-recovery-bundle requires one standalone Windows or Linux scenario",
+    );
   const hostPublication = hostPublicationScenarios.find((id) => uniqueRequested.includes(id));
   if (hostPublication && (uniqueRequested.length !== 1 || platform !== "win32"))
     throw new Error(`${hostPublication} requires one standalone Windows scenario`);
@@ -1145,6 +1147,25 @@ export function desktopHarnessDeadlineMs(
     installSteamArtwork.every((id) => selection.selected_scenarios.includes(id))
   )
     return 1_800_000;
+  // Hosted job 141426640130 spent 335 s on keyboard layout and 250 s on
+  // Update Settings, then reached the aggregate deadline during localization.
+  // Give the complete profile time for the remaining scenarios and owned exit.
+  if (
+    selection.setup_scenarios.length === 0 &&
+    selection.selected_scenarios.length === DESKTOP_PROFILES.presentation.length &&
+    DESKTOP_PROFILES.presentation.every((id) => selection.selected_scenarios.includes(id))
+  )
+    return 900_000;
+  // Windows source ba53fbae reached all four imports and the Logo focus capture
+  // at 567 s. Nine remaining role reviews each read back the edited role and
+  // its peers. Give this standalone harness 20 minutes without changing any
+  // individual picker, operation, readback, or cleanup wait.
+  if (
+    selection.setup_scenarios.length === 0 &&
+    selection.selected_scenarios.length === 1 &&
+    selection.selected_scenarios[0] === "native-local-artwork-picker-and-recovery"
+  )
+    return 1_200_000;
   // On Windows, 26a0748b reached the repaired workspace and began its final
   // restart before the 180 s watchdog stopped the driver. Allow time to check
   // the saved preferences after restart and join the owned processes.
@@ -1225,11 +1246,6 @@ export function desktopHarnessDeadlineMs(
     // Linux keyboard fixture readiness has two finite 90s phases; retain room
     // for real keyboard controls and owned cleanup without changing predicates.
     selection.selected_scenarios.includes("keyboard-layout") ? 360_000 : 0,
-    // Hosted presentation 43633220056 stopped at 180 s before native cleanup.
-    // Allow the two-theme Settings captures and owned exit joins to finish.
-    DESKTOP_PROFILES.presentation.every((id) => selection.selected_scenarios.includes(id))
-      ? 360_000
-      : 0,
     // Calibrated from 300 s (#4879): hosted owned-handoff (run 43616138586) passed
     // the copy and move journeys and was still in the CLI handoff when the 300 s
     // watchdog stopped it; debug-build capability reads take 12-15 s. Harness only.

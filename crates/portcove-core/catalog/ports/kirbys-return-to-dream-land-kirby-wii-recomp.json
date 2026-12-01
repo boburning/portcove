@@ -52,7 +52,17 @@
       "format_version": 1,
       "id": "kirby-s-return-to-dream-land",
       "evidence_urls": ["https://github.com/ExpansionPak/ModernGekko"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "kirby-s-return-to-dream-land-wii-na-suke01",
+          "title": "Kirby's Return to Dream Land (Wii North America, SUKE01)",
+          "system": "nintendo-wii",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/eaf60a6f0cab3bb8c5691b9abbece5c7bb42c595/crates/portcove-core/catalog/ports/kirbys-return-to-dream-land-kirby-wii-recomp.json",
+            "https://github.com/boburning/portcove/issues/1131"
+          ]
+        }
+      ]
     },
     "original_game_title": "Kirby's Return to Dream Land"
   }

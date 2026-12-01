@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "n64hub-excitebike-64-recomp",
+    "project_url": "https://github.com/n64hub/excitebike-64-recomp",
+    "name": "Excitebike 64 (N64) / excitebike-64-recomp (n64hub)",
+    "summary": "AI-written static recompilation of Excitebike 64 (N64, USA) for PC and the web. Bring your own ROM.",
+    "issue_number": 9056,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "excitebike-64",
+      "evidence_urls": [
+        "https://github.com/n64hub/excitebike-64-recomp",
+        "https://github.com/n64hub/excitebike-64-recomp/blob/7cbef8908fa077854174184a8bce307a705dcaaa/README.md#L37-L40"
+      ],
+      "source_editions": [
+        {
+          "id": "excitebike-64-nintendo-64-usa-rev-1",
+          "title": "Excitebike 64 (Nintendo 64, USA revision 1)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/n64hub/excitebike-64-recomp/blob/7cbef8908fa077854174184a8bce307a705dcaaa/README.md#L37-L40"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Excitebike 64",
+    "artwork": {
+      "game_id": 3337,
+      "cover_id": 200416,
+      "image_id": "co4an4",
+      "image_sha256": "b2a0e128f53c82254b35d696ae1d2a3bc58c207163a2796130d52f5f23ec1b9e",
+      "game_slug": "excitebike-64",
+      "match_kind": "underlying-game"
+    }
+  }
+}

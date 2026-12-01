@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "medal-of-honor-underground-madxbio97",
+    "project_url": "https://github.com/madxbio97/mohu-pc-port",
+    "name": "Medal of Honor: Underground / Madxbio97 PsyCross",
+    "summary": "Native PC port of Medal of Honor: Underground for Windows. Requires your own copy of the original game.",
+    "issue_number": 5517,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "medal-of-honor-underground",
+      "evidence_urls": [
+        "https://github.com/madxbio97/mohu-pc-port",
+        "https://github.com/madxbio97/mohu-pc-port/blob/b24a0c729d1fa533651ed13aceb1a6591d2d4966/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "medal-of-honor-underground-playstation-usa-slus-01270",
+          "title": "Medal of Honor: Underground (PlayStation, USA/NTSC-U SLUS-01270)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/madxbio97/mohu-pc-port/blob/b24a0c729d1fa533651ed13aceb1a6591d2d4966/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Medal of Honor Underground USA"
+  }
+}

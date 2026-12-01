@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "test-drive-eve-of-destruction-pareidolico",
+    "project_url": "https://github.com/pareidolico/eod-recomp",
+    "name": "Test Drive: Eve of Destruction / pareidolico",
+    "summary": "Static recompilation of Test Drive: Eve of Destruction.",
+    "issue_number": 5514,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "test-drive-eve-of-destruction",
+      "evidence_urls": ["https://github.com/pareidolico/eod-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Test Drive: Eve of Destruction",
+    "artwork": {
+      "game_id": 6197,
+      "cover_id": 112747,
+      "image_id": "co2ezv",
+      "image_sha256": "2a3157077016dbb0bd303a8a20a2bcd26cb51fb6706cf0d1043d0de9503af8f3",
+      "game_slug": "test-drive-eve-of-destruction",
+      "match_kind": "underlying-game"
+    }
+  }
+}

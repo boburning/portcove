@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sp00nznet-rampage-universal-tour",
+    "project_url": "https://github.com/sp00nznet/Rampage",
+    "name": "Rampage 2: Universal Tour (N64) / Rampage (sp00nznet)",
+    "summary": "Native Windows ports of Rampage: World Tour and Rampage 2: Universal Tour (N64), statically recompiled with N64Recomp. Bring your own ROM.",
+    "issue_number": 8999,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "rampage-2-universal-tour",
+      "evidence_urls": [
+        "https://github.com/sp00nznet/Rampage",
+        "https://github.com/sp00nznet/Rampage/blob/c1d8ab444420f8e2f2b74bdada42f2c8fce2830b/README.md#L39-L42"
+      ],
+      "source_editions": [
+        {
+          "id": "rampage-2-universal-tour-nintendo-64-usa",
+          "title": "Rampage 2: Universal Tour (Nintendo 64, USA)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/sp00nznet/Rampage/blob/c1d8ab444420f8e2f2b74bdada42f2c8fce2830b/README.md#L39-L42"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Rampage 2: Universal Tour",
+    "artwork": {
+      "game_id": 3583,
+      "cover_id": 154520,
+      "image_id": "co3b88",
+      "image_sha256": "ef69d773d71ff2e96e1f7dfd1cd0bc47f84a0caeb599231cbbe2b206be3c878c",
+      "game_slug": "rampage-2-universal-tour",
+      "match_kind": "underlying-game"
+    }
+  }
+}

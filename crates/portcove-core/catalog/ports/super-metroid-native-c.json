@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "super-metroid-native-c",
+    "project_url": "https://github.com/MrJackSpade/SuperMetroidDecomp",
+    "name": "Super Metroid native C#",
+    "summary": "Decompilation-based port of Super Metroid for Windows. Requires your own copy of the original game.",
+    "issue_number": 5457,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-metroid-native-c",
+      "evidence_urls": [
+        "https://github.com/MrJackSpade/SuperMetroidDecomp",
+        "https://github.com/MrJackSpade/SuperMetroidDecomp/blob/e30c8d7123ec494f8bef164aa1e2f4f3db030442/README.md#L30-L35"
+      ],
+      "source_editions": [
+        {
+          "id": "super-metroid-super-nintendo",
+          "title": "Super Metroid (Super Nintendo, Japan/USA NTSC v1.0)",
+          "system": "super-nintendo",
+          "evidence_urls": [
+            "https://github.com/MrJackSpade/SuperMetroidDecomp/blob/e30c8d7123ec494f8bef164aa1e2f4f3db030442/README.md#L30-L35"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Super Metroid native C#"
+  }
+}

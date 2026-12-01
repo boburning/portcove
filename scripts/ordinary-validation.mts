@@ -233,6 +233,15 @@ const containmentInputs = new Set([
   "scripts/fixtures/windows-process-tree-supervisor.rs.txt",
 ]);
 const selectionContractTests = ordinaryFamily("selection-contract-tests");
+// docs/RESTRICTION-REGISTER.md names every production bound constant. A new or
+// removed bound constant needs a register edit in the same change.
+const restrictionRegisterTests = ordinaryFamily("restriction-register-tests");
+const restrictionRegisterInput = (file: string) =>
+  /^crates\/[^/]+\/src\//u.test(file) ||
+  file.startsWith("apps/desktop/src/") ||
+  file.startsWith("apps/desktop/src-tauri/src/") ||
+  /^scripts\/.+\.(?:rs|ts|tsx|mts)$/u.test(file) ||
+  file === "docs/RESTRICTION-REGISTER.md";
 
 const roadmapFeatureTests = ordinaryFamily("roadmap-feature-tests");
 const roadmapContractTests = ordinaryFamily("roadmap-contract-tests");
@@ -411,6 +420,14 @@ for (const [file, tests] of [
   ],
   ["scripts/prepare-port.mts", catalogPreparationContractTests],
   ["scripts/catalog-cover-mapping.mts", catalogPreparationContractTests],
+  [
+    "scripts/catalog-generated-outputs.mts",
+    [
+      "scripts/generate-catalog.test.mts",
+      "scripts/catalog-staged-check.test.mts",
+      "scripts/precommit-check.test.mts",
+    ],
+  ],
   ["scripts/catalog-capacity.mts", ["scripts/sign-catalog.test.mts"]],
   [
     "scripts/artwork-preparation-progress.mts",
@@ -928,7 +945,6 @@ for (const [file, tests] of [
       "scripts/release-control-step-bridge.test.mts",
       "scripts/production-controller-admission.test.mts",
       "scripts/release-bootstrap-preparation.test.mts",
-      "scripts/application-release-native.test.mts",
       "scripts/release-publication-result-artifact.test.mts",
       "scripts/release-immutable-publication.test.mts",
       "scripts/release-candidate-signing-recovery.test.mts",
@@ -1643,6 +1659,10 @@ for (const [file, tests] of [
     ],
   ],
   [
+    "scripts/fixtures/discovery-windows-sharing.mts",
+    ["scripts/daily-discovery.test.mts", "scripts/fixture-module-closure.test.mts"],
+  ],
+  [
     "scripts/fixtures/module-closure.mts",
     [
       "scripts/desktop-boundary-wiring.test.mts",
@@ -1884,6 +1904,10 @@ for (const [file, tests] of [
   ],
   ["scripts/catalog-upstream-observer.mts", upstreamHealthContractTests],
   ["scripts/listing-upstream-observation.mts", upstreamHealthContractTests],
+  [
+    "scripts/listing-observation-declaration.mts",
+    [...upstreamHealthContractTests, "scripts/catalog-source-authoring.test.mts"],
+  ],
   ["scripts/observe-catalog-upstreams.mts", upstreamHealthContractTests],
   ["scripts/check-catalog-repositories.mts", upstreamHealthContractTests],
   // Relocation tools keep their contract tests in the repository-health suite.
@@ -2392,33 +2416,14 @@ const applicationReleaseTests = ordinaryFamily("application-release-contract-tes
 for (const file of [
   "scripts/application-release-build-inputs.mts",
   "scripts/application-release-io.mts",
-  "scripts/application-release-tools.mts",
   "scripts/application-release-feed.mts",
   "scripts/application-release-run-title.mts",
-  "scripts/application-release-transfer.mts",
-  "scripts/application-release-source.mts",
   "scripts/application-release-source-git.mts",
-  "scripts/application-release-private.mts",
-  "scripts/application-release-native-execution.mts",
-  "scripts/application-release-native.mts",
-  "scripts/application-release-native-owner.ps1",
   "scripts/release-hosted-native-windows-owner-mechanism.ps1",
   "scripts/native-qualification-account.cs.txt",
 ])
   explicitNodeTests.set(file, [
     ...new Set([...(explicitNodeTests.get(file) ?? []), ...applicationReleaseTests]),
-  ]);
-
-for (const file of [
-  "package.json",
-  "pnpm-lock.yaml",
-  "scripts/github-client.mts",
-  "scripts/release-control-inputs.mts",
-  "scripts/release-semantic-disposition-reader.mts",
-])
-  explicitNodeTests.set(file, [
-    ...(explicitNodeTests.get(file) ?? []),
-    "scripts/application-release-budget.test.mts",
   ]);
 
 explicitNodeTests.set("scripts/release-controller-fixture-scope.mts", [
@@ -2453,13 +2458,11 @@ const workflowTests = new Map([
     ],
   ],
   ["release.yml", ["scripts/release-workflow.test.mts"]],
-  ["application-release.yml", applicationReleaseTests],
-  ["application-release-assembly.yml", applicationReleaseTests],
-  ["application-release-native.yml", applicationReleaseTests],
-  ["application-release-package.yml", applicationReleaseTests],
-  ["application-release-private.yml", applicationReleaseTests],
   ["qualification.yml", ["scripts/qualification-coverage.test.mts"]],
-  ["maintenance-inventory.yml", ["scripts/maintenance-inventory.test.mts"]],
+  [
+    "maintenance-inventory.yml",
+    ["scripts/maintenance-inventory.test.mts", "scripts/maintenance-digest-delivery.test.mts"],
+  ],
   [
     "configured-upstream-observer.yml",
     [
@@ -2624,8 +2627,6 @@ for (const file of [
     "scripts/release-hosted-native-windows-bootstrap.test.mts",
     "scripts/assembler-job-identity.test.mts",
     "scripts/release-bootstrap-preparation.test.mts",
-    "scripts/application-release-budget.test.mts",
-    "scripts/application-release-native.test.mts",
     "scripts/application-release-qualification.test.mts",
     "scripts/release-publication-source.test.mts",
     "scripts/release-publication-controller.test.mts",
@@ -2819,20 +2820,6 @@ explicitNodeTests.set("scripts/github-artifact-download.mts", [
   "scripts/release-signing-handoff.test.mts",
   "scripts/release-tuf-role-artifact.test.mts",
 ]);
-
-for (const file of [
-  "package.json",
-  "pnpm-lock.yaml",
-  "scripts/github-client.mts",
-  "scripts/github-artifact-download.mts",
-  "scripts/release-custody-provider.mts",
-])
-  explicitNodeTests.set(file, [
-    ...new Set([
-      ...(explicitNodeTests.get(file) ?? []),
-      "scripts/application-release-artifacts.test.mts",
-    ]),
-  ]);
 
 for (const name of [
   "ci-health",
@@ -3487,6 +3474,9 @@ function classifyOnePath(
     addNodeTest(selection, "scripts/transport-values.test.mts");
     recognized = true;
   }
+
+  if (restrictionRegisterInput(file))
+    for (const registerTest of restrictionRegisterTests) addNodeTest(selection, registerTest);
 
   if (!recognized) selection.unknown.add(file);
 }

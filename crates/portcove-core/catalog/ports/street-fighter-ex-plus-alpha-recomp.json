@@ -52,7 +52,16 @@
       "format_version": 1,
       "id": "street-fighter-ex-plus-alpha",
       "evidence_urls": ["https://github.com/guimaraf/plusalpha-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "street-fighter-ex-plus-alpha-playstation-slus-00548",
+          "title": "Street Fighter EX Plus Alpha (PlayStation USA, SLUS-00548)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/guimaraf/plusalpha-recomp/blob/9a9924498f292741fbb4c23881197a83d9ed51de/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Street Fighter EX Plus Alpha"
   }

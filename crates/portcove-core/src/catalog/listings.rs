@@ -2,8 +2,8 @@
 //! original validator and are never synthesized from an incomplete listing.
 use super::*;
 use crate::acquisition_restriction::RESTRICTION_LISTING_FORMAT;
-use crate::catalog_media::IGDB_SCENE_LISTING_FORMAT;
-use crate::{CatalogListingDocument, ListingAvailability, Platform, PortListing};
+use crate::catalog_media::{IGDB_SCENE_LISTING_FORMAT, LANDSCAPE_COVER_LISTING_FORMAT};
+use crate::{CatalogListingDocument, IgdbArtwork, ListingAvailability, Platform, PortListing};
 use std::{collections::BTreeMap, sync::LazyLock};
 
 // A `static` keeps one copy of the bytes; a `const` may be duplicated per use.
@@ -14,10 +14,73 @@ pub(crate) fn embedded_listings_sha256() -> String {
     use sha2::Digest;
     hex::encode(sha2::Sha256::digest(EMBEDDED_LISTINGS.as_bytes()))
 }
-const MAX_LISTING_BYTES: usize = 8 * 1024 * 1024;
+/// Working-memory bound for listing directory text from outside this binary
+/// (`catalog inspect-listings`). Twice the largest decoded directory any
+/// supported reader admits, so authoring formatting (1.20x for the committed
+/// file) never binds before delivery does. Measured basis: SIGNED-CATALOG.md
+/// "Size bounds and older clients". The embedded directory has no byte bound.
+pub const MAX_LISTING_DIRECTORY_TEXT_BYTES: usize = 64 * 1024 * 1024;
+const _: () = assert!(
+    MAX_LISTING_DIRECTORY_TEXT_BYTES == 2 * portcove_listing_carrier::MAX_COMPACT_DECODED_BYTES
+);
 /// Upper bound on a listing's funding links; GitHub's `FUNDING.yml` allows four custom ones.
 const MAX_FUNDING_URLS: usize = 12;
 pub(crate) const VERIFIED_EDITION_LISTING_FORMAT: u32 = 14;
+pub(crate) const MOD_PORTAL_LISTING_FORMAT: u32 = 16;
+pub(crate) const REPOSITORY_BOUND_LISTING_FORMAT: u32 = 17;
+pub(crate) const OFFICIAL_SETUP_LISTING_FORMAT: u32 = 18;
+pub(crate) const ASSIGNED_COVER_LISTING_FORMAT: u32 = 19;
+pub(crate) const OBSERVED_PROJECT_COVER_LISTING_FORMAT: u32 = 20;
+pub(crate) const PROJECT_POPULARITY_LISTING_FORMAT: u32 = 22;
+pub(crate) const UPSTREAM_MOD_SUPPORT_LISTING_FORMAT: u32 = 23;
+pub(crate) const MAX_LISTING_FORMAT: u32 = UPSTREAM_MOD_SUPPORT_LISTING_FORMAT;
+
+/// Only a listing document's format, read before any row decodes strictly.
+#[derive(serde::Deserialize)]
+pub(crate) struct ListingFormatProbe {
+    pub(crate) format_version: u64,
+}
+
+/// The one listing format gate for every reader: bundled, delivered and
+/// inspected directories, and the chunked manifest's assembled generation. A
+/// newer format needs a newer Portcove; it is not a damaged publication.
+pub(crate) fn require_supported_listing_format(format_version: u64) -> Result<()> {
+    if (1..=u64::from(MAX_LISTING_FORMAT)).contains(&format_version) {
+        return Ok(());
+    }
+    let error =
+        PortcoveError::unsupported(format!("listing format {format_version} is not supported"))
+            .detail("listing_format", format_version.to_string())
+            .detail("supported_listing_format", MAX_LISTING_FORMAT.to_string());
+    Err(if format_version > u64::from(MAX_LISTING_FORMAT) {
+        error.with_known_cause(crate::failure::KnownFailureCause::NewerListingFormat)
+    } else {
+        error
+    })
+}
+
+/// Whether a refusal means only that this Portcove is too old to read it.
+pub(crate) fn requires_newer_listing_reader(error: &PortcoveError) -> bool {
+    matches!(
+        error.known_cause(),
+        Some(crate::failure::KnownFailureCause::NewerListingFormat)
+    )
+}
+const MAX_OBSERVED_REPOSITORY_ID: u64 = 9_007_199_254_740_991;
+
+/// A GitHub `owner/name`, each part 1 to 100 safe characters.
+fn github_repository_name(name: &str) -> bool {
+    let mut parts = name.split('/');
+    let valid = |part: Option<&str>| {
+        part.is_some_and(|part| {
+            (1..=100).contains(&part.len())
+                && part
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
+        })
+    };
+    valid(parts.next()) && valid(parts.next()) && parts.next().is_none()
+}
 
 // Keep the directory extras separate from platforms supplied by its embedded
 // managed baseline, so a newer selected definition can withdraw its own set.
@@ -38,6 +101,8 @@ impl From<&PortDefinition> for PortListing {
             id: port.id.clone(),
             compatibility: None,
             upstream_observation: None,
+            project_popularity: None,
+            upstream_mod_support: None,
             availability_override_reason: None,
             release_maintenance: None,
             name: port.name.clone(),
@@ -50,6 +115,8 @@ impl From<&PortDefinition> for PortListing {
             issue_number: None,
             listed_at: None,
             funding_urls: None,
+            mod_portals: Vec::new(),
+            official_setup_id: None,
             platforms: port.platforms.clone(),
             availability: ListingAvailability::Unknown,
             download_block_reason: None,
@@ -83,6 +150,13 @@ fn has_extended_media(listing: &PortListing) -> bool {
         .filter(|asset| asset.role == crate::CatalogMediaRole::Header)
         .count()
         > 1
+}
+
+fn has_landscape_cover(listing: &PortListing) -> bool {
+    listing
+        .media
+        .iter()
+        .any(|asset| asset.role == crate::CatalogMediaRole::LandscapeCover)
 }
 
 fn has_typed_igdb_scene(listing: &PortListing) -> bool {
@@ -128,6 +202,30 @@ pub(crate) fn strip_verified_sources(listing: &mut PortListing) {
     }
 }
 
+pub(crate) fn has_observed_project_cover(listing: &PortListing) -> bool {
+    listing
+        .artwork
+        .iter()
+        .chain(listing.collection_covers.iter().flatten())
+        .any(|cover| cover.observed_github_repository_id.is_some())
+}
+
+/// These fields come from the current directory. A legacy setup cannot
+/// authenticate a generated cover after the catalog withdraws or replaces it.
+pub(crate) fn strip_directory_only_retained_fields(listing: &mut PortListing) {
+    listing.mod_portals.clear();
+    listing.official_setup_id = None;
+    listing.media.retain(|asset| !asset.is_directory_only());
+    strip_verified_sources(listing);
+    if listing
+        .artwork
+        .as_ref()
+        .is_some_and(|cover| cover.observed_github_repository_id.is_some())
+    {
+        listing.artwork = None;
+    }
+}
+
 pub(crate) fn inherit_verified_sources(
     original: &mut crate::OriginalGameIdentity,
     previous: &crate::OriginalGameIdentity,
@@ -148,7 +246,7 @@ pub(crate) fn inherit_verified_sources(
     }
 }
 
-fn retain_directory_scenes(port: &PortDefinition, listing: &PortListing) -> bool {
+fn retain_directory_media(port: &PortDefinition, listing: &PortListing) -> bool {
     port.project_url == listing.project_url
         && port
             .presentation
@@ -159,7 +257,7 @@ fn retain_directory_scenes(port: &PortDefinition, listing: &PortListing) -> bool
                     && listing
                         .media
                         .iter()
-                        .filter(|asset| !asset.is_typed_igdb_scene())
+                        .filter(|asset| !asset.is_directory_only())
                         .eq(strict)
             })
 }
@@ -173,15 +271,58 @@ pub(crate) fn has_verified_source_editions(listing: &PortListing) -> bool {
 }
 
 impl CatalogListingDocument {
+    #[cfg(test)]
+    pub(crate) fn legacy_fixture(&self) -> Self {
+        let mut document = self.clone();
+        document
+            .listings
+            .retain(|listing| listing.admitted_github_repository_id().is_none());
+        document
+    }
+
     /// Format 5 retains every reference paragraph in the original flat guide.
     pub fn export_format(&self, format_version: u32) -> Result<Self> {
-        if !matches!(format_version, 5..=RESTRICTION_LISTING_FORMAT) {
+        if !matches!(format_version, 5..=MAX_LISTING_FORMAT) {
             return Err(PortcoveError::unsupported(
-                "listing export supports formats 5 through 15",
+                "listing export supports formats 5 through 23",
             ));
         }
         let mut document = self.clone();
         document.format_version = format_version;
+        if format_version < PROJECT_POPULARITY_LISTING_FORMAT {
+            for listing in &mut document.listings {
+                listing.project_popularity = None;
+            }
+        }
+        if format_version < UPSTREAM_MOD_SUPPORT_LISTING_FORMAT {
+            for listing in &mut document.listings {
+                listing.upstream_mod_support = None;
+            }
+        }
+        if format_version < LANDSCAPE_COVER_LISTING_FORMAT {
+            for listing in &mut document.listings {
+                listing
+                    .media
+                    .retain(|asset| asset.role != crate::CatalogMediaRole::LandscapeCover);
+            }
+        }
+        if format_version < OBSERVED_PROJECT_COVER_LISTING_FORMAT {
+            for listing in &mut document.listings {
+                if let Some(artwork) = &mut listing.artwork {
+                    artwork.observed_github_repository_id = None;
+                }
+            }
+        }
+        if format_version < OFFICIAL_SETUP_LISTING_FORMAT {
+            for listing in &mut document.listings {
+                listing.official_setup_id = None;
+            }
+        }
+        if format_version < MOD_PORTAL_LISTING_FORMAT {
+            for listing in &mut document.listings {
+                listing.mod_portals.clear();
+            }
+        }
         if format_version < RESTRICTION_LISTING_FORMAT {
             for listing in &mut document.listings {
                 // The validated legacy string remains the older readers' hold.
@@ -240,6 +381,35 @@ impl CatalogListingDocument {
     /// Only already accepted facts may be promoted; raw authored documents keep
     /// their declared version and pass the ordinary version checks unchanged.
     pub(super) fn promote_projected_format(&mut self) {
+        if self.listings.iter().any(has_landscape_cover) {
+            self.format_version = self.format_version.max(LANDSCAPE_COVER_LISTING_FORMAT);
+        }
+        if self.listings.iter().any(has_observed_project_cover) {
+            self.format_version = self
+                .format_version
+                .max(OBSERVED_PROJECT_COVER_LISTING_FORMAT);
+        }
+        if self
+            .listings
+            .iter()
+            .any(|listing| listing.official_setup_id.is_some())
+        {
+            self.format_version = self.format_version.max(OFFICIAL_SETUP_LISTING_FORMAT);
+        }
+        if self
+            .listings
+            .iter()
+            .any(|listing| listing.admitted_github_repository_id().is_some())
+        {
+            self.format_version = self.format_version.max(REPOSITORY_BOUND_LISTING_FORMAT);
+        }
+        if self
+            .listings
+            .iter()
+            .any(|listing| !listing.mod_portals.is_empty())
+        {
+            self.format_version = self.format_version.max(MOD_PORTAL_LISTING_FORMAT);
+        }
         if self
             .listings
             .iter()
@@ -353,11 +523,24 @@ impl CatalogListingDocument {
         })
     }
 
+    /// Parse listing text from outside this binary under its working-memory bound.
     pub fn from_json(content: &str) -> Result<Self> {
-        if content.len() > MAX_LISTING_BYTES {
+        if content.len() > MAX_LISTING_DIRECTORY_TEXT_BYTES {
             return Err(PortcoveError::usage(
                 "listing document exceeds its byte limit",
             ));
+        }
+        Self::from_trusted_text(content)
+    }
+
+    /// The directory compiled into this binary is already resident and trusted
+    /// with the binary itself, so no byte ceiling applies to it. Strict
+    /// duplicate-key parsing and record validation still do.
+    fn from_trusted_text(content: &str) -> Result<Self> {
+        // The format decides before rows decode strictly: a newer format may
+        // add row fields this reader refuses.
+        if let Ok(probe) = serde_json::from_str::<ListingFormatProbe>(content) {
+            require_supported_listing_format(probe.format_version)?;
         }
         let _: crate::definition_entry::strict_json::UniqueValue = serde_json::from_str(content)?;
         let document: Self = serde_json::from_str(content)?;
@@ -374,11 +557,70 @@ impl CatalogListingDocument {
     }
 
     fn validate_identity_set(&self) -> Result<()> {
-        if !matches!(self.format_version, 1..=RESTRICTION_LISTING_FORMAT) {
-            return Err(PortcoveError::unsupported(format!(
-                "listing format {} is not supported",
-                self.format_version
-            )));
+        require_supported_listing_format(u64::from(self.format_version))?;
+        for listing in &self.listings {
+            if let Some(artwork) = &listing.artwork
+                && let Some(repository_id) = artwork.observed_github_repository_id
+            {
+                if self.format_version < OBSERVED_PROJECT_COVER_LISTING_FORMAT {
+                    return Err(PortcoveError::unsupported(
+                        "observed project covers require listing format 20",
+                    ));
+                }
+                if artwork.match_kind != crate::IgdbArtworkMatch::Port
+                    || !(1..=MAX_OBSERVED_REPOSITORY_ID).contains(&repository_id)
+                    || crate::release::catalog_download_repository(&listing.project_url).is_err()
+                    || listing
+                        .admitted_github_repository_id()
+                        .is_some_and(|admitted| admitted != repository_id)
+                    || listing
+                        .observed_github_repository_id()
+                        .is_some_and(|observed| observed != repository_id)
+                {
+                    return Err(PortcoveError::usage(
+                        "observed project cover has an invalid repository binding",
+                    ));
+                }
+            }
+            if listing.collection_covers.as_ref().is_some_and(|covers| {
+                covers
+                    .iter()
+                    .any(|cover| cover.observed_github_repository_id.is_some())
+            }) {
+                return Err(PortcoveError::usage(
+                    "observed project covers cannot be used in a collection",
+                ));
+            }
+        }
+        if self.format_version < OFFICIAL_SETUP_LISTING_FORMAT
+            && self
+                .listings
+                .iter()
+                .any(|listing| listing.official_setup_id.is_some())
+        {
+            return Err(PortcoveError::unsupported(
+                "reviewed official setup links require listing format 18",
+            ));
+        }
+        if self.format_version < REPOSITORY_BOUND_LISTING_FORMAT
+            && self
+                .listings
+                .iter()
+                .any(|listing| listing.admitted_github_repository_id().is_some())
+        {
+            return Err(PortcoveError::unsupported(
+                "repository-bound GitHub listings require listing format 17",
+            ));
+        }
+        if self.format_version < MOD_PORTAL_LISTING_FORMAT
+            && self
+                .listings
+                .iter()
+                .any(|listing| !listing.mod_portals.is_empty())
+        {
+            return Err(PortcoveError::unsupported(
+                "reviewed mod portals require listing format 16",
+            ));
         }
         if self.format_version < RESTRICTION_LISTING_FORMAT
             && self
@@ -407,6 +649,33 @@ impl CatalogListingDocument {
         {
             return Err(PortcoveError::usage(
                 "verified source edition bindings require listing format 14",
+            ));
+        }
+        if self.format_version < PROJECT_POPULARITY_LISTING_FORMAT
+            && self
+                .listings
+                .iter()
+                .any(|listing| listing.project_popularity.is_some())
+        {
+            return Err(PortcoveError::unsupported(
+                "project popularity requires listing format 22",
+            ));
+        }
+        if self.format_version < UPSTREAM_MOD_SUPPORT_LISTING_FORMAT
+            && self
+                .listings
+                .iter()
+                .any(|listing| listing.upstream_mod_support.is_some())
+        {
+            return Err(PortcoveError::unsupported(
+                "upstream mod support requires listing format 23",
+            ));
+        }
+        if self.format_version < LANDSCAPE_COVER_LISTING_FORMAT
+            && self.listings.iter().any(has_landscape_cover)
+        {
+            return Err(PortcoveError::unsupported(
+                "landscape covers require listing format 21",
             ));
         }
         if self.format_version < IGDB_SCENE_LISTING_FORMAT
@@ -513,11 +782,8 @@ impl CatalogListingDocument {
                 "setup references require listing format 6",
             ));
         }
-        if self.listings.len() > 10_000 {
-            return Err(PortcoveError::usage(
-                "listing document exceeds its entry limit",
-            ));
-        }
+        // No lifetime count: each input path bounds the directory's bytes, and
+        // the bundled directory is part of this binary.
         let mut ids = HashSet::new();
         for listing in &self.listings {
             if !ids.insert(&listing.id) {
@@ -552,6 +818,14 @@ fn valid_listed_at(value: &str) -> bool {
         return false;
     };
     time::Date::from_calendar_date(year as i32, month, day as u8).is_ok()
+}
+
+pub(crate) fn valid_listing_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 128
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
 fn valid_text(value: &str, limit: usize) -> bool {
@@ -711,6 +985,149 @@ impl crate::OriginalGameIdentity {
 }
 
 impl PortListing {
+    /// The discovery admission contract reserves `github-<repository ID>`
+    /// for canonical automatic listings.
+    pub(crate) fn admitted_github_repository_id(&self) -> Option<u64> {
+        portcove_listing_carrier::admitted_github_repository_id(&self.id)
+    }
+
+    pub(crate) fn observed_github_repository_id(&self) -> Option<u64> {
+        let observed = self.upstream_observation.as_ref()?;
+        if observed.provider == "github"
+            && observed.observed_at.is_some()
+            && crate::release::catalog_download_repository(&self.project_url)
+                .is_ok_and(|name| name.eq_ignore_ascii_case(&observed.repository))
+        {
+            observed.repository_id
+        } else {
+            None
+        }
+    }
+
+    pub(crate) fn private_github_project(repository_id: u64, full_name: &str) -> Result<Self> {
+        Ok(serde_json::from_value(serde_json::json!({
+            "id": format!("github-{repository_id}"),
+            "name": full_name,
+            "summary": "Public upstream project selected for this library.",
+            "project_url": format!("https://github.com/{full_name}"),
+        }))?)
+    }
+
+    fn private_github_repository_id(&self) -> Option<u64> {
+        let id = self.admitted_github_repository_id()?;
+        // Older registration envelopes use an exact, generated listing for a
+        // personal selection. Ordinary retained catalog listings are different.
+        let address = crate::release::catalog_download_repository(&self.project_url).ok()?;
+        (Self::private_github_project(id, &address).ok().as_ref() == Some(self)).then_some(id)
+    }
+
+    /// A reviewed upstream statement belongs only to the listing's own GitHub
+    /// project, and only while the listing names no mod website.
+    fn validate_upstream_mod_support(&self) -> Result<()> {
+        let Some(support) = &self.upstream_mod_support else {
+            return Ok(());
+        };
+        let invalid = || PortcoveError::usage("invalid listing upstream mod support");
+        if !self.mod_portals.is_empty() {
+            return Err(invalid());
+        }
+        let clock = |value: &str| {
+            time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
+                .map_err(|_| invalid())
+        };
+        let Ok(crate::service::CatalogDownloadRepository::Github(_)) =
+            crate::service::CatalogDownloadRepository::parse(&self.project_url)
+        else {
+            return Err(invalid());
+        };
+        let hex = |value: &str, length: usize| {
+            value.len() == length
+                && value
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        };
+        // Same document paths the README lane reads: no hidden or parent segments.
+        let path_ok =
+            support.readme_path.len() <= 256
+                && support.readme_path.split('/').all(|segment| {
+                    segment.bytes().next().is_some_and(|first| {
+                        first.is_ascii_alphanumeric() || b"_-".contains(&first)
+                    }) && segment
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || b"_.-".contains(&byte))
+                });
+        if !github_repository_name(&support.repository)
+            || support.repository_id == 0
+            || support.repository_id > MAX_OBSERVED_REPOSITORY_ID
+            || !path_ok
+            || !hex(&support.readme_blob_sha, 40)
+            || !hex(&support.statement_sha256, 64)
+            || support.line == 0
+            || clock(&support.fresh_until)? <= clock(&support.observed_at)?
+        {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+
+    /// Stars belong only to the listing's own GitHub project repository.
+    fn validate_project_popularity(&self) -> Result<()> {
+        let Some(popularity) = &self.project_popularity else {
+            return Ok(());
+        };
+        let invalid = || PortcoveError::usage("invalid listing project popularity");
+        let clock = |value: &str| {
+            time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
+                .map_err(|_| invalid())
+        };
+        let project = crate::service::CatalogDownloadRepository::parse(&self.project_url)
+            .map_err(|_| invalid())?;
+        let crate::service::CatalogDownloadRepository::Github(_) = project else {
+            return Err(invalid());
+        };
+        if !github_repository_name(&popularity.repository)
+            || popularity
+                .repository_id
+                .is_some_and(|id| id == 0 || id > MAX_OBSERVED_REPOSITORY_ID)
+            || popularity
+                .stargazers
+                .is_some_and(|count| count > MAX_OBSERVED_REPOSITORY_ID)
+        {
+            return Err(invalid());
+        }
+        let attempted = clock(&popularity.attempted_at)?;
+        let counted = match (
+            popularity.stargazers,
+            &popularity.observed_at,
+            &popularity.fresh_until,
+        ) {
+            (Some(_), Some(observed), Some(fresh)) => {
+                let observed = clock(observed)?;
+                if observed > attempted || clock(fresh)? <= observed {
+                    return Err(invalid());
+                }
+                true
+            }
+            (None, None, None) => false,
+            _ => return Err(invalid()),
+        };
+        let consistent = match popularity.status {
+            crate::ListingPopularityStatus::Observed => {
+                counted
+                    && popularity.repository_id.is_some()
+                    && popularity.observed_at.as_deref() == Some(&popularity.attempted_at)
+            }
+            crate::ListingPopularityStatus::Unavailable => {
+                !counted || popularity.repository_id.is_some()
+            }
+            crate::ListingPopularityStatus::Held => !counted && popularity.repository_id.is_some(),
+        };
+        if !consistent {
+            return Err(invalid());
+        }
+        Ok(())
+    }
+
     fn validate_observation_metadata(&self) -> Result<()> {
         let invalid = || {
             PortcoveError::usage("invalid descriptive listing observation or maintenance metadata")
@@ -764,7 +1181,12 @@ impl PortListing {
             } else {
                 !observation.repository.eq_ignore_ascii_case(repository)
             }
-            || observation.repository_id.is_some_and(|id| !identity(id))
+            || observation.repository_id.is_some_and(|observed| {
+                !identity(observed)
+                    || self
+                        .admitted_github_repository_id()
+                        .is_some_and(|expected| observed != expected)
+            })
             || !(1..=4).contains(&observation.release_limit)
             || observation.releases.len() > observation.release_limit
         {
@@ -869,6 +1291,22 @@ impl PortListing {
     }
     pub fn validate(&self) -> Result<()> {
         self.validate_observation_metadata()?;
+        self.validate_project_popularity()?;
+        self.validate_upstream_mod_support()?;
+        crate::mod_source::validate_listing_portals(&self.mod_portals)?;
+        if let Some(target) = &self.official_setup_id
+            && (target == &self.id
+                || target.is_empty()
+                || target.len() > 255
+                || !target
+                    .bytes()
+                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+                || self.original_game.is_none())
+        {
+            return Err(PortcoveError::usage(
+                "an official setup link requires a distinct stable ID and an exact original game",
+            ));
+        }
         if let Some(date) = &self.listed_at
             && !valid_listed_at(date)
         {
@@ -884,12 +1322,7 @@ impl PortListing {
             self.original_game.as_ref(),
             &self.media,
         )?;
-        if self.id.is_empty()
-            || self.id.len() > 128
-            || !self
-                .id
-                .bytes()
-                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+        if !valid_listing_id(&self.id)
             || !valid_text(&self.name, 512)
             || !valid_text(&self.summary, 4096)
             || !valid_url(&self.project_url)
@@ -899,6 +1332,16 @@ impl PortListing {
                 "{} has invalid listing identity or description",
                 self.id
             )));
+        }
+        if self.admitted_github_repository_id().is_some() {
+            let project = crate::release::catalog_download_repository(&self.project_url)?;
+            if let Some(url) = &self.release_url
+                && !crate::release::catalog_download_repository(url)?.eq_ignore_ascii_case(&project)
+            {
+                return Err(PortcoveError::usage(
+                    "repository-bound listing project and release URLs differ",
+                ));
+            }
         }
         for value in [&self.original_game_title, &self.variant_label]
             .into_iter()
@@ -1022,6 +1465,84 @@ impl PortListing {
 }
 
 impl Catalog {
+    pub(crate) fn with_signed_cover_assignments(mut self, signed: &CatalogListingDocument) -> Self {
+        self.cover_assignments = Arc::new(
+            signed
+                .listings
+                .iter()
+                .filter(|listing| {
+                    signed.format_version >= ASSIGNED_COVER_LISTING_FORMAT
+                        && listing.artwork.is_none()
+                        && listing.collection_covers.is_none()
+                })
+                .map(|listing| listing.id.clone())
+                .collect(),
+        );
+        self
+    }
+
+    /// Signed current-format rows supply their own cover decisions. Legacy
+    /// rows can still use a unique exact-edition cover.
+    pub(crate) fn automatic_cover<'a>(&'a self, port: &'a PortListing) -> Option<&'a IgdbArtwork> {
+        if let Some(cover) = &port.artwork {
+            return Some(cover);
+        }
+        if port.collection_covers.is_some() || self.cover_assignments.contains(&port.id) {
+            return None;
+        }
+        let game = port.original_game.as_ref()?;
+        let [edition] = game.source_editions.as_slice() else {
+            return None;
+        };
+        let mut shared = None;
+        for candidate in self.listings() {
+            let Some((donor, cover)) = candidate
+                .original_game
+                .as_ref()
+                .zip(candidate.artwork.as_ref())
+            else {
+                continue;
+            };
+            let [donor_edition] = donor.source_editions.as_slice() else {
+                continue;
+            };
+            if donor.id != game.id
+                || donor_edition.id != edition.id
+                || donor_edition.system != edition.system
+                || cover.match_kind != crate::IgdbArtworkMatch::UnderlyingGame
+            {
+                continue;
+            }
+            if shared.is_some_and(|previous| previous != cover) {
+                return None;
+            }
+            shared = Some(cover);
+        }
+        shared
+    }
+
+    /// Export automatic defaults without revealing or applying local choices.
+    /// Format 19 exports materialize legacy rows' effective cover assignments.
+    pub fn export_listings(&self, format_version: Option<u32>) -> Result<CatalogListingDocument> {
+        let mut exported = match format_version {
+            Some(format) => self.listing_document().export_format(format)?,
+            None => self.listing_document().clone(),
+        };
+        if exported.format_version >= ASSIGNED_COVER_LISTING_FORMAT {
+            for (entry, current) in exported.listings.iter_mut().zip(self.listings()) {
+                if entry.artwork.is_none() {
+                    entry.artwork = self.automatic_cover(current).cloned();
+                    if exported.format_version < OBSERVED_PROJECT_COVER_LISTING_FORMAT
+                        && let Some(artwork) = &mut entry.artwork
+                    {
+                        artwork.observed_github_repository_id = None;
+                    }
+                }
+            }
+        }
+        Ok(exported)
+    }
+
     pub fn listing_document(&self) -> &CatalogListingDocument {
         &self.listings
     }
@@ -1031,9 +1552,11 @@ impl Catalog {
     }
 
     pub fn listing(&self, id: &str) -> Result<&PortListing> {
-        self.listings()
-            .iter()
-            .find(|listing| listing.id == id)
+        #[cfg(test)]
+        crate::scaling_profile_tests::count_lookup(crate::scaling_profile_tests::Lookup::Listing);
+        self.listings
+            .position(id)
+            .map(|index| &self.listings.listings[index])
             .ok_or_else(|| PortcoveError::not_found(format!("unknown listing id: {id}")))
     }
 
@@ -1098,20 +1621,21 @@ impl Catalog {
                 }
             }
         }
-        for listing in document
-            .listings
-            .iter_mut()
-            .filter(|listing| has_typed_igdb_scene(listing))
-        {
+        for listing in document.listings.iter_mut().filter(|listing| {
+            listing
+                .media
+                .iter()
+                .any(crate::CatalogMediaAsset::is_directory_only)
+        }) {
             if let Ok(port) = self.port(&listing.id) {
-                let same_authority = retain_directory_scenes(port, listing);
+                let same_authority = retain_directory_media(port, listing);
                 let original = port
                     .presentation
                     .as_ref()
                     .and_then(|presentation| presentation.original_game.as_ref())
                     .or(listing.original_game.as_ref());
                 listing.media.retain(|asset| {
-                    !asset.is_typed_igdb_scene()
+                    !asset.is_directory_only()
                         || (same_authority
                             && crate::catalog_media::validate_catalog_media(
                                 &port.id,
@@ -1122,19 +1646,20 @@ impl Catalog {
                 });
             }
         }
+        let listed = document
+            .listings
+            .iter()
+            .map(|listing| listing.id.as_str())
+            .collect::<HashSet<_>>();
         for port in self.ports() {
-            if !document
-                .listings
-                .iter()
-                .any(|listing| listing.id == port.id)
-            {
+            if !listed.contains(port.id.as_str()) {
                 return Err(PortcoveError::usage(format!(
                     "listing directory omits operational port {}",
                     port.id
                 )));
             }
         }
-        self.listings = Arc::new(document);
+        self.listings = Arc::new(Indexed::new(document));
         Ok(self)
     }
 
@@ -1142,10 +1667,10 @@ impl Catalog {
         // Strict duplicate-key parsing plus validation of the bundled directory
         // is a fixed cost; reuse the validated document and project onto a clone.
         static EMBEDDED_DOCUMENT: LazyLock<Option<CatalogListingDocument>> =
-            LazyLock::new(|| CatalogListingDocument::from_json(EMBEDDED_LISTINGS).ok());
+            LazyLock::new(|| CatalogListingDocument::from_trusted_text(EMBEDDED_LISTINGS).ok());
         let mut document = match EMBEDDED_DOCUMENT.as_ref() {
             Some(document) => document.clone(),
-            None => CatalogListingDocument::from_json(EMBEDDED_LISTINGS)?,
+            None => CatalogListingDocument::from_trusted_text(EMBEDDED_LISTINGS)?,
         };
         let embedded_managed = EMBEDDED_MANAGED_PLATFORMS
             .as_ref()
@@ -1181,15 +1706,15 @@ impl Catalog {
                     .presentation
                     .as_ref()
                     .and_then(|value| value.media.as_ref());
-                // The authored directory owns typed IGDB backgrounds and screenshots.
+                // The signed directory supplies current directory-only media.
                 // A corrected strict identity or explicit replacement still wins.
-                let can_append_typed_media = retain_directory_scenes(port, listing);
+                let can_append_typed_media = retain_directory_media(port, listing);
                 let mut media = strict_media.cloned().unwrap_or_else(|| {
                     // A corrected strict identity cannot inherit another edition's images.
                     listing
                         .media
                         .iter()
-                        .filter(|asset| !asset.is_typed_igdb_scene())
+                        .filter(|asset| !asset.is_directory_only())
                         .filter(|asset| {
                             crate::catalog_media::validate_catalog_media(
                                 &port.id,
@@ -1207,7 +1732,7 @@ impl Catalog {
                             .media
                             .iter()
                             .filter(|asset| {
-                                asset.is_typed_igdb_scene()
+                                asset.is_directory_only()
                                     && crate::catalog_media::validate_catalog_media(
                                         &port.id,
                                         original_game.as_ref(),
@@ -1235,17 +1760,29 @@ impl Catalog {
                 let recommended_download_channel = listing.recommended_download_channel;
                 let release_url = listing.release_url.clone();
                 let setup_url = listing.setup_url.clone().or(projected.setup_url.clone());
-                let implementation = projected.implementation.clone().or_else(|| {
-                    (listing.project_url == projected.project_url
-                        && same_original_description(
-                            listing.original_game.as_ref(),
-                            projected.original_game.as_ref(),
-                        ))
-                    .then(|| listing.implementation.clone())
-                    .flatten()
-                });
+                let same_scope = listing.project_url == projected.project_url
+                    && same_original_description(
+                        listing.original_game.as_ref(),
+                        projected.original_game.as_ref(),
+                    );
+                let implementation = projected
+                    .implementation
+                    .clone()
+                    .or_else(|| same_scope.then(|| listing.implementation.clone()).flatten());
+                let mod_portals = if same_scope {
+                    std::mem::take(&mut listing.mod_portals)
+                } else {
+                    Vec::new()
+                };
+                let official_setup_id = if same_scope {
+                    listing.official_setup_id.take()
+                } else {
+                    None
+                };
                 *listing = PortListing {
                     implementation,
+                    mod_portals,
+                    official_setup_id,
                     compatibility: listing.compatibility.clone(),
                     upstream_observation: listing.upstream_observation.clone(),
                     availability_override_reason: listing.availability_override_reason.clone(),
@@ -1272,6 +1809,53 @@ impl Catalog {
         self.with_projected_listing_document(document)
     }
 
+    pub(crate) fn require_personal_project_unlisted(&self, proposed: &PortListing) -> Result<()> {
+        let repository_id = proposed.admitted_github_repository_id().ok_or_else(|| {
+            PortcoveError::verification("personal registration requires a stable repository ID")
+        })?;
+        let repository = crate::release::catalog_download_repository(&proposed.project_url)?;
+        if self.listings().iter().any(|row| {
+            let known_id = row
+                .admitted_github_repository_id()
+                .or_else(|| row.observed_github_repository_id());
+            match known_id {
+                Some(known_id) => known_id == repository_id,
+                None => crate::release::catalog_download_repository(&row.project_url)
+                    .is_ok_and(|name| name.eq_ignore_ascii_case(&repository)),
+            }
+        }) {
+            return Err(PortcoveError::conflict(
+                "Portcove already lists this project. Select its catalog entry to use your files.",
+            ));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn canonical_for_private_github_listing(
+        &self,
+        retained: &PortListing,
+    ) -> Option<&PortListing> {
+        let repository_id = retained.private_github_repository_id()?;
+        self.canonical_for_personal_github_key(&retained.id, repository_id)
+    }
+
+    pub(crate) fn canonical_for_personal_github_key(
+        &self,
+        personal_id: &str,
+        repository_id: u64,
+    ) -> Option<&PortListing> {
+        if self.listing(personal_id).is_ok() {
+            // Same-key admission already resolves directly and needs no association.
+            return None;
+        }
+        let mut matches = self
+            .listings()
+            .iter()
+            .filter(|listing| listing.observed_github_repository_id() == Some(repository_id));
+        let candidate = matches.next()?;
+        matches.next().is_none().then_some(candidate)
+    }
+
     /// Durable launch intent retains only the descriptive project and an explicit
     /// format fence. No managed capability, source authority or adapter is added.
     pub(crate) fn for_user_selected_listing(listing: PortListing) -> Result<Self> {
@@ -1279,14 +1863,25 @@ impl Catalog {
         let mut catalog =
             Self::from_json(r#"{"schema_version":1,"source_profiles":[],"ports":[]}"#)?;
         if has_extended_media(&listing) {
-            Arc::make_mut(&mut catalog.listings).format_version = 5;
+            Arc::make_mut(&mut catalog.listings)
+                .make_mut()
+                .format_version = 5;
         } else if listing.original_game.is_some() || !listing.media.is_empty() {
-            Arc::make_mut(&mut catalog.listings).format_version = 3;
+            Arc::make_mut(&mut catalog.listings)
+                .make_mut()
+                .format_version = 3;
         } else if listing.download_block_reason.is_some() {
-            Arc::make_mut(&mut catalog.listings).format_version = 2;
+            Arc::make_mut(&mut catalog.listings)
+                .make_mut()
+                .format_version = 2;
         }
-        Arc::make_mut(&mut catalog.listings).listings.push(listing);
-        Arc::make_mut(&mut catalog.listings).promote_projected_format();
+        Arc::make_mut(&mut catalog.listings)
+            .make_mut()
+            .listings
+            .push(listing);
+        Arc::make_mut(&mut catalog.listings)
+            .make_mut()
+            .promote_projected_format();
         catalog.user_selected_listing = true;
         Ok(catalog)
     }
@@ -1310,6 +1905,400 @@ mod tests {
             "summary":"Known project; package and platform availability are unknown.",
             "project_url":"https://example.com/project", "availability":"source-only"
         })
+    }
+
+    #[test]
+    fn project_popularity_is_fenced_attributed_and_keeps_unknown_distinct_from_zero() {
+        let read = |format: u32, popularity: serde_json::Value, project: &str| {
+            let mut row = listing();
+            row["project_url"] = json!(project);
+            row["project_popularity"] = popularity;
+            CatalogListingDocument::from_json(
+                &json!({"format_version": format, "listings": [row]}).to_string(),
+            )
+        };
+        let observed = json!({
+            "provider": "github", "repository_id": 42, "repository": "Example/Port",
+            "status": "observed", "stargazers": 0,
+            "attempted_at": "2026-11-29T00:00:00Z", "observed_at": "2026-11-29T00:00:00Z",
+            "fresh_until": "2026-12-06T00:00:00Z"
+        });
+        let github = "https://github.com/example/port";
+        // A real zero is a count, not unknown.
+        let accepted = read(PROJECT_POPULARITY_LISTING_FORMAT, observed.clone(), github).unwrap();
+        assert_eq!(
+            accepted.listings[0]
+                .project_popularity
+                .as_ref()
+                .unwrap()
+                .stargazers,
+            Some(0)
+        );
+        // Older strict readers never receive it; an older format cannot carry it.
+        let older = accepted
+            .export_format(LANDSCAPE_COVER_LISTING_FORMAT)
+            .unwrap();
+        assert!(older.listings[0].project_popularity.is_none());
+        assert!(read(LANDSCAPE_COVER_LISTING_FORMAT, observed.clone(), github).is_err());
+        // Stars belong only to a GitHub project repository.
+        assert!(
+            read(
+                PROJECT_POPULARITY_LISTING_FORMAT,
+                observed.clone(),
+                "https://example.com/project"
+            )
+            .is_err()
+        );
+        // A failed attempt retains the last-good count with its original clock.
+        let mut retained = observed.clone();
+        retained["status"] = json!("unavailable");
+        retained["attempted_at"] = json!("2026-12-20T00:00:00Z");
+        assert!(read(PROJECT_POPULARITY_LISTING_FORMAT, retained, github).is_ok());
+        // A failed first attempt has no count and no invented clocks.
+        let unknown = json!({
+            "provider": "github", "repository_id": null, "repository": "example/port",
+            "status": "unavailable", "stargazers": null,
+            "attempted_at": "2026-11-29T00:00:00Z", "observed_at": null, "fresh_until": null
+        });
+        assert!(read(PROJECT_POPULARITY_LISTING_FORMAT, unknown.clone(), github).is_ok());
+        let invalid = [
+            // A different repository at the old path never shows a count.
+            {
+                let mut value = observed.clone();
+                value["status"] = json!("held");
+                value
+            },
+            // Observed requires a count and an attempt-time success.
+            {
+                let mut value = unknown.clone();
+                value["status"] = json!("observed");
+                value
+            },
+            {
+                let mut value = observed.clone();
+                value["observed_at"] = json!("2026-11-28T00:00:00Z");
+                value
+            },
+            // A count needs its clocks; future success is refused.
+            {
+                let mut value = observed.clone();
+                value["fresh_until"] = json!(null);
+                value
+            },
+            {
+                let mut value = observed.clone();
+                value["attempted_at"] = json!("2026-11-28T00:00:00Z");
+                value["status"] = json!("unavailable");
+                value
+            },
+            {
+                let mut value = observed.clone();
+                value["repository"] = json!("example/port/extra");
+                value
+            },
+        ];
+        for value in invalid {
+            assert!(
+                read(PROJECT_POPULARITY_LISTING_FORMAT, value.clone(), github).is_err(),
+                "{value}"
+            );
+        }
+    }
+
+    #[test]
+    fn upstream_mod_support_is_fenced_github_bound_and_replaced_by_mod_websites() {
+        let read = |format: u32, support: serde_json::Value, project: &str| {
+            let mut row = listing();
+            row["project_url"] = json!(project);
+            row["upstream_mod_support"] = support;
+            CatalogListingDocument::from_json(
+                &json!({"format_version": format, "listings": [row]}).to_string(),
+            )
+        };
+        let support = json!({
+            "provider": "github", "repository_id": 42, "repository": "Example/Port",
+            "readme_path": "docs/README.md",
+            "readme_blob_sha": "0123456789abcdef0123456789abcdef01234567",
+            "line": 12,
+            "statement_sha256": "a".repeat(64),
+            "observed_at": "2026-11-29T00:00:00Z", "fresh_until": "2026-12-27T00:00:00Z"
+        });
+        let github = "https://github.com/example/port";
+        let accepted = read(UPSTREAM_MOD_SUPPORT_LISTING_FORMAT, support.clone(), github).unwrap();
+        assert_eq!(
+            accepted.listings[0]
+                .upstream_mod_support
+                .as_ref()
+                .unwrap()
+                .line,
+            12
+        );
+        // Older strict readers never receive it; an older format cannot carry it.
+        let older = accepted
+            .export_format(PROJECT_POPULARITY_LISTING_FORMAT)
+            .unwrap();
+        assert!(older.listings[0].upstream_mod_support.is_none());
+        assert!(read(PROJECT_POPULARITY_LISTING_FORMAT, support.clone(), github).is_err());
+        // Only the listing's own GitHub project can state it.
+        assert!(
+            read(
+                UPSTREAM_MOD_SUPPORT_LISTING_FORMAT,
+                support.clone(),
+                "https://gitlab.com/example/port"
+            )
+            .is_err()
+        );
+        // A mod website replaces the statement; a listing never carries both.
+        let mut both = listing();
+        both["project_url"] = json!(github);
+        both["upstream_mod_support"] = support.clone();
+        both["mod_portals"] = json!([{
+            "id": "reviewed-gamebanana", "site": "community_site", "name": "GameBanana",
+            "url": "https://gamebanana.com/games/1", "instructions": "Check compatibility."
+        }]);
+        assert!(
+            CatalogListingDocument::from_json(
+                &json!({"format_version": UPSTREAM_MOD_SUPPORT_LISTING_FORMAT, "listings": [both]})
+                    .to_string(),
+            )
+            .is_err()
+        );
+        let invalid = [
+            ("repository_id", json!(0)),
+            ("repository", json!("example/port/extra")),
+            ("readme_path", json!(".github/README.md")),
+            ("readme_path", json!("../README.md")),
+            ("readme_blob_sha", json!("0123")),
+            (
+                "readme_blob_sha",
+                json!("0123456789ABCDEF0123456789ABCDEF01234567"),
+            ),
+            ("statement_sha256", json!("g".repeat(64))),
+            ("line", json!(0)),
+            ("fresh_until", json!("2026-11-28T00:00:00Z")),
+            ("observed_at", json!("yesterday")),
+            ("provider", json!("gitlab")),
+            ("extra", json!(true)),
+        ];
+        for (field, value) in invalid {
+            let mut changed = support.clone();
+            changed[field] = value;
+            assert!(
+                read(UPSTREAM_MOD_SUPPORT_LISTING_FORMAT, changed.clone(), github).is_err(),
+                "{changed}"
+            );
+        }
+    }
+
+    #[test]
+    fn repository_bound_listings_cannot_be_read_or_exported_in_older_formats() {
+        let mut admitted = listing();
+        admitted["id"] = json!("github-890");
+        admitted["project_url"] = json!("https://github.com/example/unknown-port");
+        admitted["release_url"] = json!("https://github.com/example/unknown-port/releases");
+        let mut directory = json!({
+            "format_version": MOD_PORTAL_LISTING_FORMAT,
+            "listings": [listing(), admitted],
+        });
+        assert!(CatalogListingDocument::from_json(&directory.to_string()).is_err());
+        directory["format_version"] = json!(REPOSITORY_BOUND_LISTING_FORMAT);
+        let accepted = CatalogListingDocument::from_json(&directory.to_string()).unwrap();
+        assert_eq!(
+            accepted.listings[1].admitted_github_repository_id(),
+            Some(890)
+        );
+        assert!(
+            accepted
+                .export_format(REPOSITORY_BOUND_LISTING_FORMAT)
+                .is_ok()
+        );
+        assert!(accepted.export_format(MOD_PORTAL_LISTING_FORMAT).is_err());
+
+        directory["listings"][1]["release_url"] =
+            json!("https://github.com/elsewhere/unknown-port/releases");
+        assert!(CatalogListingDocument::from_json(&directory.to_string()).is_err());
+    }
+
+    #[test]
+    fn personal_project_uses_verified_repository_id_before_the_address() {
+        let proposed: PortListing = serde_json::from_value(json!({
+            "id": "github-123",
+            "name": "Fixture port",
+            "summary": "Public repository selected by the player.",
+            "project_url": "https://github.com/example/reused"
+        }))
+        .unwrap();
+        let mut row = proposed.clone();
+        row.id = "github-456".into();
+        let catalog = Catalog::for_user_selected_listing(row.clone()).unwrap();
+        assert!(catalog.require_personal_project_unlisted(&proposed).is_ok());
+
+        row.id = proposed.id.clone();
+        row.project_url = "https://github.com/example/moved".into();
+        let catalog = Catalog::for_user_selected_listing(row.clone()).unwrap();
+        assert!(
+            catalog
+                .require_personal_project_unlisted(&proposed)
+                .is_err()
+        );
+
+        row.id = "legacy-port".into();
+        row.project_url.clone_from(&proposed.project_url);
+        let catalog = Catalog::for_user_selected_listing(row.clone()).unwrap();
+        assert!(
+            catalog
+                .require_personal_project_unlisted(&proposed)
+                .is_err()
+        );
+
+        row.upstream_observation = Some(crate::ListingUpstreamObservation {
+            provider: "github".into(),
+            repository: "example/reused".into(),
+            repository_id: Some(456),
+            status: crate::ListingObservationStatus::Complete,
+            attempted_at: "2026-09-15T06:00:00Z".into(),
+            observed_at: Some("2026-09-15T06:00:00Z".into()),
+            fresh_until: Some("2026-09-15T18:00:00Z".into()),
+            facts_sha256: Some("a".repeat(64)),
+            release_limit: 4,
+            releases: Vec::new(),
+        });
+        let catalog = Catalog::for_user_selected_listing(row.clone()).unwrap();
+        assert!(catalog.require_personal_project_unlisted(&proposed).is_ok());
+
+        row.project_url = "https://github.com/example/moved".into();
+        let observed = row.upstream_observation.as_mut().unwrap();
+        observed.repository = "example/moved".into();
+        observed.repository_id = Some(123);
+        let catalog = Catalog::for_user_selected_listing(row).unwrap();
+        assert!(
+            catalog
+                .require_personal_project_unlisted(&proposed)
+                .is_err()
+        );
+    }
+
+    /// The release-tools signer binds an added legacy row to
+    /// `portcove_listing_carrier::legacy_row_projection` of the compact row;
+    /// preparation binds it to this export. Both must agree on every row.
+    fn assert_signer_projection_matches_export(document: &CatalogListingDocument) {
+        let current = serde_json::to_value(document).unwrap();
+        let legacy = serde_json::to_value(document.export_format(11).unwrap()).unwrap();
+        let (current, legacy) = (
+            current["listings"].as_array().unwrap(),
+            legacy["listings"].as_array().unwrap(),
+        );
+        assert_eq!(current.len(), legacy.len());
+        for (row, exported) in current.iter().zip(legacy) {
+            let mut exported = exported.clone();
+            exported
+                .as_object_mut()
+                .unwrap()
+                .remove("upstream_observation");
+            assert_eq!(
+                portcove_listing_carrier::legacy_row_projection(row),
+                exported,
+                "{}",
+                row["id"]
+            );
+            // A compact row's observation never reaches the legacy row.
+            let mut observed = row.clone();
+            observed["upstream_observation"] = json!({"provider": "github"});
+            assert_eq!(
+                portcove_listing_carrier::legacy_row_projection(&observed),
+                exported
+            );
+        }
+    }
+
+    #[test]
+    fn signer_legacy_row_projection_equals_core_format_eleven_export() {
+        let committed =
+            CatalogListingDocument::from_json(include_str!("../../catalog/listings.json")).unwrap();
+        assert_signer_projection_matches_export(&committed.legacy_fixture());
+
+        // Fixture rows for every format-12+ fact the export removes, and the
+        // omission of a media list that held only typed scenes.
+        let reason = "Fresh acquisition remains held for the documented permissions.";
+        let scene = json!({
+            "id":"igdb-screen","role":"screenshot",
+            "subject":{"kind":"port","port_id":"held-with-scenes"},
+            "caption":"IGDB shot",
+            "url":"https://images.igdb.com/igdb/image/upload/t_720p/fixture.png",
+            "sha256":"b".repeat(64),"width":1280,"height":720,
+            "attribution":"Fixture author","source_url":"https://www.igdb.com/games/fixture",
+            "license":"LicenseRef-IGDB-Terms",
+            "rights_url":"https://www.twitch.tv/p/en/legal/developer-agreement/",
+            "igdb":{"game_id":11,"record_id":21,"kind":"screenshot","image_id":"fixture","game_slug":"fixture"}
+        });
+        let shot = json!({
+            "id":"legacy","role":"screenshot",
+            "subject":{"kind":"port","port_id":"open-with-media"},
+            "caption":"Legacy shot",
+            "url":format!("https://raw.githubusercontent.com/owner/project/{}/shot.png", "a".repeat(40)),
+            "sha256":"a".repeat(64),"width":400,"height":200,
+            "attribution":"Fixture author","source_url":"https://example.com/source",
+            "license":"CC0-1.0","rights_url":"https://example.com/rights"
+        });
+        let mut mixed_scene = scene.clone();
+        mixed_scene["subject"]["port_id"] = json!("open-with-media");
+        let implementation = committed
+            .listings
+            .iter()
+            .find_map(|listing| listing.implementation.clone())
+            .unwrap();
+        let mut held = listing();
+        held["id"] = json!("held-with-scenes");
+        held["download_block_reason"] = json!(reason);
+        held["restrictions"] = json!([{
+            "id":"download","effect":"hold","operations":["download"],
+            "reason":"bundled-game-data","explanation":reason,"tracking_issue":1
+        }]);
+        held["implementation"] = serde_json::to_value(&implementation).unwrap();
+        held["media"] = json!([scene]);
+        held["original_game"] = json!({
+            "format_version": 1,
+            "id": "original-game",
+            "evidence_urls": ["https://example.com/original"],
+            "source_editions": [{
+                "id": "retail",
+                "title": "Retail edition",
+                "evidence_urls": ["https://example.com/retail"],
+                "verified_sources": [{
+                    "game_id": "original-source",
+                    "variant_id": "first-release",
+                    "representation_id": "retail-file-set",
+                }]
+            }, {
+                "id": "other",
+                "title": "Other edition",
+                "evidence_urls": ["https://example.com/other"]
+            }]
+        });
+        let mut open = listing();
+        open["id"] = json!("open-with-media");
+        open["media"] = json!([shot, mixed_scene]);
+        let fixtures = CatalogListingDocument::from_json(
+            &json!({"format_version": RESTRICTION_LISTING_FORMAT, "listings": [held, open, listing()]})
+                .to_string(),
+        )
+        .unwrap();
+        assert_signer_projection_matches_export(&fixtures);
+        let projected = serde_json::to_value(fixtures.export_format(11).unwrap()).unwrap();
+        let held = &projected["listings"][0];
+        for field in ["restrictions", "implementation", "media"] {
+            assert!(held.get(field).is_none(), "{field}");
+        }
+        assert_eq!(held["download_block_reason"], json!(reason));
+        assert!(
+            held["original_game"]["source_editions"][0]
+                .get("verified_sources")
+                .is_none()
+        );
+        assert_eq!(
+            projected["listings"][1]["media"].as_array().unwrap().len(),
+            1
+        );
     }
 
     #[test]
@@ -1719,13 +2708,89 @@ mod tests {
         let mut operational_listing = listing();
         operational_listing["launch_arguments"] = json!(["--run-script"]);
         for document in [
-            json!({"format_version":16,"listings":[listing()]}),
+            json!({"format_version":MAX_LISTING_FORMAT + 1,"listings":[listing()]}),
             json!({"format_version":1,"listings":[listing(),listing()]}),
             json!({"format_version":1,"listings":[unsafe_listing]}),
             json!({"format_version":1,"listings":[operational_listing]}),
         ] {
             assert!(CatalogListingDocument::from_json(&document.to_string()).is_err());
         }
+    }
+
+    #[test]
+    fn observed_implementation_cover_requires_exact_repository_and_capable_reader() {
+        let mut row = listing();
+        row["id"] = json!("github-890");
+        row["project_url"] = json!("https://github.com/example/project");
+        row["release_url"] = json!("https://github.com/example/project/releases");
+        row["artwork"] = json!({
+            "game_id": 17, "cover_id": 31, "image_id": "projectcover",
+            "image_sha256": "a".repeat(64), "game_slug": "project",
+            "match_kind": "port", "observed_github_repository_id": 890
+        });
+        let read = |format, row| {
+            CatalogListingDocument::from_json(
+                &json!({"format_version":format,"listings":[row]}).to_string(),
+            )
+        };
+        assert!(read(ASSIGNED_COVER_LISTING_FORMAT, row.clone()).is_err());
+        let accepted = read(OBSERVED_PROJECT_COVER_LISTING_FORMAT, row.clone()).unwrap();
+        let old_export = accepted
+            .export_format(ASSIGNED_COVER_LISTING_FORMAT)
+            .unwrap();
+        let cover = old_export.listings[0].artwork.as_ref().unwrap();
+        assert_eq!(cover.image_id, "projectcover");
+        assert_eq!(cover.observed_github_repository_id, None);
+
+        row["artwork"]["observed_github_repository_id"] = json!(891);
+        assert!(read(OBSERVED_PROJECT_COVER_LISTING_FORMAT, row.clone()).is_err());
+        let mut legacy = row.clone();
+        legacy["id"] = json!("legacy-project");
+        legacy["artwork"]["observed_github_repository_id"] = json!(MAX_OBSERVED_REPOSITORY_ID + 1);
+        assert!(read(OBSERVED_PROJECT_COVER_LISTING_FORMAT, legacy).is_err());
+        row["artwork"]["observed_github_repository_id"] = json!(890);
+        row["artwork"]["match_kind"] = json!("underlying-game");
+        assert!(read(OBSERVED_PROJECT_COVER_LISTING_FORMAT, row).is_err());
+    }
+
+    #[test]
+    fn official_setup_link_requires_format_and_keeps_external_listing_identity() {
+        let catalog = Catalog::embedded().unwrap();
+        let mut listing = catalog
+            .listing("chameleon-twist-recompiled")
+            .unwrap()
+            .clone();
+        let before = listing.clone();
+        let target = "chameleon-twist-jp-recompiled";
+        listing.official_setup_id = Some(target.into());
+        let document = CatalogListingDocument {
+            format_version: OFFICIAL_SETUP_LISTING_FORMAT,
+            listings: vec![listing],
+        };
+        document.validate().unwrap();
+        let legacy = document.export_format(17).unwrap();
+        assert_eq!(legacy.listings, vec![before]);
+        assert_eq!(
+            portcove_listing_carrier::legacy_row_projection(
+                &serde_json::to_value(&document.listings[0]).unwrap()
+            ),
+            serde_json::to_value(&document.export_format(11).unwrap().listings[0]).unwrap()
+        );
+        let mut invalid = document.clone();
+        invalid.format_version = 17;
+        assert!(invalid.validate().is_err());
+        invalid.format_version = OFFICIAL_SETUP_LISTING_FORMAT;
+        for target in [
+            Some("official/chameleon-twist-jp-recompiled"),
+            Some("chameleon-twist-recompiled"),
+            Some(""),
+        ] {
+            invalid.listings[0].official_setup_id = target.map(str::to_owned);
+            assert!(invalid.validate().is_err());
+        }
+        invalid.listings[0].official_setup_id = Some(target.into());
+        invalid.listings[0].original_game = None;
+        assert!(invalid.validate().is_err());
     }
 
     #[test]
@@ -1883,7 +2948,11 @@ mod tests {
                 expected,
                 "{case}"
             );
-            let exported = projected.listing_document().export_format(12).unwrap();
+            let exported = projected
+                .listing_document()
+                .legacy_fixture()
+                .export_format(12)
+                .unwrap();
             assert_eq!(
                 exported
                     .listings
@@ -2085,8 +3154,11 @@ mod tests {
                 .id,
             "beetle-adventure-racing"
         );
-        // Embedded listings include typed acquisition restrictions.
-        assert_eq!(projected.listing_document().format_version, 15);
+        let embedded = CatalogListingDocument::from_json(EMBEDDED_LISTINGS).unwrap();
+        assert_eq!(
+            projected.listing_document().format_version,
+            embedded.format_version
+        );
     }
 
     #[test]
@@ -2137,6 +3209,20 @@ mod observation_metadata_tests {
             &json!({"format_version":format,"listings":[value]}).to_string(),
         )
     }
+
+    #[test]
+    fn repository_bound_listing_observations_reject_reused_github_paths() {
+        let mut value = listing();
+        value["id"] = json!("github-7");
+        assert!(parse(&value, REPOSITORY_BOUND_LISTING_FORMAT).is_ok());
+
+        value["upstream_observation"]["repository_id"] = json!(8);
+        assert!(parse(&value, REPOSITORY_BOUND_LISTING_FORMAT).is_err());
+
+        value["id"] = json!("observed-project");
+        assert!(parse(&value, REPOSITORY_BOUND_LISTING_FORMAT).is_ok());
+    }
+
     #[test]
     fn descriptive_observation_has_an_explicit_format_fence_and_retains_no_managed_authority() {
         let value = listing();
@@ -2257,6 +3343,36 @@ mod observation_metadata_tests {
         }
     }
     #[test]
+    fn signed_landscape_cover_has_its_own_reader_gate() {
+        let mut row = listing();
+        row["media"] = json!([{
+            "id": "reviewed-wide-art",
+            "role": "landscape_cover",
+            "subject": {"kind": "port", "port_id": "observed-project"},
+            "caption": "Project landscape cover",
+            "url": "https://raw.githubusercontent.com/example/game/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/wide.png",
+            "sha256": "b".repeat(64),
+            "width": 960,
+            "height": 540,
+            "attribution": "Example project",
+            "source_url": "https://github.com/example/game",
+            "license": "CC-BY-4.0",
+            "rights_url": "https://creativecommons.org/licenses/by/4.0/",
+        }]);
+        assert!(parse(&row, OBSERVED_PROJECT_COVER_LISTING_FORMAT).is_err());
+        let accepted = parse(&row, LANDSCAPE_COVER_LISTING_FORMAT).unwrap();
+        assert_eq!(
+            accepted.listings[0].media[0].role,
+            crate::CatalogMediaRole::LandscapeCover
+        );
+        let legacy = accepted
+            .export_format(OBSERVED_PROJECT_COVER_LISTING_FORMAT)
+            .unwrap();
+        assert!(legacy.listings[0].media.is_empty());
+        assert_eq!(legacy.listings[0].id, accepted.listings[0].id);
+    }
+
+    #[test]
     fn combined_advice_and_gitlab_observations_keep_independent_reader_gates() {
         let mut value = listing();
         value["project_url"] = "https://gitlab.com/example/game".into();
@@ -2274,12 +3390,14 @@ mod observation_metadata_tests {
         let retained = Catalog::for_user_selected_listing(document.listings[0].clone()).unwrap();
         assert_eq!(retained.listing_document().format_version, 8);
         assert!(retained.port("observed-project").is_err());
+        assert!(parse(&value, REPOSITORY_BOUND_LISTING_FORMAT).is_ok());
+        let unsupported_format = MAX_LISTING_FORMAT + 1;
         let mut future = document;
-        future.format_version = 16;
+        future.format_version = unsupported_format;
         future.promote_projected_format();
-        assert_eq!(future.format_version, 16);
+        assert_eq!(future.format_version, unsupported_format);
         assert!(future.validate().is_err());
-        assert!(parse(&value, 16).is_err());
+        assert!(parse(&value, unsupported_format).is_err());
     }
 
     #[test]
@@ -2306,10 +3424,8 @@ mod observation_metadata_tests {
     #[test]
     fn references_are_versioned_bounded_and_lossless_in_legacy_listings() {
         let current = CatalogListingDocument::from_json(EMBEDDED_LISTINGS).unwrap();
-        // Typed acquisition restrictions lift the embedded directory to 15.
-        assert_eq!(current.format_version, 15);
         // Start with format 6 to isolate setup references from later fields.
-        let mut document = current.export_format(6).unwrap();
+        let mut document = current.legacy_fixture().export_format(6).unwrap();
         let legacy = document.export_format(5).unwrap();
         for listing in &document.listings {
             if let Some(guide) = &listing.manual_setup {
@@ -2442,5 +3558,59 @@ mod observation_metadata_tests {
                 "descriptions never create a managed port"
             );
         }
+    }
+
+    #[test]
+    fn directory_text_has_a_byte_bound_and_no_listing_count() {
+        // Past the former 10,000-listing ceiling, within the text bound.
+        let listings = (0..10_001)
+            .map(|index| {
+                json!({
+                    "id": format!("listing-{index}"),
+                    "name": "Listing",
+                    "summary": "Description.",
+                    "project_url": "https://example.org/project",
+                })
+            })
+            .collect::<Vec<_>>();
+        let text = json!({"format_version": 15, "listings": listings}).to_string();
+        assert_eq!(
+            CatalogListingDocument::from_json(&text)
+                .unwrap()
+                .listings
+                .len(),
+            10_001
+        );
+        let oversized = format!("{text}{}", " ".repeat(MAX_LISTING_DIRECTORY_TEXT_BYTES));
+        assert!(
+            CatalogListingDocument::from_json(&oversized)
+                .unwrap_err()
+                .message
+                .contains("exceeds its byte limit")
+        );
+        // The bundled directory is parsed without the external text bound,
+        // including above the former 8 MiB ceiling.
+        assert!(CatalogListingDocument::from_trusted_text(&text).is_ok());
+        let summary = "A descriptive listing summary sentence for scale. ".repeat(18);
+        let large = json!({
+            "format_version": 15,
+            "listings": (0..10_001)
+                .map(|index| json!({
+                    "id": format!("listing-{index}"),
+                    "name": "Listing",
+                    "summary": summary.trim(),
+                    "project_url": "https://example.org/project",
+                }))
+                .collect::<Vec<_>>(),
+        })
+        .to_string();
+        assert!(large.len() > 8 * 1024 * 1024);
+        assert_eq!(
+            CatalogListingDocument::from_trusted_text(&large)
+                .unwrap()
+                .listings
+                .len(),
+            10_001
+        );
     }
 }

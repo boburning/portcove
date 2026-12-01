@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "descent-ii-dxx-retro",
+    "project_url": "https://github.com/CDarrow/DXX-Retro",
+    "name": "Descent II / DXX-Retro (CDarrow)",
+    "summary": "A source port of Descent 1 and 2, focused on quality competitive play.  Uncompromising commitment to original gameplay (except where the original sucked).  Based on the Rebirth project.",
+    "issue_number": 7008,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "descent-ii",
+      "evidence_urls": ["https://github.com/CDarrow/DXX-Retro"],
+      "source_editions": [
+        {
+          "id": "descent-ii-pc",
+          "title": "Descent II (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/CDarrow/DXX-Retro/blob/b9e30e92543e098c470be514d17377e0219b3831/d2/INSTALL.txt"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Descent II",
+    "artwork": {
+      "game_id": 668,
+      "cover_id": 565833,
+      "image_id": "coc4ll",
+      "image_sha256": "39ad11455f95ca1af43d6f066ab3e11074769815ebf1844352818d0670950279",
+      "game_slug": "descent-ii",
+      "match_kind": "underlying-game"
+    }
+  }
+}

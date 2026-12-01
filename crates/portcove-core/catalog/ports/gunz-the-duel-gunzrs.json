@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "gunz-the-duel-gunzrs",
+    "project_url": "https://github.com/OpenRsG/GunZRs",
+    "name": "GunZ: The Duel / GunZRs",
+    "summary": "Native PC port of GunZ: The Duel.",
+    "issue_number": 5824,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "gunz-the-duel",
+      "evidence_urls": ["https://github.com/OpenRsG/GunZRs"],
+      "source_editions": []
+    },
+    "original_game_title": "GunZ: The Duel",
+    "artwork": {
+      "game_id": 80594,
+      "cover_id": 119377,
+      "image_id": "co2k41",
+      "image_sha256": "a43202353c57f5d4afc182e586ee83a994c2a7f7409f29e6d53b78021a531fe3",
+      "game_slug": "gunz-the-duel",
+      "match_kind": "underlying-game"
+    }
+  }
+}

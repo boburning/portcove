@@ -4,8 +4,9 @@
 //! replayed over every recorded release fixture in `src/testdata`. A frozen
 //! copy of the selection logic from before typed roles (verbatim from `main`
 //! at d27d2fbb3, renamed with a `legacy_` prefix) is compared with the typed
-//! path. Differences are allowed only for the two named defects and every one
-//! is listed below with its reason.
+//! path. Differences are allowed only for the named defects (wrong host,
+//! foreign-only release and, since #8602, wrong role) and every one is listed
+//! below with its reason.
 
 use std::collections::BTreeSet;
 
@@ -581,6 +582,30 @@ enum Defect {
     /// another host, or tied with one: removing those packages yields the
     /// typed choice.
     WrongHostPackage,
+    /// Legacy selection chose a package whose filename-suggested role the
+    /// typed-role gate holds for this port's adapter (installer, builder,
+    /// compiler, importer, development tool, debug build, source archive and
+    /// other non-runtime roles), or tied with one: removing those packages
+    /// (and other hosts' packages) yields the typed choice or refusal (#8602).
+    WrongRolePackage,
+}
+
+/// Whether the typed-role gate holds this asset for this port and host, with
+/// the same extractability the typed choice uses.
+fn role_held(port: &PortDefinition, platform: Platform, name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    let can_extract = port.reviewed_package_format(platform).is_some()
+        || port.release.requires_tar_xz(platform)
+        || [".zip", ".tar.gz", ".tgz"]
+            .iter()
+            .any(|extension| name.ends_with(extension));
+    let hints = port
+        .release
+        .asset_hints
+        .get(&platform)
+        .cloned()
+        .unwrap_or_default();
+    crate::route_facts::package_role_hold(port.adapter, &name, can_extract, &hints).is_some()
 }
 
 /// The fixture records this port's own repository.
@@ -643,21 +668,66 @@ const EXCEPTIONS_PATH: &str = "src/release/tests/selection_equivalence_exception
 
 /// Ports per adapter with at least one release fixture from their own
 /// repository. Adapters absent here have no own-fixture coverage.
-/// Uncovered: `referenced-disc` (0 of 1 ports) and `upstream-managed-setup`
-/// (0 of 4). Their release facts are not recorded in any fixture, and a
-/// fixture built from authored selectors would invent upstream facts.
+///
+/// `referenced-disc` and `upstream-managed-setup` are covered only by the
+/// synthetic mechanism identities in [`crate::mechanism_fixtures`], whose own
+/// fixture is `mechanism-fixture-releases.json`. Their cataloged ports remain
+/// without recorded release facts (0 of 1 and 0 of 4): a fixture built from
+/// those ports' authored selectors would invent upstream facts.
 const OWN_FIXTURE_COVERAGE: &[(&str, usize)] = &[
     ("generated-cache", 2),
     ("libultraship-portable", 2),
     ("n64-recomp-portable", 3),
     ("native-portable", 49),
     ("psx-recomp-managed", 71),
+    ("referenced-disc", 1),
     ("staged-source-portable", 7),
+    ("upstream-managed-setup", 1),
+];
+
+/// Own-fixture changes the synthetic mechanism fixtures are built to show.
+/// Each fixture's newest release (v3.0.0) holds only mobile or console
+/// packages. Under the frozen legacy rules it stood in front of the older
+/// desktop release on every desktop host; typed roles move the Stable and
+/// Beta candidates to v2.0.0. On Windows the referenced-disc v2.0.0 release
+/// also serves a builder and a debug archive named for Windows: legacy tied
+/// them with the player, and the typed-role gate (#8602) leaves only the
+/// player. Nothing else changes on their own replay.
+const MECHANISM_OWN_DEFECTS: &[&str] = &[
+    "mechanism-fixture-referenced-disc LinuxX86_64 mechanism-fixture-releases.json v3.0.0 Beta ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-referenced-disc LinuxX86_64 mechanism-fixture-releases.json v3.0.0 Stable ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-referenced-disc MacosAarch64 mechanism-fixture-releases.json v3.0.0 Beta ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-referenced-disc MacosAarch64 mechanism-fixture-releases.json v3.0.0 Stable ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-referenced-disc MacosX86_64 mechanism-fixture-releases.json v3.0.0 Beta ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-referenced-disc MacosX86_64 mechanism-fixture-releases.json v3.0.0 Stable ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-referenced-disc WindowsX86_64 mechanism-fixture-releases.json v2.0.0 asset WrongRolePackage",
+    "mechanism-fixture-referenced-disc WindowsX86_64 mechanism-fixture-releases.json v3.0.0 Beta ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-referenced-disc WindowsX86_64 mechanism-fixture-releases.json v3.0.0 Stable ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-upstream-setup LinuxX86_64 mechanism-fixture-releases.json v3.0.0 Beta ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-upstream-setup LinuxX86_64 mechanism-fixture-releases.json v3.0.0 Stable ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-upstream-setup MacosAarch64 mechanism-fixture-releases.json v3.0.0 Beta ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-upstream-setup MacosAarch64 mechanism-fixture-releases.json v3.0.0 Stable ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-upstream-setup MacosX86_64 mechanism-fixture-releases.json v3.0.0 Beta ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-upstream-setup MacosX86_64 mechanism-fixture-releases.json v3.0.0 Stable ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-upstream-setup WindowsX86_64 mechanism-fixture-releases.json v3.0.0 Beta ForeignOnlyReleaseHidesOlderRelease",
+    "mechanism-fixture-upstream-setup WindowsX86_64 mechanism-fixture-releases.json v3.0.0 Stable ForeignOnlyReleaseHidesOlderRelease",
+];
+
+/// Synthetic mechanism ports replayed with the embedded catalog. Each must be
+/// covered by its own fixture and by nothing else.
+const MECHANISM_FIXTURE_PORTS: &[(&str, &str)] = &[
+    ("referenced-disc", crate::mechanism_fixtures::DISC_PORT),
+    (
+        "upstream-managed-setup",
+        crate::mechanism_fixtures::SETUP_PORT,
+    ),
 ];
 
 #[test]
 fn typed_selection_matches_legacy_selection_except_named_defects() {
-    let catalog = crate::Catalog::embedded().unwrap();
+    // Former managed definitions keep their recorded release fixtures in coverage.
+    let catalog = crate::catalog::managed_route_fixture_catalog();
+    let mechanisms = crate::mechanism_fixtures::catalog();
     let lists = fixture_release_lists();
     assert!(
         lists.len() >= 100,
@@ -667,12 +737,14 @@ fn typed_selection_matches_legacy_selection_except_named_defects() {
     let mut exceptions = BTreeSet::new();
     let mut unexplained = Vec::new();
     let mut own_exceptions = Vec::new();
+    let mut mechanism_own = BTreeSet::new();
     let (mut assets_compared, mut candidates_compared) = (0usize, 0usize);
     let mut own_pairs = BTreeSet::new();
     let mut adapters = std::collections::BTreeMap::<String, (BTreeSet<&str>, usize)>::new();
     for port in catalog
         .ports()
         .iter()
+        .chain(mechanisms.ports())
         .filter(|port| port.release.provider == crate::ReleaseSource::Github)
     {
         let adapter = serde_json::to_value(port.adapter)
@@ -681,10 +753,19 @@ fn typed_selection_matches_legacy_selection_except_named_defects() {
             .unwrap()
             .to_owned();
         adapters.entry(adapter.clone()).or_default().1 += 1;
+        let mechanism = MECHANISM_FIXTURE_PORTS.iter().any(|(_, id)| *id == port.id);
         for &platform in &port.platforms {
+            // The synthetic Mac rows qualify these two mechanisms on their own
+            // release facts. Keep the historical cross-replay population for the
+            // synthetic Windows/Linux rows and all production definitions.
+            let mechanism_mac =
+                mechanism && matches!(platform, Platform::MacosAarch64 | Platform::MacosX86_64);
             let mut seen = BTreeSet::new();
             for (fixture, list) in &lists {
                 let own = own_fixture(port, list);
+                if mechanism_mac && !own {
+                    continue;
+                }
                 if own {
                     own_pairs.insert((port.id.as_str(), fixture.as_str()));
                     adapters
@@ -697,6 +778,9 @@ fn typed_selection_matches_legacy_selection_except_named_defects() {
                     |tag: &str, channel: String, defect: Option<Defect>, detail: String| {
                         let row = format!("{} {platform:?} {fixture} {tag} {channel}", port.id);
                         match defect {
+                            Some(defect) if own && mechanism => {
+                                mechanism_own.insert(format!("{row} {defect:?}"));
+                            }
                             Some(_) if own => own_exceptions.push(format!("{row} {detail}")),
                             Some(defect) => {
                                 exceptions.insert(format!("{row} {defect:?}"));
@@ -733,8 +817,29 @@ fn typed_selection_matches_legacy_selection_except_named_defects() {
                             .map(|asset| asset.name.as_str())
                             == new;
                     let new_is_host = new.is_none_or(|name| !legacy_other_host(name, platform));
-                    let defect = (new_is_host && (wrong_host_choice || resolved_tie))
-                        .then_some(Defect::WrongHostPackage);
+                    let wrong_role_choice =
+                        old_name.is_some_and(|name| role_held(port, platform, name));
+                    let runtime_assets = host_assets
+                        .iter()
+                        .filter(|asset| !role_held(port, platform, &asset.name))
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    let legacy_runtime = legacy_choose_asset(port, platform, &runtime_assets)
+                        .ok()
+                        .map(|asset| asset.name.as_str());
+                    let role_tie = old
+                        .as_ref()
+                        .is_err_and(|error| error.code == crate::ErrorCode::Conflict);
+                    let defect = if new_is_host && (wrong_host_choice || resolved_tie) {
+                        Some(Defect::WrongHostPackage)
+                    } else if new_is_host
+                        && (wrong_role_choice || wrong_host_choice || role_tie)
+                        && legacy_runtime == new
+                    {
+                        Some(Defect::WrongRolePackage)
+                    } else {
+                        None
+                    };
                     record(
                         &release.tag_name,
                         "asset".into(),
@@ -824,6 +929,24 @@ fn typed_selection_matches_legacy_selection_except_named_defects() {
         own_coverage, OWN_FIXTURE_COVERAGE,
         "own-fixture coverage changed"
     );
+    // The synthetic fixtures deliberately contain a newest release with only
+    // mobile and console packages; their own replay shows the named defect
+    // fixed and nothing else.
+    assert_eq!(
+        mechanism_own.iter().map(String::as_str).collect::<Vec<_>>(),
+        MECHANISM_OWN_DEFECTS,
+        "mechanism fixture own-replay changes"
+    );
+    for (adapter, port) in MECHANISM_FIXTURE_PORTS {
+        let covered = &adapters[*adapter].0;
+        assert!(covered.contains(port), "{port} lacks its own fixture");
+        let fixtures = own_pairs
+            .iter()
+            .filter(|(id, _)| id == port)
+            .map(|(_, fixture)| *fixture)
+            .collect::<Vec<_>>();
+        assert_eq!(fixtures, ["mechanism-fixture-releases.json"], "{port}");
+    }
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(EXCEPTIONS_PATH);
     let actual = exceptions.iter().cloned().collect::<Vec<_>>().join("\n") + "\n";
     if std::env::var_os("PORTCOVE_WRITE_SELECTION_EQUIVALENCE").is_some() {
@@ -845,4 +968,80 @@ fn typed_selection_matches_legacy_selection_except_named_defects() {
         Vec::<&&str>::new(),
         "listed exceptions no longer occur"
     );
+}
+
+/// The typed-role gate on every desktop host, independent of the host the
+/// suite runs on: with every recorded decoy served, each mechanism port picks
+/// its own host package, and each decoy alone (renamed for that host) is
+/// refused, with `wrong-role` exactly when its role is the reason (#8602).
+#[test]
+fn mechanism_routes_select_only_their_host_package_on_every_desktop_host() {
+    use crate::mechanism_fixtures as fixture;
+    let catalog = fixture::catalog();
+    let lists = fixture::release_lists();
+    for (port_id, member, asset_name) in [
+        (
+            fixture::SETUP_PORT,
+            "upstream_setup",
+            fixture::setup_asset_name as fn(Platform) -> String,
+        ),
+        (
+            fixture::DISC_PORT,
+            "referenced_disc",
+            fixture::disc_asset_name as fn(Platform) -> String,
+        ),
+    ] {
+        let port = catalog.port(port_id).unwrap();
+        let releases: Vec<GithubRelease> = serde_json::from_value(lists[member].clone()).unwrap();
+        let v2 = releases
+            .iter()
+            .find(|release| release.tag_name == "v2.0.0")
+            .unwrap();
+        for platform in fixture::PLATFORMS {
+            let context = format!("{port_id} {platform:?}");
+            let chosen = choose_asset(port, platform, &v2.assets).unwrap();
+            assert_eq!(chosen.name, asset_name(platform), "{context}");
+            let token = fixture::asset_token(platform);
+            for decoy in &v2.assets {
+                if fixture::PLATFORMS
+                    .iter()
+                    .any(|&target| decoy.name == asset_name(target))
+                {
+                    if decoy.name != chosen.name {
+                        let error =
+                            choose_asset(port, platform, std::slice::from_ref(decoy)).unwrap_err();
+                        assert_eq!(
+                            error.code,
+                            crate::ErrorCode::NotFound,
+                            "{context} {}",
+                            decoy.name
+                        );
+                    }
+                    continue;
+                }
+                let mut renamed = decoy.clone();
+                renamed.name = decoy.name.replace("windows-x64", token);
+                let error =
+                    choose_asset(port, platform, std::slice::from_ref(&renamed)).unwrap_err();
+                assert_eq!(
+                    error.code,
+                    crate::ErrorCode::NotFound,
+                    "{context} {}",
+                    renamed.name
+                );
+                let installer_exe =
+                    renamed.name.ends_with(".exe") && platform == Platform::WindowsX86_64;
+                let role_held = renamed.name.ends_with("-source.tar.gz")
+                    || installer_exe
+                    || renamed.name.contains("-builder-")
+                    || renamed.name.ends_with("-debug.zip");
+                assert_eq!(
+                    error.details.get("route_hold").map(String::as_str),
+                    role_held.then_some("wrong-role"),
+                    "{context} {}",
+                    renamed.name
+                );
+            }
+        }
+    }
 }

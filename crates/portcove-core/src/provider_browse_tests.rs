@@ -2,6 +2,33 @@ use super::*;
 use crate::GameBananaClient;
 use crate::{ErrorCode, retained_build::tests::fixture, test_http::serve_http_bytes};
 
+#[test]
+fn reviewed_provider_remains_browsable_without_an_installed_setup() {
+    let (_temporary, mut service, _) = fixture();
+    let mut document = service.catalog().authoritative_document();
+    let port = document
+        .ports
+        .iter_mut()
+        .find(|port| port.id == "shipwright")
+        .unwrap();
+    port.mod_provider_bindings = Some(vec![crate::ModProviderBinding::Gamebanana {
+        game_id: 32001,
+    }]);
+    service.replace_catalog_for_test(crate::Catalog::from_document(document).unwrap());
+    let port_id = "shipwright";
+    for view in [
+        service.preview_mod_handoff(port_id).unwrap(),
+        service.preview_mod_setups(port_id).unwrap(),
+        service.mod_setups(port_id).unwrap(),
+    ] {
+        assert_eq!(view.provider.as_deref(), Some("gamebanana"));
+        assert!(!view.supported);
+        assert!(view.inventory.is_none());
+        assert!(view.current_install_id.is_none());
+        assert!(view.package_types.is_empty());
+    }
+}
+
 fn json_response(body: &str) -> Vec<u8> {
     format!(
         "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -220,11 +247,13 @@ async fn browsing_follows_provider_continuation_past_fifty_and_handles_an_empty_
 }
 
 #[tokio::test]
-async fn oversized_thunderstore_community_has_a_direct_browse_handoff() {
+async fn a_thunderstore_response_over_its_request_bound_has_a_direct_browse_handoff() {
+    // A community is read in bounded chunks of any number; one response that
+    // exceeds the per-request bound still fails closed with the community link.
     let (_temporary, service, _) = fixture();
     let response = format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-        crate::release::PROVIDER_JSON_MAX_BYTES + 1,
+        "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        crate::thunderstore::MAX_COMPRESSED_BYTES + 1,
     ).into_bytes();
     let (root, _, server) = serve_http_bytes(vec![response]);
     let client = ProviderClient::Thunderstore {

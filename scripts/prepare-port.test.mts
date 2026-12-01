@@ -15,41 +15,41 @@ import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runCheckedGit } from "./checked-git.mts";
 import test from "node:test";
-import { compactOpenGoalSetup, projectOpenGoalSetup } from "./catalog-opengoal-setup.mts";
-import { projectOpenMohaaPortable } from "./catalog-openmohaa-portable.mts";
-import { projectOpenXPortable } from "./catalog-openx-portable.mts";
-import { projectCrispyDoomWindowsPersistence } from "./catalog-crispy-doom-windows-persistence.mts";
-import { projectRsdkv4PortableData } from "./catalog-rsdkv4-portable-data.mts";
-import { projectGen2RecompWindowsPersistence } from "./catalog-gen2recomp-windows-persistence.mts";
-import { projectChocolateFamilyWindowsPersistence } from "./catalog-chocolate-family-windows-persistence.mts";
 import { projectN64RecompPersistence } from "./catalog-n64-recomp-persistence.mts";
-import { projectRazeWindowsProfile } from "./catalog-raze-windows-profile.mts";
 import { projectReviewedFlatPackageLayout } from "./catalog-reviewed-flat-package-layout.mts";
 import {
   collectPortFacts,
   githubRepository,
   githubReleaseRepository,
+  observeLauncherModPortals,
+  desktopReleaseAsset,
 } from "./port-upstream-facts.mts";
 import {
   preparePort,
+  prepareDiscoveryListingAdditions,
   prepareArtworkBatch,
+  prepareSharedCoverBatch,
   prepareListingObservations,
   portablePreparationFeedback,
   downloadPreparationFeedback,
   canonicalPreparationFeedback,
   declarativePreparationFeedback,
+  discoveryEvidencePortIndexes,
 } from "./prepare-port.mts";
 import { checkedAuthoredPort, readCatalogSource } from "./catalog-authoring.mts";
 import { observationHash } from "./upstream-observer.mts";
+import { lineageDecisionDigest } from "./upstream-lineage.mts";
+import { listingProviderIdentity, listingTagNamespace } from "./listing-upstream-observation.mts";
+import { encodeCompactListing } from "./listing-directory-carrier.mts";
 import { isRecord } from "./runtime-values.mts";
 import { createIgdbInspector } from "./inspect-igdb-artwork.mts";
 import { projectPsxManagedWindows } from "./catalog-psx-managed-windows.mts";
-import { projectReflectionHlePortablePaths } from "./catalog-portable-reflectionhle.mts";
-import { projectAlephOnePinnedWindows } from "./catalog-alephone-pinned-windows.mts";
 import { coreProposalInspector, type ListingReceipt } from "./catalog-authoring-inspector.mts";
 import type { AuthoredPort, CatalogPort } from "./catalog-authoring.mts";
 import { managedSetupReleaseAdvice } from "./catalog-setup-release-advice.mts";
+import { scheduledDiscoveryReplayReceipt } from "./discovery-admission-receipt.mts";
 
 void test("managed setup release advice reports exact actions without changing evidence", () => {
   const releaseBase = "https://github.com/example/fixture/releases";
@@ -405,49 +405,6 @@ void test("portable preparation separates complete hint observations from lifecy
       { assets_complete: true, assets: [] },
     ),
     undefined,
-  );
-});
-
-void test("Raze preparation retains the explicit archive and persistence observations", () => {
-  const record: AuthoredPort = {
-    format_version: 1,
-    listing: {
-      id: "blood-raze",
-      name: "Blood (Raze)",
-      summary: "Fixture",
-      project_url: "https://github.com/ZDoom/Raze",
-    },
-    raze_windows_profile_v1: true,
-    integration: {
-      adapter: "native-portable",
-      platforms: ["windows-x86-64"],
-      channels: ["stable"],
-      release: { repository: "ZDoom/Raze" },
-    },
-  };
-  const explicit = structuredClone(record);
-  delete explicit.raze_windows_profile_v1;
-  explicit.integration!.release = {
-    repository: "ZDoom/Raze",
-    asset_hints: { "windows-x86-64": ["Raze-", "-windows.zip"] },
-  };
-  explicit.integration!.persistent_paths = [
-    "raze_portable.ini",
-    "Save",
-    "Screenshots",
-    "Demos",
-    "autoexec.cfg",
-  ];
-  const facts = {
-    assets_complete: true,
-    assets: [{ name: "Raze-1.9.0-windows.zip" }, { name: "Raze-1.9.0-linux.tar.gz" }],
-  };
-  const feedback = portablePreparationFeedback(record, facts)!;
-  assert.deepEqual(feedback, portablePreparationFeedback(explicit, facts));
-  assert.equal(feedback.platforms[0]?.hint_matches.length, 1);
-  assert.equal(
-    declarativePreparationFeedback(record).projections[0]?.field,
-    "raze_windows_profile_v1",
   );
 });
 
@@ -871,6 +828,1016 @@ void test("complete selected-release observations reuse exact assets and do not 
   }
 });
 
+void test("discovery listing batch keeps independent additions and never replaces accepted records", async (context) => {
+  const f = fixture();
+  try {
+    const claim = (id: string, repository: string, repository_id: number) => ({
+      id,
+      project_url: `https://github.com/${repository}`,
+      repository_id,
+      evidence_sha256: "a".repeat(64),
+    });
+    const handoff = {
+      format: "portcove-discovery-listing-handoff",
+      format_version: 1,
+      candidates: [
+        claim("dcs-moved", "moved/crawl", 23038334),
+        claim("dcs-reused", "crawl/crawl", 777),
+        claim("warioland4", "moved/crawl", 23038334),
+        claim("first-new-port", "example/fixture", metadata.id),
+        claim("second-new-port", "example/second", 124),
+        claim("third-new-port", "example/third", 125),
+        claim("overlap-one", "example/overlap", 126),
+        claim("overlap-two", "other/relocated", 126),
+        claim("launcher-as-port", "xander-haj/lawn", 127),
+        claim("release-mirror-as-port", "sonicdcer/DNZHRecomp", 128),
+      ],
+    };
+    const options = {
+      catalogRoot,
+      outputDirectory: join(f.root, "discovery-listings"),
+      handoff,
+      facts: {
+        now: () => Date.parse("2026-11-26T00:00:00Z"),
+        fetcher: f.fetcher((url) => {
+          if (url.endsWith("/example/fixture")) return json({ ...metadata, private: false });
+          if (url.endsWith("/example/second"))
+            return json({ ...metadata, id: 555, full_name: "example/second", private: false });
+          if (url.endsWith("/example/third"))
+            return json({ ...metadata, id: 125, full_name: "example/third", private: false });
+          return new Response(null, { status: 404 });
+        }),
+      },
+    };
+    const { report } = await prepareDiscoveryListingAdditions(options);
+    assert.deepEqual(report.changed_records, ["first-new-port", "third-new-port"]);
+    assert.equal(report.operational_changed, false);
+    assert.deepEqual(
+      report.outcomes.map(({ status }) => status),
+      [
+        "already-cataloged",
+        "held",
+        "held",
+        "prepared",
+        "held",
+        "prepared",
+        "held",
+        "held",
+        "held",
+        "held",
+      ],
+    );
+    assert.equal(f.requests.length, 3);
+    assert.deepEqual(JSON.parse(readFileSync(report.files.records[0]!.path, "utf8")), {
+      format_version: 1,
+      upstream_lineage: {
+        format_version: 1,
+        target_key: "first-new-port",
+        origin: { project_url: project, repository: { host: "github.com", id: "123" } },
+        decisions: [],
+      },
+      original_game_review: {
+        disposition: "unresolved",
+        reason: "Repository evidence does not establish an exact original game or source edition.",
+        evidence_urls: [project],
+      },
+      listing: {
+        id: "first-new-port",
+        name: "fixture",
+        project_url: project,
+        listed_at: "2026-11-26",
+        release_url: `${project}/releases`,
+        summary: metadata.description,
+      },
+    });
+    const accepted = readCatalogSource(catalogRoot);
+    const directory: unknown = JSON.parse(readFileSync(report.files.listings, "utf8"));
+    assert.ok(isRecord(directory) && Array.isArray(directory.listings));
+    assert.equal(directory.listings.length, accepted.directory.listings.length + 2);
+    assert.equal(report.accepted_listings_sha256, observationHash(accepted.directory));
+    assert.equal(report.admission, null);
+    const approval = {
+      format: "portcove-discovery-listing-approval",
+      format_version: 1,
+      ...report.admission_binding,
+      approved_ids: ["third-new-port"],
+    };
+    await assert.rejects(
+      prepareDiscoveryListingAdditions({ ...options, approval: { document: approval } }),
+      /requires a trusted Core validator/u,
+    );
+    const validatorCli = join(f.root, "selected-cli");
+    writeFileSync(validatorCli, "inert listing validator fixture");
+    await assert.rejects(
+      prepareDiscoveryListingAdditions({
+        ...options,
+        validatorCli,
+        approval: { document: { ...approval, source_sha256: "0".repeat(64) } },
+      }),
+      /does not match the handoff and catalog source/u,
+    );
+    await assert.rejects(
+      prepareDiscoveryListingAdditions({
+        ...options,
+        validatorCli,
+        approval: { document: { ...approval, approved_ids: ["unknown-port"] } },
+      }),
+      /must name unique IDs from the exact handoff/u,
+    );
+    let approved;
+    context.mock.method(childProcess, "spawnSync", (artifact: string, args: string[]) => {
+      assert.equal(readFileSync(artifact, "utf8"), "inert listing validator fixture");
+      assert.deepEqual(args.slice(-3, -1), ["inspect-listings", "--path"]);
+      const data: unknown = JSON.parse(readFileSync(args.at(-1)!, "utf8"));
+      return { status: 0, signal: null, stdout: JSON.stringify({ data }), stderr: "" };
+    });
+    syncBuiltinESMExports();
+    try {
+      approved = await prepareDiscoveryListingAdditions({
+        ...options,
+        validatorCli,
+        approval: { document: approval },
+      });
+    } finally {
+      context.mock.restoreAll();
+      syncBuiltinESMExports();
+    }
+    assert.deepEqual(approved.report.changed_records, ["third-new-port"]);
+    assert.equal(
+      (approved.report.listing_validation as ListingReceipt).listings.length,
+      accepted.directory.listings.length + 1,
+    );
+    const admission = approved.report.admission;
+    assert.ok(admission);
+    const patch = readFileSync(admission.path);
+    assert.equal(createHash("sha256").update(patch).digest("hex"), admission.sha256);
+    const apply = childProcess.spawnSync("git", ["apply", "--numstat", admission.path], {
+      cwd: dirname(dirname(dirname(catalogRoot))),
+      encoding: "utf8",
+    });
+    assert.equal(apply.status, 0, apply.stderr);
+    assert.match(
+      apply.stdout.trim(),
+      /^\d+\t0\tcrates\/portcove-core\/catalog\/ports\/third-new-port\.json$/u,
+    );
+    await assert.rejects(
+      prepareDiscoveryListingAdditions({
+        ...options,
+        handoff: {
+          ...handoff,
+          candidates: [{ ...handoff.candidates[0], integration: { adapter: "native-portable" } }],
+        },
+      }),
+      /requires a stable ID, public repository and evidence digest/u,
+    );
+    assert.equal(f.requests.length, 4);
+  } finally {
+    f.clean();
+  }
+});
+
+void test("a first-party game desktop entry can establish source-port scope without a manifest", async (t) => {
+  const f = fixture();
+  t.after(f.clean);
+  const commit = "c".repeat(40);
+  const tree = "d".repeat(40);
+  const good =
+    "[Desktop Entry]\nName=Fixture\nType=Application\nExec=fixture %F\nCategories=Game;ActionGame;\n";
+  for (const [index, scenario] of [
+    { state: "eligible" },
+    { state: "held", text: good.replace("Categories=Game", "Categories=Utility") },
+    { state: "held", text: good.replace("Categories=Game", "Categories=Utility\\;Game") },
+    { state: "held", text: good.replace("fixture %F", "sh -c fixture") },
+    { state: "held", text: good.replace("fixture %F", "fix-ture") },
+    { state: "held", text: `${good}Exec = fixture\n` },
+    { state: "held", text: `${good}Hidden = true\n` },
+    { state: "held", text: `${good}DBusActivatable=true\n` },
+    { state: "restricted", text: good.replace("Name=Fixture", "Name=ScummVM fixture") },
+    { state: "held", path: "tests/fixtures/fixture.desktop" },
+    { state: "held", truncated: true },
+    { state: "held", duplicate: true },
+    { state: "held", incorrectDigest: true },
+    { state: "held", noTopic: true },
+    { state: "held", fork: true },
+  ].entries()) {
+    const path = scenario.path ?? "data/fixture.desktop";
+    const bytes = Buffer.from(scenario.text ?? good);
+    const blob = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+    const entry = { path, type: "blob", mode: "100644", sha: blob };
+    const facts = await collectPortFacts({
+      projectUrl: "https://github.com/example/fixture",
+      expectedRepositoryId: 123,
+      route: "listing",
+      discoveryScope: true,
+      cacheDirectory: join(f.root, `case-${index}`),
+      fetcher: f.fetcher((input) => {
+        const url = new URL(input);
+        if (url.pathname === "/repos/example/fixture")
+          return json({
+            ...metadata,
+            private: false,
+            fork: scenario.fork ?? false,
+            mirror_url: null,
+            topics: scenario.noTopic ? [] : ["source-port"],
+          });
+        assert.ok(url.pathname.startsWith("/repositories/123/"));
+        if (url.pathname.endsWith("/commits"))
+          return json([{ sha: commit, commit: { tree: { sha: tree } } }]);
+        if (url.pathname.endsWith(`/git/trees/${tree}`)) {
+          if (!url.search) return json({ sha: tree, truncated: false, tree: [] });
+          assert.equal(url.search, "?recursive=1");
+          return json({
+            sha: tree,
+            truncated: scenario.truncated ?? false,
+            tree: scenario.duplicate ? [entry, { ...entry, path: "other.desktop" }] : [entry],
+          });
+        }
+        assert.equal(url.pathname, `/repositories/123/contents/${path}`);
+        assert.equal(url.search, `?ref=${commit}`);
+        return json({
+          path,
+          type: "file",
+          encoding: "base64",
+          content: bytes.toString("base64"),
+          size: bytes.length,
+          sha: scenario.incorrectDigest ? "2".repeat(40) : blob,
+        });
+      }),
+    });
+    assert.equal(facts.discovery_scope?.state, scenario.state, `case ${index}`);
+    if (index === 0) {
+      assert.equal(facts.discovery_scope?.state, "eligible");
+      assert.ok("desktop_entry" in facts.discovery_scope);
+      assert.equal(facts.discovery_scope.evidence_path, path);
+      assert.equal(facts.discovery_scope.repository_id, 123);
+      assert.equal(facts.discovery_scope.desktop_entry_blob, blob);
+      assert.deepEqual(facts.discovery_scope.desktop_entry, {
+        format: 1,
+        category: "Game",
+        names_scummvm: false,
+      });
+      assert.doesNotMatch(JSON.stringify(facts.discovery_scope), /fixture %F/u);
+    }
+  }
+});
+
+void test("scheduled discovery scope binds first-party manifest bytes and keeps independent results", async (context) => {
+  const f = fixture();
+  try {
+    const sha = "a".repeat(40);
+    const tree = "c".repeat(40);
+    const candidates = [
+      "eligible",
+      "missing",
+      "fork",
+      "wrong-bytes",
+      "scummvm",
+      "legacy",
+      "symlink",
+      "multi",
+      "truncated",
+      "unknown-mirror",
+      "bad-tree",
+      "provider-missing-file",
+      "launcher",
+      "launcher-foreign",
+      "launcher-multigame",
+      "launcher-unsafe",
+      "launcher-excluded-program",
+      "launcher-optional",
+      "launcher-nongame",
+      "launcher-extra-game",
+      "launcher-excluded-title",
+      "launcher-primary-conflict",
+      "launcher-partial-mods",
+      "launcher-legacy",
+      "launcher-legacy-mixed-inputs",
+      "launcher-legacy-update",
+    ].map((name, index) => ({
+      id: `github-${80_000 + index}`,
+      project_url: `https://github.com/fixture/${name}`,
+      repository_id: 80_000 + index,
+      evidence_sha256: "b".repeat(64),
+    }));
+    const handoff = { format: "portcove-discovery-listing-handoff", format_version: 1, candidates };
+    const validatorCli = join(f.root, "fixture-cli");
+    writeFileSync(validatorCli, "inert");
+    const spawn = childProcess.spawnSync;
+    let refuse = false;
+    let scheduledReader = true;
+    context.mock.method(
+      childProcess,
+      "spawnSync",
+      (artifact: string, args: string[], options: { env: NodeJS.ProcessEnv }) => {
+        if (artifact === "git") return spawn(artifact, args, options);
+        if (scheduledReader)
+          assert.deepEqual(Object.keys(options.env).sort(), ["HOME", "PATH", "TMPDIR"]);
+        if (refuse)
+          return { status: 1, signal: null, stdout: "", stderr: "fixture refuses this format" };
+        assert.deepEqual(args.slice(-3, -1), ["inspect-listings", "--path"]);
+        const data: unknown = JSON.parse(readFileSync(args.at(-1)!, "utf8"));
+        return { status: 0, signal: null, stdout: JSON.stringify({ data }), stderr: "" };
+      },
+    );
+    syncBuiltinESMExports();
+    let validatorRequests = 0;
+    const options: Parameters<typeof prepareDiscoveryListingAdditions>[0] = {
+      catalogRoot,
+      outputDirectory: join(f.root, "automatic-scope"),
+      handoff,
+      automaticScope: true,
+      acquireValidator: async () => {
+        assert.ok(f.requests.length > 0);
+        validatorRequests++;
+        return {
+          cli: validatorCli,
+          receipt: { version: "fixture" },
+          sha256: createHash("sha256").update("inert").digest("hex"),
+          version: "fixture",
+        };
+      },
+      facts: {
+        now: () => Date.parse("2026-11-26T00:00:00Z"),
+        fetcher: f.fetcher((url) => {
+          const candidate = candidates.find(({ project_url }) =>
+            url.endsWith(project_url.slice("https://github.com".length)),
+          );
+          if (candidate) {
+            return json({
+              id: candidate.repository_id,
+              private: false,
+              fork: candidate.project_url.endsWith("/fork"),
+              ...(candidate.project_url.endsWith("/unknown-mirror") ? {} : { mirror_url: null }),
+              default_branch: "main",
+              full_name: new URL(candidate.project_url).pathname.slice(1),
+            });
+          }
+          const match = /\/repositories\/(\d+)\/(.*)$/u.exec(url);
+          if (!match) assert.fail(`Unexpected provider request ${url}`);
+          const selected = candidates.find(
+            ({ repository_id }) => repository_id === Number(match[1]),
+          );
+          if (!selected || /\/(?:fork|unknown-mirror)$/u.test(selected.project_url))
+            assert.fail("Unbound or fork metadata request");
+          if (match[2] === "commits?per_page=1")
+            return json([{ sha, commit: { tree: { sha: tree } } }]);
+          const name = selected.project_url.split("/").at(-1);
+          const primaryConflict = name === "launcher-primary-conflict";
+          const launcher = name?.startsWith("launcher") === true && !primaryConflict;
+          const manifestPath = launcher
+            ? "recomplauncher.json"
+            : name === "legacy"
+              ? ".recomp-board.json"
+              : ".recomp.json";
+          const bytes = Buffer.from(
+            JSON.stringify(
+              launcher
+                ? {
+                    format: 1,
+                    repo: name === "launcher-foreign" ? "fixture/other" : `fixture/${name}`,
+                    ...(name === "launcher-excluded-title" ? { name: "ScummVM example" } : {}),
+                    ...(name === "launcher-legacy" || name === "launcher-legacy-update"
+                      ? {
+                          game: {
+                            kind: "iso",
+                            label: "Original game copy",
+                            check: { iso9660: "SCUS_944.26" },
+                            ...(name === "launcher-legacy-update"
+                              ? { update: { label: "Required update copy", into: "update" } }
+                              : {}),
+                          },
+                        }
+                      : {
+                          inputs: [
+                            {
+                              id: "game",
+                              label: "Original game disc image",
+                              ...(name === "launcher-optional" ? { optional: true } : {}),
+                              ...(name === "launcher-nongame" ? { role: "key" } : {}),
+                              formats: [{ type: "file" }],
+                              check: { iso9660: "SLUS_206.51" },
+                            },
+                            ...(name === "launcher-extra-game"
+                              ? [
+                                  {
+                                    id: "extra",
+                                    label: "Other original game",
+                                    formats: [{ type: "file" }],
+                                  },
+                                ]
+                              : []),
+                          ],
+                        }),
+                    ...(name === "launcher-legacy-mixed-inputs"
+                      ? { game: { label: "Second game" } }
+                      : {}),
+                    start: {
+                      program: [
+                        name === "launcher-unsafe"
+                          ? "../outside.exe"
+                          : name === "launcher-excluded-program"
+                            ? "scummvm_x64.exe"
+                            : "bin/unknown-port.exe",
+                      ],
+                      args: ["--original", "{input:game}"],
+                    },
+                    ...(name === "launcher-multigame" ? { games: [{ id: "other" }] } : {}),
+                    mods: {
+                      thunderstore: name === "launcher-partial-mods" ? "../other" : "fixture-mods",
+                      gamebanana: 12345,
+                      loader: "nrm",
+                      data: "PrivateFixtureDirectory",
+                    },
+                  }
+                : {
+                    game: "Fixture game",
+                    type: primaryConflict ? "framework" : "recomp",
+                    system: "SNES",
+                    ...(selected.project_url.endsWith("/scummvm") ? { toolchain: "ScummVM" } : {}),
+                  },
+            ),
+          );
+          const digest = createHash("sha1")
+            .update(`blob ${bytes.length}\0`)
+            .update(bytes)
+            .digest("hex");
+          if (match[2] === `git/trees/${tree}`) {
+            const entries =
+              name === "missing"
+                ? []
+                : [
+                    {
+                      path: manifestPath,
+                      type: "blob",
+                      mode: name === "symlink" ? "120000" : "100644",
+                      sha: digest,
+                    },
+                  ];
+            if (name === "multi")
+              entries.push({ path: ".recomp-2.json", type: "blob", mode: "100644", sha: digest });
+            if (primaryConflict)
+              entries.push({
+                path: "recomplauncher.json",
+                type: "blob",
+                mode: "100644",
+                sha: "d".repeat(40),
+              });
+            return json({
+              sha: tree,
+              tree: name === "bad-tree" ? [...entries, null] : entries,
+              truncated: name === "truncated",
+            });
+          }
+          assert.ok(!["missing", "symlink", "multi", "truncated", "bad-tree"].includes(name!));
+          assert.equal(match[2], `contents/${manifestPath}?ref=${sha}`);
+          if (name === "provider-missing-file") return new Response(null, { status: 404 });
+          if (name === "wrong-bytes") bytes[10] = bytes[10]! ^ 1;
+          return json({
+            type: "file",
+            path: manifestPath,
+            encoding: "base64",
+            size: bytes.length,
+            content: bytes.toString("base64"),
+            sha: digest,
+          });
+        }),
+      },
+    };
+    const { report } = await prepareDiscoveryListingAdditions(options);
+    assert.deepEqual(report.changed_records, [
+      "github-80000",
+      "github-80005",
+      "github-80012",
+      "github-80022",
+      "github-80023",
+    ]);
+    assert.deepEqual(
+      report.outcomes.map(({ status }) => status),
+      [
+        "prepared",
+        "held",
+        "held",
+        "held",
+        "restricted",
+        "prepared",
+        "held",
+        "held",
+        "held",
+        "held",
+        "held",
+        "unavailable",
+        "prepared",
+        "held",
+        "held",
+        "held",
+        "restricted",
+        "held",
+        "held",
+        "held",
+        "restricted",
+        "held",
+        "prepared",
+        "prepared",
+        "held",
+        "held",
+      ],
+    );
+    assert.equal(report.automatic_scope_policy, "github-primary-game-scope/7");
+    assert.ok(report.admission);
+    assert.deepEqual(report.released_validation, {
+      status: "validated",
+      receipt: { version: "fixture" },
+    });
+    const held = await prepareDiscoveryListingAdditions({
+      ...options,
+      outputDirectory: join(f.root, "held-only"),
+      handoff: { ...handoff, candidates: [candidates[1]] },
+    });
+    assert.equal(validatorRequests, 1);
+    assert.equal(held.report.released_validation, undefined);
+    assert.equal(held.report.admission, null);
+    context.mock.method(console, "error", () => {});
+    const deferred = await prepareDiscoveryListingAdditions({
+      ...options,
+      outputDirectory: join(f.root, "validator-unavailable"),
+      handoff: { ...handoff, candidates: [candidates[0]] },
+      async acquireValidator() {
+        throw new Error("Fixture reader acquisition failed");
+      },
+    });
+    assert.deepEqual(deferred.report.released_validation, { status: "deferred-unavailable" });
+    assert.deepEqual(deferred.report.changed_records, ["github-80000"]);
+    assert.equal(deferred.report.admission, null);
+    refuse = true;
+    const independent = await prepareDiscoveryListingAdditions({
+      ...options,
+      outputDirectory: join(f.root, "core-refuses-format"),
+      handoff: { ...handoff, candidates: [candidates[0]] },
+    });
+    assert.deepEqual(independent.report.released_validation, {
+      status: "deferred-core-inspection",
+    });
+    assert.deepEqual(independent.report.changed_records, ["github-80000"]);
+    assert.equal(independent.report.admission, null);
+    assert.equal(report.operational_changed, false);
+    const result = checkedAuthoredPort(
+      JSON.parse(readFileSync(report.files.records[0]!.path, "utf8")),
+    );
+    assert.equal(
+      result.original_game_review?.evidence_urls[1],
+      `https://github.com/fixture/eligible/blob/${sha}/.recomp.json`,
+    );
+    assert.equal(result.listing.original_game, undefined);
+    assert.equal(result.integration, undefined);
+    const declared = checkedAuthoredPort(
+      JSON.parse(readFileSync(report.files.records[2]!.path, "utf8")),
+    );
+    assert.equal(
+      declared.original_game_review?.evidence_urls[1],
+      `https://github.com/fixture/launcher/blob/${sha}/recomplauncher.json`,
+    );
+    assert.equal(declared.listing.original_game, undefined);
+    assert.equal(declared.integration, undefined);
+    assert.equal(declared.listing.mod_portals, undefined);
+    const partial = checkedAuthoredPort(
+      JSON.parse(readFileSync(report.files.records[3]!.path, "utf8")),
+    );
+    assert.equal(partial.listing.mod_portals, undefined);
+    const legacy = checkedAuthoredPort(
+      JSON.parse(readFileSync(report.files.records[4]!.path, "utf8")),
+    );
+    assert.equal(
+      legacy.original_game_review?.evidence_urls[1],
+      `https://github.com/fixture/launcher-legacy/blob/${sha}/recomplauncher.json`,
+    );
+    assert.equal(legacy.listing.original_game, undefined);
+    assert.equal(legacy.listing.mod_portals, undefined);
+    assert.equal(legacy.integration, undefined);
+    const delivered: unknown = JSON.parse(readFileSync(report.files.listings, "utf8"));
+    assert.ok(isRecord(delivered) && Array.isArray(delivered.listings));
+    assert.equal(delivered.format_version, 17);
+    const projected: unknown = delivered.listings.find(
+      (row: unknown) => isRecord(row) && row.id === declared.listing.id,
+    );
+    assert.ok(isRecord(projected));
+    assert.equal(projected.mod_portals, undefined);
+    assert.doesNotMatch(JSON.stringify(projected), /PrivateFixtureDirectory|--original/u);
+
+    refuse = false;
+    let clock = Date.parse("2026-11-26T00:00:00Z");
+    const limitedHandoff = { ...handoff, candidates: [candidates[0], candidates[5]] };
+    const normalFetch = options.facts?.fetcher;
+    assert.ok(normalFetch);
+    const limited = await prepareDiscoveryListingAdditions({
+      ...options,
+      handoff: limitedHandoff,
+      deadline: clock + 1_000,
+      outputDirectory: join(f.root, "deadline-preview"),
+      facts: {
+        ...options.facts,
+        now: () => clock,
+        fetcher: async (...args) => {
+          const response = await normalFetch(...args);
+          const [input] = args;
+          const url =
+            typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+          if (url.includes("/repositories/80000/contents/")) clock += 1_001;
+          return response;
+        },
+      },
+    });
+    assert.deepEqual(
+      limited.report.outcomes.map(({ status }) => status),
+      ["prepared", "deferred"],
+    );
+    const receipt = scheduledDiscoveryReplayReceipt(limited.report, limitedHandoff, {
+      GITHUB_EVENT_NAME: "schedule",
+      GITHUB_REPOSITORY: "boburning/portcove",
+      GITHUB_WORKFLOW_REF:
+        "boburning/portcove/.github/workflows/maintenance-inventory.yml@refs/heads/main",
+      GITHUB_WORKFLOW_SHA: sha,
+      GITHUB_SHA: sha,
+      GITHUB_RUN_ID: "42",
+      GITHUB_RUN_ATTEMPT: "1",
+    });
+    assert.ok(receipt);
+    const replayReceipt: unknown = JSON.parse(receipt.toString());
+    assert.ok(isRecord(replayReceipt));
+    const availableLater = await prepareDiscoveryListingAdditions({
+      ...options,
+      handoff: limitedHandoff,
+      outputDirectory: join(f.root, "deadline-cleared"),
+    });
+    assert.deepEqual(availableLater.report.changed_records, ["github-80000", "github-80005"]);
+    assert.notEqual(availableLater.report.admission?.sha256, limited.report.admission?.sha256);
+    const replayLimited = await prepareDiscoveryListingAdditions({
+      ...options,
+      handoff: replayReceipt.handoff,
+      outputDirectory: join(f.root, "deadline-replay"),
+    });
+    assert.deepEqual(replayLimited.report.changed_records, ["github-80000"]);
+    assert.equal(replayLimited.report.admission?.sha256, limited.report.admission?.sha256);
+
+    scheduledReader = false;
+    const repository = join(f.root, "replay");
+    const replayCatalog = join(repository, "crates", "portcove-core", "catalog");
+    mkdirSync(dirname(replayCatalog), { recursive: true });
+    cpSync(catalogRoot, replayCatalog, { recursive: true });
+    const git = (args: string[]) => runCheckedGit(args, { cwd: repository }).trim();
+    git(["init", "--quiet"]);
+    git(["add", "."]);
+    git([
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "commit",
+      "-qm",
+      "fixture",
+    ]);
+    const revision = git(["rev-parse", "HEAD"]);
+    const replay = {
+      catalogRoot: replayCatalog,
+      handoff,
+      automaticScope: true,
+      validatorCli,
+      facts: { ...options.facts, now: () => Date.parse("2026-11-27T00:00:00Z") },
+    };
+    const previewListedDate = report.automatic_listed_date;
+    assert.equal(previewListedDate, "2026-11-26");
+    const stage = {
+      repository,
+      revision,
+      expectedPatchSha256: report.admission.sha256,
+      previewListedDate,
+    };
+    await assert.rejects(
+      prepareDiscoveryListingAdditions({
+        ...replay,
+        outputDirectory: join(f.root, "unbound-replay"),
+        stage: { repository, revision },
+      }),
+      /requires the exact preview patch SHA-256/u,
+    );
+    await assert.rejects(
+      prepareDiscoveryListingAdditions({
+        ...replay,
+        outputDirectory: join(f.root, "changed-replay"),
+        handoff: { ...handoff, candidates: [candidates[0]] },
+        stage,
+      }),
+      /Rebuilt discovery patch differs/u,
+    );
+    assert.equal(git(["status", "--porcelain=v1"]), "");
+    const staged = await prepareDiscoveryListingAdditions({
+      ...replay,
+      outputDirectory: join(f.root, "matching-replay"),
+      stage,
+    });
+    assert.equal(staged.report.admission?.sha256, report.admission.sha256);
+    assert.equal(staged.report.staged_source_revision, revision);
+    assert.deepEqual(git(["diff", "--cached", "--name-status"]).split(/\r?\n/u), [
+      "A\tcrates/portcove-core/catalog/ports/github-80000.json",
+      "A\tcrates/portcove-core/catalog/ports/github-80005.json",
+      "A\tcrates/portcove-core/catalog/ports/github-80012.json",
+      "A\tcrates/portcove-core/catalog/ports/github-80022.json",
+      "A\tcrates/portcove-core/catalog/ports/github-80023.json",
+    ]);
+  } finally {
+    context.mock.restoreAll();
+    syncBuiltinESMExports();
+    f.clean();
+  }
+});
+
+void test("discovery listing staging refuses stale or changed source before reading candidates", async () => {
+  const f = fixture();
+  try {
+    const repository = join(f.root, "checkout");
+    const catalog = join(repository, "crates", "portcove-core", "catalog");
+    mkdirSync(catalog, { recursive: true });
+    const git = (args: string[]) => runCheckedGit(args, { cwd: repository }).trim();
+    git(["init", "--quiet"]);
+    writeFileSync(join(repository, ".gitignore"), "ignored.json\n");
+    git(["add", ".gitignore"]);
+    git([
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "commit",
+      "-qm",
+      "fixture",
+    ]);
+    const revision = git(["rev-parse", "HEAD"]);
+    const validatorCli = join(f.root, "fixture-validator");
+    const options = {
+      catalogRoot: catalog,
+      outputDirectory: join(f.root, "output"),
+      handoff: null,
+      validatorCli,
+      approval: { document: null },
+      stage: { repository, revision },
+    };
+    await assert.rejects(
+      prepareDiscoveryListingAdditions({
+        ...options,
+        stage: { repository, revision: "0".repeat(40) },
+      }),
+      /clean checkout at the reviewed Git revision/u,
+    );
+    await assert.rejects(
+      prepareDiscoveryListingAdditions(options),
+      /versioned discovery listing handoff/u,
+    );
+    const inheritedIndex = process.env.GIT_INDEX_FILE;
+    process.env.GIT_INDEX_FILE = join(f.root, "unrelated-index");
+    try {
+      await assert.rejects(
+        prepareDiscoveryListingAdditions(options),
+        /versioned discovery listing handoff/u,
+      );
+      assert.equal(existsSync(process.env.GIT_INDEX_FILE), false);
+    } finally {
+      if (inheritedIndex === undefined) delete process.env.GIT_INDEX_FILE;
+      else process.env.GIT_INDEX_FILE = inheritedIndex;
+    }
+    writeFileSync(join(catalog, "ignored.json"), "{}");
+    assert.equal(git(["status", "--porcelain=v1"]), "");
+    await assert.rejects(
+      prepareDiscoveryListingAdditions(options),
+      /clean checkout at the reviewed Git revision/u,
+    );
+    rmSync(join(catalog, "ignored.json"));
+    writeFileSync(join(repository, ".gitignore"), "");
+    await assert.rejects(
+      prepareDiscoveryListingAdditions(options),
+      /clean checkout at the reviewed Git revision/u,
+    );
+    git(["update-index", "--assume-unchanged", ".gitignore"]);
+    assert.equal(git(["status", "--porcelain=v1"]), "");
+    await assert.rejects(
+      prepareDiscoveryListingAdditions(options),
+      /clean checkout at the reviewed Git revision/u,
+    );
+    assert.equal(existsSync(options.outputDirectory), false);
+  } finally {
+    f.clean();
+  }
+});
+
+void test("discovery listing batch honors provider backoff across repositories", async () => {
+  const f = fixture();
+  try {
+    const { report } = await prepareDiscoveryListingAdditions({
+      catalogRoot,
+      outputDirectory: join(f.root, "discovery-backoff"),
+      handoff: {
+        format: "portcove-discovery-listing-handoff",
+        format_version: 1,
+        candidates: [123, 124, 23038334].map((repository_id) => ({
+          id: `discovery-${repository_id}`,
+          project_url:
+            repository_id === 23038334
+              ? "https://github.com/crawl/crawl"
+              : `https://github.com/example/port-${repository_id}`,
+          repository_id,
+          evidence_sha256: "a".repeat(64),
+        })),
+      },
+      facts: {
+        now: () => Date.parse("2026-11-26T00:00:00Z"),
+        fetcher: f.fetcher(
+          () =>
+            new Response(null, {
+              status: 429,
+              headers: { "Retry-After": "3600" },
+            }),
+        ),
+      },
+    });
+    assert.equal(f.requests.length, 1);
+    assert.deepEqual(report.changed_records, []);
+    assert.deepEqual(
+      report.outcomes.map((row) => [
+        row.status,
+        "retry_after" in row ? row.retry_after : undefined,
+      ]),
+      [
+        ["deferred", "2026-11-26T01:00:00.000Z"],
+        ["deferred", "2026-11-26T01:00:00.000Z"],
+        ["already-cataloged", undefined],
+      ],
+    );
+  } finally {
+    f.clean();
+  }
+});
+
+void test("scheduled discovery preparation retains completed work when the batch deadline arrives", async () => {
+  const f = fixture();
+  try {
+    let clock = Date.parse("2026-11-26T00:00:00Z");
+    const { report } = await prepareDiscoveryListingAdditions({
+      catalogRoot,
+      outputDirectory: join(f.root, "discovery-deadline"),
+      deadline: clock + 10,
+      handoff: {
+        format: "portcove-discovery-listing-handoff",
+        format_version: 1,
+        candidates: [123, 124].map((repository_id) => ({
+          id: `discovery-${repository_id}`,
+          project_url: repository_id === 123 ? project : "https://github.com/example/remaining",
+          repository_id,
+          evidence_sha256: "a".repeat(64),
+        })),
+      },
+      facts: {
+        now: () => clock,
+        fetcher: f.fetcher(() => {
+          clock += 20;
+          return json({ ...metadata, private: false });
+        }),
+      },
+    });
+    assert.deepEqual(report.changed_records, ["discovery-123"]);
+    assert.deepEqual(
+      report.outcomes.map(({ status }) => status),
+      ["prepared", "deferred"],
+    );
+    assert.equal(f.requests.length, 1);
+  } finally {
+    f.clean();
+  }
+});
+
+void test("discovery-bound preparation retains a public repository and its ongoing release feed", async () => {
+  const f = fixture();
+  try {
+    const result = await preparePort({
+      catalogRoot,
+      outputDirectory: join(f.root, "bound"),
+      projectUrl: "https://github.com/Example/Fixture/",
+      expectedRepositoryId: metadata.id,
+      facts: {
+        fetcher: f.fetcher((url) =>
+          url.includes("/releases?") ? json([]) : json({ ...metadata, private: false }),
+        ),
+      },
+      artwork: { inspectGame: () => [] },
+    });
+    const record = checkedAuthoredPort(
+      JSON.parse(readFileSync(result.report.files.records[0]!.path, "utf8")),
+    );
+    assert.equal(record.listing.id, "fixture");
+    assert.equal(record.listing.release_url?.toLowerCase(), `${project}/releases`);
+    assert.deepEqual(record.upstream_lineage?.origin.repository, { host: "github.com", id: "123" });
+    assert.equal(record.listing.original_game, undefined);
+    assert.equal(record.listing.issue_number, undefined);
+    assert.equal(record.listing.availability, undefined);
+    assert.equal(record.listing.artwork, undefined);
+    assert.equal(record.integration, undefined);
+    assert.equal(f.requests.filter((url) => url.includes("/releases?")).length, 1);
+  } finally {
+    f.clean();
+  }
+});
+
+void test("discovery-bound preparation refuses changed or unverified provider identity before release reads", async () => {
+  const f = fixture();
+  try {
+    const mismatches = [
+      { ...metadata, private: false, id: 999 },
+      { ...metadata, private: false, full_name: "different/fixture" },
+      { ...metadata, private: undefined },
+      { ...metadata, private: false, id: undefined },
+    ];
+    for (const [index, provider] of mismatches.entries()) {
+      await assert.rejects(
+        preparePort({
+          catalogRoot,
+          outputDirectory: join(f.root, `mismatch-${index}`),
+          projectUrl: project,
+          expectedRepositoryId: metadata.id,
+          facts: { fetcher: f.fetcher(() => json(provider)) },
+        }),
+        /does not match the observed repository ID and location/u,
+      );
+    }
+    assert.equal(f.requests.length, mismatches.length);
+    assert.equal(
+      f.requests.some((url) => url.includes("/releases")),
+      false,
+    );
+  } finally {
+    f.clean();
+  }
+});
+
+void test("discovery-bound release reads isolate repository IDs across a warm reused path", async () => {
+  const f = fixture();
+  try {
+    let currentId = metadata.id;
+    const options = {
+      projectUrl: project,
+      route: "download" as const,
+      cacheDirectory: join(f.root, "facts"),
+      fetcher: f.fetcher((url) =>
+        url.includes("/releases?")
+          ? json([{ tag_name: url.includes("/repositories/456/") ? "new-release" : "old-release" }])
+          : json({ ...metadata, id: currentId, private: false }),
+      ),
+    };
+    await collectPortFacts(options);
+    currentId = 456;
+    await assert.rejects(
+      collectPortFacts({ ...options, expectedRepositoryId: metadata.id }),
+      /does not match the observed repository ID and location/u,
+    );
+    assert.equal(f.requests.filter((url) => url.includes("/releases?")).length, 1);
+    const legacy = await collectPortFacts(options);
+    assert.equal(legacy.project?.status, "reused");
+    assert.deepEqual(legacy.project?.body, { ...metadata, private: false });
+    assert.deepEqual(legacy.release_candidates?.body, [{ tag_name: "old-release" }]);
+    const result = await collectPortFacts({ ...options, expectedRepositoryId: 456 });
+    assert.deepEqual(result.release_candidates?.body, [{ tag_name: "new-release" }]);
+    assert.match(result.release_candidates?.endpoint ?? "", /\/repositories\/456\/releases/u);
+    assert.equal(result.release_candidates?.status, "observed");
+    const warm = await collectPortFacts({ ...options, expectedRepositoryId: 456 });
+    assert.equal(warm.project?.status, "observed");
+    assert.equal(warm.release_candidates?.status, "reused");
+  } finally {
+    f.clean();
+  }
+});
+
+void test("discovery-bound preparation keeps a published external release source", async () => {
+  const f = fixture();
+  try {
+    const result = await preparePort({
+      catalogRoot,
+      outputDirectory: join(f.root, "external-source"),
+      projectUrl: "https://github.com/colobot/colobot",
+      expectedRepositoryId: metadata.id,
+      facts: {
+        fetcher: f.fetcher(() =>
+          json({ ...metadata, private: false, full_name: "colobot/colobot" }),
+        ),
+      },
+      artwork: { inspectGame: () => [] },
+    });
+    assert.equal(result.report.port_id, "colobot");
+    assert.deepEqual(result.report.changed_records, []);
+    assert.equal(f.requests.length, 1);
+    const upstream: unknown = JSON.parse(readFileSync(result.report.files.upstream, "utf8"));
+    assert.ok(isRecord(upstream));
+    assert.equal(upstream.release_repository, null);
+    assert.equal(upstream.release_candidates, undefined);
+  } finally {
+    f.clean();
+  }
+});
+
 void test("starts issue-free preparation from an official project and reviewed game identity", async () => {
   const f = fixture();
   try {
@@ -983,6 +1950,25 @@ void test("starts issue-free preparation from an official project and reviewed g
       originalGame: { ...otherGame, source_editions: [...otherGame.source_editions].reverse() },
     });
     assert.equal(reordered.report.port_id, newId);
+    await assert.rejects(
+      preparePort({
+        ...common,
+        expectedRepositoryId: metadata.id,
+        id: "duplicate-reviewed-game",
+        outputDirectory: join(f.root, "bound-duplicate"),
+        originalGame,
+      }),
+      /already have a stable listing/u,
+    );
+    await assert.rejects(
+      preparePort({
+        ...common,
+        expectedRepositoryId: 456,
+        id: record.listing.id,
+        outputDirectory: join(f.root, "bound-reused-source"),
+      }),
+      /contradicts retained lineage/u,
+    );
     await assert.rejects(
       preparePort({
         ...common,
@@ -1350,7 +2336,7 @@ void test("ordinary onboarding prefers attributable exact-port art and records m
           reason: string;
           mapping: unknown;
           checks: unknown;
-          exceptions: { reason: string }[];
+          exceptions: { kind: string; reason: string }[];
         }[];
       };
       const row = evidence.records[0]!;
@@ -1372,11 +2358,13 @@ void test("ordinary onboarding prefers attributable exact-port art and records m
         assert.equal(images, 0);
         assert.equal(row.reason, "generated-fallback");
         assert.equal(row.mapping, null);
-        assert.ok(
-          row.exceptions.some(
-            ({ reason }) =>
-              reason === (outcome === "ambiguous" ? "identity-not-unique" : "identity-mismatch"),
-          ),
+        const reason = outcome === "ambiguous" ? "identity-not-unique" : "identity-not-found";
+        assert.deepEqual(
+          row.exceptions.map(({ kind, reason }) => ({ kind, reason })),
+          [
+            { kind: "port", reason },
+            { kind: "underlying-game", reason },
+          ],
         );
       }
       // Preparation records facts; it cannot admit or publish artwork or a runtime.
@@ -1448,10 +2436,11 @@ void test("listing inspection binds exact generated bytes and validator identity
     };
     const first = await preparePort(options);
     const receipt = first.report.listing_validation as ListingReceipt;
+    const acceptedFormat = readCatalogSource(catalogRoot).directory.format_version;
     assert.equal(
       receipt.format_version,
-      15,
-      "the merged directory retains typed acquisition restrictions, so it is listing v15",
+      acceptedFormat,
+      "a plain new listing preserves the accepted directory's format",
     );
     const bytes = readFileSync(first.report.files.listings);
     const directory = JSON.parse(bytes.toString()) as {
@@ -1516,6 +2505,385 @@ function clearFixtureArtwork(directory: string, ids: string[]) {
     writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
   }
 }
+
+void test("shared cover proposals bind exact authored scope to the signed donor", async (context) => {
+  const f = fixture();
+  try {
+    const source = copiedCatalog(join(f.root, "shared-cover-catalog"));
+    const game = {
+      format_version: 1,
+      id: "shared-original-fixture",
+      evidence_urls: ["https://example.org/shared-game"],
+      source_editions: [
+        {
+          id: "exact-edition",
+          title: "Shared Original",
+          evidence_urls: ["https://example.org/shared-edition"],
+        },
+      ],
+    };
+    const artwork = {
+      game_id: 70,
+      cover_id: 71,
+      image_id: "sharedcover",
+      image_sha256: batchImage().sha256,
+      game_slug: "shared-original-fixture",
+      match_kind: "underlying-game",
+    };
+    const donor = "fixture-cover-donor",
+      peer = "fixture-cover-peer",
+      other = "fixture-cover-other";
+    for (const id of [donor, peer, other]) {
+      const record = checkedAuthoredPort({
+        format_version: 1,
+        listing: {
+          id,
+          name: id,
+          project_url: `https://example.org/${id}`,
+          original_game:
+            id === other
+              ? { ...game, source_editions: [{ ...game.source_editions[0], id: "other-edition" }] }
+              : game,
+          summary: "Fixture port.",
+          ...(id === donor ? { artwork } : {}),
+        },
+      });
+      writeFileSync(join(source, "ports", `${id}.json`), JSON.stringify(record));
+    }
+    const validatorCli = join(f.root, "selected-cli");
+    writeFileSync(validatorCli, "inert listing validator fixture");
+    const anchor = readFileSync(join(catalogRoot, "official-definition-root.json"));
+    writeFileSync(join(source, "official-definition-root.json"), anchor);
+    const digest = (value: Buffer) => createHash("sha256").update(value).digest("hex");
+    const accepted = readCatalogSource(source).directory;
+    const rows = accepted.listings.filter((record) => [donor, peer, other].includes(record.id));
+    const target = join(f.root, "compact.json");
+    const status = {
+      selected: true,
+      fallback_reason: null,
+      anchor_sha256: digest(anchor),
+      revision: 1,
+      listing_count: rows.length,
+      expires_at: "2099-01-01T00:00:00Z",
+      target_sha256: "",
+      transport_target_sha256: "",
+    };
+    const setTarget = (listings: typeof rows, authenticated: boolean) => {
+      const decoded = Buffer.from(
+        JSON.stringify({
+          listing_delivery_schema: 1,
+          revision: 1,
+          withdrawn_ids: [],
+          directory: { format_version: accepted.format_version, listings },
+        }),
+      );
+      const wire = encodeCompactListing(decoded);
+      if (authenticated) {
+        status.target_sha256 = digest(decoded);
+        status.transport_target_sha256 = digest(wire);
+        status.listing_count = listings.length;
+      }
+      writeFileSync(target, wire);
+    };
+    setTarget(rows, true);
+    context.mock.method(childProcess, "spawnSync", (_artifact: string, args: string[]) => {
+      if (args.at(-1) === "listing-status")
+        return {
+          status: 0,
+          signal: null,
+          stdout: JSON.stringify({
+            data: status,
+            ok: true,
+            command: "catalog.listing-status",
+          }),
+          stderr: "",
+        };
+      assert.deepEqual(args.slice(-3, -1), ["inspect-listings", "--path"]);
+      const data: unknown = JSON.parse(readFileSync(args.at(-1)!, "utf8"));
+      return { status: 0, signal: null, stdout: JSON.stringify({ data }), stderr: "" };
+    });
+    syncBuiltinESMExports();
+    const options = {
+      catalogRoot: source,
+      outputDirectory: join(f.root, "cover-proposals"),
+      validatorCli,
+      target,
+      library: join(f.root, "verification-library"),
+    };
+    const { report } = await prepareSharedCoverBatch(options);
+    assert.deepEqual(report.changed_records, [peer]);
+    assert.deepEqual(report.record_changes[0]?.listing_fields, ["artwork"]);
+    assert.equal(report.operational_changed, false);
+    assert.deepEqual(
+      report.outcomes.find(({ id }) => id === peer),
+      {
+        id: peer,
+        game_id: game.id,
+        source_edition_id: "exact-edition",
+        status: "prepared",
+        donor_port_id: donor,
+        mapping: artwork,
+      },
+    );
+    assert.equal(report.outcomes.find(({ id }) => id === other)?.status, "no-accepted-donor");
+    setTarget(
+      rows.filter(({ id }) => id === donor),
+      false,
+    );
+    await assert.rejects(
+      prepareSharedCoverBatch(options),
+      /differs from the exact authenticated compact target/u,
+    );
+    setTarget(
+      rows.map((row) =>
+        row.id === donor ? { ...row, artwork: { ...artwork, image_sha256: "e".repeat(64) } } : row,
+      ),
+      true,
+    );
+    const changed = await prepareSharedCoverBatch(options);
+    assert.deepEqual(changed.report.changed_records, []);
+    setTarget(
+      rows.map((row) =>
+        row.id === other ? { ...row, artwork: { ...artwork, image_sha256: "e".repeat(64) } } : row,
+      ),
+      true,
+    );
+    assert.deepEqual((await prepareSharedCoverBatch(options)).report.changed_records, []);
+    setTarget(rows, true);
+    assert.deepEqual(
+      (await prepareSharedCoverBatch({ ...options, identities: { [donor]: null } })).report
+        .changed_records,
+      [],
+    );
+    assert.deepEqual(
+      (await prepareSharedCoverBatch({ ...options, identities: { [peer]: null } })).report
+        .changed_records,
+      [],
+    );
+    const conflicting = { ...artwork, image_sha256: "e".repeat(64) };
+    const retainedResult = {
+      port: { id: other, presentation: { artwork: conflicting } },
+      record: {
+        port_id: other,
+        role: "cover",
+        reason: "exact-original-game-cover",
+        mapping: conflicting,
+        exceptions: [],
+        checks: { content: { ...batchImage(), sha256: conflicting.image_sha256 } },
+      },
+    };
+    const refreshedAt = new Date().toISOString();
+    const retainedPath = join(options.outputDirectory, `artwork-refresh-progress-${other}.json`);
+    writeFileSync(
+      retainedPath,
+      JSON.stringify({
+        format: 1,
+        port_id: other,
+        input_sha256: "a".repeat(64),
+        result_sha256: observationHash(retainedResult),
+        result: retainedResult,
+        complete: true,
+        observed_at: refreshedAt,
+        last_live_observation_at: refreshedAt,
+        retry_at: null,
+      }),
+    );
+    assert.deepEqual((await prepareSharedCoverBatch(options)).report.changed_records, []);
+    for (const reason of ["collection-image-digest-changed", "companion-image-digest-changed"]) {
+      const fallback = {
+        port: { id: other },
+        record: {
+          ...retainedResult.record,
+          mapping: null,
+          checks: null,
+          exceptions: [{ reason, image_id: artwork.image_id }],
+        },
+      };
+      writeFileSync(
+        retainedPath,
+        JSON.stringify({
+          format: 1,
+          port_id: other,
+          input_sha256: "a".repeat(64),
+          result_sha256: observationHash(fallback),
+          result: fallback,
+          complete: false,
+          observed_at: refreshedAt,
+          last_live_observation_at: null,
+          retry_at: null,
+        }),
+      );
+      assert.deepEqual((await prepareSharedCoverBatch(options)).report.changed_records, []);
+    }
+    rmSync(retainedPath);
+    const images = [artwork.image_id];
+    writeFileSync(
+      join(options.outputDirectory, "artwork-gone.json"),
+      JSON.stringify({
+        format: 1,
+        image_ids: images,
+        sha256: observationHash(images),
+      }),
+    );
+    assert.deepEqual((await prepareSharedCoverBatch(options)).report.changed_records, []);
+    assert.equal(
+      readCatalogSource(source).authored.find((entry) => entry.listing.id === peer)?.listing
+        .artwork,
+      undefined,
+    );
+  } finally {
+    context.mock.restoreAll();
+    syncBuiltinESMExports();
+    f.clean();
+  }
+});
+
+void test("a verified listing relocation moves its own release feed and retains its cover", async () => {
+  const f = fixture();
+  try {
+    const source = copiedCatalog(join(f.root, "source"));
+    const renamed = "https://github.com/example/renamed-fixture";
+    const feedPath = "/releases/tag/android%2Fv1";
+    const artwork = {
+      game_id: 70,
+      cover_id: 71,
+      image_id: "relocationfixture",
+      image_sha256: "a".repeat(64),
+      game_slug: "relocation-fixture",
+      match_kind: "underlying-game",
+    };
+    const previous = {
+      format_version: 1,
+      listing: {
+        id: "relocation-fixture",
+        issue_number: 9000001787,
+        name: "Selected port",
+        summary: "Selected fixture.",
+        project_url: project,
+        release_url: project + feedPath,
+        original_game_title: "Selected original",
+        artwork,
+      },
+    };
+    writeFileSync(join(source, "ports", "relocation-fixture.json"), JSON.stringify(previous));
+    const repository = { host: "github.com", id: "123" };
+    const from = { project_url: project.replace("/fixture", "/Fixture") + "/", repository };
+    const to = { project_url: renamed + "/", repository };
+    const lineage = { format_version: 1, target_key: "selected-original", origin: from };
+    const decision = {
+      from,
+      to,
+      relationship: "relocation" as const,
+      outcome: "accepted" as const,
+      rationale: "The public repository retains its immutable identity.",
+      evidence: [
+        { kind: "supporting" as const, reference: renamed, note: "Verified repository ID." },
+      ],
+      reconsider_when: "Reassess if the repository ID changes.",
+    };
+    const record = {
+      ...previous,
+      listing: { ...previous.listing, project_url: renamed },
+      upstream_lineage: {
+        ...lineage,
+        decisions: [
+          {
+            ...decision,
+            review: {
+              reference: "https://example.com/relocation-review",
+              decision_sha256: lineageDecisionDigest(previous, lineage, decision),
+            },
+          },
+        ],
+      },
+    };
+    const facts = (id: number) => ({
+      fetcher: f.fetcher((url) => {
+        if (url.endsWith("/repos/example/renamed-fixture"))
+          return json({ ...metadata, id, full_name: "example/renamed-fixture", private: false });
+        if (url.endsWith("/repos/example/distribution"))
+          return json({ id: 789, full_name: "example/distribution", private: false });
+        const inspected = "https://github.com/example/distribution/releases";
+        if (url.endsWith("/repositories/789/releases/tags/inspected%2Ftag"))
+          return json({
+            id: 801,
+            draft: false,
+            tag_name: "inspected/tag",
+            html_url: inspected + "/tag/inspected%2Ftag",
+          });
+        if (url.includes("/repositories/789/releases/801/assets?"))
+          return json([
+            {
+              id: 802,
+              name: "setup.exe",
+              size: 123,
+              browser_download_url: inspected + "/download/inspected%2Ftag/setup.exe",
+            },
+          ]);
+        if (
+          url.includes("/repositories/123/releases?") ||
+          url.includes("/repositories/789/releases?")
+        )
+          return json([]);
+        return assert.fail(`Unexpected request ${url}`);
+      }),
+    });
+    const options = {
+      catalogRoot: source,
+      outputDirectory: join(f.root, "renamed"),
+      record,
+      route: "download" as const,
+      facts: facts(123),
+      artwork: { inspectGame: () => [] },
+    };
+    const { report } = await preparePort(options);
+    const accepted = checkedAuthoredPort(
+      JSON.parse(readFileSync(report.files.records[0]!.path, "utf8")),
+    );
+    assert.deepEqual(accepted.listing.artwork, artwork);
+    assert.equal(accepted.listing.project_url, renamed);
+    assert.equal(accepted.listing.release_url, renamed + feedPath);
+    assert.deepEqual(listingProviderIdentity(accepted.listing), {
+      provider: "github",
+      repository: "example/renamed-fixture",
+    });
+    assert.equal(listingTagNamespace(accepted.listing), "android/");
+    assert.ok(f.requests.some((url) => url.includes("/repositories/123/releases?")));
+    assert.equal(report.operational_changed, false);
+    await assert.rejects(
+      preparePort({ ...options, facts: facts(456) }),
+      /repository ID and location/iu,
+    );
+    const { report: changedGame } = await preparePort({
+      ...options,
+      outputDirectory: join(f.root, "changed-game"),
+      record: {
+        ...record,
+        listing: { ...record.listing, original_game_title: "Another original" },
+      },
+    });
+    const changed = checkedAuthoredPort(
+      JSON.parse(readFileSync(changedGame.files.records[0]!.path, "utf8")),
+    );
+    assert.equal(changed.listing.artwork, undefined);
+    const separateFeed = "https://github.com/example/distribution/releases/tag/stable%2Fkeep";
+    const { report: separate } = await preparePort({
+      ...options,
+      outputDirectory: join(f.root, "separate-feed"),
+      releaseTag: "inspected/tag",
+      record: { ...record, listing: { ...record.listing, release_url: separateFeed } },
+    });
+    const retained = checkedAuthoredPort(
+      JSON.parse(readFileSync(separate.files.records[0]!.path, "utf8")),
+    );
+    assert.equal(retained.listing.release_url, separateFeed);
+    assert.ok(
+      f.requests.some((url) => url.endsWith("/repositories/789/releases/tags/inspected%2Ftag")),
+    );
+  } finally {
+    f.clean();
+  }
+});
 
 void test("single-port preparation reuses selected artwork and rebuilds the current composition", async () => {
   const f = fixture();
@@ -2046,6 +3414,9 @@ void test("batch selection and mixed CLI modes fail before provider work or chec
       ["--artwork-ids", ids[0]!, "--project", project],
       ["--artwork-ids", ids[0]!, "--record", "unread-file.json"],
       ["--refresh-artwork", ids[0]!],
+      ["--artwork-ids", ids[0]!, "--artwork-due-limit", "1"],
+      ["--artwork-ids", "@due", "--artwork-due-limit", "401"],
+      ["--artwork-ids", "@due", "--artwork-due-limit", "1", "--artwork-retained-limit", "1"],
     ]) {
       const result = childProcess.spawnSync(
         process.execPath,
@@ -2053,7 +3424,7 @@ void test("batch selection and mixed CLI modes fail before provider work or chec
         { encoding: "utf8", timeout: 10000 },
       );
       assert.notEqual(result.status, 0);
-      assert.match(result.stderr, /cannot mix|requires --artwork-ids/);
+      assert.match(result.stderr, /cannot mix|requires --artwork-ids|requires @due|Choose either/);
       assert.deepEqual(readdirSync(f.root), []);
     }
   } finally {
@@ -2583,7 +3954,6 @@ void test("prepared observations bind the accepted observation preimage and cann
 
 void test("preparation reports all declared route projections across the current catalog", () => {
   const { records } = readCatalogSource(catalogRoot);
-  assert.ok(records.some((record) => record.alephone_pinned_windows_v1));
   const routeRecords = records.filter((record) => record.route_facts_v1);
   const gbaRecords = records.filter((record) => record.gba_staged_archive_v1);
   assert.ok(routeRecords.some((record) => record.route_facts_v1?.managed_native));
@@ -2592,44 +3962,20 @@ void test("preparation reports all declared route projections across the current
   );
   assert.ok(routeRecords.some((record) => record.integration === undefined));
   assert.ok(gbaRecords.length > 0);
-  assert.ok(records.some((record) => record.reflectionhle_portable_paths_v1));
   assert.ok(records.some((record) => record.psx_managed_windows_v1));
   assert.ok(records.some((record) => record.n64_recomp_persistence_v1));
   assert.ok(records.some((record) => record.reviewed_flat_package_layout_v1));
-  assert.ok(records.some((record) => record.raze_windows_profile_v1));
-  assert.ok(records.some((record) => record.crispy_doom_windows_persistence_v1));
-  assert.ok(records.some((record) => record.chocolate_family_windows_persistence_v1));
-  assert.ok(records.some((record) => record.opengoal_setup_v1));
-  assert.ok(records.some((record) => record.openmohaa_portable_v1));
-  assert.ok(records.some((record) => record.openx_portable_v1));
-  assert.ok(records.some((record) => record.native_managed_profile_v1));
   assert.ok(records.some((record) => record.external_registration_v1));
-  assert.ok(records.some((record) => record.gen2recomp_windows_persistence_v1));
-  assert.ok(records.some((record) => record.rsdkv4_portable_data_v1));
   for (const record of records) {
     const id = record.listing.id;
     const feedback = declarativePreparationFeedback(record);
     const expected = [];
-    if (record.alephone_pinned_windows_v1) expected.push("alephone_pinned_windows_v1");
     if (record.reviewed_flat_package_layout_v1) expected.push("reviewed_flat_package_layout_v1");
     if (record.route_facts_v1) expected.push("route_facts_v1");
     if (record.gba_staged_archive_v1) expected.push("gba_staged_archive_v1");
-    if (record.reflectionhle_portable_paths_v1) expected.push("reflectionhle_portable_paths_v1");
     if (record.psx_managed_windows_v1) expected.push("psx_managed_windows_v1");
     if (record.n64_recomp_persistence_v1) expected.push("n64_recomp_persistence_v1");
-    if (record.native_managed_profile_v1) expected.push("native_managed_profile_v1");
     if (record.external_registration_v1) expected.push("external_registration_v1");
-    if (record.opengoal_setup_v1) expected.push("opengoal_setup_v1");
-    if (record.openmohaa_portable_v1) expected.push("openmohaa_portable_v1");
-    if (record.openx_portable_v1) expected.push("openx_portable_v1");
-    if (record.raze_windows_profile_v1) expected.push("raze_windows_profile_v1");
-    if (record.crispy_doom_windows_persistence_v1)
-      expected.push("crispy_doom_windows_persistence_v1");
-    if (record.chocolate_family_windows_persistence_v1)
-      expected.push("chocolate_family_windows_persistence_v1");
-    if (record.gen2recomp_windows_persistence_v1)
-      expected.push("gen2recomp_windows_persistence_v1");
-    if (record.rsdkv4_portable_data_v1) expected.push("rsdkv4_portable_data_v1");
     assert.deepEqual(
       feedback.projections.map(({ field }) => field),
       expected,
@@ -2637,105 +3983,6 @@ void test("preparation reports all declared route projections across the current
     );
     assert.equal(feedback.status, expected.length > 0 ? "declared" : "undeclared", id);
     assert.match(feedback.original_files, /does not establish/, id);
-  }
-});
-
-void test("official URL preparation retains ReflectionHLE portability observations in its compact proposal", async () => {
-  const f = fixture();
-  try {
-    const root = copiedCatalog(join(f.root, "catalog"));
-    const accepted = readCatalogSource(root);
-    const id = "catacomb-3-d-the-descent-reflectionhle";
-    const selected = accepted.records.find((record) => record.listing.id === id)!;
-    const explicit = projectReflectionHlePortablePaths(selected);
-    delete explicit.reflectionhle_portable_paths_v1;
-    const source = join(root, "ports", `${id}.json`);
-    const bytes = JSON.stringify(explicit);
-    writeFileSync(source, bytes);
-    const prepared = await preparePort({
-      id,
-      catalogRoot: root,
-      outputDirectory: join(f.root, "output"),
-      projectUrl: selected.listing.project_url,
-      originalGame: selected.listing.original_game,
-      facts: {
-        fetcher: f.fetcher((url) =>
-          url.includes("/releases?")
-            ? json([])
-            : json({
-                ...metadata,
-                id: 24228275,
-                full_name: "ReflectionHLE/ReflectionHLE",
-                archived: false,
-              }),
-        ),
-      },
-      artwork: { inspectGame: () => [] },
-    });
-    assert.deepEqual(prepared.report.changed_records, [id]);
-    assert.equal(prepared.report.operational_changed, false);
-    assert.deepEqual(
-      prepared.report.portable_preparation?.persistence,
-      explicit.integration?.persistent_paths,
-    );
-    const candidate = checkedAuthoredPort(
-      JSON.parse(readFileSync(prepared.report.files.records[0]!.path, "utf8")),
-    );
-    assert.deepEqual(candidate.listing.original_game, selected.listing.original_game);
-    assert.equal(candidate.reflectionhle_portable_paths_v1, true);
-    assert.equal(readFileSync(source, "utf8"), bytes);
-  } finally {
-    f.clean();
-  }
-});
-
-void test("official URL preparation retains the exact Aleph One pin and compacts its launch settings", async () => {
-  const f = fixture();
-  try {
-    const root = copiedCatalog(join(f.root, "catalog"));
-    const id = "marathon-2-durandal-aleph-one";
-    const accepted = readCatalogSource(root);
-    const selected = accepted.records.find((record) => record.listing.id === id)!;
-    const explicit = projectAlephOnePinnedWindows(selected);
-    const source = join(root, "ports", `${id}.json`);
-    const bytes = JSON.stringify(explicit);
-    writeFileSync(source, bytes);
-    const prepared = await preparePort({
-      id,
-      catalogRoot: root,
-      outputDirectory: join(f.root, "output"),
-      projectUrl: selected.listing.project_url,
-      originalGame: selected.listing.original_game,
-      facts: {
-        fetcher: f.fetcher((url) =>
-          url.includes("/releases?")
-            ? json([])
-            : json({
-                ...metadata,
-                id: 39701264,
-                full_name: "Aleph-One-Marathon/alephone",
-                archived: false,
-              }),
-        ),
-      },
-      artwork: { inspectGame: () => [] },
-    });
-    const candidate = checkedAuthoredPort(
-      JSON.parse(readFileSync(prepared.report.files.records[0]!.path, "utf8")),
-    );
-    assert.deepEqual(prepared.report.changed_records, [id]);
-    assert.equal(prepared.report.operational_changed, false);
-    assert.equal(candidate.alephone_pinned_windows_v1, true);
-    assert.deepEqual(candidate.listing, selected.listing);
-    assert.deepEqual(candidate.integration, selected.integration);
-    assert.deepEqual(candidate.release_maintenance, selected.release_maintenance);
-    assert.deepEqual(
-      JSON.parse(readFileSync(prepared.report.files.catalog, "utf8")),
-      accepted.catalog,
-    );
-    assert.equal(readFileSync(source, "utf8"), bytes);
-  } finally {
-    f.clean();
   }
 });
 
@@ -2896,7 +4143,7 @@ void test("official URL preparation compacts the exact TechnicallyComputers PSX 
       );
       assert.ok(advice);
       if (recipe === "technically-computers-input-files") {
-        assert.match(advice.scope, /Bomberman Party Edition and Final Fantasy VII/u);
+        assert.match(advice.scope, /declare their runtime root and mutable files/u);
         assert.match(advice.next, /raw disc set/u);
       }
       assert.deepEqual(candidate.listing.original_game, record.listing.original_game);
@@ -2952,7 +4199,7 @@ void test("official URL preparation compacts the exact Alexbeav PSX layout witho
   }
 });
 
-void test("official URL preparation compacts both exact PSX split-mods diagnostics routes", async () => {
+void test("official URL preparation keeps both explicit PSX diagnostics routes explicit", async () => {
   const f = fixture();
   try {
     const root = copiedCatalog(join(f.root, "catalog"));
@@ -2962,11 +4209,12 @@ void test("official URL preparation compacts both exact PSX split-mods diagnosti
       ["mortal-kombat-4-recompiled", 1352192597],
     ] as const) {
       const record = accepted.records.find((entry) => entry.listing.id === id)!;
-      const explicit = projectPsxManagedWindows(record);
-      delete explicit.psx_managed_windows_v1;
+      assert.equal(record.psx_managed_windows_v1, undefined);
+      assert.ok(
+        (record.integration!.persistent_paths as string[]).includes("diagnostics-location.txt"),
+      );
       const source = join(root, "ports", `${id}.json`);
-      const bytes = JSON.stringify(explicit);
-      writeFileSync(source, bytes);
+      const bytes = readFileSync(source, "utf8");
       const result = await preparePort({
         id,
         catalogRoot: root,
@@ -2987,15 +4235,10 @@ void test("official URL preparation compacts both exact PSX split-mods diagnosti
         },
         artwork: { inspectGame: () => [] },
       });
-      const candidate = checkedAuthoredPort(
-        JSON.parse(readFileSync(result.report.files.records[0]!.path, "utf8")),
-      );
-      assert.deepEqual(result.report.changed_records, [id]);
+      // No title-keyed shorthand reproduces these routes, so nothing is compacted.
+      assert.deepEqual(result.report.changed_records, []);
+      assert.deepEqual(result.report.files.records, []);
       assert.equal(result.report.operational_changed, false);
-      assert.equal(candidate.psx_managed_windows_v1, "split-mods-diagnostics");
-      assert.deepEqual(candidate.listing, record.listing);
-      assert.deepEqual(candidate.integration, record.integration);
-      assert.deepEqual(candidate.upstream_lineage, record.upstream_lineage);
       assert.deepEqual(
         JSON.parse(readFileSync(result.report.files.catalog, "utf8")),
         accepted.catalog,
@@ -3060,434 +4303,13 @@ void test("official URL preparation proposes the exact reviewed N64 persistence 
   }
 });
 
-void test("Raze preparation compacts the reviewed Windows profile and preserves explicit writers", async () => {
-  const f = fixture();
-  try {
-    const root = copiedCatalog(join(f.root, "catalog"));
-    const accepted = readCatalogSource(root);
-    const id = "blood-raze";
-    const selected = accepted.records.find((entry) => entry.listing.id === id)!;
-    const explicit = projectRazeWindowsProfile(selected);
-    delete explicit.raze_windows_profile_v1;
-    const source = join(root, "ports", `${id}.json`);
-    const bytes = JSON.stringify(explicit);
-    writeFileSync(source, bytes);
-    const common = {
-      catalogRoot: root,
-      projectUrl: selected.listing.project_url,
-      facts: {
-        fetcher: f.fetcher((url) =>
-          url.includes("/releases?")
-            ? json([])
-            : json({ ...metadata, id: 230432175, full_name: "ZDoom/Raze", archived: false }),
-        ),
-      },
-      artwork: { inspectGame: () => [] },
-    };
-    const reviewed = await preparePort({
-      ...common,
-      outputDirectory: join(f.root, "reviewed"),
-      originalGame: selected.listing.original_game,
-    });
-    const proposed = checkedAuthoredPort(
-      JSON.parse(readFileSync(reviewed.report.files.records[0]!.path, "utf8")),
-    );
-    assert.equal(reviewed.report.port_id, id);
-    assert.deepEqual(reviewed.report.changed_records, [id]);
-    assert.equal(reviewed.report.operational_changed, false);
-    assert.equal(proposed.raze_windows_profile_v1, true);
-    assert.deepEqual(proposed.listing.original_game, selected.listing.original_game);
-    assert.deepEqual(proposed.listing.issue_number, selected.listing.issue_number);
-    assert.deepEqual(proposed.upstream_lineage, selected.upstream_lineage);
-    assert.deepEqual(
-      JSON.parse(readFileSync(reviewed.report.files.catalog, "utf8")),
-      accepted.catalog,
-    );
-    assert.equal(readFileSync(source, "utf8"), bytes);
-
-    await assert.rejects(
-      preparePort({
-        ...common,
-        outputDirectory: join(f.root, "changed-game-evidence"),
-        originalGame: {
-          ...selected.listing.original_game,
-          evidence_urls: ["https://example.com/different-review"],
-        },
-      }),
-      /change to an existing game or edition identity/u,
-    );
-    await assert.rejects(
-      preparePort({
-        ...common,
-        outputDirectory: join(f.root, "changed-repository-id"),
-        originalGame: selected.listing.original_game,
-        facts: {
-          fetcher: f.fetcher((url) =>
-            url.includes("/releases?")
-              ? json([])
-              : json({ ...metadata, id: 2, full_name: "ZDoom/Raze", archived: false }),
-          ),
-        },
-      }),
-      /reviewed record and provider repository identities differ/u,
-    );
-
-    const alternate = structuredClone(explicit);
-    const persistent = [...(alternate.integration!.persistent_paths as string[]), "custom.cfg"];
-    alternate.integration!.persistent_paths = persistent;
-    const alternateBytes = JSON.stringify(alternate);
-    writeFileSync(source, alternateBytes);
-    const custom = await preparePort({
-      ...common,
-      id,
-      outputDirectory: join(f.root, "custom"),
-      record: alternate,
-    });
-    assert.deepEqual(custom.report.changed_records, []);
-    assert.equal(custom.report.operational_changed, false);
-    assert.deepEqual(custom.report.declarative_authoring.projections, []);
-    assert.deepEqual(custom.report.portable_preparation?.persistence, persistent);
-
-    const otherGame = accepted.records.find((entry) => entry.listing.id === "nam-raze")!;
-    await assert.rejects(
-      preparePort({
-        ...common,
-        id,
-        outputDirectory: join(f.root, "wrong-game"),
-        originalGame: otherGame.listing.original_game,
-      }),
-      /change to an existing game or edition identity/u,
-    );
-    assert.equal(readFileSync(source, "utf8"), alternateBytes);
-
-    const listing = { ...selected.listing, id: "raze-identity-fixture" };
-    delete listing.issue_number;
-    const sibling = join(root, "ports", `${listing.id}.json`);
-    writeFileSync(sibling, JSON.stringify({ format_version: 1, listing }));
-    await assert.rejects(
-      preparePort({
-        ...common,
-        outputDirectory: join(f.root, "identical-siblings"),
-        originalGame: selected.listing.original_game,
-      }),
-      /share this reviewed game and editions/u,
-    );
-    delete listing.original_game;
-    writeFileSync(sibling, JSON.stringify({ format_version: 1, listing }));
-    await assert.rejects(
-      preparePort({
-        ...common,
-        outputDirectory: join(f.root, "ambiguous-legacy"),
-        originalGame: {
-          ...selected.listing.original_game,
-          id: "another-game",
-        },
-      }),
-      /resolve unbound game identity/u,
-    );
-    assert.equal(readFileSync(source, "utf8"), alternateBytes);
-  } finally {
-    f.clean();
-  }
-});
-
-void test("official URL preparation emits the exact Gen2Recomped Windows edition persistence recipe", async () => {
-  const f = fixture();
-  try {
-    const root = copiedCatalog(join(f.root, "catalog"));
-    const id = "gen2recomp-gold";
-    const selected = readCatalogSource(root).records.find((record) => record.listing.id === id)!;
-    const explicit = projectGen2RecompWindowsPersistence(selected);
-    delete explicit.gen2recomp_windows_persistence_v1;
-    const source = join(root, "ports", `${id}.json`);
-    const bytes = JSON.stringify(explicit);
-    writeFileSync(source, bytes);
-    const prepared = await preparePort({
-      id,
-      catalogRoot: root,
-      outputDirectory: join(f.root, "output"),
-      projectUrl: selected.listing.project_url,
-      originalGame: selected.listing.original_game,
-      facts: {
-        fetcher: f.fetcher((url) =>
-          url.includes("/releases?")
-            ? json([])
-            : json({ ...metadata, full_name: "UNDERdecoded/Gen2Recomped", archived: false }),
-        ),
-      },
-      artwork: { inspectGame: () => [] },
-    });
-    const candidate = checkedAuthoredPort(
-      JSON.parse(readFileSync(prepared.report.files.records[0]!.path, "utf8")),
-    );
-    assert.deepEqual(prepared.report.changed_records, [id]);
-    assert.equal(prepared.report.operational_changed, false);
-    assert.equal(candidate.gen2recomp_windows_persistence_v1, true);
-    assert.deepEqual(candidate.listing, selected.listing);
-    assert.equal(readFileSync(source, "utf8"), bytes);
-  } finally {
-    f.clean();
-  }
-});
-
-void test("official URL preparation emits the reviewed RSDKv4 portable data recipe", async () => {
-  const f = fixture();
-  try {
-    const root = copiedCatalog(join(f.root, "catalog"));
-    const id = "sonic-the-hedgehog-2-2013-mobile-edition-rsdkv4-decompilation";
-    const selected = readCatalogSource(root).records.find((record) => record.listing.id === id)!;
-    const explicit = projectRsdkv4PortableData(selected);
-    delete explicit.rsdkv4_portable_data_v1;
-    const source = join(root, "ports", `${id}.json`);
-    const bytes = JSON.stringify(explicit);
-    writeFileSync(source, bytes);
-    const prepared = await preparePort({
-      id,
-      catalogRoot: root,
-      outputDirectory: join(f.root, "output"),
-      projectUrl: selected.listing.project_url,
-      originalGame: selected.listing.original_game,
-      facts: {
-        fetcher: f.fetcher((url) =>
-          url.includes("/releases?")
-            ? json([])
-            : json({
-                ...metadata,
-                id: 321543928,
-                full_name: "RSDKModding/RSDKv4-Decompilation",
-                archived: false,
-              }),
-        ),
-      },
-      artwork: { inspectGame: () => [] },
-    });
-    const candidate = checkedAuthoredPort(
-      JSON.parse(readFileSync(prepared.report.files.records[0]!.path, "utf8")),
-    );
-    assert.deepEqual(prepared.report.changed_records, [id]);
-    assert.equal(prepared.report.operational_changed, false);
-    assert.equal(candidate.rsdkv4_portable_data_v1, true);
-    assert.deepEqual(candidate.listing, selected.listing);
-    assert.equal(readFileSync(source, "utf8"), bytes);
-  } finally {
-    f.clean();
-  }
-});
-
-void test("official URL preparation emits the exact Chocolate Windows persistence recipe", async () => {
-  const f = fixture();
-  try {
-    const root = copiedCatalog(join(f.root, "catalog"));
-    const id = "chocolate-heretic";
-    const selected = readCatalogSource(root).records.find((record) => record.listing.id === id)!;
-    const explicit = projectChocolateFamilyWindowsPersistence(selected);
-    delete explicit.chocolate_family_windows_persistence_v1;
-    const source = join(root, "ports", `${id}.json`);
-    const bytes = JSON.stringify(explicit);
-    writeFileSync(source, bytes);
-    const prepared = await preparePort({
-      id,
-      catalogRoot: root,
-      outputDirectory: join(f.root, "output"),
-      projectUrl: selected.listing.project_url,
-      originalGame: selected.listing.original_game,
-      facts: {
-        fetcher: f.fetcher((url) =>
-          url.includes("/releases?")
-            ? json([])
-            : json({ ...metadata, full_name: "chocolate-doom/chocolate-doom", archived: false }),
-        ),
-      },
-      artwork: { inspectGame: () => [] },
-    });
-    const candidate = checkedAuthoredPort(
-      JSON.parse(readFileSync(prepared.report.files.records[0]!.path, "utf8")),
-    );
-    assert.deepEqual(prepared.report.changed_records, [id]);
-    assert.equal(prepared.report.operational_changed, false);
-    assert.equal(candidate.chocolate_family_windows_persistence_v1, true);
-    assert.deepEqual(candidate.listing, selected.listing);
-    assert.equal(readFileSync(source, "utf8"), bytes);
-  } finally {
-    f.clean();
-  }
-});
-
-void test("official URL preparation compacts only the exact Crispy Doom persistence coordinates", async () => {
-  const f = fixture();
-  try {
-    const root = copiedCatalog(join(f.root, "catalog"));
-    const id = "doom-ii-crispy-doom-family";
-    const selected = readCatalogSource(root).records.find((record) => record.listing.id === id)!;
-    const explicit = projectCrispyDoomWindowsPersistence(selected);
-    delete explicit.crispy_doom_windows_persistence_v1;
-    const source = join(root, "ports", `${id}.json`);
-    const bytes = JSON.stringify(explicit);
-    writeFileSync(source, bytes);
-    const prepared = await preparePort({
-      id,
-      catalogRoot: root,
-      outputDirectory: join(f.root, "output"),
-      projectUrl: selected.listing.project_url,
-      originalGame: selected.listing.original_game,
-      facts: {
-        fetcher: f.fetcher((url) =>
-          url.includes("/releases?")
-            ? json([])
-            : json({
-                ...metadata,
-                id: 17395051,
-                full_name: "fabiangreffrath/crispy-doom",
-                archived: false,
-              }),
-        ),
-      },
-      artwork: { inspectGame: () => [] },
-    });
-    const candidate = checkedAuthoredPort(
-      JSON.parse(readFileSync(prepared.report.files.records[0]!.path, "utf8")),
-    );
-    assert.deepEqual(prepared.report.changed_records, [id]);
-    assert.equal(prepared.report.operational_changed, false);
-    assert.deepEqual(
-      prepared.report.portable_preparation?.persistence,
-      explicit.integration?.persistent_paths,
-    );
-    assert.equal(candidate.crispy_doom_windows_persistence_v1, true);
-    assert.deepEqual(candidate.listing.original_game, selected.listing.original_game);
-    assert.equal(readFileSync(source, "utf8"), bytes);
-  } finally {
-    f.clean();
-  }
-});
-
-void test("OpenGOAL setup keeps each disc, launcher and portable profile separate", () => {
-  const { records } = readCatalogSource(catalogRoot);
-  for (const token of ["jak1", "jak2", "jak3"]) {
-    const record = records.find(({ listing }) => listing.id === `opengoal-${token}`)!;
-    assert.equal(record.opengoal_setup_v1, true);
-    const explicit = projectOpenGoalSetup(record);
-    assert.equal(explicit.integration?.source_profile, `opengoal-${token}-disc`);
-    assert.equal(explicit.integration?.setup_marker, `data/out/${token}/iso/0COMMON.TXT`);
-    assert.deepEqual(explicit.integration?.launch_arguments, ["--game", token, "--portable"]);
-    assert.deepEqual(explicit.integration?.persistent_paths, [`OpenGOAL/${token}`]);
-    assert.deepEqual(compactOpenGoalSetup(explicit), record);
-
-    const override = {
-      ...explicit,
-      integration: { ...explicit.integration, launch_arguments: ["--game", token] },
-    };
-    assert.equal(compactOpenGoalSetup(override), override);
-    assert.throws(
-      () => projectOpenGoalSetup({ ...override, opengoal_setup_v1: true }),
-      /already supplies the extractor/u,
-    );
-    assert.throws(
-      () =>
-        projectOpenGoalSetup({
-          ...record,
-          integration: { ...record.integration, source_profile: "unrelated-disc" },
-        }),
-      /reviewed project, game, and disc profile/u,
-    );
-  }
-});
-
-void test("official URL preparation compacts the reviewed OpenGOAL setup", async () => {
-  const f = fixture();
-  try {
-    const root = copiedCatalog(join(f.root, "catalog"));
-    const id = "opengoal-jak2";
-    const selected = readCatalogSource(root).records.find((record) => record.listing.id === id)!;
-    const explicit = projectOpenGoalSetup(selected);
-    const source = join(root, "ports", `${id}.json`);
-    const bytes = JSON.stringify(explicit);
-    writeFileSync(source, bytes);
-    const prepared = await preparePort({
-      id,
-      catalogRoot: root,
-      outputDirectory: join(f.root, "output"),
-      projectUrl: selected.listing.project_url,
-      originalGame: selected.listing.original_game,
-      facts: {
-        fetcher: f.fetcher((url) =>
-          url.includes("/releases?")
-            ? json([])
-            : json({
-                ...metadata,
-                id: 289585720,
-                full_name: "open-goal/jak-project",
-                archived: false,
-              }),
-        ),
-      },
-      artwork: { inspectGame: () => [] },
-    });
-    const candidate = checkedAuthoredPort(
-      JSON.parse(readFileSync(prepared.report.files.records[0]!.path, "utf8")),
-    );
-    assert.deepEqual(prepared.report.changed_records, [id]);
-    assert.equal(prepared.report.operational_changed, false);
-    assert.equal(candidate.opengoal_setup_v1, true);
-    assert.equal(candidate.listing.issue_number, selected.listing.issue_number);
-    assert.deepEqual(candidate.listing.original_game, selected.listing.original_game);
-    assert.deepEqual(projectOpenGoalSetup(candidate).integration, explicit.integration);
-    assert.equal(readFileSync(source, "utf8"), bytes);
-  } finally {
-    f.clean();
-  }
-});
-
-void test("official URL and reviewed Spearhead identity compact the exact OpenMoHAA route", async () => {
-  const f = fixture();
-  try {
-    const root = copiedCatalog(join(f.root, "catalog"));
-    const id = "medal-of-honor-allied-assault-spearhead-openmohaa";
-    const selected = readCatalogSource(root).records.find((record) => record.listing.id === id)!;
-    const source = join(root, "ports", `${id}.json`);
-    const bytes = JSON.stringify(projectOpenMohaaPortable(selected));
-    writeFileSync(source, bytes);
-    const prepared = await preparePort({
-      id,
-      catalogRoot: root,
-      outputDirectory: join(f.root, "output"),
-      projectUrl: selected.listing.project_url,
-      originalGame: selected.listing.original_game,
-      facts: {
-        fetcher: f.fetcher((url) =>
-          url.includes("/releases?")
-            ? json([])
-            : json({ ...metadata, id: 29029846, full_name: "openmoh/openmohaa", archived: false }),
-        ),
-      },
-      artwork: { inspectGame: () => [] },
-    });
-    const candidate = checkedAuthoredPort(
-      JSON.parse(readFileSync(prepared.report.files.records[0]!.path, "utf8")),
-    );
-    assert.deepEqual(prepared.report.changed_records, [id]);
-    assert.equal(prepared.report.operational_changed, false);
-    assert.equal(candidate.openmohaa_portable_v1, "spearhead");
-    assert.deepEqual(candidate.listing.original_game, selected.listing.original_game);
-    assert.deepEqual(prepared.report.portable_preparation?.persistence, ["main", "mainta"]);
-    assert.deepEqual(
-      prepared.report.portable_preparation?.platforms.map(({ platform }) => platform),
-      ["windows-x86-64", "linux-x86-64", "macos-x86-64", "macos-aarch64"],
-    );
-    assert.equal(readFileSync(source, "utf8"), bytes);
-  } finally {
-    f.clean();
-  }
-});
-
-void test("reviewed preparation preserves the release origin of a compact OpenMoHAA route", async () => {
+void test("reviewed preparation preserves the release origin of an explicit OpenMoHAA route", async () => {
   const f = fixture();
   try {
     const id = "medal-of-honor-allied-assault-spearhead-openmohaa";
     const { records } = readCatalogSource(catalogRoot);
     const selected = records.find((record) => record.listing.id === id)!;
-    assert.equal(selected.integration?.release, undefined);
-    const explicit = projectOpenMohaaPortable(selected);
+    const explicit = structuredClone(selected);
     const release = explicit.integration!.release;
     assert.ok(release && typeof release === "object");
     explicit.integration!.release = {
@@ -3617,51 +4439,639 @@ void test("settings qualification requests complete exact package facts and limi
   }
 });
 
-void test("official URL preparation compacts both exact OpenX portable package routes", async () => {
+void test("first-party mod refresh binds descriptive facts to the accepted public repo and Git blob", async () => {
+  const repository = { id: 91000, slug: "fixture/available-port" };
+  const root = "repositories/91000";
+  const commit = "a".repeat(40);
+  const tree = "b".repeat(40);
+  const path = "recomplauncher.json";
+  const bytes = Buffer.from(
+    JSON.stringify({
+      format: 1,
+      repo: repository.slug,
+      start: { program: ["port.exe"], args: ["private-original"] },
+      inputs: [
+        {
+          id: "game",
+          label: "Fixture Game",
+          formats: [{ type: "file" }],
+          check: { ids: ["SLUS-01212"] },
+        },
+      ],
+      mods: { thunderstore: "fixture-mods", gamebanana: 456, loader: "nrm", data: "private-data" },
+    }),
+  );
+  const blob = createHash("sha1")
+    .update("blob " + bytes.length + "\0")
+    .update(bytes)
+    .digest("hex");
+  const file = { type: "blob", mode: "100644", sha: blob, path };
+  const commitEndpoint = root + "/commits?per_page=1";
+  const treeEndpoint = root + "/git/trees/" + tree;
+  const contentEndpoint = root + "/contents/" + path + "?ref=" + commit;
+  const responses = new Map<string, unknown>([
+    [root, { id: repository.id, full_name: repository.slug, private: false }],
+    [commitEndpoint, [{ sha: commit, commit: { tree: { sha: tree } } }]],
+    [treeEndpoint, { sha: tree, truncated: false, tree: [file] }],
+    [
+      contentEndpoint,
+      {
+        type: "file",
+        path,
+        sha: blob,
+        size: bytes.length,
+        encoding: "base64",
+        content: bytes.toString("base64"),
+      },
+    ],
+  ]);
+  const calls: string[] = [];
+  const read = async (endpoint: string) => {
+    calls.push(endpoint);
+    assert(responses.has(endpoint), endpoint);
+    return { status: "observed" as const, body: responses.get(endpoint) };
+  };
+  const result = await observeLauncherModPortals(repository, read);
+  assert.deepEqual(calls.splice(0), [root, commitEndpoint, treeEndpoint, contentEndpoint]);
+  assert(result.state === "observed");
+  assert.equal(result.repository_id, repository.id);
+  assert.equal(result.commit, commit);
+  assert.equal(result.blob, blob);
+  assert.deepEqual(result.game_input_ids, ["SLUS-01212"]);
+  assert.deepEqual(
+    result.mod_portals.map(({ url }) => url),
+    ["https://thunderstore.io/c/fixture-mods/", "https://gamebanana.com/games/456"],
+  );
+  assert.doesNotMatch(JSON.stringify(result), /private-(?:original|data)|"loader"/u);
+
+  const content = responses.get(contentEndpoint) as Record<string, unknown>;
+  responses.set(contentEndpoint, {
+    ...content,
+    content: Buffer.alloc(bytes.length).toString("base64"),
+  });
+  assert.deepEqual(await observeLauncherModPortals(repository, read), {
+    state: "unavailable",
+    reason: "project-scope-evidence-bytes-unverified",
+  });
+
+  calls.length = 0;
+  responses.set(treeEndpoint, { sha: tree, truncated: false, tree: [] });
+  const absence = await observeLauncherModPortals(repository, read);
+  assert.deepEqual(absence, {
+    state: "absent",
+    repository_id: repository.id,
+    commit,
+    tree,
+  });
+  assert.deepEqual(calls.splice(0), [root, commitEndpoint, treeEndpoint]);
+  assert(absence.state === "absent");
+
+  const newCommit = "e".repeat(40);
+  responses.set(commitEndpoint, [{ sha: newCommit, commit: { tree: { sha: tree } } }]);
+  const withAbsence = { ...repository, priorAbsence: absence };
+  assert.deepEqual(await observeLauncherModPortals(withAbsence, read), {
+    ...absence,
+    commit: newCommit,
+  });
+  assert.deepEqual(calls, [root, commitEndpoint]);
+
+  const newTree = "f".repeat(40);
+  const newTreeEndpoint = root + "/git/trees/" + newTree;
+  const newContentEndpoint = root + "/contents/" + path + "?ref=" + newCommit;
+  responses.set(commitEndpoint, [{ sha: newCommit, commit: { tree: { sha: newTree } } }]);
+  responses.set(newTreeEndpoint, { sha: newTree, truncated: false, tree: [file] });
+  responses.set(newContentEndpoint, content);
+  calls.length = 0;
+  assert.deepEqual(await observeLauncherModPortals(withAbsence, read), {
+    ...result,
+    commit: newCommit,
+    tree: newTree,
+  });
+  assert.deepEqual(calls, [root, commitEndpoint, newTreeEndpoint, newContentEndpoint]);
+  responses.set(commitEndpoint, [{ sha: commit, commit: { tree: { sha: tree } } }]);
+
+  calls.length = 0;
+  responses.set(treeEndpoint, {
+    sha: tree,
+    truncated: false,
+    tree: [file, { ...file, path: ".recomp.json" }],
+  });
+  assert.deepEqual(await observeLauncherModPortals(repository, read), {
+    state: "held",
+    reason: "multiple-manifest-subjects",
+  });
+  assert.deepEqual(calls, [root, commitEndpoint, treeEndpoint]);
+
+  calls.length = 0;
+  responses.set(root, { id: repository.id + 1, full_name: repository.slug, private: false });
+  assert.deepEqual(await observeLauncherModPortals(withAbsence, read), {
+    state: "held",
+    reason: "repository-binding-unresolved",
+  });
+  assert.deepEqual(calls, [root]);
+
+  const legacy = {
+    format: 1,
+    repo: repository.slug,
+    start: { program: ["port.exe"], args: ["private-original"] },
+    game: { kind: "iso", label: "Original copy", check: { iso9660: "SCUS_944.26" } },
+  };
+  responses.set(root, { id: repository.id, full_name: repository.slug, private: false });
+  function setManifest(value: unknown) {
+    const body = Buffer.from(JSON.stringify(value));
+    const sha = createHash("sha1")
+      .update("blob " + body.length + "\0")
+      .update(body)
+      .digest("hex");
+    responses.set(treeEndpoint, {
+      sha: tree,
+      truncated: false,
+      tree: [{ ...file, sha }],
+    });
+    responses.set(contentEndpoint, {
+      type: "file",
+      path,
+      sha,
+      size: body.length,
+      encoding: "base64",
+      content: body.toString("base64"),
+    });
+  }
+  setManifest(legacy);
+  assert.deepEqual(await observeLauncherModPortals(repository, read), {
+    state: "absent",
+    repository_id: repository.id,
+    commit,
+    tree,
+  });
+  setManifest({ ...legacy, mods: { gamebanana: 456, loader: "nrm", data: "private-data" } });
+  const legacyObservation = await observeLauncherModPortals(repository, read);
+  assert(legacyObservation.state === "observed");
+  assert.deepEqual(legacyObservation.game_input_ids, ["SCUS-94426"]);
+  assert.deepEqual(
+    legacyObservation.mod_portals.map(({ url }) => url),
+    ["https://gamebanana.com/games/456"],
+  );
+  assert.doesNotMatch(JSON.stringify(legacyObservation), /private-(?:original|data)|"loader"/u);
+  const { verifyLauncherModGameScope } = await import("./launcher-mod-game-scope.mts");
+  assert.equal(
+    verifyLauncherModGameScope(legacyObservation, {
+      system: "playstation",
+      codes: new Set(["SCUS-94426"]),
+    }).state,
+    "observed",
+  );
+  assert.equal(
+    verifyLauncherModGameScope(legacyObservation, {
+      system: "playstation",
+      codes: new Set(["SCUS-94427"]),
+    }).state,
+    "held",
+  );
+  const { recordLauncherModAttempt } = await import("./upstream-launcher-mod-progress.mts");
+  const at = Date.parse("2026-11-27T00:00:00Z");
+  const bound = "a".repeat(64);
+  const gameScope = { system: "playstation", codes: new Set(["SCUS-94426"]) } as const;
+  const known = recordLauncherModAttempt(bound, undefined, legacyObservation, at, 60_000);
+  for (const mods of [{ gamebanana: "456" }, { gamebanana: "456", thunderstore: "valid-slug" }]) {
+    setManifest({ ...legacy, mods });
+    const malformed = await observeLauncherModPortals(repository, read);
+    assert.deepEqual(malformed, {
+      state: "unavailable",
+      reason: "legacy-mod-declaration-unresolved",
+      game_input_ids: ["SCUS-94426"],
+    });
+    const unresolved = verifyLauncherModGameScope(malformed, gameScope);
+    const retry = recordLauncherModAttempt(bound, known, unresolved, at + 60_000, 60_000);
+    assert.deepEqual(retry.last_complete, known.last_complete);
+    assert.equal(retry.last_complete?.observed_at, new Date(at).toISOString());
+    assert.equal(retry.next_due_at, new Date(at + 120_000).toISOString());
+  }
+  setManifest({
+    ...legacy,
+    game: { ...legacy.game, check: { iso9660: "SLUS_206.51" } },
+    mods: { gamebanana: "456" },
+  });
+  const conflict = verifyLauncherModGameScope(
+    await observeLauncherModPortals(repository, read),
+    gameScope,
+  );
+  assert.deepEqual(conflict, { state: "held", reason: "game-input-scope-conflict" });
+  assert.equal(
+    recordLauncherModAttempt(bound, known, conflict, at + 60_000, 60_000).last_complete,
+    undefined,
+  );
+
+  const withLegacyGame = (game: unknown) => ({
+    ...legacy,
+    game,
+    mods: { gamebanana: 456 },
+  });
+  const check = { ...legacy.game.check, ids: ["SCUS-94426"] };
+  setManifest(withLegacyGame({ ...legacy.game, check }));
+  const consistent = await observeLauncherModPortals(repository, read);
+  assert(consistent.state === "observed");
+  assert.deepEqual(consistent.game_input_ids, ["SCUS-94426"]);
+  setManifest(withLegacyGame({ ...legacy.game, check: { ...check, ids: ["SLUS-20651"] } }));
+  assert.equal((await observeLauncherModPortals(repository, read)).state, "held");
+
+  setManifest({
+    ...withLegacyGame(legacy.game),
+    inputs: [{ id: "game", label: "Game", formats: [{ type: "file" }], check }],
+  });
+  assert.equal((await observeLauncherModPortals(repository, read)).state, "held");
+
+  for (const kind of ["folder", "iso_or_folder"]) {
+    setManifest(withLegacyGame({ ...legacy.game, kind }));
+    const unscoped = await observeLauncherModPortals(repository, read);
+    assert.deepEqual(unscoped, { state: "held", reason: "legacy-folder-scope-unproven" });
+    assert.equal(
+      recordLauncherModAttempt(bound, known, unscoped, at + 60_000, 60_000).last_complete,
+      undefined,
+    );
+
+    setManifest(withLegacyGame({ ...legacy.game, kind, check }));
+    const scoped = await observeLauncherModPortals(repository, read);
+    assert(scoped.state === "observed");
+    assert.deepEqual(scoped.game_input_ids, ["SCUS-94426"]);
+    assert.equal(verifyLauncherModGameScope(scoped, gameScope).state, "observed");
+  }
+
+  const outage = await observeLauncherModPortals(repository, async (endpoint) =>
+    endpoint === root
+      ? {
+          status: "observed",
+          body: { id: repository.id, full_name: repository.slug, private: false },
+        }
+      : { status: "unavailable", reason: "provider-backoff", retry_after: "2026-11-27T06:00:00Z" },
+  );
+  assert.deepEqual(outage, {
+    state: "unavailable",
+    reason: "provider-backoff",
+    retry_after: "2026-11-27T06:00:00Z",
+  });
+});
+
+void test("a desktop release asset names Windows, Linux or macOS and no other hardware", () => {
+  for (const name of [
+    "Game-Windows-x64.zip",
+    "game_win64.7z",
+    "game-linux-x86_64.tar.gz",
+    "Game-macOS-universal.dmg",
+    "game.AppImage",
+    "setup.exe",
+    "game_1.2_amd64.deb",
+    "game-x86_64-pc-windows-msvc.zip",
+    "Game-osx.zip",
+    "game-osx64.zip",
+    "game-source-port-win64.zip",
+  ])
+    assert.equal(desktopReleaseAsset(name), true, name);
+  for (const name of [
+    "game.apk",
+    "game-android-arm64.zip",
+    "game-ios.ipa",
+    "game.nro",
+    "game-switch.zip",
+    "game-vita.vpk",
+    "game-3ds.cia",
+    "game-quest.zip",
+    "game-vr-windows.zip",
+    "game-miyoo-linux.zip",
+    "game-anbernic-linux.tar.gz",
+    "game-portmaster.zip",
+    "game-ps5.zip",
+    "game-web.zip",
+    "game-windows-src.zip",
+    "game-source.tar.gz",
+    "game-linux-aarch64-r36s.zip",
+    "game-retroarch-core-linux.zip",
+    "libretro-game-linux-x64.so.zip",
+    "game.zip",
+    "game-windows.zip.sha256",
+    "game-linux.txt",
+  ])
+    assert.equal(desktopReleaseAsset(name), false, name);
+});
+
+const indexNow = Date.parse("2026-11-30T12:00:00Z");
+function indexEvidence(
+  repositoryId: number,
+  repository: string,
+  portIndexes: Record<string, unknown>[],
+) {
+  const evidence = {
+    repository_id: repositoryId,
+    repository,
+    lead_revision: "fixture",
+    observed_at: "2026-11-29T00:00:00Z",
+    port_indexes: portIndexes,
+    desktop_asset_hint: false,
+    scope: {
+      kind: "curated-source",
+      sources: portIndexes.map(({ list }) => list),
+      release_sampled_at: "2026-11-29T00:00:00Z",
+    },
+  };
+  return {
+    id: `github-${repositoryId}`,
+    project_url: `https://github.com/${repository}`,
+    repository_id: repositoryId,
+    evidence_sha256: createHash("sha256").update(JSON.stringify(evidence)).digest("hex"),
+    evidence,
+  };
+}
+const currentIndex = (list: string, confirmed = "2026-11-30T06:00:00Z") => ({
+  list,
+  observed_at: "2026-11-30T06:00:00Z",
+  completed_at: "2026-11-30T06:00:00Z",
+  confirmed_at: confirmed,
+});
+
+void test("discovery evidence counts only allowlisted indexes that still name the repository", () => {
+  const candidate = indexEvidence(42, "Owner/Game", [
+    currentIndex("decomp-buddy-catalog"),
+    // A list read in full earlier and answered as unchanged since still counts.
+    {
+      list: "recompendium",
+      observed_at: "2026-11-20T00:00:00Z",
+      completed_at: "2026-11-20T00:00:00Z",
+      confirmed_at: "2026-11-29T00:00:00Z",
+    },
+    // Never counted: Decomp Buddy's waiting and finds lists, clones, handheld and mobile indexes.
+    currentIndex("decomp-buddy-waiting"),
+    currentIndex("decomp-buddy-finds"),
+    currentIndex("osgc"),
+    currentIndex("portmaster"),
+    currentIndex("unbaked-registry"),
+    currentIndex("decomp-fun"),
+    // Dropped: the list's latest complete read no longer names the repository.
+    { ...currentIndex("luxtorpeda"), observed_at: "2026-11-01T00:00:00Z" },
+    // Stale: the list itself has not been confirmed within the admission age.
+    {
+      list: "portsdr",
+      observed_at: "2026-10-01T00:00:00Z",
+      completed_at: "2026-10-01T00:00:00Z",
+      confirmed_at: "2026-10-01T00:00:00Z",
+    },
+    // Malformed clocks never count.
+    { list: "macsourceports", observed_at: "soon", completed_at: "", confirmed_at: null },
+  ]);
+  assert.deepEqual(discoveryEvidencePortIndexes(candidate, indexNow), [
+    "decomp-buddy-catalog",
+    "recompendium",
+  ]);
+  // A replay long after the run no longer counts the same reads.
+  assert.deepEqual(discoveryEvidencePortIndexes(candidate, indexNow + 20 * 86400000), []);
+  // An old handoff without evidence leaves the ordinary rules in force.
+  const { evidence: _evidence, ...bare } = candidate;
+  assert.deepEqual(discoveryEvidencePortIndexes(bare, indexNow), []);
+  // Changed evidence, another repository ID or another path is refused outright.
+  assert.throws(
+    () =>
+      discoveryEvidencePortIndexes(
+        { ...candidate, evidence: { ...candidate.evidence, port_indexes: [] } },
+        indexNow,
+      ),
+    /does not match/u,
+  );
+  const moved = indexEvidence(43, "Owner/Game", [currentIndex("decomp-buddy-catalog")]);
+  assert.throws(
+    () => discoveryEvidencePortIndexes({ ...moved, repository_id: 42 }, indexNow),
+    /does not match/u,
+  );
+  assert.throws(
+    () =>
+      discoveryEvidencePortIndexes(
+        { ...candidate, project_url: "https://github.com/other/game" },
+        indexNow,
+      ),
+    /does not match/u,
+  );
+});
+
+void test("scheduled discovery admits a current port index beside a live desktop release", async (context) => {
   const f = fixture();
   try {
-    const root = copiedCatalog(join(f.root, "catalog"));
-    const { records } = readCatalogSource(root);
-    for (const [id, repository, repositoryId] of [
-      ["star-wars-x-wing-openxw", "elyosh/OpenXW", 1393268483],
-      ["star-wars-x-wing-vs-tie-fighter-balance-of-power-openxvt", "elyosh/OpenXvT", 1367490590],
-    ] as const) {
-      const record = records.find((entry) => entry.listing.id === id)!;
-      const explicit = projectOpenXPortable(record);
-      const source = join(root, "ports", `${id}.json`);
-      const bytes = JSON.stringify(explicit);
-      writeFileSync(source, bytes);
-      const result = await preparePort({
+    const commit = "a".repeat(40);
+    const tree = "c".repeat(40);
+    const names = [
+      "accepted",
+      "waiting-only",
+      "stale-index",
+      "mobile-only",
+      "no-release",
+      "fork",
+      "mirror",
+      "private",
+      "scummvm-port",
+      "topic-fallback",
+      "old-handoff",
+    ];
+    const candidates = names.map((name, index) => {
+      const id = 90_000 + index;
+      const repository = `fixture/${name}`;
+      if (name === "old-handoff") {
+        const { evidence: _evidence, ...bare } = indexEvidence(id, repository, [
+          currentIndex("decomp-buddy-catalog"),
+        ]);
+        return bare;
+      }
+      return indexEvidence(
         id,
-        catalogRoot: root,
-        outputDirectory: join(f.root, id),
-        projectUrl: record.listing.project_url,
-        originalGame: record.listing.original_game,
-        facts: {
-          fetcher: f.fetcher((url) =>
-            url.includes("/releases?")
-              ? json([])
-              : json({ ...metadata, id: repositoryId, full_name: repository, archived: false }),
-          ),
-        },
-        artwork: { inspectGame: () => [] },
-      });
-      const candidate = checkedAuthoredPort(
-        JSON.parse(readFileSync(result.report.files.records[0]!.path, "utf8")),
+        repository,
+        name === "waiting-only"
+          ? [currentIndex("decomp-buddy-waiting"), currentIndex("decomp-buddy-finds")]
+          : name === "stale-index"
+            ? [currentIndex("decomp-buddy-catalog", "2026-11-01T00:00:00Z")]
+            : [currentIndex("decomp-buddy-catalog"), currentIndex("luxtorpeda")],
       );
-      assert.equal(candidate.openx_portable_v1, String(repositoryId));
-      assert.equal(result.report.operational_changed, false);
-      assert.deepEqual(result.report.changed_records, [id]);
-      assert.deepEqual(projectOpenXPortable(candidate).integration, explicit.integration);
-      assert.deepEqual(candidate.upstream_lineage, record.upstream_lineage);
-      assert.ok(
-        result.report.declarative_authoring.projections.some(
-          ({ field }) => field === "openx_portable_v1",
-        ),
-      );
-      assert.equal(readFileSync(source, "utf8"), bytes);
-    }
+    });
+    const handoff = { format: "portcove-discovery-listing-handoff", format_version: 1, candidates };
+    const validatorCli = join(f.root, "fixture-cli");
+    writeFileSync(validatorCli, "inert");
+    const spawn = childProcess.spawnSync;
+    context.mock.method(
+      childProcess,
+      "spawnSync",
+      (artifact: string, args: string[], options: { env: NodeJS.ProcessEnv }) => {
+        if (artifact === "git") return spawn(artifact, args, options);
+        assert.deepEqual(args.slice(-3, -1), ["inspect-listings", "--path"]);
+        const data: unknown = JSON.parse(readFileSync(args.at(-1)!, "utf8"));
+        return { status: 0, signal: null, stdout: JSON.stringify({ data }), stderr: "" };
+      },
+    );
+    syncBuiltinESMExports();
+    const releaseReads: string[] = [];
+    const facts = (now: number) => ({
+      now: () => now,
+      fetcher: f.fetcher((url) => {
+        const candidate = candidates.find(({ project_url }) =>
+          url.endsWith(`/repos${project_url.slice("https://github.com".length)}`),
+        );
+        const name = (selected: { project_url: string }) => selected.project_url.split("/").at(-1)!;
+        if (candidate)
+          return json({
+            id: candidate.repository_id,
+            private: name(candidate) === "private",
+            fork: name(candidate) === "fork",
+            mirror_url: name(candidate) === "mirror" ? "https://example.com/mirror.git" : null,
+            default_branch: "main",
+            full_name: new URL(candidate.project_url).pathname.slice(1),
+            topics: name(candidate) === "topic-fallback" ? ["source-port"] : ["game"],
+            description: `Fixture ${name(candidate)}.`,
+          });
+        const match = /\/repositories\/(\d+)\/(.*)$/u.exec(url);
+        if (!match) assert.fail(`Unexpected provider request ${url}`);
+        const selected = candidates.find(({ repository_id }) => repository_id === Number(match[1]));
+        if (!selected) assert.fail("Unbound metadata request");
+        const repository = new URL(selected.project_url).pathname.slice(1);
+        assert.ok(!["fork", "mirror", "private"].includes(name(selected)));
+        if (match[2] === "commits?per_page=1")
+          return json([{ sha: commit, commit: { tree: { sha: tree } } }]);
+        if (match[2] === `git/trees/${tree}`)
+          return json({
+            sha: tree,
+            truncated: false,
+            tree: [{ path: "README.md", type: "blob", mode: "100644", sha: "e".repeat(40) }],
+          });
+        if (match[2] === `git/trees/${tree}?recursive=1`) {
+          assert.equal(name(selected), "topic-fallback");
+          return json({ sha: tree, truncated: false, tree: [] });
+        }
+        assert.equal(match[2], "releases/latest");
+        releaseReads.push(name(selected));
+        if (name(selected) === "no-release") return new Response(null, { status: 404 });
+        const asset = (assetName: string) => ({
+          id: assetName.length,
+          name: assetName,
+          state: "uploaded",
+          size: 1024,
+          browser_download_url: `https://github.com/${repository}/releases/download/v1/${assetName}`,
+        });
+        return json({
+          id: 7,
+          tag_name: "v1",
+          draft: false,
+          prerelease: false,
+          html_url: `https://github.com/${repository}/releases/tag/v1`,
+          assets:
+            name(selected) === "mobile-only"
+              ? [asset("game.apk"), asset("game-switch.nro"), asset("game-quest.zip")]
+              : [
+                  asset("game-android.apk"),
+                  asset("game-windows-x64.zip"),
+                  asset("game-linux.AppImage"),
+                ],
+        });
+      }),
+    });
+    const options = {
+      catalogRoot,
+      handoff,
+      automaticScope: true,
+      validatorCli,
+      outputDirectory: join(f.root, "preview"),
+      facts: facts(indexNow),
+    };
+    const { report } = await prepareDiscoveryListingAdditions(options);
+    const rows = report.outcomes as unknown as Record<string, unknown>[];
+    const outcome = (key: string) => rows.find(({ id }) => id === key)!;
+    assert.deepEqual(
+      Object.fromEntries(
+        rows.map((row) => [
+          row.id,
+          `${String(row.status)}:${isRecord(row.scope_assessment) ? (typeof row.scope_assessment.reason === "string" ? row.scope_assessment.reason : "") : ""}`,
+        ]),
+      ),
+      {
+        "github-90000": "prepared:",
+        "github-90001": "held:project-scope-evidence-unavailable",
+        "github-90002": "held:project-scope-evidence-unavailable",
+        "github-90003": "held:desktop-release-unavailable",
+        "github-90004": "held:desktop-release-unavailable",
+        "github-90005": "held:independent-upstream-scope-unresolved",
+        "github-90006": "held:independent-upstream-scope-unresolved",
+        "github-90007": "held:",
+        "github-90008": "restricted:scummvm-out-of-scope",
+        "github-90009": "prepared:",
+        "github-90010": "held:project-scope-evidence-unavailable",
+      },
+    );
+    assert.match(String(outcome("github-90007").reason), /Private repository/u);
+    // Neither membership alone nor a release alone is read as evidence.
+    assert.deepEqual(releaseReads, ["accepted", "mobile-only", "no-release", "topic-fallback"]);
+    assert.equal(report.automatic_scope_policy, "github-primary-game-scope/7");
+    assert.deepEqual(report.changed_records, ["github-90000", "github-90009"]);
+    const scope = outcome("github-90000").scope_assessment;
+    assert.ok(isRecord(scope));
+    assert.deepEqual(scope.port_indexes, ["decomp-buddy-catalog", "luxtorpeda"]);
+    assert.deepEqual(scope.desktop_release, {
+      release_id: 7,
+      tag: "v1",
+      url: "https://github.com/fixture/accepted/releases/tag/v1",
+      desktop_assets: ["game-linux.AppImage", "game-windows-x64.zip"],
+    });
+    assert.ok(report.admission);
+    const patch = readFileSync(report.admission.path, "utf8");
+    for (const url of [
+      "https://github.com/fixture/accepted",
+      "https://github.com/fixture/accepted/releases/tag/v1",
+      "https://tanookistudios.com/decomp-buddy/catalog.json",
+      "https://luxtorpeda.org/packagessniper_v2.json",
+    ])
+      assert.ok(patch.includes(url), url);
+
+    // The replay receipt carries the same handoff: the same day it rebuilds the same patch,
+    // and once the index reads are older than the admission age it admits nothing.
+    const replay = await prepareDiscoveryListingAdditions({
+      ...options,
+      outputDirectory: join(f.root, "replay"),
+      facts: facts(indexNow + 6 * 3600000),
+    });
+    assert.equal(replay.report.admission?.sha256, report.admission.sha256);
+    const late = await prepareDiscoveryListingAdditions({
+      ...options,
+      outputDirectory: join(f.root, "late-replay"),
+      facts: facts(indexNow + 20 * 86400000),
+    });
+    assert.deepEqual(late.report.changed_records, []);
+    assert.equal(late.report.admission, null);
   } finally {
+    context.mock.restoreAll();
+    syncBuiltinESMExports();
     f.clean();
   }
+});
+
+void test("first-party mod observation never reads port-index scope", async () => {
+  const commit = "a".repeat(40);
+  const tree = "c".repeat(40);
+  const read = async (endpoint: string) => {
+    if (endpoint === "repositories/91")
+      return {
+        status: "observed" as const,
+        body: {
+          id: 91,
+          private: false,
+          fork: false,
+          mirror_url: null,
+          full_name: "fixture/indexed",
+        },
+      };
+    if (endpoint === "repositories/91/commits?per_page=1")
+      return {
+        status: "observed" as const,
+        body: [{ sha: commit, commit: { tree: { sha: tree } } }],
+      };
+    if (endpoint === `repositories/91/git/trees/${tree}`)
+      return { status: "observed" as const, body: { sha: tree, truncated: false, tree: [] } };
+    assert.fail(`Unexpected read ${endpoint}`);
+  };
+  assert.deepEqual(await observeLauncherModPortals({ slug: "fixture/indexed", id: 91 }, read), {
+    state: "absent",
+    repository_id: 91,
+    commit,
+    tree,
+  });
 });

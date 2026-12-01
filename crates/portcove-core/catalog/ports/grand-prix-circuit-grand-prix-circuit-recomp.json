@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "grand-prix-circuit-grand-prix-circuit-recomp",
+    "project_url": "https://github.com/UgaTEC/grand-prix-circuit-recomp",
+    "name": "Grand Prix Circuit / Grand Prix Circuit Recomp",
+    "summary": "Grand Prix Circuit (1988) native 64-bit recompilation in Rust with 60 FPS spatial interpolation and Commodore 64 mode.",
+    "issue_number": 5751,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "grand-prix-circuit",
+      "evidence_urls": ["https://github.com/UgaTEC/grand-prix-circuit-recomp"],
+      "source_editions": [
+        {
+          "id": "grand-prix-circuit-dos",
+          "title": "Grand Prix Circuit (DOS)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/UgaTEC/grand-prix-circuit-recomp/blob/f5f70dea9ea15a99cc5bc73037fe86f1ac8f7f53/README.md",
+            "https://github.com/boburning/portcove/issues/5751"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Grand Prix Circuit",
+    "artwork": {
+      "game_id": 12124,
+      "cover_id": 346429,
+      "image_id": "co7fb1",
+      "image_sha256": "250e43dc24a19c5b13a5c2e600f6c79c358fac5fb1a6d7150e43259175e2ef03",
+      "game_slug": "grand-prix-circuit",
+      "match_kind": "underlying-game"
+    }
+  }
+}

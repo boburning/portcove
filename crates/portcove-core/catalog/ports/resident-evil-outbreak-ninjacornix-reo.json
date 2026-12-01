@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "resident-evil-outbreak-ninjacornix-reo",
+    "project_url": "https://github.com/Ninjacornix/reo",
+    "name": "Resident Evil Outbreak / File #2 (PS2) — RE: Outbreak (Ninjacornix)",
+    "summary": "Resident Evil Outbreak native PC port: static recompilation of the PS2 game with online co-op (openSNAP), randomizer, cheats, controller support and 4K video settings.",
+    "issue_number": 8803,
+    "listed_at": "2026-11-28"
+  },
+  "original_game_review": {
+    "disposition": "multi-game",
+    "reason": "The upstream README states support for both Resident Evil Outbreak File #1 and File #2, which are separate games, so one original-game identity would misstate its scope.",
+    "evidence_urls": ["https://github.com/Ninjacornix/reo"]
+  }
+}

@@ -29,6 +29,7 @@ use catalog::CatalogCommand;
 mod game_settings;
 mod human;
 mod human_adapters;
+mod installation_reclamation_human;
 mod profile;
 mod progress;
 mod retained_build_human;
@@ -82,6 +83,10 @@ struct PortBatchOutcome<T: JsonSchema> {
     ok: bool,
     result: Option<T>,
     error: Option<ApiError>,
+    /// An update check a provider request limit stopped: not checked, update state
+    /// unknown; the next check starts with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    deferred: Option<portcove_core::UpdateCheckDeferral>,
 }
 
 impl<T: JsonSchema> PortBatchOutcome<T> {
@@ -91,6 +96,7 @@ impl<T: JsonSchema> PortBatchOutcome<T> {
             ok: true,
             result: Some(result),
             error: None,
+            deferred: None,
         }
     }
 
@@ -100,6 +106,15 @@ impl<T: JsonSchema> PortBatchOutcome<T> {
             ok: false,
             result: None,
             error: Some(api_error(error)),
+            deferred: None,
+        }
+    }
+
+    /// An update check failure, recording a request-limit deferral when it is one.
+    fn check_failure(port_id: String, error: &PortcoveError) -> Self {
+        Self {
+            deferred: error.update_check_deferral(),
+            ..Self::failure(port_id, error)
         }
     }
 }
@@ -400,6 +415,65 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
         return Ok(ExitCode::SUCCESS);
     }
     if let Commands::Catalog {
+        command: CatalogCommand::ClassifyListingNames { input },
+    } = &cli.command
+    {
+        const MAXIMUM_INPUT_BYTES: u64 = 8 * 1024 * 1024;
+        let file = std::fs::File::open(input)?;
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(
+            &mut std::io::Read::take(file, MAXIMUM_INPUT_BYTES + 1),
+            &mut bytes,
+        )?;
+        if bytes.len() as u64 > MAXIMUM_INPUT_BYTES {
+            return Err(portcove_core::PortcoveError::usage(
+                "listing name classification input exceeds 8 MiB",
+            ));
+        }
+        let names: portcove_core::ListingNamesInput = serde_json::from_slice(&bytes)
+            .map_err(|_| portcove_core::PortcoveError::usage("invalid listing names input"))?;
+        render_read_success(
+            mode,
+            "catalog.classify-listing-names",
+            portcove_core::classify_listing_names(&names)?,
+            |classification| {
+                format!(
+                    "Listing names: {} releases, {} assets, {} programs classified.",
+                    classification.releases.len(),
+                    classification.assets.len(),
+                    classification.programs.len()
+                )
+            },
+        )?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    if let Commands::Catalog {
+        command:
+            CatalogCommand::InspectListingArtifact {
+                archive,
+                platform,
+                size,
+                sha256,
+            },
+    } = &cli.command
+    {
+        let platform = serde_json::from_value(serde_json::Value::String(platform.clone()))
+            .map_err(|_| portcove_core::PortcoveError::usage("unknown package platform"))?;
+        render_read_success(
+            mode,
+            "catalog.inspect-listing-artifact",
+            portcove_core::inspect_listing_artifact_archive(archive, platform, *size, sha256)?,
+            |inspection| {
+                format!(
+                    "Listing artifact: {} files, {} player candidates.",
+                    inspection.files,
+                    inspection.player_candidates.len()
+                )
+            },
+        )?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    if let Commands::Catalog {
         command:
             CatalogCommand::InspectPackageLayout {
                 archive,
@@ -446,7 +520,9 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
     {
         let file = std::fs::File::open(path)?;
         let mut bytes = String::new();
-        file.take(8 * 1024 * 1024 + 1).read_to_string(&mut bytes)?;
+        // One byte past Core's bound lets Core report the refusal itself.
+        file.take(portcove_core::MAX_LISTING_DIRECTORY_TEXT_BYTES as u64 + 1)
+            .read_to_string(&mut bytes)?;
         let document = portcove_core::CatalogListingDocument::from_json(&bytes)?;
         let document = if let Some(version) = format_version {
             document.export_format(*version)?
@@ -702,7 +778,16 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
     )?;
     let library = startup::observe(
         startup::DiagnosticPhase::LibraryOpen,
-        portcove_core::Library::open(selection.root),
+        if matches!(
+            &cli.command,
+            Commands::Catalog {
+                command: CatalogCommand::PrepareSuccessorEvidence { .. },
+            }
+        ) {
+            portcove_core::Library::open_current_for_observation(&selection.root)
+        } else {
+            portcove_core::Library::open(selection.root)
+        },
     )?;
     if let Commands::Launch {
         command: LaunchCommand::Show { request_id },
@@ -790,6 +875,11 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
                 }
                 | Commands::Setup {
                     command: setup::SetupCommand::Download { .. }
+                }
+                // An interrupt stops unattended setup cleanly, so it is never
+                // counted against the game as a crash.
+                | Commands::Games {
+                    command: GamesCommand::SetupReady
                 }
         ))
     .then(|| cancellation::CancellationSignals::start(service.clone()))
@@ -1023,6 +1113,84 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
                     &authorization.token,
                 )?,
                 |value| retained_build_human::retired(value, service.catalog()),
+            )?;
+        }
+        Commands::Installation {
+            command: InstallationCommand::Generations { port_id },
+        } => render_read_success(
+            mode,
+            "installation.generations",
+            service.installation_generations(&port_id)?,
+            |value| installation_reclamation_human::inventory(value, service.catalog()),
+        )?,
+        Commands::Installation {
+            command: InstallationCommand::ReclaimPlan { port_id },
+        } => render_read_success(
+            mode,
+            "installation.reclaim-plan",
+            service.preview_installation_reclamation(&port_id)?,
+            |value| installation_reclamation_human::plan(value, service.catalog()),
+        )?,
+        Commands::Installation {
+            command:
+                InstallationCommand::Reclaim {
+                    port_id,
+                    expected_plan,
+                    yes,
+                },
+        } => {
+            if mode == OutputMode::Human {
+                // Show the plan being applied: a recorded resume or replay
+                // reports that plan, not today's review.
+                let plan = service.review_installation_reclamation(&port_id, &expected_plan)?;
+                println!(
+                    "{}",
+                    installation_reclamation_human::plan(&plan, service.catalog())
+                );
+            }
+            // Core compares the fingerprint, including a plan that finishes an
+            // interrupted cleanup or one that was already applied.
+            let authorization =
+                service.authorize_installation_reclamation(&port_id, &expected_plan)?;
+            require_confirmation(
+                "Delete these superseded installed versions? Player data, saves and backups stay in place.",
+                yes,
+                cli.non_interactive,
+            )?;
+            render_read_success(
+                mode,
+                "installation.reclaim",
+                service.reclaim_installations(&port_id, &expected_plan, &authorization.token)?,
+                |value| installation_reclamation_human::result(value, service.catalog()),
+            )?;
+        }
+        Commands::Installation {
+            command:
+                InstallationCommand::ReclaimAbandon {
+                    port_id,
+                    expected_plan,
+                    release_unrestored,
+                    yes,
+                },
+        } => {
+            require_confirmation(
+                if release_unrestored {
+                    "Cancel the interrupted cleanup and stop tracking versions that cannot be moved back? Nothing is deleted; their files stay where they are listed."
+                } else {
+                    "Cancel the interrupted cleanup and move its folders back? Nothing is deleted."
+                },
+                yes,
+                cli.non_interactive,
+            )?;
+            render_read_success(
+                mode,
+                "installation.reclaim-abandon",
+                service.abandon_installation_reclamation(
+                    &port_id,
+                    expected_plan.as_deref(),
+                    release_unrestored,
+                )?,
+                |value| installation_reclamation_human::abandoned(value, service.catalog()),
             )?;
         }
         Commands::Installation {
@@ -1751,6 +1919,29 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
                 human::port_capabilities,
             )?;
         }
+        Commands::PortCapabilitiesBatch { ports } => {
+            // One catalog load for many focused reads. A refusal is local to its port and
+            // carries the same code and message the single-port command would report.
+            let mut reports = Vec::with_capacity(ports.len());
+            for port_id in ports {
+                reports.push(match service.port_capabilities(&port_id) {
+                    Ok(report) => {
+                        serde_json::json!({ "port_id": port_id, "ok": true, "report": report })
+                    }
+                    Err(error) => serde_json::json!({
+                        "port_id": port_id,
+                        "ok": false,
+                        "error": { "code": error.code, "message": error.message },
+                    }),
+                });
+            }
+            render_read_success(
+                mode,
+                "port-capabilities-batch",
+                serde_json::json!({ "format_version": 1, "reports": reports }),
+                |value| serde_json::to_string_pretty(value).unwrap_or_default(),
+            )?;
+        }
         Commands::Status { port_id } => {
             if let Some(port_id) = port_id {
                 render_read_success(mode, "status", service.status(&port_id)?, |value| {
@@ -2298,7 +2489,7 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
                     .into_iter()
                     .map(|(port_id, result)| match result {
                         Ok(result) => PortBatchOutcome::success(port_id, result),
-                        Err(error) => PortBatchOutcome::failure(port_id, &error),
+                        Err(error) => PortBatchOutcome::check_failure(port_id, &error),
                     })
                     .collect::<Vec<_>>();
                 render_read_success(mode, "check", checked, |results| {
@@ -2630,7 +2821,7 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
                 render_read_success(
                     mode,
                     "external.select-preview",
-                    service.preview_user_selected_runtime(
+                    service.choose_user_selected_runtime(
                         &port_id,
                         &executable,
                         &working_directory,
@@ -2684,6 +2875,50 @@ async fn execute_after_qualification_preflight(cli: Cli, mode: OutputMode) -> Re
                     )?,
                     |result| human::external_runtime(result, service.catalog()),
                 )?;
+            }
+            ExternalCommand::SelectProjectPreview {
+                project_url,
+                executable,
+                working_directory,
+                arguments,
+            } => {
+                let preview = service
+                    .preview_personal_github_runtime(
+                        &project_url,
+                        &executable,
+                        &working_directory,
+                        &arguments,
+                    )
+                    .await?;
+                render_read_success(mode, "external.select-project-preview", preview, |result| {
+                    human::personal_project_runtime_preview(result, service.catalog())
+                })?;
+            }
+            ExternalCommand::SelectProject {
+                project_url,
+                executable,
+                working_directory,
+                arguments,
+                expected_preview,
+                yes,
+            } => {
+                require_confirmation(
+                    "Save the reviewed registration in this library? You manage its files and updates.",
+                    yes,
+                    cli.non_interactive,
+                )?;
+                let record = service
+                    .register_personal_github_runtime(
+                        &project_url,
+                        &executable,
+                        &working_directory,
+                        &arguments,
+                        &expected_preview,
+                    )
+                    .await?;
+                render_read_success(mode, "external.select-project", record, |record| {
+                    human::external_runtime(record, service.catalog())
+                })?;
             }
             ExternalCommand::ManagedPreview {
                 port_id,
@@ -3801,15 +4036,16 @@ fn render_error(mode: OutputMode, command: &str, error: &PortcoveError, technica
             })
             .unwrap_or_else(|_| "{\"ok\":false}".into())
         ),
-        OutputMode::Jsonl => println!(
-            "{}",
-            serde_json::to_string(&serde_json::json!({
-                "schema_version": response_schema_version(command), "type": "result", "ok": false,
-                "command": command, "error": api_error(error)
-            }))
-            .unwrap_or_else(|_| "{\"ok\":false}".into())
-        ),
+        OutputMode::Jsonl => println!("{}", jsonl_error_line(command, error)),
     }
+}
+
+fn jsonl_error_line(command: &str, error: &PortcoveError) -> String {
+    serde_json::to_string(&serde_json::json!({
+        "schema_version": response_schema_version(command), "type": "result", "ok": false,
+        "command": command, "error": api_error(error)
+    }))
+    .unwrap_or_else(|_| "{\"ok\":false}".into())
 }
 
 fn api_error(error: &PortcoveError) -> ApiError {
@@ -4080,6 +4316,7 @@ fn command_name(command: &Commands) -> &'static str {
             DatCommand::Remove { .. } => "dat.remove",
         },
         Commands::PortCapabilities { .. } => "port-capabilities",
+        Commands::PortCapabilitiesBatch { .. } => "port-capabilities-batch",
         Commands::Status { .. } => "status",
         Commands::Activity {
             command: Some(ActivityCommand::Log { .. }),
@@ -4118,6 +4355,8 @@ fn command_name(command: &Commands) -> &'static str {
             ExternalCommand::Preview { .. } => "external.preview",
             ExternalCommand::SelectPreview { .. } => "external.select-preview",
             ExternalCommand::Select { .. } => "external.select",
+            ExternalCommand::SelectProjectPreview { .. } => "external.select-project-preview",
+            ExternalCommand::SelectProject { .. } => "external.select-project",
             ExternalCommand::RemovalPreview { .. } => "external.removal-preview",
             ExternalCommand::Register { .. } => "external.register",
             ExternalCommand::RelinkPreview { .. } => "external.relink-preview",
@@ -4142,6 +4381,10 @@ fn command_name(command: &Commands) -> &'static str {
             InstallationCommand::ReferenceRemove { .. } => "installation.reference-remove",
             InstallationCommand::ReferenceRetirePlan { .. } => "installation.reference-retire-plan",
             InstallationCommand::ReferenceRetire { .. } => "installation.reference-retire",
+            InstallationCommand::Generations { .. } => "installation.generations",
+            InstallationCommand::ReclaimPlan { .. } => "installation.reclaim-plan",
+            InstallationCommand::Reclaim { .. } => "installation.reclaim",
+            InstallationCommand::ReclaimAbandon { .. } => "installation.reclaim-abandon",
             InstallationCommand::Plan { .. } => "installation.plan",
             InstallationCommand::Run { .. } => "installation.run",
             #[cfg(feature = "qualification-fixtures")]
@@ -4216,6 +4459,22 @@ fn parse_batch_item(value: &str) -> Result<portcove_core::InstallBatchRequestIte
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn cancellation_keeps_the_machine_error_code_and_exit_status() {
+        let error = portcove_core::PortcoveError::new(
+            portcove_core::ErrorCode::Cancelled,
+            "Operation cancelled",
+        );
+        assert_eq!(super::exit_code(&error), 130);
+        let line = super::jsonl_error_line("source.discover", &error);
+        let row: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(row["schema_version"], portcove_core::API_SCHEMA_VERSION);
+        assert_eq!(row["type"], "result");
+        assert_eq!(row["ok"], false);
+        assert_eq!(row["command"], "source.discover");
+        assert_eq!(row["error"]["code"], "cancelled");
+    }
+
     fn launcher_inventory(entries: serde_json::Value) -> portcove_core::LauncherLibraryInventory {
         serde_json::from_value(serde_json::json!({
             "launcher": "quiver",
@@ -4965,6 +5224,14 @@ mod tests {
             vec!["portcove", "auth", "status"],
             vec!["portcove", "capabilities"],
             vec!["portcove", "port-capabilities", "shipwright"],
+            vec![
+                "portcove",
+                "port-capabilities-batch",
+                "--port",
+                "shipwright",
+                "--port",
+                "soh",
+            ],
             vec!["portcove", "source", "verify", "zelda64-recomp"],
             vec!["portcove", "source", "verify", "--all"],
             vec!["portcove", "catalog", "update", "--file", "catalog.json"],
@@ -5545,6 +5812,17 @@ mod tests {
             (
                 vec![
                     "portcove",
+                    "port-capabilities-batch",
+                    "--port",
+                    "shipwright",
+                    "--port",
+                    "soh",
+                ],
+                "port-capabilities-batch",
+            ),
+            (
+                vec![
+                    "portcove",
                     "channel",
                     "review-exact",
                     "lighthouse",
@@ -5587,16 +5865,39 @@ mod tests {
         assert_eq!(capabilities.port_capability_schema, Some(1));
         assert_eq!(
             capabilities.listing_formats,
-            [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+            [
+                5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
+            ]
         );
         assert_eq!(
             capabilities.listing_delivery_carriers,
-            ["json-v1", "gzip-base64-json-v1"]
+            [
+                "json-v1",
+                "gzip-base64-json-v1",
+                "catalog.chunked-manifest-v1"
+            ]
+        );
+        // The released-reader gate distinguishes this generation by its limits.
+        assert_eq!(
+            capabilities.listing_delivery_limits,
+            Some(portcove_core::ListingDeliveryLimits {
+                target_bytes: 8 * 1024 * 1024,
+                decoded_bytes: 32 * 1024 * 1024,
+                record_bytes: 1024 * 1024,
+                definition_index_bytes: 4 * 1024 * 1024,
+                element_budget_bytes: 40 * 1024 * 1024,
+                listing_charge_bytes: 4_027,
+                withdrawal_charge_bytes: 68,
+            })
         );
         assert!(
             capabilities
                 .commands
                 .contains(&"port-capabilities".to_owned())
+        );
+        assert!(
+            super::registered_command_capabilities()
+                .contains(&"port-capabilities-batch".to_owned())
         );
         assert_eq!(
             capabilities.schema_version,

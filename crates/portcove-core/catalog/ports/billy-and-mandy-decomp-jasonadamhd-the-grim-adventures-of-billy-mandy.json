@@ -42,8 +42,8 @@
       "evidence_urls": ["https://github.com/JasonAdamHD/billy-and-mandy-decomp"],
       "source_editions": [
         {
-          "id": "the-grim-adventures-of-billy-mandy-playstation-2",
-          "title": "The Grim Adventures of Billy & Mandy (PlayStation 2)",
+          "id": "the-grim-adventures-of-billy-mandy-playstation-2-slus-21451",
+          "title": "The Grim Adventures of Billy & Mandy (PlayStation 2 USA, SLUS-21451)",
           "system": "playstation-2",
           "evidence_urls": [
             "https://github.com/JasonAdamHD/billy-and-mandy-decomp/blob/8d0d76177f6dfcd2dfc73983f599270b5351c52c/README.md"

@@ -31,15 +31,21 @@
       "system": "النظام الأصلي"
     },
     "compare": {
+      "factColumn": "المعلومة",
       "files": "الملفات المطلوبة",
+      "filesNotListed": "غير مذكور",
       "filesOptional": "الملفات الاختيارية",
       "filesUnlisted": "المتطلبات غير مدرجة هنا. راجع تعليمات إعداد المشروع.",
+      "gameFiles": "ملفات اللعبة",
+      "glance": "نظرة سريعة",
       "instructions": "تعليمات المشروع",
       "noChannel": "لا توجد قناة تحديث مدرجة.",
       "noPlatform": "لا توجد منصة مدرجة.",
+      "optionalList": "اختياري: {{list}}",
       "options": "خيارات المقارنة والتقارير",
       "optionsIntro": "تفاصيل الميزات غير متاحة لكل مشروع. راجع التقارير وتعليمات المشروع. قد لا تعمل ملفات الحفظ والتعديلات مع منفذ آخر.",
       "outsideFilters": "خارج عوامل التصفية الحالية.",
+      "seeDetails": "موصوف في التفاصيل أدناه",
       "setup": "كيفية الإعداد",
       "several": "قارن متطلبات الإعداد للخيارات ({{total}}). راجع تعليمات كل خيار لمعرفة مواقع الحفظ المشتركة.",
       "single": "راجع متطلبات إعداد هذا المنفذ وتقاريره.",
@@ -90,6 +96,7 @@
     "continueLabel": "{{title}} لُعبت مؤخرًا",
     "credits": "حقوق الصور",
     "detailLabel": "تفاصيل لعبة {{title}}",
+    "lastPlayed": "آخر لعب {{when}}",
     "openDetails": "تفاصيل اللعبة"
   },
   "implementation": {
@@ -121,6 +128,15 @@
     "portCount_many": "{{count, number}} منفذًا",
     "portCount_other": "{{count, number}} منفذ",
     "portsLabel": "منافذ {{title}}"
+  },
+  "libraryUpdates": {
+    "available_zero": "لا توجد تحديثات لـ {{count}} منفذ",
+    "available_one": "يتوفر تحديث لمنفذ واحد",
+    "available_two": "تتوفر تحديثات لمنفذين",
+    "available_few": "تتوفر تحديثات لـ {{count}} منافذ",
+    "available_many": "تتوفر تحديثات لـ {{count}} منفذًا",
+    "available_other": "تتوفر تحديثات لـ {{count}} منفذ",
+    "review": "مراجعة التحديثات"
   },
   "maintenance": {
     "offer": "العرض المُدار الحالي",
@@ -175,6 +191,41 @@
     "staged": "تحديث محفوظ لوقت لاحق",
     "updateDetails": "تفاصيل التحديث"
   },
+  "projectStars": {
+    "badge_zero": "{{formatted}} نجمة على GitHub للمستودع {{repository}}",
+    "badge_one": "نجمة واحدة على GitHub للمستودع {{repository}}",
+    "badge_two": "نجمتان على GitHub للمستودع {{repository}}",
+    "badge_few": "{{formatted}} نجوم على GitHub للمستودع {{repository}}",
+    "badge_many": "{{formatted}} نجمة على GitHub للمستودع {{repository}}",
+    "badge_other": "{{formatted}} نجمة على GitHub للمستودع {{repository}}",
+    "badgeStale_zero": "{{formatted}} نجمة على GitHub للمستودع {{repository}} عند آخر تحقق؛ قد يكون قديمًا",
+    "badgeStale_one": "نجمة واحدة على GitHub للمستودع {{repository}} عند آخر تحقق؛ قد يكون قديمًا",
+    "badgeStale_two": "نجمتان على GitHub للمستودع {{repository}} عند آخر تحقق؛ قد يكون قديمًا",
+    "badgeStale_few": "{{formatted}} نجوم على GitHub للمستودع {{repository}} عند آخر تحقق؛ قد يكون قديمًا",
+    "badgeStale_many": "{{formatted}} نجمة على GitHub للمستودع {{repository}} عند آخر تحقق؛ قد يكون قديمًا",
+    "badgeStale_other": "{{formatted}} نجمة على GitHub للمستودع {{repository}} عند آخر تحقق؛ قد يكون قديمًا",
+    "current_zero": "{{formatted}} نجمة على GitHub، تم التحقق في {{checked}}. المستودع:",
+    "current_one": "نجمة واحدة على GitHub، تم التحقق في {{checked}}. المستودع:",
+    "current_two": "نجمتان على GitHub، تم التحقق في {{checked}}. المستودع:",
+    "current_few": "{{formatted}} نجوم على GitHub، تم التحقق في {{checked}}. المستودع:",
+    "current_many": "{{formatted}} نجمة على GitHub، تم التحقق في {{checked}}. المستودع:",
+    "current_other": "{{formatted}} نجمة على GitHub، تم التحقق في {{checked}}. المستودع:",
+    "held": "تغيّر المستودع في هذا العنوان، لذلك لا يُعرض عدد النجوم. المستودع:",
+    "label": "نجوم GitHub",
+    "retained_zero": "{{formatted}} نجمة على GitHub عند آخر تحقق في {{checked}}؛ فشل التحقق الأخير. المستودع:",
+    "retained_one": "نجمة واحدة على GitHub عند آخر تحقق في {{checked}}؛ فشل التحقق الأخير. المستودع:",
+    "retained_two": "نجمتان على GitHub عند آخر تحقق في {{checked}}؛ فشل التحقق الأخير. المستودع:",
+    "retained_few": "{{formatted}} نجوم على GitHub عند آخر تحقق في {{checked}}؛ فشل التحقق الأخير. المستودع:",
+    "retained_many": "{{formatted}} نجمة على GitHub عند آخر تحقق في {{checked}}؛ فشل التحقق الأخير. المستودع:",
+    "retained_other": "{{formatted}} نجمة على GitHub عند آخر تحقق في {{checked}}؛ فشل التحقق الأخير. المستودع:",
+    "stale_zero": "{{formatted}} نجمة على GitHub عند آخر تحقق في {{checked}}؛ قد يكون هذا العدد قديمًا. المستودع:",
+    "stale_one": "نجمة واحدة على GitHub عند آخر تحقق في {{checked}}؛ قد يكون هذا العدد قديمًا. المستودع:",
+    "stale_two": "نجمتان على GitHub عند آخر تحقق في {{checked}}؛ قد يكون هذا العدد قديمًا. المستودع:",
+    "stale_few": "{{formatted}} نجوم على GitHub عند آخر تحقق في {{checked}}؛ قد يكون هذا العدد قديمًا. المستودع:",
+    "stale_many": "{{formatted}} نجمة على GitHub عند آخر تحقق في {{checked}}؛ قد يكون هذا العدد قديمًا. المستودع:",
+    "stale_other": "{{formatted}} نجمة على GitHub عند آخر تحقق في {{checked}}؛ قد يكون هذا العدد قديمًا. المستودع:",
+    "unavailable": "عدد النجوم غير متاح حاليًا. المستودع:"
+  },
   "search": {
     "clear": "مسح البحث",
     "cleared": "تم مسح البحث.",
@@ -188,5 +239,10 @@
     "quiet": "أبلغ GitHub في {{checked}} أن المشروع لم يتغير منذ {{date}}. من غير المرجح صدور إصدارات جديدة ما لم يُستأنف العمل.",
     "recent": "أبلغ GitHub في {{checked}} أن آخر تغيير في المشروع كان في {{date}}.",
     "unknown": "تمت مراجعة GitHub في {{checked}}. تاريخ آخر تغيير غير معروف."
+  },
+  "upstreamModSupport": {
+    "evidence": "السطر {{line}} من README في {{path}}، تم التحقق في {{checked}}. المستودع:",
+    "label": "تعديلات حسب المشروع",
+    "statement": "يذكر ملف README الخاص بالمشروع أن هذا المنفذ يدعم التعديلات. لا يعرف Portcove بعد أين يجد تعديلات له."
   }
 }

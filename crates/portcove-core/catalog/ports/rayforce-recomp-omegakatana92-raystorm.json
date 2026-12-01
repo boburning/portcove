@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "raystorm",
+    "origin": {
+      "project_url": "https://github.com/omegakatana92/Rayforce-Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1359543398"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "rayforce-recomp-omegakatana92-raystorm",
+    "project_url": "https://github.com/omegakatana92/Rayforce-Recomp",
+    "name": "RayStorm / Rayforce-Recomp (omegakatana92)",
+    "summary": "A fan made port using mstans psxrecomp and no assets from the game nor bios or the game itself is included.",
+    "issue_number": 3534,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "raystorm",
+      "evidence_urls": ["https://github.com/omegakatana92/Rayforce-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "RayStorm"
+  }
+}

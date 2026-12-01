@@ -65,8 +65,8 @@
       ],
       "source_editions": [
         {
-          "id": "g-police-weapons-of-justice-playstation",
-          "title": "G-Police: Weapons of Justice (PlayStation)",
+          "id": "g-police-weapons-of-justice-playstation-slus-00798",
+          "title": "G-Police: Weapons of Justice (PlayStation USA, SLUS-00798)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/g-police-weapons-of-justice-recomp/blob/a12950b697723f7d3568e340f1fa476705e5f644/game.toml"

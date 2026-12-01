@@ -40,7 +40,17 @@
       "format_version": 1,
       "id": "wwe-crush-hour",
       "evidence_urls": ["https://github.com/KaikoClanworth1/wwe-crush-hour-pc"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "wwe-crush-hour-playstation-2-slus-20385",
+          "title": "WWE Crush Hour (PlayStation 2 USA, SLUS-20385)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/KaikoClanworth1/wwe-crush-hour-pc/blob/68f874e5d3595b0d0d8dd845b07aa6a8bfee0d54/README.md",
+            "https://github.com/KaikoClanworth1/wwe-crush-hour-pc/blob/68f874e5d3595b0d0d8dd845b07aa6a8bfee0d54/ps2xRuntime/src/lib/games_database.cpp"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

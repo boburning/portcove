@@ -69,7 +69,6 @@
     },
     "decisions": []
   },
-  "chocolate_family_windows_persistence_v1": true,
   "integration": {
     "support_tier": "beta",
     "channels": ["stable"],
@@ -103,6 +102,25 @@
       "-savedir",
       "savegames"
     ],
+    "persistent_paths": [
+      "game.wad",
+      "default.cfg",
+      "chocolate-doom.cfg",
+      "savegames",
+      "autoload",
+      "music-packs"
+    ],
+    "persistent_file_patterns": [
+      {
+        "prefix": "DOOM",
+        "suffix": ".pcx"
+      },
+      {
+        "prefix": "DOOM",
+        "suffix": ".png"
+      }
+    ],
+    "runtime_mutable_paths": ["stdout.txt", "stderr.txt"],
     "presentation": {
       "installation_method": "staged-game-files",
       "source_requirements": [
@@ -122,6 +140,12 @@
     "evidence_urls": [
       "https://github.com/chocolate-doom/chocolate-doom/blob/chocolate-doom-3.1.1/README.md",
       "https://github.com/chocolate-doom/chocolate-doom/releases/tag/chocolate-doom-3.1.1"
+    ]
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/chocolate-doom/chocolate-doom/blob/a2dfd51fcc00d272dc8a17a97ccd6683333ff4ea/README.md#L4"
     ]
   }
 }

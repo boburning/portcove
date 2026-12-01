@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "serious-sam-next-encounter",
+    "origin": {
+      "project_url": "https://github.com/takoshero96/Silly-ReEncounter",
+      "repository": {
+        "host": "github.com",
+        "id": "1391495520"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "serious-sam-next-encounter-silly-reencounter",
+    "project_url": "https://github.com/takoshero96/Silly-ReEncounter",
+    "name": "Serious Sam: Next Encounter / Silly ReEncounter (takoshero96)",
+    "summary": "This is an Unofficial PC port of Serious Sam: Next Encounter (GameCube, 2004), made by recompiling the game's code to native x64. Your own legally acquired Rev 1 US rom or PAL rom is required; the game is built on your PC and no game code is distributed.",
+    "issue_number": 7108,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "serious-sam-next-encounter",
+      "evidence_urls": ["https://github.com/takoshero96/Silly-ReEncounter"],
+      "source_editions": []
+    },
+    "original_game_title": "Serious Sam: Next Encounter"
+  }
+}

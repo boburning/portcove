@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "the-great-escape-the-great-escape-in-c",
+    "project_url": "https://github.com/dpt/The-Great-Escape-in-C",
+    "name": "The Great Escape / The Great Escape in C (dpt)",
+    "summary": "Classic ZX Spectrum game \"The Great Escape\" rewritten in portable C",
+    "issue_number": 7006,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-great-escape",
+      "evidence_urls": ["https://github.com/dpt/The-Great-Escape-in-C"],
+      "source_editions": []
+    },
+    "original_game_title": "The Great Escape"
+  }
+}

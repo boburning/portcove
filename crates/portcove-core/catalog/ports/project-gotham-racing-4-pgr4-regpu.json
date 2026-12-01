@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "project-gotham-racing-4-pgr4-regpu",
+    "project_url": "https://github.com/zer0ducksgiven/PGR4-ReGPU",
+    "name": "Project Gotham Racing 4 / PGR4 ReGPU (zer0ducksgiven)",
+    "summary": "Project Gotham Racing 4 PC port on ReGPU (XenonRecomp)",
+    "issue_number": 7242,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "project-gotham-racing-4",
+      "evidence_urls": ["https://github.com/zer0ducksgiven/PGR4-ReGPU"],
+      "source_editions": []
+    },
+    "original_game_title": "Project Gotham Racing 4",
+    "artwork": {
+      "game_id": 2540,
+      "cover_id": 86417,
+      "image_id": "co1uoh",
+      "image_sha256": "298c851b4b05844dc20d54b12ef826012aec8e15d5d32936a288b77a5c137ce8",
+      "game_slug": "project-gotham-racing-4",
+      "match_kind": "underlying-game"
+    }
+  }
+}

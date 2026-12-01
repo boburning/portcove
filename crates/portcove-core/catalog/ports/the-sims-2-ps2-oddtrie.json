@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "the-sims-2-ps2-oddtrie",
+    "project_url": "https://github.com/OddTrie/S2Recomp",
+    "name": "The Sims 2 (PlayStation 2) / OddTrie S2Recomp",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 6044,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-sims-2-playstation-2",
+      "evidence_urls": [
+        "https://github.com/OddTrie/S2Recomp",
+        "https://github.com/OddTrie/S2Recomp/blob/ce7aab1159244e48b3bd75386cae6eae0378203e/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "the-sims-2-playstation-2-pal-sles-53718",
+          "title": "The Sims 2 (PlayStation 2 PAL, SLES-53718)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/OddTrie/S2Recomp/blob/ce7aab1159244e48b3bd75386cae6eae0378203e/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "The Sims 2 (PlayStation 2)"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "goodshepherd23-moh-frontline-gc-dolrecomp-moderngekko",
+    "project_url": "https://github.com/goodshepherd23/MOHFrontline-Recomp",
+    "name": "Medal of Honor: Frontline (GameCube USA GMFE69) / goodshepherd23 recomp",
+    "summary": "Medal of Honor: Frontline (GameCube, USA) statically recompiled to native Windows code from your own disc — DolRecomp + ModernGekko build kit",
+    "issue_number": 4271,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "medal-of-honor-frontline",
+      "evidence_urls": ["https://github.com/goodshepherd23/MOHFrontline-Recomp"],
+      "source_editions": [
+        {
+          "id": "medal-of-honor-frontline-nintendo-gamecube",
+          "title": "Medal of Honor: Frontline (Nintendo GameCube)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": ["https://github.com/goodshepherd23/MOHFrontline-Recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Medal of Honor: Frontline",
+    "artwork": {
+      "game_id": 1309,
+      "cover_id": 140996,
+      "image_id": "co30sk",
+      "image_sha256": "69ba1c92b934b0c937b687f38a978b6e2eb757b88c44af3a6f7985a531daa896",
+      "game_slug": "medal-of-honor-frontline",
+      "match_kind": "underlying-game"
+    }
+  }
+}

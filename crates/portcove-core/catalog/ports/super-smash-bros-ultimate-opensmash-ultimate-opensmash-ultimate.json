@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "super-smash-bros-ultimate-opensmash-ultimate-opensmash-ultimate",
+    "project_url": "https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate",
+    "name": "Super Smash Bros. Ultimate / OpenSmash-Ultimate",
+    "summary": "Super Smash Bros. Ultimate as a native PC program by static recompilation: WindowSmash and ssbu-recomp merged. Bring your own dump. Discord: discord.gg/pkgyYGf3YB",
+    "issue_number": 8681,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-smash-bros-ultimate",
+      "evidence_urls": [
+        "https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate",
+        "https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate/blob/cab62fe5004d698aa87bec9cd88b3358be19f8a5/README.md#L29-L35"
+      ],
+      "source_editions": [
+        {
+          "id": "super-smash-bros-ultimate-nintendo-switch-update-13-0-5",
+          "title": "Super Smash Bros. Ultimate (Nintendo Switch, update 13.0.5)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/OpenSmash-Ultimate/OpenSmash-Ultimate/blob/cab62fe5004d698aa87bec9cd88b3358be19f8a5/README.md#L29-L35"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Super Smash Bros. Ultimate",
+    "artwork": {
+      "game_id": 90101,
+      "cover_id": 96089,
+      "image_id": "co2255",
+      "image_sha256": "5a97625578f9d37f8c97ed1fd918be12a247b33fd7946b2274f8b6234838acd4",
+      "game_slug": "super-smash-bros-ultimate",
+      "match_kind": "underlying-game"
+    }
+  }
+}

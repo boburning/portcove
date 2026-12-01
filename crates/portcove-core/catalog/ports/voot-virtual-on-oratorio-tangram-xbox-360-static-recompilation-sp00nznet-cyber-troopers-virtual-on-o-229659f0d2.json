@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "cyber-troopers-virtual-on-oratorio-tangram",
       "evidence_urls": ["https://github.com/sp00nznet/voot"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "virtual-on-oratorio-tangram-xbla-58410985",
+          "title": "Cyber Troopers Virtual-On Oratorio Tangram (Xbox 360 XBLA, title ID 58410985)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/sp00nznet/voot/blob/2a0fd1a266c0d6e958d377a6df3897a955404c0a/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

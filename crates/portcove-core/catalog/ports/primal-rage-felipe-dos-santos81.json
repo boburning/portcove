@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "primal-rage-felipe-dos-santos81",
+    "project_url": "https://github.com/felipe-dos-santos81/primal-rage-re",
+    "name": "Primal Rage / Primal Rage Reimplementation",
+    "summary": "Reverse Engineer of Primal Rage Game",
+    "issue_number": 5397,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "primal-rage",
+      "evidence_urls": ["https://github.com/felipe-dos-santos81/primal-rage-re"],
+      "source_editions": []
+    },
+    "original_game_title": "Primal Rage",
+    "artwork": {
+      "game_id": 4271,
+      "cover_id": 140311,
+      "image_id": "co309j",
+      "image_sha256": "2233d2a5b6325768a638fb4f2c3fc5bba628f98691f7d1c9b290e89de2b3dd6b",
+      "game_slug": "primal-rage",
+      "match_kind": "underlying-game"
+    }
+  }
+}

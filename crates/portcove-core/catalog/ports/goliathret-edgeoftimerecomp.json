@@ -65,7 +65,16 @@
         "https://github.com/goliathret/EdgeOfTimeRecomp",
         "https://github.com/goliathret/EdgeOfTimeRecomp/blob/ebf7bb904d88062a3bd5b1d59ea642cdc2c1b780/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "spider-man-edge-of-time-xbox-360-us",
+          "title": "Spider-Man: Edge of Time (Xbox 360, US release)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/goliathret/EdgeOfTimeRecomp/blob/ebf7bb904d88062a3bd5b1d59ea642cdc2c1b780/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Spider-Man: Edge of Time"
   }

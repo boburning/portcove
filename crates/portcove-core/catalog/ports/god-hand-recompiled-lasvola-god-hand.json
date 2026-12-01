@@ -42,11 +42,12 @@
       "evidence_urls": ["https://github.com/LasVola/godhand-recomp"],
       "source_editions": [
         {
-          "id": "god-hand-playstation-2",
-          "title": "God Hand (PlayStation 2)",
+          "id": "god-hand-playstation-2-slus-21503",
+          "title": "God Hand (PlayStation 2 USA v1.00, SLUS-21503)",
           "system": "playstation-2",
           "evidence_urls": [
-            "https://github.com/LasVola/godhand-recomp/blob/14e956a1274332440273845fbab2c1f1e30c4a5a/README.md"
+            "https://github.com/LasVola/godhand-recomp/blob/14e956a1274332440273845fbab2c1f1e30c4a5a/README.md",
+            "https://github.com/LasVola/godhand-recomp/blob/14e956a1274332440273845fbab2c1f1e30c4a5a/DISC_HASHES.md"
           ]
         }
       ]

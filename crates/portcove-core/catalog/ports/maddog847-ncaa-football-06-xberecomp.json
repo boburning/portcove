@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "ncaa-football-06",
+    "origin": {
+      "project_url": "https://github.com/maddog847/NCAA-Football-06-XBERecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1427701387"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "maddog847-ncaa-football-06-xberecomp",
+    "project_url": "https://github.com/maddog847/NCAA-Football-06-XBERecomp",
+    "name": "NCAA Football 06 (original Xbox) / NCAA-Football-06-XBERecomp (maddog847)",
+    "summary": "Unofficial native Windows recompilation of NCAA Football 06 for Xbox, built with XboxXBERecomp. Public beta; original game files required.",
+    "issue_number": 8882,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "ncaa-football-06",
+      "evidence_urls": ["https://github.com/maddog847/NCAA-Football-06-XBERecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "NCAA Football 06"
+  }
+}

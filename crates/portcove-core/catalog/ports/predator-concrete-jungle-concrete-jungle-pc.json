@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "predator-concrete-jungle-concrete-jungle-pc",
+    "project_url": "https://github.com/Adolini1715/Concrete-Jungle-PC",
+    "name": "Predator: Concrete Jungle / Predator: Concrete Jungle, PC port (Adolini1715)",
+    "summary": "Native PC port of Predator: Concrete Jungle (Xbox, 2005) by static recompilation. Build it from your own disc with Install.bat. No game data included.",
+    "issue_number": 7208,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "predator-concrete-jungle",
+      "evidence_urls": ["https://github.com/Adolini1715/Concrete-Jungle-PC"],
+      "source_editions": [
+        {
+          "id": "predator-concrete-jungle-xbox",
+          "title": "Predator: Concrete Jungle (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/Adolini1715/Concrete-Jungle-PC"]
+        }
+      ]
+    },
+    "original_game_title": "Predator: Concrete Jungle",
+    "artwork": {
+      "game_id": 5986,
+      "cover_id": 420261,
+      "image_id": "co909x",
+      "image_sha256": "a8dc8efbeed9db9f1b34a02fccfab7a4654b4a9cdbb35224994c73efd3c66f45",
+      "game_slug": "predator-concrete-jungle",
+      "match_kind": "underlying-game"
+    }
+  }
+}

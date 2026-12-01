@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "harvest-moon-magical-melody-rodoly-hmmmgc",
+    "project_url": "https://github.com/RodoLy/HMMMGC",
+    "name": "Harvest Moon: Magical Melody (GameCube) / HMMMGC",
+    "summary": "Harvest Moon: Magical Melody – PC recompilation",
+    "issue_number": 8735,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "harvest-moon-magical-melody",
+      "evidence_urls": ["https://github.com/RodoLy/HMMMGC"],
+      "source_editions": []
+    },
+    "original_game_title": "Harvest Moon: Magical Melody",
+    "artwork": {
+      "game_id": 3386,
+      "cover_id": 136805,
+      "image_id": "co2xk5",
+      "image_sha256": "48df811b5a7cf0542d2c926dc1253f97266bbb54ce966a91c2188cde322ef528",
+      "game_slug": "harvest-moon-magical-melody",
+      "match_kind": "underlying-game"
+    }
+  }
+}

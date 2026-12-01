@@ -17,6 +17,7 @@ import type {
   ArtworkState,
   PortListing,
   SteamGridDbCandidate,
+  SteamGridDbGame,
   SteamGridDbKeyStatus,
 } from "../types";
 import { ArtworkControls, ArtworkImage, listingEvidenceText } from "./Artwork";
@@ -31,7 +32,7 @@ const thumbnailPng =
 
 let container: HTMLDivElement, root: RenderResult;
 
-async function render(portId = "sample", generation = 7, imageId = "") {
+async function render(portId = "sample", generation = 7, imageId = "", includeUnrelated = false) {
   const port = {
     ...portDefinition(),
     id: portId,
@@ -58,8 +59,23 @@ async function render(portId = "sample", generation = 7, imageId = "") {
       },
     ],
   };
+  const unrelated: PortListing = {
+    id: "unrelated",
+    name: "Unrelated project",
+    summary: "An upstream project.",
+    project_url: "https://example.com/unrelated",
+    platforms: [],
+    availability: "unknown",
+  };
   await root.rerender(
-    <ArtworkProvider generation={generation} catalog={catalog}>
+    <ArtworkProvider
+      generation={generation}
+      catalog={catalog}
+      listings={{
+        format_version: 1,
+        listings: includeUnrelated ? [unrelated] : [],
+      }}
+    >
       <h2>{port.name}</h2>
       <div style={{ display: "grid", width: 192, height: 256 }}>
         <ArtworkImage port={port} />
@@ -280,6 +296,37 @@ describe("local artwork controls", () => {
       },
     };
   }
+
+  it("reviews a Cover selected after another listing changes while the picker is open", async () => {
+    let finish!: (path: string) => void;
+    const choose = vi
+      .mocked(picker.pickArtworkPath)
+      .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const preview = vi.mocked(desktopApi.previewLocalArtwork).mockResolvedValueOnce(reviewedImage);
+    const save = vi
+      .spyOn(desktopApi, "importArtwork")
+      .mockResolvedValue(artworkState("sample", "cover", 1, true));
+    await render("sample", 7, "old-cover");
+    await open();
+    await expect.element(page.elementLocator(button("cover", "Choose local image"))).toBeEnabled();
+    await click("cover", "Choose local image");
+    expect(choose).toHaveBeenCalledOnce();
+    expect(preview).not.toHaveBeenCalled();
+
+    await render("sample", 7, "old-cover", true);
+    await act(async () => finish("E:/owned.png"));
+    expect(preview).toHaveBeenCalledExactlyOnceWith("sample", "E:/owned.png", 7);
+    expect(save).not.toHaveBeenCalled();
+    await applyImageReview("cover");
+    expect(save).toHaveBeenCalledExactlyOnceWith(
+      "sample",
+      "cover",
+      "E:/owned.png",
+      0,
+      7,
+      imageBinding,
+    );
+  });
 
   it("retains a local Background preview across a catalog refresh of the same choice", async () => {
     const { save, refreshCatalog, finishPreview } = await startBackgroundPreview();
@@ -587,6 +634,104 @@ describe("local artwork controls", () => {
     },
   );
 
+  it.each(["unchanged", "same role during apply", "dialog close during refresh"] as const)(
+    "settles focus after a second catalog cache replacement (%s)",
+    async (focusMove) => {
+      const before = artworkState("sample", "cover");
+      const committed = artworkState("sample", "cover", 1, true);
+      let pendingRead: "first" | "latest" | undefined;
+      const reads = new Map<string, (result: ArtworkState) => void>();
+      vi.mocked(desktopApi.artwork).mockImplementation(async (port, slot) => {
+        if (slot !== "cover") return artworkState(port, slot);
+        if (!pendingRead) return before;
+        const label = pendingRead;
+        pendingRead = undefined;
+        return new Promise((resolve) => reads.set(label, resolve));
+      });
+      let completeImport!: (result: ArtworkState) => void;
+      const change = vi
+        .spyOn(desktopApi, "importArtwork")
+        .mockReturnValue(new Promise((resolve) => (completeImport = resolve)));
+      vi.mocked(picker.pickArtworkPath).mockResolvedValue("E:/owned.png");
+      await render("sample", 7, "original-cover");
+      await open();
+      await chooseAndApplyLocal("cover");
+      expect(change).toHaveBeenCalledTimes(1);
+
+      const source = container.querySelector<HTMLElement>(".artwork-source summary")!;
+      if (focusMove === "same role during apply") source.focus();
+      pendingRead = "first";
+      await render("sample", 7, "intermediate-cover");
+      await expect.poll(() => reads.has("first")).toBe(true);
+      await act(async () => completeImport(committed));
+
+      pendingRead = "latest";
+      await render("sample", 7, "current-cover");
+      await expect.poll(() => reads.has("latest")).toBe(true);
+      await act(async () => reads.get("first")!(before));
+      await expect.element(page.getByText("Local image selected.")).toBeVisible();
+
+      const pickerControl = page.elementLocator(button("cover", "Choose local image"));
+      const close = page
+        .getByRole("dialog", { name: "Change artwork", exact: true })
+        .getByRole("button", { name: "Close", exact: true });
+      await expect.element(pickerControl).toBeDisabled();
+      if (focusMove === "dialog close during refresh")
+        (close.element() as HTMLButtonElement).focus();
+
+      await act(async () => reads.get("latest")!(committed));
+      await expect.element(pickerControl).toBeEnabled();
+      const expectedFocus =
+        focusMove === "same role during apply"
+          ? source
+          : focusMove === "dialog close during refresh"
+            ? close.element()
+            : pickerControl.element();
+      await expect.poll(() => document.activeElement).toBe(expectedFocus);
+      expect(change).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(["picker", "close"] as const)(
+    "keeps focus ownership when a later artwork read temporarily disables the picker (%s)",
+    async (expectedFocus) => {
+      const committed = artworkState("sample", "cover", 1, true);
+      let coverRead: ArtworkState | Promise<ArtworkState> = artworkState("sample", "cover");
+      vi.mocked(desktopApi.artwork).mockImplementation(async (port, slot) =>
+        slot === "cover" ? coverRead : artworkState(port, slot),
+      );
+      vi.mocked(picker.pickArtworkPath).mockResolvedValue("E:/owned.png");
+      const save = vi.spyOn(desktopApi, "importArtwork").mockResolvedValue(committed);
+      await render("sample", 7, "cover");
+      await open();
+      await chooseAndApplyLocal("cover");
+      const pickerControl = page.elementLocator(button("cover", "Choose local image"));
+      await expect.element(pickerControl).toHaveFocus();
+
+      let finishRead!: (result: ArtworkState) => void;
+      coverRead = new Promise((resolve) => (finishRead = resolve));
+      await render("sample", 7, "cover", true);
+      await expect.element(pickerControl).toBeDisabled();
+      const close = page
+        .getByRole("dialog", { name: "Change artwork", exact: true })
+        .getByRole("button", { name: "Close", exact: true });
+      await expect.poll(() => document.activeElement).toBe(document.body);
+      if (expectedFocus === "close") (close.element() as HTMLButtonElement).focus();
+
+      await act(async () => finishRead(committed));
+      await expect.element(pickerControl).toBeEnabled();
+      await expect.element(expectedFocus === "close" ? close : pickerControl).toHaveFocus();
+      expect(save).toHaveBeenCalledExactlyOnceWith(
+        "sample",
+        "cover",
+        "E:/owned.png",
+        0,
+        7,
+        imageBinding,
+      );
+    },
+  );
+
   it("lets players cancel a hide and refuses a staged choice after its revision changes", async () => {
     let state = artworkState("sample", "cover", 1, true);
     vi.mocked(desktopApi.artwork).mockImplementation(async (port, slot) =>
@@ -625,7 +770,7 @@ describe("local artwork controls", () => {
     expect(automatic).not.toHaveBeenCalled();
   });
 
-  it("restores focus to the visibility toggle after Hide commits during a catalog refresh", async () => {
+  it("keeps Apply focused until Hide commits during a catalog refresh", async () => {
     let state = artworkState("sample", "cover");
     vi.mocked(desktopApi.artwork).mockImplementation(async (port, slot) =>
       slot === "cover" ? state : artworkState(port, slot),
@@ -636,13 +781,23 @@ describe("local artwork controls", () => {
       .mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await render("sample", 7, "old-cover");
     await open();
-    await confirmVisibility("cover", "Hide artwork");
-    expect(hide).toHaveBeenCalledExactlyOnceWith("sample", "cover", 0, 7);
-    await render("sample", 7, "corrected-cover");
-    await expect.element(page.elementLocator(button("cover", "Use automatic"))).toBeDisabled();
-    state = artworkState("sample", "cover", 1);
-    state.choice.suppressed = true;
-    await act(async () => finish(state));
+    await click("cover", "Hide artwork");
+    const apply = page.getByRole("button", { name: "Apply", exact: true });
+    (apply.element() as HTMLButtonElement).focus();
+    try {
+      await userEvent.keyboard("{Enter}");
+      await expect.element(apply).toHaveFocus();
+      await expect.element(apply).toHaveAttribute("aria-busy", "true");
+      expect(hide).toHaveBeenCalledExactlyOnceWith("sample", "cover", 0, 7);
+      await render("sample", 7, "corrected-cover");
+      await expect.element(apply).toHaveFocus();
+      await userEvent.keyboard("{Enter}{Space}");
+      await expect.element(page.elementLocator(button("cover", "Use automatic"))).toBeDisabled();
+    } finally {
+      state = artworkState("sample", "cover", 1);
+      state.choice.suppressed = true;
+      await act(async () => finish(state));
+    }
     await expect.element(page.elementLocator(button("cover", "Show artwork"))).toHaveFocus();
     expect(button("cover", "Use automatic").disabled).toBe(false);
     expect(hide).toHaveBeenCalledTimes(1);
@@ -685,11 +840,12 @@ describe("local artwork controls", () => {
     expect(reset).not.toHaveBeenCalled();
   });
 
-  it("waits for a pre-commit replacement-cache read and then reads the committed choice", async () => {
+  it("confirms Apply while holding replacement-cache controls for the committed read", async () => {
     const showArtwork = controlledArtworkVisibility();
     let state = artworkState("sample", "cover");
     let reads = 0;
     let deferReplacement = false;
+    let readCommittedChoice = false;
     let finishRead!: (value: ArtworkState) => void;
     vi.mocked(desktopApi.artwork).mockImplementation(async (port, slot) => {
       if (slot !== "cover") return artworkState(port, slot);
@@ -698,12 +854,24 @@ describe("local artwork controls", () => {
         deferReplacement = false;
         return new Promise((resolve) => (finishRead = resolve));
       }
+      readCommittedChoice = state.choice.revision === 1;
       return state;
     });
     let finishChange!: (value: ArtworkState) => void;
     const change = vi
       .spyOn(desktopApi, "importArtwork")
       .mockReturnValue(new Promise((resolve) => (finishChange = resolve)));
+    let finishThumbnail!: () => void;
+    vi.mocked(desktopApi.artworkThumbnail).mockImplementation(async (port, slot, revision) => {
+      const thumbnail = {
+        asset_sha256: "a".repeat(64),
+        choice_revision: revision,
+        png_base64: thumbnailPng,
+      };
+      if (readCommittedChoice && port === "sample" && slot === "cover" && revision === 1)
+        await new Promise<void>((resolve) => (finishThumbnail = resolve));
+      return thumbnail;
+    });
     vi.mocked(picker.pickArtworkPath).mockResolvedValue("E:/owned.png");
     await render("sample", 7, "old-cover");
     await act(async () => showArtwork());
@@ -719,9 +887,14 @@ describe("local artwork controls", () => {
     state = artworkState("sample", "cover", 1, true);
     await act(async () => finishChange(state));
     expect(button("cover", "Choose local image").disabled).toBe(true);
-    expect(container.textContent).not.toContain("Local image selected.");
+    await expect.element(page.getByText("Local image selected.", { exact: true })).toBeVisible();
+    expect(finishThumbnail).toBeUndefined();
     await act(async () => finishRead(preCommit));
     expect(reads).toBe(readsBefore + 2);
+    await expect.poll(() => typeof finishThumbnail).toBe("function");
+    expect(button("cover", "Choose local image").disabled).toBe(false);
+    expect(button("cover", "Use automatic").disabled).toBe(false);
+    await act(async () => finishThumbnail());
     await expect
       .poll(() => container.querySelector<HTMLElement>(".artwork-image")?.dataset.artworkSource)
       .toBe("local_import");
@@ -792,6 +965,7 @@ describe("local artwork controls", () => {
         }),
       );
       const change = vi.spyOn(desktopApi, "importArtwork");
+      const preview = vi.spyOn(desktopApi, "previewLocalArtwork");
       await render("sample", 7, "cover-a");
       await open();
       await click("cover", "Choose local image");
@@ -805,6 +979,7 @@ describe("local artwork controls", () => {
         else finish(result === "select" ? "E:/obsolete.png" : null);
       });
       expect(change).not.toHaveBeenCalled();
+      expect(preview).not.toHaveBeenCalled();
       expect(container.textContent).not.toContain("Local image selected.");
       expect(container.textContent).not.toContain("Obsolete picker failed.");
       expect(button("cover", "Choose local image").disabled).toBe(false);
@@ -1608,16 +1783,27 @@ describe("SteamGridDB picker", () => {
         .scrollIntoView({ block: "nearest" });
       await captureParityState("steamgriddb-more-cover-candidates");
       // Once every listed image is shown, the next provider page is requested.
-      list.mockResolvedValueOnce([candidate(15)]);
+      list.mockRejectedValueOnce({ code: "network", message: "Could not read the next page" });
+      button("cover", "Show more images").focus();
       await click("cover", "Show more images");
+      await vi.waitFor(() =>
+        expect(container.textContent).toContain("Could not read the next page"),
+      );
+      expect(document.activeElement).toBe(button("cover", "Show more images"));
+      expect(container.querySelectorAll('[aria-label^="Use image by"]').length).toBe(14);
+      list.mockResolvedValueOnce([candidate(15)]);
+      button("cover", "Try again").focus();
+      await click("cover", "Try again");
       expect(list).toHaveBeenLastCalledWith(42, "portrait_cover", 1);
       await vi.waitFor(() =>
         expect(container.querySelectorAll('[aria-label^="Use image by"]').length).toBe(15),
       );
+      expect(document.activeElement).toBe(button("cover", "Show more images"));
       list.mockResolvedValueOnce([]);
       await click("cover", "Show more images");
       expect(list).toHaveBeenLastCalledWith(42, "portrait_cover", 2);
       await vi.waitFor(() => expect(container.textContent).not.toContain("Show more images"));
+      expect(document.activeElement).toBe(button("cover", "Back to matches"));
       vi.mocked(desktopApi.artwork).mockResolvedValue(chosen);
       await act(async () =>
         container
@@ -1639,6 +1825,110 @@ describe("SteamGridDB picker", () => {
       deliverCandidates([]);
     }
   });
+
+  it("retries the failed search term while the previous game's images are still visible", async () => {
+    vi.spyOn(desktopApi, "steamGridDbKeyStatus").mockResolvedValue({ configured: true });
+    const search = vi
+      .spyOn(desktopApi, "searchSteamGridDbGames")
+      .mockResolvedValueOnce([{ id: 42, name: "Previous Game", verified: false }])
+      .mockRejectedValueOnce({ code: "network", message: "Could not search SteamGridDB" })
+      .mockResolvedValueOnce([{ id: 43, name: "Replacement Game", verified: false }]);
+    const list = vi.spyOn(desktopApi, "steamGridDbCandidates").mockResolvedValue([candidate(1)]);
+    vi.spyOn(desktopApi, "steamGridDbPreview").mockResolvedValue({ png_base64: pixel });
+    await render();
+    await open();
+    await click("cover", "Find on SteamGridDB");
+    const term = page.getByRole("textbox", { name: "Game name to search on SteamGridDB" });
+    await term.fill("Previous Game");
+    await click("cover", "Search");
+    await vi.waitFor(() => expect(container.textContent).toContain("Previous Game"));
+    await click("cover", "Previous Game");
+    await vi.waitFor(() =>
+      expect(container.querySelector('[aria-label^="Use image by"]')).not.toBeNull(),
+    );
+
+    await term.fill("Replacement Game");
+    button("cover", "Search").focus();
+    await click("cover", "Search");
+    await vi.waitFor(() => expect(container.textContent).toContain("Could not search SteamGridDB"));
+    expect(document.activeElement).toBe(button("cover", "Search"));
+    await term.fill("Unsubmitted edit");
+    button("cover", "Try again").focus();
+    await click("cover", "Try again");
+    await vi.waitFor(() => expect(container.textContent).toContain("Replacement Game"));
+    expect(search.mock.calls).toEqual([
+      ["Previous Game"],
+      ["Replacement Game"],
+      ["Replacement Game"],
+    ]);
+    expect(list.mock.calls).toEqual([[42, "portrait_cover", 0]]);
+    expect(document.activeElement).toBe(button("cover", "Search"));
+  });
+
+  it("restores focus when new search results replace the focused image controls", async () => {
+    vi.spyOn(desktopApi, "steamGridDbKeyStatus").mockResolvedValue({ configured: true });
+    let finishSearch: (games: SteamGridDbGame[]) => void = () => {};
+    const pending = new Promise<SteamGridDbGame[]>((resolve) => {
+      finishSearch = resolve;
+    });
+    const search = vi
+      .spyOn(desktopApi, "searchSteamGridDbGames")
+      .mockResolvedValueOnce([{ id: 42, name: "Previous Game", verified: false }])
+      .mockReturnValueOnce(pending);
+    vi.spyOn(desktopApi, "steamGridDbCandidates").mockResolvedValue([]);
+    await render();
+    await open();
+    await click("cover", "Find on SteamGridDB");
+    const term = page.getByRole("textbox", { name: "Game name to search on SteamGridDB" });
+    await term.fill("Previous Game");
+    await click("cover", "Search");
+    await page.getByRole("button", { name: "Previous Game", exact: true }).click();
+    await expect
+      .element(page.getByText("No suitable still PNG or JPEG images", { exact: false }))
+      .toBeVisible();
+
+    await term.fill("Replacement Game");
+    await click("cover", "Search");
+    await expect.element(page.getByText("Contacting SteamGridDB…", { exact: true })).toBeVisible();
+    button("cover", "Back to matches").focus();
+    expect(document.activeElement).toBe(button("cover", "Back to matches"));
+    await act(async () => finishSearch([{ id: 43, name: "Replacement Game", verified: false }]));
+
+    await expect
+      .element(page.getByRole("button", { name: "Replacement Game", exact: true }))
+      .toBeVisible();
+    expect(document.activeElement).toBe(term.element());
+    expect(search.mock.calls).toEqual([["Previous Game"], ["Replacement Game"]]);
+  });
+
+  it.each([42, 43])(
+    "uses the exact match identity to preserve focus after search (%s)",
+    async (id) => {
+      vi.spyOn(desktopApi, "steamGridDbKeyStatus").mockResolvedValue({ configured: true });
+      let finishSearch!: (games: SteamGridDbGame[]) => void;
+      const pending = new Promise<SteamGridDbGame[]>((resolve) => {
+        finishSearch = resolve;
+      });
+      vi.spyOn(desktopApi, "searchSteamGridDbGames")
+        .mockResolvedValueOnce([{ id: 42, name: "Same game name", verified: false }])
+        .mockReturnValueOnce(pending);
+      await render();
+      await open();
+      await click("cover", "Find on SteamGridDB");
+      await click("cover", "Search");
+      const match = page.getByRole("button", { name: "Same game name", exact: true });
+      await expect.element(match).toBeVisible();
+
+      await click("cover", "Search");
+      const oldMatch = button("cover", "Same game name");
+      oldMatch.focus();
+      await act(async () => finishSearch([{ id, name: "Same game name", verified: false }]));
+
+      expect(match.element().getAttribute("data-steamgriddb-game")).toBe(String(id));
+      const term = page.getByRole("textbox", { name: "Game name to search on SteamGridDB" });
+      expect(document.activeElement).toBe(id === 42 ? oldMatch : term.element());
+    },
+  );
 
   it("keeps the current art and offers a retry when SteamGridDB slows Portcove down", async () => {
     await page.viewport(960, 800);
@@ -1663,7 +1953,7 @@ describe("SteamGridDB picker", () => {
       expect(choose).not.toHaveBeenCalled();
       // SteamGridDB's retry guidance holds both Search and Try again.
       expect(button("cover", "Try again").disabled).toBe(true);
-      expect(button("cover", "Search").disabled).toBe(true);
+      expect(button("cover", "Search").getAttribute("aria-disabled")).toBe("true");
       await act(async () => {
         vi.advanceTimersByTime(30_001);
       });
@@ -1718,7 +2008,7 @@ describe("SteamGridDB picker", () => {
       expect(container.textContent).toContain("Try again in 30 seconds.");
       expect(button("cover", "Paused Game").getAttribute("aria-disabled")).toBe("true");
       expect(button("cover", "Other Game").getAttribute("aria-disabled")).toBe("true");
-      expect(button("cover", "Search").disabled).toBe(true);
+      expect(button("cover", "Search").getAttribute("aria-disabled")).toBe("true");
       expect(button("cover", "Try again").disabled).toBe(true);
       await click("cover", "Paused Game");
       await click("cover", "Other Game");
@@ -1761,6 +2051,7 @@ describe("SteamGridDB picker", () => {
     document.documentElement.dataset.theme = "light";
     vi.spyOn(desktopApi, "steamGridDbKeyStatus").mockResolvedValue({ configured: true });
     vi.spyOn(desktopApi, "searchSteamGridDbGames").mockResolvedValue([
+      { id: 76, name: "Earlier Game", verified: true },
       { id: 77, name: "Preview Game", verified: false },
     ]);
     vi.spyOn(desktopApi, "steamGridDbCandidates").mockResolvedValue([
@@ -1795,8 +2086,10 @@ describe("SteamGridDB picker", () => {
     container.querySelector(".steamgriddb-picker")!.scrollIntoView({ block: "start" });
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth + 1);
     await captureParityState("steamgriddb-preview-unavailable");
-    await click("cover", "Back to matches");
-    await vi.waitFor(() => expect(document.activeElement?.textContent).toBe("Preview Game"));
+    const back = page.getByRole("button", { name: "Back to matches", exact: true }).element();
+    (back as HTMLButtonElement).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(document.activeElement).toBe(button("cover", "Preview Game"));
     await captureParityState("steamgriddb-return-to-matches");
     await click("cover", "Preview Game");
     await vi.waitFor(() => expect(container.textContent).toContain("Preview unavailable"));
@@ -1910,18 +2203,32 @@ describe("SteamGridDB picker", () => {
   });
 });
 
-it("moves focus to the Logo tab without starting its read until activation", async () => {
+it("fits all four artwork tabs and reads Logo only after keyboard activation", async () => {
+  await page.viewport(430, 780);
+  document.documentElement.dataset.theme = "light";
   await render();
   await open();
+  const tabList = page.getByRole("tablist", { name: "Artwork slot" }).element();
+  const bounds = tabList.getBoundingClientRect();
+  expect(tabList.scrollWidth).toBeLessThanOrEqual(tabList.clientWidth);
+  const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+  expect(tabs.map((tab) => tab.textContent)).toEqual(Object.values(slotLabels));
+  for (const tab of tabs) {
+    const position = tab.getBoundingClientRect();
+    expect(position.left).toBeGreaterThanOrEqual(bounds.left);
+    expect(position.right).toBeLessThanOrEqual(bounds.right);
+  }
+
   const cover = page.getByRole("tab", { name: "Cover image", exact: true });
   const logo = page.getByRole("tab", { name: "Logo", exact: true });
   await cover.click();
   const panelId = logo.element().getAttribute("aria-controls");
   expect(panelId && document.getElementById(panelId)?.getAttribute("role")).toBe("tabpanel");
-  await userEvent.keyboard("{End}");
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
   await expect.element(logo).toHaveFocus();
   await expect.element(cover).toHaveAttribute("aria-selected", "true");
   expect(desktopApi.artwork).not.toHaveBeenCalledWith("sample", "logo", 7);
+  await captureParityState("artwork-roles-reflow-before-logo-activation");
   await userEvent.keyboard("{Enter}");
   await expect.element(logo).toHaveAttribute("aria-selected", "true");
   await expect

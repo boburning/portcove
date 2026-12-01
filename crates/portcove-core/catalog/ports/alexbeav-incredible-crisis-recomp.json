@@ -65,8 +65,8 @@
       ],
       "source_editions": [
         {
-          "id": "incredible-crisis-playstation",
-          "title": "Incredible Crisis (PlayStation)",
+          "id": "incredible-crisis-playstation-slus-01225",
+          "title": "Incredible Crisis (PlayStation USA, SLUS-01225)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/incredible-crisis-recomp/blob/1dba6057ceff844faaaf21d5952a449ddc2d1aa2/game.toml"

@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "abilliontokens-bmx-xxx-recomp",
+    "project_url": "https://github.com/abilliontokens/bmx-xxx-recomp",
+    "name": "BMX XXX (original Xbox) / bmx-xxx-recomp (abilliontokens)",
+    "summary": "An unofficial native PC port of the original Xbox release of BMX XXX (USA), produced by statically recompiling the game's x86 XBE with the XboxXBERecomp SDK. Windows uses Direct3D 12 and XAudio2; Linux is a native Vulkan and SDL3 build, no Wine. No game code or assets: bring your own disc.",
+    "issue_number": 8881,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "bmx-xxx",
+      "evidence_urls": [
+        "https://github.com/abilliontokens/bmx-xxx-recomp",
+        "https://github.com/abilliontokens/bmx-xxx-recomp/blob/92f4176cebdb2993f934577b51ad1b34b2a010b5/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "bmx-xxx-xbox-usa",
+          "title": "BMX XXX (Xbox USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/abilliontokens/bmx-xxx-recomp/blob/92f4176cebdb2993f934577b51ad1b34b2a010b5/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "BMX XXX",
+    "artwork": {
+      "game_id": 3826,
+      "cover_id": 78814,
+      "image_id": "co1ota",
+      "image_sha256": "194046ad0add3289553f74bce684c04ac9b0a72ba367719662845404031faac4",
+      "game_slug": "bmx-xxx",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-901384-dd5ffa212322018fc7b682e79ff532dbcaf9d62c3ade75bd6d1a492f34360b31",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "bmx-xxx",
+          "source_edition_id": "bmx-xxx-xbox-usa"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/scjbig.png",
+        "sha256": "d1b2065e441d80e64d0f9bece9d1187389fbe12ac47532edc7926dec38cc6a61",
+        "width": 900,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/bmx-xxx",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 3826,
+          "record_id": 901384,
+          "kind": "screenshot",
+          "image_id": "scjbig",
+          "game_slug": "bmx-xxx",
+          "alpha_channel": false
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "itar3-fable2recompmac-x360-apple-silicon-rexglue",
+    "project_url": "https://github.com/itar3/Fable2RecompMac",
+    "name": "Fable II / itar3 Fable2RecompMac (Apple Silicon)",
+    "summary": "Play Fable 2 (Fable II) natively on Mac: a native macOS port for Apple Silicon (M1, M2, M3, M4), not an emulator. Metal renderer, 60 fps at Retina resolution, keyboard and mouse or controller. Needs your own Fable II disc image and its Title Update 1. Not affiliated with Microsoft.",
+    "issue_number": 5171,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "fable-ii",
+      "evidence_urls": ["https://github.com/itar3/Fable2RecompMac"],
+      "source_editions": [
+        {
+          "id": "fable-ii-xbox-360-media-716f0a0d",
+          "title": "Fable II (Xbox 360, USA/Europe, 716F0A0D)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/itar3/Fable2RecompMac/blob/7c09185739b071fec22c69832ec35e714a00c504/README.md"
+          ]
+        },
+        {
+          "id": "fable-ii-xbox-360-media-05fbecea",
+          "title": "Fable II (Xbox 360, Russia, 05FBECEA)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/itar3/Fable2RecompMac/blob/7c09185739b071fec22c69832ec35e714a00c504/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Fable II",
+    "artwork": {
+      "game_id": 522,
+      "cover_id": 90809,
+      "image_id": "co1y2h",
+      "image_sha256": "14efd3dfd2ba8beb181f666abbaf175dfcfba79b3253aa38d505528011489735",
+      "game_slug": "fable-ii",
+      "match_kind": "underlying-game"
+    }
+  }
+}

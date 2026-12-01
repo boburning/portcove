@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "conker-live-recompiled-giacomozama",
+    "project_url": "https://github.com/giacomozama/live-and-recompiled",
+    "name": "Conker: Live & Reloaded (original Xbox) / Live & Recompiled (giacomozama)",
+    "summary": "An unofficial Conker: Live & Reloaded native recompilation and enhancement project.",
+    "issue_number": 4385,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "conker-live-reloaded",
+      "evidence_urls": ["https://github.com/giacomozama/live-and-recompiled"],
+      "source_editions": [
+        {
+          "id": "conker-live-reloaded-xbox",
+          "title": "Conker: Live & Reloaded (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/giacomozama/live-and-recompiled"]
+        }
+      ]
+    },
+    "original_game_title": "Conker: Live & Reloaded",
+    "artwork": {
+      "game_id": 1425,
+      "cover_id": 135051,
+      "image_id": "co2w7f",
+      "image_sha256": "6b0cad0c6cb8f89b43b8e6f23576e33c5976ca4cd4676e71f7e586aa7156b442",
+      "game_slug": "conker-live-reloaded",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "the-lord-of-the-rings-the-third-age",
+    "origin": {
+      "project_url": "https://github.com/TheBozos/TLOTR_TTA_Recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1434165549"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "lotr-third-age-thebozos-recomp",
+    "project_url": "https://github.com/TheBozos/TLOTR_TTA_Recomp",
+    "name": "The Lord of the Rings: The Third Age (PS2) / TLOTR_TTA_Recomp",
+    "summary": "Native Windows port of The Lord of the Rings: The Third Age (PS2, NTSC-U, SLUS-21027), statically recompiled on BozoEngine: no PS2 emulation, built from your own disc (no game data)",
+    "issue_number": 8805,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-lord-of-the-rings-the-third-age",
+      "evidence_urls": ["https://github.com/TheBozos/TLOTR_TTA_Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "The Lord of the Rings: The Third Age"
+  }
+}

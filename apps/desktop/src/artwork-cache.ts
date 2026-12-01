@@ -83,14 +83,25 @@ function decodedBytes(encoded: string) {
   return (encoded.length / 4) * 3 - padding;
 }
 
+function artworkSourceId(source: ArtworkState["resolved_source"] | undefined) {
+  switch (source?.kind) {
+    case "local_import":
+      return source.asset_sha256;
+    case "igdb_cover":
+      return source.cache_id;
+    case "catalog_media":
+      return source.asset.sha256;
+    default:
+      return undefined;
+  }
+}
+
 function thumbnailUrl(thumbnail: DesktopArtworkThumbnail, state: ArtworkState) {
-  const expectedId =
-    state.resolved_source.kind === "local_import"
-      ? state.resolved_source.asset_sha256
-      : state.resolved_source.kind === "igdb_cover"
-        ? state.resolved_source.cache_id
-        : undefined;
-  return verifiedThumbnailUrl(thumbnail, expectedId, state.choice.revision);
+  return verifiedThumbnailUrl(
+    thumbnail,
+    artworkSourceId(state.resolved_source),
+    state.choice.revision,
+  );
 }
 
 function verifiedThumbnailUrl(
@@ -113,12 +124,17 @@ function verifiedThumbnailUrl(
   return `data:image/png;base64,${encoded}`;
 }
 
+/** A natively fetched mod provider thumbnail as a bounded, verified PNG data URL. */
+export function providerThumbnailUrl(thumbnail: DesktopArtworkThumbnail) {
+  return verifiedThumbnailUrl(thumbnail, thumbnail.asset_sha256 || undefined, 0);
+}
+
 /** Disposable display cache for one library generation. Core owns every choice. */
 export class ArtworkCache {
   private entries = new Map<string, ArtworkDisplay>();
   private displaySequence = 0;
   private listeners = new Map<string, Set<() => void>>();
-  private pending = new Map<string, Promise<void>>();
+  private pending = new Map<string, { choice: Promise<void>; preview: Promise<void> }>();
   private scheduled: ScheduledArtworkTask[] = [];
   private runningLanes = new Set<string>();
   private exclusiveRunning = false;
@@ -131,6 +147,7 @@ export class ArtworkCache {
   constructor(
     readonly generation: number,
     readonly catalogArtworkKey = "",
+    private readonly minimumChoiceRevisions = new Map<string, number>(),
   ) {}
 
   /** A stable snapshot token for views subscribing to several admitted images. */
@@ -516,6 +533,12 @@ export class ArtworkCache {
           if (cacheOnly && cacheEpoch && artworkErrorDetail(error, "artwork_download_required"))
             return "miss";
           if (!isCurrent()) return "done";
+          if (artworkErrorDetail(error, "artwork_downloads_off")) {
+            // The player turned artwork downloads off; show the placeholder quietly.
+            requested = { ...details, loading: false };
+            this.publishKey(key, requested);
+            return "done";
+          }
           const retry = artworkErrorDetail(error, "artwork_retry_after");
           requested = {
             ...(retry ? requested : details),
@@ -532,7 +555,7 @@ export class ArtworkCache {
     this.drainRemote();
   }
 
-  private async display(
+  private display(
     portId: string,
     slot: ArtworkSlot,
     state: ArtworkState,
@@ -543,18 +566,10 @@ export class ArtworkCache {
     this.remoteQueued.delete(key);
     this.cancelRetry(key);
     const previous = this.read(portId, slot);
-    const sourceId =
-      state.resolved_source.kind === "local_import"
-        ? state.resolved_source.asset_sha256
-        : state.resolved_source.kind === "igdb_cover"
-          ? state.resolved_source.cache_id
-          : undefined;
-    const previousId =
-      previous.state?.resolved_source.kind === "local_import"
-        ? previous.state.resolved_source.asset_sha256
-        : previous.state?.resolved_source.kind === "igdb_cover"
-          ? previous.state.resolved_source.cache_id
-          : undefined;
+    const sourceId = artworkSourceId(state.resolved_source);
+    const previousId = artworkSourceId(previous.state?.resolved_source);
+    const remote =
+      state.resolved_source.kind === "igdb_cover" || state.resolved_source.kind === "catalog_media";
     const image =
       sourceId &&
       previousId === sourceId &&
@@ -595,10 +610,9 @@ export class ArtworkCache {
               ...current,
               image: undefined,
               onImageError: undefined,
-              error:
-                state.resolved_source.kind === "igdb_cover"
-                  ? "The catalog cover cannot be displayed right now."
-                  : "The selected image cannot be displayed. Your choice is retained.",
+              error: remote
+                ? "The catalog cover cannot be displayed right now."
+                : "The selected image cannot be displayed. Your choice is retained.",
               loading: false,
             });
           },
@@ -610,6 +624,11 @@ export class ArtworkCache {
           return "miss";
         if (this.read(portId, slot).state !== state) return "done";
         const current = this.read(portId, slot);
+        if (artworkErrorDetail(error, "artwork_downloads_off")) {
+          // The player turned artwork downloads off; show the placeholder quietly.
+          this.publish(portId, slot, { ...current, state, loading: false });
+          return "done";
+        }
         const retry = artworkErrorDetail(error, "artwork_retry_after");
         this.publish(portId, slot, {
           ...current,
@@ -624,7 +643,7 @@ export class ArtworkCache {
       }
       return "done";
     };
-    if (state.resolved_source.kind === "igdb_cover") {
+    if (remote) {
       // Keep remote work separate from the local read lanes. Only current
       // viewport requests reach IPC; newer state replaces an undispatched one.
       this.remoteQueued.set(key, {
@@ -636,9 +655,28 @@ export class ArtworkCache {
       this.drainRemote();
       return;
     }
-    await this.serializeLocalThumbnail(async () => {
+    return this.serializeLocalThumbnail(async () => {
+      if (this.read(portId, slot).state !== state) return;
       await fetchThumbnail(false, 0);
     });
+  }
+
+  private requireChoiceRevision(key: string, revision: number) {
+    const minimum = Math.max(this.minimumChoiceRevisions.get(key) ?? 0, revision);
+    this.minimumChoiceRevisions.set(key, minimum);
+    return minimum;
+  }
+
+  private displayCommittedChoice(
+    portId: string,
+    slot: ArtworkSlot,
+    state: ArtworkState,
+    stillInterested: () => boolean,
+  ) {
+    const revision = this.requireChoiceRevision(this.key(portId, slot), state.choice.revision);
+    // The committed choice is authoritative. A preview can load or fail independently.
+    if (state.choice.revision === revision) void this.display(portId, slot, state, stillInterested);
+    return state;
   }
 
   load(
@@ -651,7 +689,7 @@ export class ArtworkCache {
     const key = this.key(portId, slot);
     const pending = this.pending.get(key);
     if (pending)
-      return pending.then(() => {
+      return pending.preview.then(() => {
         this.refreshQueuedInterest(key, stillInterested, priority);
         if (!this.entries.has(key) && (stillInterested() || this.listeners.has(key)))
           return this.load(portId, slot, refresh, stillInterested, priority);
@@ -660,7 +698,8 @@ export class ArtworkCache {
       this.refreshQueuedInterest(key, stillInterested, priority);
       return Promise.resolve();
     }
-    const result = this.schedule(portId, async () => {
+    let thumbnail: Promise<void> | undefined;
+    const choice = this.schedule(portId, async () => {
       if (!stillInterested() && !this.listeners.has(key)) return;
       this.publish(portId, slot, {
         ...this.read(portId, slot),
@@ -669,12 +708,25 @@ export class ArtworkCache {
       });
       try {
         const state = await desktopApi.artwork(portId, slot, this.generation);
-        if (stillInterested() || this.listeners.has(key))
-          await this.display(portId, slot, state, stillInterested, priority);
-        else {
+        if (!stillInterested() && !this.listeners.has(key)) {
           this.entries.delete(key);
           this.remoteQueued.delete(key);
+          return;
         }
+        if (state.choice.revision < (this.minimumChoiceRevisions.get(key) ?? 0)) {
+          const previous = this.read(portId, slot);
+          this.publish(portId, slot, {
+            ...previous,
+            loading: false,
+            stale: Boolean(previous.state),
+            error:
+              "The latest artwork choice is not available yet. Refresh artwork to read it again.",
+          });
+          return;
+        }
+        if (this.minimumChoiceRevisions.has(key))
+          this.requireChoiceRevision(key, state.choice.revision);
+        thumbnail = this.display(portId, slot, state, stillInterested, priority) ?? undefined;
       } catch (error) {
         const previous = this.read(portId, slot);
         this.publish(portId, slot, {
@@ -685,12 +737,14 @@ export class ArtworkCache {
         });
       }
     });
-    this.pending.set(key, result);
-    void result.then(
+    // The choice scheduler releases the lane before the independent image decode.
+    const preview = choice.then(() => thumbnail);
+    this.pending.set(key, { choice, preview });
+    void choice.then(
       () => this.pending.delete(key),
       () => this.pending.delete(key),
     );
-    return result;
+    return preview;
   }
 
   /**
@@ -718,15 +772,19 @@ export class ArtworkCache {
     stillInterested: () => boolean = () => true,
     committedRevision?: number,
   ): Promise<void> {
-    // A replacement cache may already be reading the choice from before the commit.
-    await this.pending.get(this.key(portId, slot));
     if (!stillInterested()) return;
-    if (
-      committedRevision !== undefined &&
-      (this.read(portId, slot).state?.choice.revision ?? -1) < committedRevision
-    )
-      this.publish(portId, slot, { loading: true });
-    await this.load(portId, slot, true, stillInterested);
+    const key = this.key(portId, slot);
+    if (committedRevision !== undefined) {
+      const displayedRevision = this.read(portId, slot).state?.choice.revision ?? -1;
+      const revision = this.requireChoiceRevision(
+        key,
+        Math.max(displayedRevision, committedRevision),
+      );
+      if (displayedRevision < revision) this.publish(portId, slot, { loading: true });
+    }
+    // Discard any older reply already in flight before asking for fresh state.
+    await this.pending.get(key)?.choice;
+    if (stillInterested()) await this.load(portId, slot, true, stillInterested);
   }
 
   /** Chooses one SteamGridDB image through Core's shared ingestion path. */
@@ -750,8 +808,7 @@ export class ArtworkCache {
         this.generation,
         ...framing,
       );
-      await this.display(portId, slot, state, stillCurrent);
-      return state;
+      return this.displayCommittedChoice(portId, slot, state, stillCurrent);
     });
   }
 
@@ -776,8 +833,7 @@ export class ArtworkCache {
               this.generation,
               ...framing,
             );
-      await this.display(portId, slot, state, stillCurrent);
-      return state;
+      return this.displayCommittedChoice(portId, slot, state, stillCurrent);
     });
   }
   suppress(portId: string, slot: ArtworkSlot, revision: number, stillCurrent: () => boolean) {
@@ -798,8 +854,7 @@ export class ArtworkCache {
       const state = await (
         visibility === "hide" ? desktopApi.suppressArtwork : desktopApi.unhideArtwork
       )(portId, slot, revision, this.generation);
-      await this.display(portId, slot, state, stillCurrent);
-      return state;
+      return this.displayCommittedChoice(portId, slot, state, stillCurrent);
     });
   }
   setBackgroundFraming(
@@ -816,8 +871,7 @@ export class ArtworkCache {
         this.generation,
         framing,
       );
-      await this.display(portId, "detail", state, stillCurrent);
-      return state;
+      return this.displayCommittedChoice(portId, "detail", state, stillCurrent);
     });
   }
 }

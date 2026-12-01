@@ -84,7 +84,9 @@ fn serve(
         let path = request.split_whitespace().nth(1).unwrap_or("");
         let dependency_url = format!("{web}/package/download/Tools/Shared/2.1.0/");
         let versions = versions.lock().unwrap();
-        if path == format!("/c/{COMMUNITY}/api/v1/package/") {
+        if path == format!("/c/{COMMUNITY}/api/v1/package-listing-index/")
+            || path.contains("listing-chunk/")
+        {
             let mut listing = vec![serde_json::json!({
                 "name": "Timer", "full_name": "Owner-Timer", "owner": "Owner",
                 "date_updated": "2026-11-10T00:00:00Z", "is_deprecated": false,
@@ -108,12 +110,13 @@ fn serve(
                     }],
                 }));
             }
-            let listing = serde_json::to_string(&listing).unwrap();
-            return format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{listing}",
-                listing.len()
+            return crate::thunderstore::listing_fixture(
+                path,
+                &web,
+                COMMUNITY,
+                &[serde_json::json!(listing)],
             )
-            .into_bytes();
+            .expect("a current listing chunk");
         }
         if format!("{web}{path}") == dependency_url
             && let Some(bytes) = &dependency
@@ -210,6 +213,19 @@ fn live(w: &World) -> Vec<String> {
         .unwrap_or_else(|_| Vec::new());
     names.sort();
     names
+}
+
+pub(crate) async fn installed_timer_fixture() -> (tempfile::TempDir, Library, crate::ProfileRevision)
+{
+    let w = world();
+    let plan = w
+        .service
+        .plan_provider_install_via(&w.client, PORT, &w.profile, "Owner-Timer", "1.0.0")
+        .await
+        .unwrap();
+    let token = w.service.authorize_provider_install(&plan).unwrap().token;
+    let revision = w.service.apply_provider_install(&plan, &token).unwrap();
+    (w._temporary, w.service.library().clone(), revision)
 }
 
 #[tokio::test]
@@ -570,13 +586,13 @@ async fn reviewed_thunderstore_closure_requires_all_exact_wrapper_members() {
     omitted.provider = None;
     omitted.provider_requires.clear();
     assert!(matches!(
-        crate::profile::provider_evidence(
+        crate::profile::ProviderEvidenceIndex::read(
             &w.service.library().connection().unwrap(),
             PORT,
-            &omitted,
-            None,
+            [&omitted],
         )
-        .unwrap(),
+        .unwrap()
+        .evidence(&omitted, None),
         crate::profile::ProviderEvidence::RequirementsDiffer
     ));
     let mut masquerading_as_v1 = serde_json::to_value(&recipe).unwrap();

@@ -42,11 +42,12 @@
       "evidence_urls": ["https://github.com/LasVola/hauntingground-recomp"],
       "source_editions": [
         {
-          "id": "haunting-ground-playstation-2",
-          "title": "Haunting Ground (PlayStation 2)",
+          "id": "haunting-ground-playstation-2-slus-21075",
+          "title": "Haunting Ground (PlayStation 2 USA v1.01, SLUS-21075)",
           "system": "playstation-2",
           "evidence_urls": [
-            "https://github.com/LasVola/hauntingground-recomp/blob/85e49ffaa0f580ff86379d044a0bcf16cc4a2445/README.md"
+            "https://github.com/LasVola/hauntingground-recomp/blob/85e49ffaa0f580ff86379d044a0bcf16cc4a2445/README.md",
+            "https://github.com/LasVola/hauntingground-recomp/blob/85e49ffaa0f580ff86379d044a0bcf16cc4a2445/DISC_HASHES.md"
           ]
         }
       ]

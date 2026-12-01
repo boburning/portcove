@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pax-imperia-eminent-domain-openpax",
+    "project_url": "https://github.com/jlac1024/OpenPax",
+    "name": "Pax Imperia: Eminent Domain / OpenPax",
+    "summary": "An open-source engine for Pax Imperia: Eminent Domain.  A 1997 4x space strategy game.  Play your GOG or CD copy natively on Windows, macOS, and Linux with widescreen, online multiplayer, and mods.",
+    "issue_number": 5722,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "pax-imperia-eminent-domain",
+      "evidence_urls": ["https://github.com/jlac1024/OpenPax"],
+      "source_editions": []
+    },
+    "original_game_title": "Pax Imperia: Eminent Domain",
+    "artwork": {
+      "game_id": 24261,
+      "cover_id": 308170,
+      "image_id": "co6lsa",
+      "image_sha256": "dd9f0045c6a08385d0d1deac8de6bd2c42ccb24b65aa176233badad65340277e",
+      "game_slug": "pax-imperia-eminent-domain",
+      "match_kind": "underlying-game"
+    }
+  }
+}

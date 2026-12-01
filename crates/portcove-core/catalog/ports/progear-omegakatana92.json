@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "progear-omegakatana92",
+    "project_url": "https://github.com/omegakatana92/Progear-Recomp",
+    "name": "Progear / omegakatana92",
+    "summary": "A native PC port of Progear (Capcom/Cave, 2001, CPS-2), statically recompiled with cps2recomp. No game data: bring your own ROM set.",
+    "issue_number": 5950,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "progear",
+      "evidence_urls": [
+        "https://github.com/omegakatana92/Progear-Recomp",
+        "https://github.com/omegakatana92/Progear-Recomp/blob/5c8629fd525441960044e75f2ea236f3ca3bf5d3/README.md#L3-L14"
+      ],
+      "source_editions": [
+        {
+          "id": "progear-cps2-progear",
+          "title": "Progear (CPS-2, Europe 010117, progear)",
+          "system": "capcom-cps-2",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Progear-Recomp/blob/5c8629fd525441960044e75f2ea236f3ca3bf5d3/README.md#L3-L14"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Progear",
+    "artwork": {
+      "game_id": 39394,
+      "cover_id": 125108,
+      "image_id": "co2oj8",
+      "image_sha256": "e23c81579356b80a1e6db2c914c6feb981aa87fea76a8b95bb011ec2141fccb8",
+      "game_slug": "progear",
+      "match_kind": "underlying-game"
+    }
+  }
+}

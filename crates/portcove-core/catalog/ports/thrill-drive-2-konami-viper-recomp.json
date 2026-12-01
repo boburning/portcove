@@ -48,7 +48,40 @@
       "evidence_urls": [
         "https://github.com/spita90/konami-viper-recomp/blob/v0.16.2/README.md#download-and-play"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "thrill-drive-2-konami-viper-ebb",
+          "title": "Thrill Drive 2 (Konami Viper, Europe EBB)",
+          "system": "konami-viper",
+          "evidence_urls": [
+            "https://github.com/spita90/konami-viper-recomp/blob/bb38db8ca70182130b71207984cb1e3a8a2fb365/README.md#download-and-play"
+          ]
+        },
+        {
+          "id": "thrill-drive-2-konami-viper-jaa",
+          "title": "Thrill Drive 2 (Konami Viper, Japan JAA)",
+          "system": "konami-viper",
+          "evidence_urls": [
+            "https://github.com/spita90/konami-viper-recomp/blob/bb38db8ca70182130b71207984cb1e3a8a2fb365/README.md#download-and-play"
+          ]
+        },
+        {
+          "id": "thrill-drive-2-konami-viper-aaa",
+          "title": "Thrill Drive 2 (Konami Viper, Asia AAA)",
+          "system": "konami-viper",
+          "evidence_urls": [
+            "https://github.com/spita90/konami-viper-recomp/blob/bb38db8ca70182130b71207984cb1e3a8a2fb365/README.md#download-and-play"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 65914,
+      "cover_id": 595024,
+      "image_id": "cocr4g",
+      "image_sha256": "46d279d48d97833a4cfc121e534524b2788b447427c10c7466f7258bc32e07d1",
+      "game_slug": "thrill-drive-2",
+      "match_kind": "underlying-game"
     }
   }
 }

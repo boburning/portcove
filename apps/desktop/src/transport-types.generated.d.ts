@@ -131,6 +131,20 @@ export type CatalogForeignReleaseId = {
 export type PreparedSharedPreferencesContract =
   ("regaiden041-windows" | "smb1r-1.1-stable-windows") | "gbrecompiled-windows-v1";
 /**
+ * What the player's copy is compared against.
+ */
+export type ExternalUpstreamBasis =
+  | {
+      kind: "set_up_release";
+      tag: string;
+      [k: string]: unknown;
+    }
+  | {
+      kind: "registration";
+      registered_at: number;
+      [k: string]: unknown;
+    };
+/**
  * A read-only projection of the existing operation guards for client presentation.
  * An `allowed` result is not an authorization token: execution rechecks current
  * inputs under its own lock and may still require an exact reviewed plan.
@@ -274,6 +288,19 @@ export type SourceContractResult =
     };
 export type SourceEvidenceKind = "structural_check" | "automated_lifecycle" | "hands_on" | "known_failure";
 export type SourceEvidenceOutcome = "passed" | "failed" | "not_run" | "unknown";
+/**
+ * One managed setup step a qualification check exercised on the exact artifact.
+ */
+export type SetupCoverage =
+  | "install"
+  | "verify"
+  | "launch"
+  | "update"
+  | "rollback"
+  | "backup_restore"
+  | "removal_preservation"
+  | "interrupted_recovery"
+  | "unrecognized";
 export type LaunchBlocker =
   | "missing_source"
   | "unreadable_source"
@@ -374,10 +401,27 @@ export type ArtworkResolvedSource =
       [k: string]: unknown;
     }
   | {
+      asset: CatalogMediaAsset;
+      kind: "catalog_media";
+      [k: string]: unknown;
+    }
+  | {
       kind: "generated_fallback";
       [k: string]: unknown;
     };
 export type IgdbArtworkMatch = "port" | "underlying-game";
+export type IgdbGameImageKind = "logo" | "artwork" | "screenshot";
+export type CatalogMediaRole = "header" | "screenshot" | "logo" | "key_art" | "landscape_cover";
+export type CatalogMediaSubject =
+  | {
+      kind: "port";
+      port_id: string;
+    }
+  | {
+      game_id: string;
+      kind: "original";
+      source_edition_id: string;
+    };
 /**
  * The version change an automatic snapshot protects.
  */
@@ -494,18 +538,48 @@ export type ModProviderBinding =
       community: string;
       provider: "thunderstore";
     };
-export type IgdbGameImageKind = "logo" | "artwork" | "screenshot";
-export type CatalogMediaRole = "header" | "screenshot" | "logo" | "key_art";
-export type CatalogMediaSubject =
+/**
+ * The most a declared source may do. The order is meaningful: each level
+ * includes the levels before it.
+ */
+export type ModSourceAuthority = "link_out" | "browse" | "inspect";
+/**
+ * The typed kinds of mod source. A new kind needs a new named definition
+ * feature, so older readers refuse only the definition that uses it.
+ */
+export type ModSourceKind =
   | {
-      kind: "port";
-      port_id: string;
+      kind: "external_portal";
+      site: ModPortalSite;
+      url: string;
     }
   | {
-      game_id: string;
-      kind: "original";
-      source_edition_id: string;
+      engine: QuakeEngine;
+      kind: "quaddicted";
+    }
+  | {
+      kind: "mod_db_feed";
+      url: string;
+    }
+  | {
+      /**
+       * The exact release asset name.
+       */
+      asset_name: string;
+      /**
+       * Reviewed per-platform companion files. Required for `inspect`.
+       */
+      companions?: ModCompanionLayout[];
+      kind: "github_release";
+      repository: string;
+      repository_id: number;
     };
+/**
+ * Community mod sites that a link-out portal may point to. The host for each
+ * site is fixed in Core; a definition cannot choose another host.
+ */
+export type ModPortalSite = ("nexus_mods" | "mod_io" | "mod_db") | "community_site";
+export type QuakeEngine = "vk_quake" | "ironwail";
 export type CartridgeBuildRecipe =
   | "yoshis-cookie-nes-cycle-v1.1.0"
   | "dr-mario-nes-cycle-v1.3.0-usa"
@@ -524,6 +598,10 @@ export type PreparedRuntimeSettingsContract = "tfe-dark-forces-v1.22.420";
  * never curated package authenticity or ownership of the selected files.
  */
 export type ExternalRuntimeTrust = "accepted-package" | "user-selected";
+export type PrereleaseRule = "flag" | "markers" | "never";
+export type LaunchValue = string | LaunchPathValue;
+export type LaunchPath = "install_root" | "user_data" | "source" | "cache";
+export type PackageFormat = "zip" | "tar.gz" | "tar.xz" | "7z";
 /**
  * Closed handling of runtime-owned host credentials, never a catalog exclusion DSL.
  */
@@ -654,10 +732,16 @@ export type CompoundSourceFormat = "stfs-live";
  */
 export type StfsPackageType = "live" | "pirs";
 /**
+ * How far a download hold reaches for one listing on this device.
+ */
+export type DownloadHoldExtent = "listing" | "platform" | "reviewed-packages-only" | "releases" | "packages";
+/**
  * Why the upstream listing download is not this host's route. Each one leaves
  * existing-installation registration and every installed copy unchanged.
  */
 export type CatalogDownloadRefusal = "managed-route";
+export type ListingPopularityProvider = "github";
+export type ListingPopularityStatus = "observed" | "unavailable" | "held";
 export type RestrictionEffect = "hold" | "permit";
 /**
  * Removal, rollback and backup are deliberately absent: a restriction never
@@ -750,6 +834,14 @@ export type RepairItemKind =
   | "backup_recovery_required";
 export type JournalValidationStage =
   "columns" | "kind" | "phase" | "payload" | "family" | "acquisition" | "acquisition_inventory";
+/**
+ * A condition attached to advice, separate from operation readiness.
+ */
+export type RecommendationCondition = {
+  kind: "requires-original-files";
+  source_profile_id: string;
+  [k: string]: unknown;
+};
 export type RecommendationDimension = "gameplay" | "stability" | "performance" | "controls" | "setup" | "maintenance";
 export type RecommendationDimensionState = "known" | "unknown" | "not-applicable" | "conflicting";
 export type RecommendationEvidenceDisposition =
@@ -789,6 +881,12 @@ export type RecommendationOperationEligibility =
   | {
       kind: "held";
       reason: string;
+      [k: string]: unknown;
+    }
+  | {
+      kind: "awaiting-original-files";
+      reason: string;
+      source_profile_ids: string[];
       [k: string]: unknown;
     };
 export type RecommendationReason =
@@ -881,6 +979,28 @@ export type HostToolProbeState =
   | "incompatible_version"
   | "cancelled"
   | "success";
+/**
+ * Why one installation generation is kept. Generations without holds are
+ * superseded, unreferenced, Portcove-owned folders with no player files.
+ */
+export type InstallationGenerationHold =
+  | "active"
+  | "previous"
+  | "staged"
+  | "setup_reference"
+  | "recovery_offer"
+  | "selected_setup"
+  | "carry_pending"
+  | "lifecycle_work_pending"
+  | "launch_session"
+  | "setup_switch_pending"
+  | "file_preservation_pending"
+  | "reclamation_pending"
+  | "not_portcove_owned"
+  | "player_files_present"
+  | "recovery_data_present"
+  | "unclassified_contents"
+  | "missing";
 export type JakModsBuildStatus = "available" | "unavailable" | "unknown" | "external";
 export type JakModsProjectKind = "open_goal_build" | "external";
 export type OutputLaunchRequest = LaunchSessionView | null;
@@ -921,6 +1041,11 @@ export type LibraryRecoveryExclusion =
   | "unknown_save_locations"
   | "host_credentials";
 export type LibrarySelectionSource = "invocation" | "saved" | "platform_default";
+/**
+ * Why a manifest generation was not adopted (design 3.6 step 8). The stored
+ * listing state and every floor are unchanged by each of these.
+ */
+export type ListingManifestFailure = "incomplete" | "verification" | "unsupported" | "update_required" | "deadline";
 export type ListingAction = "attach-existing" | "relink-existing" | "launch" | "remove-registration";
 export type AdvisoryApplicability = "current-route" | "historical" | "context-required";
 export type CapabilityFeature =
@@ -942,17 +1067,17 @@ export type CapabilityFeature =
  */
 export type LaunchEntryBehavior = "starts-game-directly" | "opens-project-launcher" | "asks-for-game-files" | "unknown";
 export type PendingSetupState = "downloaded" | "attention-required";
+export type PendingSetupStageKind =
+  "artifact-obtained" | "upstream-setup-opened" | "final-selected" | "registration-reviewed" | "invalidated";
 export type OutputListingStatuses = PortListingStatus[];
 /**
- * Upstream-owned browser routes. These grant no download or import capability.
+ * A read-only provider browser Core can run for a portal.
  */
-export type ExternalModPortalSource =
-  | "nexus-daggerfall-unity"
-  | "coop-dx"
-  | "mod-io-open-xcom"
-  | "quaddicted"
-  | "mod-db-open-xcom"
-  | "mod-db-arcane-dimensions";
+export type ExternalModBrowser = "quaddicted" | "mod_db_feed" | "provider_catalog";
+/**
+ * The site family a portal belongs to, for its link label.
+ */
+export type ExternalModSite = "nexus_mods" | "mod_io" | "mod_db" | "quaddicted" | "community_site";
 /**
  * `Present` is limited to ordinary setup metadata previews; it does not
  * establish current immutable payload integrity. Strict inspection uses `Verified`.
@@ -987,7 +1112,14 @@ export type ProviderAutoUpdateOutcome =
 export type OfficialCatalogAutomaticOutcome =
   "turned_off" | "not_configured" | "already_running" | "unavailable" | "refreshed";
 export type DefinitionDeliveryServing =
-  "verified" | "not_served" | "incomplete" | "unreachable" | "expired" | "verification_failed" | "not_configured";
+  | "verified"
+  | "not_served"
+  | "incomplete"
+  | "unreachable"
+  | "expired"
+  | "verification_failed"
+  | "requires_newer_portcove"
+  | "not_configured";
 /**
  * Versioned best-effort progress envelope. Durable activity history remains
  * authoritative after reconnect or restart.
@@ -1052,6 +1184,129 @@ export type OutputDestinationOwnership =
   | "unrelated_content"
   | "invalid"
   | "unknown";
+/**
+ * Verified bytes the setup folder retains.
+ */
+export type RetainedSetupBytes =
+  | {
+      file: string;
+      kind: "package";
+      sha256: string;
+      size: number;
+    }
+  | {
+      archive_sha256: string;
+      kind: "extracted";
+    };
+/**
+ * Where a fact came from, highest precedence first.
+ */
+export type FactSource =
+  | {
+      document: string;
+      kind: "release-metadata";
+    }
+  | {
+      archive_sha256: string;
+      kind: "exact-release-structured";
+      shape_version: number;
+    }
+  | {
+      kind: "provider-cross-reference";
+      provider: string;
+      reference: string;
+    }
+  | {
+      extractor: string;
+      kind: "family-extractor";
+      version: number;
+    }
+  | {
+      kind: "stable-declaration";
+    }
+  | {
+      kind: "filename-suggestion";
+      rule_version: number;
+    };
+export type PendingSetupStage =
+  | {
+      stage: "artifact-obtained";
+    }
+  | {
+      handoff: UpstreamSetupHandoff;
+      opened_at: string;
+      stage: "upstream-setup-opened";
+    }
+  | {
+      selection: SelectedSetupResult;
+      stage: "final-selected";
+    }
+  | {
+      preview_sha256: string;
+      selection: SelectedSetupResult;
+      stage: "registration-reviewed";
+    }
+  | {
+      previous: PendingSetupStageKind;
+      reason: PendingSetupInvalidation;
+      stage: "invalidated";
+    };
+/**
+ * What the player opened. Portcove never runs the upstream installer itself
+ * from a pending setup.
+ */
+export type UpstreamSetupHandoff =
+  | {
+      kind: "folder";
+    }
+  | {
+      kind: "guide";
+      url: string;
+    };
+/**
+ * A fact that makes this setup route itself invalid. A newer upstream
+ * release is not one; Core reports it as a notice instead.
+ */
+export type PendingSetupInvalidation =
+  | {
+      current_source_url: string;
+      kind: "source-changed";
+    }
+  | {
+      kind: "definition-changed";
+    }
+  | {
+      explanation: string;
+      kind: "restriction-holds";
+    }
+  | {
+      current_role: ArtifactRole;
+      kind: "artifact-role-changed";
+    }
+  | {
+      kind: "retained-bytes-changed";
+    };
+/**
+ * What an artifact is. Only [`ArtifactRole::DesktopGameRuntime`] may become a
+ * launch target.
+ */
+export type ArtifactRole =
+  | "desktop-game-runtime"
+  | "desktop-game-data"
+  | "dedicated-server"
+  | "builder"
+  | "installer"
+  | "importer"
+  | "compiler"
+  | "dev-tool"
+  | "original-game-input"
+  | "mobile-package"
+  | "console-output"
+  | "documentation"
+  | "source-archive"
+  | "integrity-metadata"
+  | "debug-symbols"
+  | "unknown";
 export type OutputPendingSetups = PendingSetupRecord[];
 /**
  * Why an export or import cannot proceed as reviewed.
@@ -1091,7 +1346,6 @@ export type ProfileRecoveryProgress = "keep_current";
  */
 export type ProviderStatusUnknown = "omitted" | "null" | "malformed";
 export type ProviderUpdateState = "current" | "newer_files" | "installed_file_removed" | "unavailable";
-export type QuakeEngine = "vk_quake" | "ironwail";
 export type QuaddictedEngineCompatibility = "unverified" | "declares_another_required_engine";
 export type RecipeInputStatus = "available" | "acquirable" | "unavailable";
 /**
@@ -1173,6 +1427,10 @@ export type MaintenanceOutcome =
   | "demonstrated-regression-handling"
   | "demonstrated-continuity-and-succession";
 export type ReconcileAction = "up_to_date" | "notify" | "staged" | "activated";
+/**
+ * Why an offered recovery build stopped being offered.
+ */
+export type RetainedBuildRetirementReason = "retention_policy" | "player";
 export type OutputRuntimePrerequisiteReport = RuntimePrerequisiteReport | null;
 /**
  * What the player can usefully do next with a selected save folder.
@@ -1232,57 +1490,6 @@ export type Coverage =
 export type RouteHold = "wrong-role" | "wrong-host" | "contradictory-role" | "incomplete-coverage";
 export type TargetArch = "x86-64" | "aarch64" | "x86" | "universal" | "unknown";
 export type TargetOs = "windows" | "linux" | "macos" | "android" | "ios" | "console" | "web" | "unknown";
-/**
- * What an artifact is. Only [`ArtifactRole::DesktopGameRuntime`] may become a
- * launch target.
- */
-export type ArtifactRole =
-  | "desktop-game-runtime"
-  | "desktop-game-data"
-  | "dedicated-server"
-  | "builder"
-  | "installer"
-  | "importer"
-  | "compiler"
-  | "dev-tool"
-  | "original-game-input"
-  | "mobile-package"
-  | "console-output"
-  | "documentation"
-  | "source-archive"
-  | "integrity-metadata"
-  | "debug-symbols"
-  | "unknown";
-/**
- * Where a fact came from, highest precedence first.
- */
-export type FactSource =
-  | {
-      document: string;
-      kind: "release-metadata";
-    }
-  | {
-      archive_sha256: string;
-      kind: "exact-release-structured";
-      shape_version: number;
-    }
-  | {
-      kind: "provider-cross-reference";
-      provider: string;
-      reference: string;
-    }
-  | {
-      extractor: string;
-      kind: "family-extractor";
-      version: number;
-    }
-  | {
-      kind: "stable-declaration";
-    }
-  | {
-      kind: "filename-suggestion";
-      rule_version: number;
-    };
 export type OutputDesktopAdoptionBatchResult = AdoptionBatchResult | null;
 /**
  * The application release feed a player follows. Beta is the default; Preview
@@ -1300,9 +1507,24 @@ export type OutputDesktopApplicationUpdateProgress =
       phase: "installing";
       [k: string]: unknown;
     };
+export type AutomaticUpdateCheckOutcome = "turned_off" | "already_running" | "nothing_due" | "checked";
 export type OutputDesktopAutomaticSnapshotsEnabled = boolean;
 export type OutputDesktopDatReferenceStatuses = DatReferenceStatus[];
 export type InstallBatchItemState = ("queued" | "running" | "failed" | "cancelled") | "ready" | "held" | "interrupted";
+/**
+ * Why unattended work stopped for now.
+ */
+export type TemporaryCause =
+  | "network"
+  | "rate_limited"
+  | "server_unavailable"
+  | "storage_full"
+  | "game_busy"
+  | "file_in_use"
+  | "time_budget"
+  | "inventory_incomplete"
+  | "interrupted"
+  | "clean_stop";
 export type OutputDesktopInstallBatches = InstallBatchRecord[];
 export type LibraryMembershipOutcomeKind = "added" | "already_saved" | "already_in_library";
 export type OutputDesktopLibraryMembershipOutcomes = LibraryMembershipOutcome[];
@@ -1504,6 +1726,10 @@ export interface TransportOutputs {
   host_tool_probe_result: OutputHostToolProbeResult;
   host_tool_status: HostToolStatus;
   install_plan: InstallPlan;
+  installation_generation_inventory: InstallationGenerationInventory;
+  installation_reclamation_abandonment: OutputInstallationReclamationAbandonment;
+  installation_reclamation_plan: OutputInstallationReclamationPlan;
+  installation_reclamation_result: OutputInstallationReclamationResult;
   jakmods_catalog: OutputJakmodsCatalog;
   launch_request: OutputLaunchRequest;
   launcher_library_inventory: OutputLauncherLibraryInventory;
@@ -1527,6 +1753,7 @@ export interface TransportOutputs {
   mod_code_review: OutputModCodeReview;
   mod_file_preservation_plan: ModFilePreservationPlan;
   mod_file_preservation_result: OutputModFilePreservationResult;
+  mod_portals_view: OutputModPortalsView;
   mod_setup_draft_preview: OutputModSetupDraftPreview;
   mod_setups_view: OutputModSetupsView;
   moddb_file_notices: OutputModdbFileNotices;
@@ -1563,7 +1790,7 @@ export interface TransportOutputs {
   provider_project_view: OutputProviderProjectView;
   provider_update_observation: OutputProviderUpdateObservation;
   quaddicted_catalog: OutputQuaddictedCatalog;
-  recipe_acquisition_plan: RecipeAcquisitionPlan;
+  recipe_acquisition_plan: OutputRecipeAcquisitionPlan;
   recipe_import_plan: RecipeImportPlan;
   recommendation_metadata: OutputRecommendationMetadata;
   reconcile_batch_outcome: OutputReconcileBatchOutcome;
@@ -1607,6 +1834,7 @@ export interface TransportOutputs {
   steamgriddb_listing_report: OutputSteamgriddbListingReport;
   storage: StorageSummary;
   store_game_installs: OutputStoreGameInstalls;
+  successor_evidence_preparation: OutputSuccessorEvidencePreparation;
   update_batch_outcome: OutputUpdateBatchOutcome;
   update_check: UpdateCheck;
   update_check_forecast: OutputUpdateCheckForecast;
@@ -1618,6 +1846,7 @@ export interface TransportOutputs {
   desktop_application_update_progress: OutputDesktopApplicationUpdateProgress;
   desktop_application_update_status: OutputDesktopApplicationUpdateStatus;
   desktop_artwork_selection_preview: OutputDesktopArtworkSelectionPreview;
+  desktop_automatic_installed_update_check: OutputDesktopAutomaticInstalledUpdateCheck;
   desktop_automatic_snapshots_enabled: OutputDesktopAutomaticSnapshotsEnabled;
   desktop_backup_review: OutputDesktopBackupReview;
   desktop_bootstrap_status: OutputDesktopBootstrapStatus;
@@ -1656,8 +1885,9 @@ export interface TransportOutputs {
   desktop_port_intents: OutputDesktopPortIntents;
   desktop_preparation_cleanup_preview: OutputPreparationCleanupPreview;
   desktop_ready_notices_enabled: OutputDesktopAutomaticSnapshotsEnabled;
-  desktop_recipe_import_review: OutputDesktopRecipeImportReview;
-  desktop_reconcile_outcome: OutputReconcileBatchOutcome;
+  desktop_recipe_acquisition_step: OutputDesktopRecipeAcquisitionStep;
+  desktop_recipe_import_review: RecipeImportReview;
+  desktop_reconcile_outcome: OutputDesktopReconcileOutcome;
   desktop_root_setup_consent: OutputDesktopRootSetupConsent;
   desktop_root_setup_consents: OutputDesktopRootSetupConsents;
   desktop_setup_launch_targets: OutputSetupLaunchTargets;
@@ -1673,7 +1903,7 @@ export interface TransportOutputs {
   desktop_store_game_installs: OutputStoreGameInstalls;
   desktop_submitted_report: OutputDesktopSubmittedReport;
   desktop_support_bundle_export: OutputDesktopSupportBundleExport;
-  desktop_update_check_outcome: OutputCheckBatchOutcome;
+  desktop_update_check_outcome: UpdateCheckOutcome;
   desktop_workspace_snapshot: OutputDesktopWorkspaceSnapshot;
 }
 export interface OutputAbout {
@@ -1916,8 +2146,18 @@ export interface PortStatus {
    */
   exact_release_hold?: ExactReleaseHold | null;
   external_runtime?: ExternalRuntimeRecord | null;
+  /**
+   * For an externally owned runtime only: a newer upstream release than the
+   * one it was set up from or registered after, from the signed shared
+   * observation. Informational; Portcove never replaces that runtime.
+   */
+  external_upstream_release?: ExternalUpstreamRelease | null;
   last_launched_at: number | null;
   last_update_check?: UpdateSnapshot | null;
+  /**
+   * An interrupted cleanup of superseded versions that must finish first.
+   */
+  pending_reclamation?: PendingReclamation | null;
   /**
    * Client-facing projection of core-owned operation guards. Execution rechecks.
    */
@@ -2126,6 +2366,21 @@ export interface UserSelectedLaunch {
    */
   arguments: string[];
 }
+/**
+ * A newer upstream release than an externally owned installation's basis.
+ * Informational only: it grants no update, replacement or acquisition.
+ */
+export interface ExternalUpstreamRelease {
+  basis: ExternalUpstreamBasis;
+  /**
+   * When the shared observation saw these facts, if it said.
+   */
+  observed_at?: string | null;
+  published_at: string;
+  release_url: string;
+  version: string;
+  [k: string]: unknown;
+}
 export interface UpdateSnapshot {
   check: UpdateCheck;
   checked_at: number;
@@ -2178,6 +2433,39 @@ export interface UpstreamActivity {
    * Empty (an observation without a recorded repository) describes no port.
    */
   repository: string;
+  [k: string]: unknown;
+}
+/**
+ * An interrupted reclamation that must finish before this port's versions can
+ * be selected, activated, bound or launched again.
+ */
+export interface PendingReclamation {
+  generations: PendingReclamationGeneration[];
+  /**
+   * Absent when the cleanup record cannot be read.
+   */
+  plan_sha256: string | null;
+  /**
+   * Why the cleanup record cannot be read. Versions of this game stay held
+   * until the cleanup is cancelled.
+   */
+  problem?: string | null;
+  [k: string]: unknown;
+}
+export interface PendingReclamationGeneration {
+  install_id: string;
+  /**
+   * The folder the installation was registered at.
+   */
+  path: string;
+  /**
+   * The folder was moved into the cleanup quarantine.
+   */
+  quarantined: boolean;
+  /**
+   * The installation record was already deleted.
+   */
+  record_removed: boolean;
   [k: string]: unknown;
 }
 export interface PortActionAssessment {
@@ -2268,6 +2556,12 @@ export interface SourceEvidence {
   portcove_commit: string | null;
   portcove_version: string | null;
   scope: SourceEvidenceScope;
+  /**
+   * Exactly which managed setup steps a passed automated lifecycle check
+   * exercised. Recommendations derive setup evidence only from this list,
+   * never from `method` prose; an empty list supplies no setup evidence.
+   */
+  setup_coverage?: SetupCoverage[];
   [k: string]: unknown;
 }
 export interface SourceEvidenceScope {
@@ -2458,6 +2752,44 @@ export interface IgdbArtwork {
   image_id: string;
   image_sha256: string;
   match_kind: IgdbArtworkMatch;
+  /**
+   * Publisher-observed identity of the implementation repository, under listing format 20.
+   */
+  observed_github_repository_id?: number | null;
+}
+export interface CatalogMediaAsset {
+  attribution: string;
+  caption: string;
+  /**
+   * Reviewed applicability across offered original editions, for any media role.
+   * Absence never implies that an offered edition is the selected edition.
+   */
+  edition_neutral?: boolean | null;
+  height: number;
+  id: string;
+  igdb?: IgdbGameImage | null;
+  license: string;
+  rights_url: string;
+  role: CatalogMediaRole;
+  sha256: string;
+  source_url: string;
+  subject: CatalogMediaSubject;
+  url: string;
+  width: number;
+}
+/**
+ * A reviewed mapping from IGDB's logo, artwork or screenshot endpoint. These are
+ * public descriptive IDs, never API credentials or installation authority.
+ */
+export interface IgdbGameImage {
+  alpha_channel?: boolean | null;
+  game_id: number;
+  game_slug: string;
+  image_id: string;
+  image_type?: number | null;
+  image_type_name?: string | null;
+  kind: IgdbGameImageKind;
+  record_id: number;
 }
 export interface OutputArtworkThumbnail {
   asset_sha256: string;
@@ -2629,6 +2961,11 @@ export interface OutputCapabilities {
   artwork_handoff_schema?: number | null;
   commands: string[];
   /**
+   * Named definition-delivery features, such as `catalog.policy-decision-v2`.
+   * A publisher emits a newer form only after a released reader lists it.
+   */
+  definition_features?: string[];
+  /**
    * Installed engine contracts; these do not grant definition admission.
    */
   engine_templates: EngineTemplateCapability[];
@@ -2637,6 +2974,11 @@ export interface OutputCapabilities {
    * Independently negotiated signed-directory transport representations.
    */
   listing_delivery_carriers?: string[];
+  /**
+   * Reader limits for signed descriptive delivery. Absent on older readers,
+   * which enforce the released bounds documented in `SIGNED-CATALOG.md`.
+   */
+  listing_delivery_limits?: ListingDeliveryLimits | null;
   listing_formats?: number[];
   machine_formats: string[];
   /**
@@ -2655,6 +2997,41 @@ export interface OutputCapabilities {
 export interface EngineTemplateCapability {
   contract_version: number;
   template: AdapterKind;
+}
+/**
+ * Limits a client applies to signed descriptive delivery. Instead of the
+ * released 10,000-entry count, each listing and withdrawal is charged against
+ * one measured working-memory element budget per admission.
+ */
+export interface ListingDeliveryLimits {
+  /**
+   * Largest decoded compact directory admitted and retained.
+   */
+  decoded_bytes: number;
+  /**
+   * Largest signed definition index.
+   */
+  definition_index_bytes: number;
+  /**
+   * Working-memory element budget of one directory admission.
+   */
+  element_budget_bytes: number;
+  /**
+   * Charge per listing against the element budget.
+   */
+  listing_charge_bytes: number;
+  /**
+   * Largest single compact listing record.
+   */
+  record_bytes: number;
+  /**
+   * Largest authenticated listing target body, either carrier.
+   */
+  target_bytes: number;
+  /**
+   * Charge per withdrawal against the element budget.
+   */
+  withdrawal_charge_bytes: number;
 }
 export interface CatalogDocument {
   ports: PortDefinition[];
@@ -2721,6 +3098,10 @@ export interface PortDefinition {
    */
   managed_acquisition_hold?: ManagedAcquisitionHold | null;
   managed_initialization?: ManagedInitialization | null;
+  /**
+   * Exact reviewed packages using this existing managed runtime behavior.
+   */
+  managed_runtime_applies_to?: RuntimePolicyArtifact[] | null;
   managed_shared_preferences?: PreparedSharedPreferencesContract | null;
   /**
    * Reviewed engine save identifier used only to bound managed GB save paths.
@@ -2736,6 +3117,12 @@ export interface PortDefinition {
    * Provider coordinates reviewed alongside the existing mod loader contract.
    */
   mod_provider_bindings?: ModProviderBinding[] | null;
+  /**
+   * Catalog-declared mod sources and the authority each one carries. None
+   * of them can install: install authority comes only from
+   * `mod_provider_bindings`.
+   */
+  mod_sources?: ModSource[];
   /**
    * Keep a reviewed N64 package's runtime and data beside its selected player,
    * including when upstream changes the outer archive wrapper name.
@@ -2766,6 +3153,7 @@ export interface PortDefinition {
   presentation?: PortPresentation | null;
   project_url: string;
   release: ReleaseSpec;
+  reviewed_launch_contract_v1?: ReviewedLaunchContractV1 | null;
   /**
    * Bounded fingerprint of the reviewed package layout for each platform. A
    * release that still matches the asset selector but extracts to a different
@@ -2959,6 +3347,11 @@ export interface ReviewedHoldArtifact {
   sha256: string;
   version: string;
 }
+export interface RuntimePolicyArtifact {
+  sha256: string;
+  size: number;
+  version: string;
+}
 /**
  * Native mod admission bound to a reviewed upstream runtime and platform.
  */
@@ -2998,6 +3391,40 @@ export interface LoaderContractRef {
 export interface ModLoaderArtifact {
   identity: ArtifactIdentity1;
   tag: string;
+}
+/**
+ * One catalog-declared mod source for a port.
+ */
+export interface ModSource {
+  authority: ModSourceAuthority;
+  /**
+   * Stable within the port. Clients address the source by this ID.
+   */
+  id: string;
+  /**
+   * Catalog-authored setup guide shown beside the link. Not used for GitHub releases.
+   */
+  instructions?: string | null;
+  /**
+   * Player-facing name of the site or collection. Not used for GitHub releases.
+   */
+  name?: string | null;
+  /**
+   * Host platforms the source is offered on, in sorted order.
+   */
+  platforms: Platform[];
+  source: ModSourceKind;
+}
+/**
+ * Exact companion files one reviewed platform loads beside a Recomp mod.
+ */
+export interface ModCompanionLayout {
+  /**
+   * Manifest-declared library stem and its exact same-folder dependencies.
+   */
+  declared_library: string;
+  files: string[];
+  platform: Platform;
 }
 /**
  * Additive catalog-owned facts intended for user-facing clients. Older catalog
@@ -3040,40 +3467,6 @@ export interface PortPresentation {
   source_requirements: SourceRequirementPresentation[];
   variant_label?: string | null;
   [k: string]: unknown;
-}
-export interface CatalogMediaAsset {
-  attribution: string;
-  caption: string;
-  /**
-   * Reviewed applicability across offered original editions, for any media role.
-   * Absence never implies that an offered edition is the selected edition.
-   */
-  edition_neutral?: boolean | null;
-  height: number;
-  id: string;
-  igdb?: IgdbGameImage | null;
-  license: string;
-  rights_url: string;
-  role: CatalogMediaRole;
-  sha256: string;
-  source_url: string;
-  subject: CatalogMediaSubject;
-  url: string;
-  width: number;
-}
-/**
- * A reviewed mapping from IGDB's logo, artwork or screenshot endpoint. These are
- * public descriptive IDs, never API credentials or installation authority.
- */
-export interface IgdbGameImage {
-  alpha_channel?: boolean | null;
-  game_id: number;
-  game_slug: string;
-  image_id: string;
-  image_type?: number | null;
-  image_type_name?: string | null;
-  kind: IgdbGameImageKind;
-  record_id: number;
 }
 /**
  * Reviewed descriptive identity only; port, installation and source authority remain separate.
@@ -3171,7 +3564,7 @@ export interface ReleaseSpec {
     "macos-x86-64"?: CartridgeBuildRecipe;
     "windows-x86-64"?: CartridgeBuildRecipe;
   };
-  provider: "github" | "gitlab" | "direct-manifest" | "user-prepared";
+  provider: "github" | "gitlab" | "reviewed-forge" | "direct-manifest" | "user-prepared";
   repository: string;
   reviewed_package_choices_v2?: ReviewedPackageChoicesV2 | null;
   rolling_tag: string | null;
@@ -3281,6 +3674,55 @@ export interface UserPreparedRuntimeSpec {
   trust?: ExternalRuntimeTrust;
   version: string;
   [k: string]: unknown;
+}
+export interface ReviewedLaunchContractV1 {
+  asset_rules?: {
+    "linux-x86-64"?: AssetRules;
+    "macos-aarch64"?: AssetRules;
+    "macos-x86-64"?: AssetRules;
+    "windows-x86-64"?: AssetRules;
+  };
+  /**
+   * Optional restatement of the environment name prefix derived from the
+   * port ID: its ASCII letters and digits, uppercased, followed by `_`. A
+   * stem over 32 characters keeps its first 24 characters followed by the
+   * first 8 uppercase hexadecimal digits of the SHA-256 of the port ID. Any
+   * other value is refused.
+   */
+  environment_prefix?: string | null;
+  launch?: {
+    "linux-x86-64"?: LaunchValues;
+    "macos-aarch64"?: LaunchValues;
+    "macos-x86-64"?: LaunchValues;
+    "windows-x86-64"?: LaunchValues;
+  };
+  package_format?: {
+    "linux-x86-64"?: PackageFormat;
+    "macos-aarch64"?: PackageFormat;
+    "macos-x86-64"?: PackageFormat;
+    "windows-x86-64"?: PackageFormat;
+  };
+}
+export interface AssetRules {
+  exclude?: string[];
+  include?: string[];
+  prerelease?: PrereleaseRule | null;
+  /**
+   * An exact tag or a literal tag prefix ending in a single asterisk.
+   */
+  tag_pattern?: string | null;
+}
+export interface LaunchValues {
+  /**
+   * Replaces the declaration's static argument list before adapter arguments.
+   */
+  arguments?: LaunchValue[] | null;
+  environment?: {
+    [k: string]: LaunchValue;
+  };
+}
+export interface LaunchPathValue {
+  path: LaunchPath;
 }
 /**
  * The parts of an extracted package whose change signals changed runtime
@@ -3565,6 +4007,11 @@ export interface OutputCatalogDownloadCandidates {
    */
   coverage: CatalogDownloadCoverage | null;
   default_destination_parent: string | null;
+  /**
+   * The download hold that applies on this device. When it withholds the
+   * offer, `reason` carries its authored explanation.
+   */
+  download_hold?: DownloadHoldSummary | null;
   packages: CatalogPackageAssessment[];
   port_id: string;
   reason: string | null;
@@ -3613,6 +4060,25 @@ export interface CatalogDownloadCoverage {
   releases_checked: number;
   [k: string]: unknown;
 }
+/**
+ * The download hold that applies to one listing on this device. Presentation
+ * only: it grants nothing, and every offer and download repeats the full check.
+ */
+export interface DownloadHoldSummary {
+  /**
+   * The authored explanation of the deciding hold: supporting evidence for
+   * details, not a player summary.
+   */
+  explanation: string;
+  extent: DownloadHoldExtent;
+  /**
+   * Core withholds the whole download offer on this device. A scoped hold
+   * leaves other releases or packages to the offer's own checks.
+   */
+  offer_withheld: boolean;
+  reason: RestrictionReason;
+  tracking_issue?: number | null;
+}
 export interface CatalogPackageAssessment {
   asset_id: CatalogDownloadAssetId;
   reason: string;
@@ -3621,6 +4087,12 @@ export interface CatalogPackageAssessment {
 }
 export interface CatalogDownloadRelease {
   assets_complete: boolean;
+  /**
+   * The listing hold that keeps this release from being chosen for
+   * download on this device. A held release is listed as unavailable; the
+   * offer and the final check on the bytes still decide every package.
+   */
+  hold?: DownloadHoldSummary | null;
   id: CatalogDownloadReleaseId;
   preview: boolean;
   tag: string;
@@ -3709,13 +4181,27 @@ export interface PortListing {
   listed_at?: string | null;
   manual_setup?: ManualSetupGuide | null;
   media?: CatalogMediaAsset[];
+  /**
+   * Reviewed community links for this listing. Requires listing format 16.
+   */
+  mod_portals?: ListingModPortal[];
   name: string;
+  /**
+   * Exact official definition to check from this listing. It confers no
+   * acquisition or runtime ownership and requires listing format 18.
+   */
+  official_setup_id?: string | null;
   original_game?: OriginalGameIdentity | null;
   original_game_title?: string | null;
   /**
    * Empty means unknown; it is not an execution compatibility declaration.
    */
   platforms: Platform[];
+  /**
+   * Labeled GitHub stars of this listing's own project repository (format 22).
+   * Never a quality, release, admission or recommendation input.
+   */
+  project_popularity?: ListingProjectPopularity | null;
   project_url: string;
   /**
    * Initial self-service release choice only; never the installed update policy.
@@ -3730,10 +4216,51 @@ export interface PortListing {
   setup_url?: string | null;
   summary: string;
   /**
+   * The listing's own GitHub project states in a reviewed README line that the
+   * port supports mods, and no mod website is known (format 23). An
+   * explanation only: it grants no website, browse, install or folder action.
+   */
+  upstream_mod_support?: ListingUpstreamModSupport | null;
+  /**
    * Accepted descriptive observation, never a package or execution grant.
    */
   upstream_observation?: ListingUpstreamObservation | null;
   variant_label?: string | null;
+}
+/**
+ * A reviewed link to a mod community for this exact listing.
+ */
+export interface ListingModPortal {
+  id: string;
+  instructions: string;
+  name: string;
+  site: ModPortalSite;
+  url: string;
+}
+/**
+ * Repository interest observed separately from release facts. Absence means
+ * unknown; `stargazers: Some(0)` is a real zero. A `held` identity carries no
+ * count, and an `unavailable` attempt can keep the last-good count with its
+ * original clock, which a reader shows as stale after `fresh_until`.
+ */
+export interface ListingProjectPopularity {
+  attempted_at: string;
+  fresh_until: string | null;
+  /**
+   * Last successful read or conditional revalidation.
+   */
+  observed_at: string | null;
+  provider: ListingPopularityProvider;
+  /**
+   * Current canonical `owner/name`, which may differ after a same-ID rename.
+   */
+  repository: string;
+  /**
+   * Stable provider identity; the count belongs to this exact repository.
+   */
+  repository_id: number | null;
+  stargazers: number | null;
+  status: ListingPopularityStatus;
 }
 export interface ListingReleaseMaintenance {
   /**
@@ -3751,7 +4278,8 @@ export interface ListingPinnedRelease {
 export interface AcquisitionRestriction {
   effect: RestrictionEffect;
   /**
-   * Player-facing explanation; required for a hold and refused for a permit.
+   * Authored explanation, shown by the CLI and in Desktop's technical
+   * details; required for a hold and refused for a permit.
    */
   explanation?: string | null;
   /**
@@ -3787,6 +4315,36 @@ export interface RestrictedArtifact {
   asset_name?: string | null;
   sha256: string;
   version: string;
+}
+/**
+ * Where the upstream project said it supports mods, and when the README lane
+ * last saw that statement. A listing carries this or mod websites, never both.
+ */
+export interface ListingUpstreamModSupport {
+  fresh_until: string;
+  /**
+   * 1-based line holding the reviewed statement in that blob.
+   */
+  line: number;
+  observed_at: string;
+  provider: ListingPopularityProvider;
+  readme_blob_sha: string;
+  /**
+   * The README the provider served, by path and Git blob.
+   */
+  readme_path: string;
+  /**
+   * Current canonical `owner/name`.
+   */
+  repository: string;
+  /**
+   * Stable provider identity of the listing's own project repository.
+   */
+  repository_id: number;
+  /**
+   * SHA-256 of the normalized statement line.
+   */
+  statement_sha256: string;
 }
 export interface ListingUpstreamObservation {
   attempted_at: string;
@@ -3870,10 +4428,32 @@ export interface CatalogChangedPort {
   [k: string]: unknown;
 }
 export interface OutputCheckBatchOutcome {
+  /**
+   * An update check a provider request limit stopped: not checked, update state
+   * unknown; the next check starts with it.
+   */
+  deferred?: UpdateCheckDeferral | null;
   error: FailureReport | null;
   ok: boolean;
   port_id: string;
   result: UpdateCheck | null;
+  [k: string]: unknown;
+}
+/**
+ * An update check that did not run because a provider allowance or throttle
+ * stopped it (a refusal, a deferral within the same bulk check, or a rate-limited
+ * answer). The game's update state is unknown, never "checked" or "up to date";
+ * the next bulk check after `resets_at` starts with it.
+ */
+export interface UpdateCheckDeferral {
+  /**
+   * True when the provider reported `resets_at`; false when Portcove estimated it.
+   */
+  reset_reported: boolean;
+  /**
+   * When the allowance is expected to reopen, in Unix seconds, if known.
+   */
+  resets_at: number | null;
   [k: string]: unknown;
 }
 export interface DatReferenceStatus {
@@ -4167,6 +4747,12 @@ export interface OutputGameComparison {
   required_capabilities: string[];
   source_context_is_hypothetical: boolean;
   source_profile_ids: string[];
+  /**
+   * Catalog names of profiles named by recommendation conditions.
+   */
+  source_profile_labels?: {
+    [k: string]: string;
+  };
   [k: string]: unknown;
 }
 export interface PortRecommendationAssessment {
@@ -4177,6 +4763,10 @@ export interface PortRecommendationAssessment {
   policy_version: string;
   recommended: RecommendationScope | null;
   /**
+   * Conditions of the recommended starting point; empty when unconditional.
+   */
+  recommended_conditions?: RecommendationCondition[];
+  /**
    * Feed this union back through the existing observation store on refresh.
    * Corrections do not erase original failure evidence.
    */
@@ -4185,6 +4775,10 @@ export interface PortRecommendationAssessment {
   [k: string]: unknown;
 }
 export interface RecommendationCandidateAssessment {
+  /**
+   * Conditions of eligible advice, such as original files to register first.
+   */
+  conditions?: RecommendationCondition[];
   dimensions: RecommendationDimensionAssessment[];
   evidence: RecommendationEvidenceAssessment[];
   /**
@@ -4242,6 +4836,8 @@ export interface RecommendationScope {
   edition_id: string;
   /**
    * Explicit relevant environment identity; not inferred from the current host.
+   * Only device-specific facts (performance) require it to match the context;
+   * see [`RecommendationDimension::environment_specific`].
    */
   environment_id: string;
   game_id: string;
@@ -4274,6 +4870,8 @@ export interface RecommendationScope1 {
   edition_id: string;
   /**
    * Explicit relevant environment identity; not inferred from the current host.
+   * Only device-specific facts (performance) require it to match the context;
+   * see [`RecommendationDimension::environment_specific`].
    */
   environment_id: string;
   game_id: string;
@@ -4319,6 +4917,12 @@ export interface ComparisonPort {
         kind: "held";
         reason: string;
         [k: string]: unknown;
+      }
+    | {
+        kind: "awaiting-original-files";
+        reason: string;
+        source_profile_ids: string[];
+        [k: string]: unknown;
       };
   port_id: string;
   project_url: string;
@@ -4360,7 +4964,8 @@ export interface OutputGameComparisonRequest {
   edition_id: string | null;
   /**
    * An explicit observation environment, not a claim that this machine matches it.
-   * Omission uses an unqualified environment and cannot inherit another device's evidence.
+   * Omission uses an unqualified environment: platform-level evidence for the
+   * exact release still applies, device-specific performance evidence does not.
    */
   environment_id: string | null;
   /**
@@ -5050,6 +5655,131 @@ export interface OutputHostToolProbeResult {
   tool_id: string;
   [k: string]: unknown;
 }
+/**
+ * Read-only inventory of a port's managed installation generations.
+ */
+export interface InstallationGenerationInventory {
+  generations: InstallationGeneration[];
+  /**
+   * An interrupted reclamation. Apply its plan again to finish.
+   */
+  pending_reclamation?: PendingReclamation | null;
+  port_id: string;
+  reclaimable_bytes: number;
+  [k: string]: unknown;
+}
+/**
+ * One registered installation generation and what keeps it.
+ */
+export interface InstallationGeneration {
+  /**
+   * Bytes of regular files in the folder; absent when it cannot be measured.
+   */
+  bytes_on_disk: number | null;
+  file_count: number | null;
+  holds: InstallationGenerationHoldReason[];
+  install: InstallRecord;
+  reclaimable: boolean;
+  [k: string]: unknown;
+}
+export interface InstallationGenerationHoldReason {
+  /**
+   * Supporting evidence, such as setup IDs or a journal ID.
+   */
+  detail?: string | null;
+  hold: InstallationGenerationHold;
+  [k: string]: unknown;
+}
+/**
+ * The outcome of cancelling an interrupted reclamation.
+ */
+export interface OutputInstallationReclamationAbandonment {
+  /**
+   * Absent when the cleanup record could not be read.
+   */
+  plan_sha256: string | null;
+  port_id: string;
+  /**
+   * An unreadable cleanup record, moved aside for review.
+   */
+  preserved_record?: string | null;
+  /**
+   * Installations whose folders are back at their registered location.
+   */
+  restored: string[];
+  /**
+   * Installations Portcove could not put back, with where their files are.
+   */
+  unrestored: UnrestoredGeneration[];
+  [k: string]: unknown;
+}
+export interface UnrestoredGeneration {
+  install_id: string;
+  /**
+   * Where the folder's files are now, when known.
+   */
+  path: string | null;
+  reason: string;
+  [k: string]: unknown;
+}
+/**
+ * Reviewed reclamation. `plan_sha256` binds the exact generations, their
+ * folders and byte counts, and the protecting state they were derived from.
+ */
+export interface OutputInstallationReclamationPlan {
+  inventory: InstallationGenerationInventory1;
+  plan_sha256: string;
+  port_id: string;
+  reclaim: ReclaimableGeneration[];
+  reclaim_bytes: number;
+  /**
+   * True when this plan finishes an interrupted reclamation.
+   */
+  resumes_interrupted: boolean;
+  [k: string]: unknown;
+}
+/**
+ * Read-only inventory of a port's managed installation generations.
+ */
+export interface InstallationGenerationInventory1 {
+  generations: InstallationGeneration[];
+  /**
+   * An interrupted reclamation. Apply its plan again to finish.
+   */
+  pending_reclamation?: PendingReclamation | null;
+  port_id: string;
+  reclaimable_bytes: number;
+  [k: string]: unknown;
+}
+/**
+ * One exact generation a plan reclaims.
+ */
+export interface ReclaimableGeneration {
+  bytes: number;
+  file_count: number;
+  install: InstallRecord;
+  /**
+   * The exact folder that is removed.
+   */
+  path: string;
+  [k: string]: unknown;
+}
+export interface OutputInstallationReclamationResult {
+  completed_at: number;
+  plan_sha256: string;
+  port_id: string;
+  reclaimed: ReclaimableGeneration[];
+  reclaimed_bytes: number;
+  /**
+   * True when this plan was already applied and nothing else changed.
+   */
+  replayed: boolean;
+  /**
+   * True when this call finished an interrupted reclamation.
+   */
+  resumed: boolean;
+  [k: string]: unknown;
+}
 export interface OutputJakmodsCatalog {
   complete: boolean;
   feed_url: string;
@@ -5326,6 +6056,10 @@ export interface LibraryMetadata {
    * so an older reader refuses the export instead of silently dropping them.
    */
   library_memberships?: LibraryMembership[];
+  /**
+   * Local mod source choices and hidden communities, from metadata schema 17.
+   */
+  mod_portal_preferences?: LibraryModPortalPreference[];
   original_root: string;
   port_settings: LibraryPortSettings[];
   portability_authority?: PortabilityAuthority | null;
@@ -5404,6 +6138,31 @@ export interface LibraryMembership {
 export interface LibraryMembershipSource {
   profile_id: string;
   sha256: string;
+}
+/**
+ * A player's portable mod-browsing choices and exact hidden communities.
+ */
+export interface LibraryModPortalPreference {
+  hidden_communities?: HiddenCommunity[];
+  port_id: string;
+  preferences: ModPortalPreferences;
+}
+export interface HiddenCommunity {
+  community: string | null;
+  source: string;
+}
+export interface ModPortalPreferences {
+  choices: ModPortalChoices;
+  revision: number;
+  [k: string]: unknown;
+}
+export interface ModPortalChoices {
+  hidden_sources: string[];
+  local_page: LocalModPage | null;
+}
+export interface LocalModPage {
+  name: string;
+  url: string;
 }
 export interface LibraryPortSettings {
   active_install_id: string | null;
@@ -5689,6 +6448,12 @@ export interface ListingDeliveryStatus {
   fallback_code?: CatalogFallbackCode | null;
   fallback_reason: string | null;
   listing_count: number;
+  /**
+   * Chunked manifest delivery state. Absent unless a manifest generation was
+   * adopted or refused, so a client with no published manifest sees the
+   * earlier shape exactly.
+   */
+  listing_manifest?: ListingManifestStatus | null;
   repository_root_sha256: string | null;
   revision: number | null;
   selected: boolean;
@@ -5700,12 +6465,47 @@ export interface ListingDeliveryStatus {
   withdrawn_ids: string[];
   [k: string]: unknown;
 }
+/**
+ * Manifest delivery state, present only when a manifest was adopted or refused.
+ */
+export interface ListingManifestStatus {
+  /**
+   * The latest refusal since the last adoption. It changed no stored state.
+   */
+  last_failure?: ListingManifestAttempt | null;
+  /**
+   * Whether the selected listings are an adopted manifest generation.
+   */
+  selected: boolean;
+  [k: string]: unknown;
+}
+export interface ListingManifestAttempt {
+  attempted_at: string;
+  code: ListingManifestFailure;
+  /**
+   * Whether compact still delivered at this attempt, so catalog updates
+   * keep arriving through it. Always `false` for a refusal of an acquired
+   * manifest generation during admission, which never falls back.
+   */
+  compact_fallback: boolean;
+  reason: string;
+  [k: string]: unknown;
+}
 export interface PortListingStatus {
   actions: ListingActionAssessment[];
+  /**
+   * Canonical listing represented by this retained local registration.
+   */
+  canonical_port_id?: string | null;
   /**
    * Optional inert read model; absence cannot suppress an independently allowed action.
    */
   capabilities?: PortCapabilityReport | null;
+  /**
+   * The download hold that applies on this device, for presentation. The
+   * download offer and the download itself repeat every check.
+   */
+  download_hold?: DownloadHoldSummary | null;
   /**
    * Explicit saved Library entry, independent of any installation or registration.
    */
@@ -5733,6 +6533,11 @@ export interface PortCapabilityReport {
    */
   observations: RecommendationEvidence[];
   pending_setup: PendingSetupState | null;
+  /**
+   * The setup stage the player reached; absent while a download is not
+   * finished or no setup is pending.
+   */
+  pending_setup_stage?: PendingSetupStageKind | null;
   port_id: string;
   protection: PlayerDataProtection | null;
   routes: PortCapabilityRoute[];
@@ -5926,6 +6731,46 @@ export interface OutputModFilePreservationResult {
   preserved_path: string;
   [k: string]: unknown;
 }
+export interface OutputModPortalsView {
+  external_mod_portals: ExternalModPortal[];
+  mod_portal_preferences: ModPortalPreferenceView;
+  [k: string]: unknown;
+}
+export interface ExternalModPortal {
+  /**
+   * The current port and platform qualify for the optional read-only provider browser.
+   */
+  browse_available?: boolean;
+  /**
+   * The read-only browser this source can use, when it has one.
+   */
+  browser?: ExternalModBrowser | null;
+  /**
+   * Catalog-authored setup guide for files from this source.
+   */
+  instructions: string;
+  /**
+   * Player-facing site or collection name from the catalog.
+   */
+  name: string;
+  site: ExternalModSite;
+  /**
+   * The declared source ID. Clients pass it back to open a page.
+   */
+  source: string;
+  url: string;
+  [k: string]: unknown;
+}
+export interface ModPortalPreferenceView {
+  automatic_sources: AutomaticModPortal[];
+  preferences: ModPortalPreferences;
+  [k: string]: unknown;
+}
+export interface AutomaticModPortal {
+  name: string;
+  source: string;
+  [k: string]: unknown;
+}
 export interface OutputModSetupDraftPreview {
   conflicts: AssetConflict[];
   conflicts_truncated: boolean;
@@ -5989,12 +6834,21 @@ export interface OutputModSetupsView {
    */
   last_automatic_checks?: ProviderAutoUpdateCheck[];
   /**
+   * The last automatic pass recorded results that cannot be shown whole, so
+   * `last_automatic_checks` is not a complete report of that pass.
+   */
+  last_automatic_checks_incomplete?: boolean;
+  /**
    * True when reviewed loader source shows that the later of two mods changing
    * the same asset wins. False when the order is kept but which mod wins is not
    * established.
    */
   later_mods_take_priority: boolean;
   live: LiveMods | null;
+  /**
+   * Local descriptive link choices and the defaults they can hide.
+   */
+  mod_portal_preferences?: ModPortalPreferenceView | null;
   /**
    * Package file types the game loads, such as `o2r`.
    */
@@ -6018,15 +6872,6 @@ export interface OutputModSetupsView {
    * False when the game has no reviewed managed mod package contract.
    */
   supported: boolean;
-  [k: string]: unknown;
-}
-export interface ExternalModPortal {
-  /**
-   * The current port and platform qualify for the optional read-only provider browser.
-   */
-  browse_available?: boolean;
-  source: ExternalModPortalSource;
-  url: string;
   [k: string]: unknown;
 }
 /**
@@ -6090,7 +6935,8 @@ export interface OutputModdbFileNotices {
   [k: string]: unknown;
 }
 /**
- * Provider-attributed Arcane Dimensions file notices, including nonrelease notices.
+ * Provider-attributed file notices from one declared Mod DB collection,
+ * including nonrelease notices.
  */
 export interface ModDbFileNotices {
   attribution: string;
@@ -6117,7 +6963,9 @@ export interface FileNotice {
 export interface OutputOfficialCatalogAutomaticRefresh {
   outcome: OfficialCatalogAutomaticOutcome;
   /**
-   * What the location served, when `outcome` is `unavailable`.
+   * What the location served, when `outcome` is `unavailable`. A
+   * `refreshed` outcome carries `requires_newer_portcove` when definitions
+   * refreshed but the published listings need a newer Portcove.
    */
   serving: DefinitionDeliveryServing | null;
   /**
@@ -6231,8 +7079,82 @@ export interface PendingSetupRecord {
   listing: PortListing;
   path: string;
   port_id: string;
+  /**
+   * Where the player is in the upstream setup that follows the download.
+   * Publication writes format 1 or 2 without it, which earlier releases
+   * read; Core maps a finished download to `artifact-obtained` on read
+   * without writing it back. Format 3 persists it only once the player
+   * moves the setup past that stage.
+   */
+  progress?: PendingSetupProgress | null;
   reason: string | null;
   state: PendingSetupState;
+}
+/**
+ * Where the player is in an upstream setup, and what that place is bound to.
+ */
+export interface PendingSetupProgress {
+  /**
+   * Absent only on the read-time mapping of a format 1 or 2 record. Core
+   * binds it to the current facts when the player first moves the setup
+   * past `artifact-obtained`.
+   */
+  binding?: PendingSetupBinding | null;
+  stage: PendingSetupStage;
+  updated_at: string;
+}
+/**
+ * The exact facts a stage belongs to. A change invalidates the stage.
+ */
+export interface PendingSetupBinding {
+  /**
+   * Typed route fact for the downloaded artifact. A filename suggestion
+   * describes it; it never authorizes a runtime.
+   */
+  artifact_role:
+    | "desktop-game-runtime"
+    | "desktop-game-data"
+    | "dedicated-server"
+    | "builder"
+    | "installer"
+    | "importer"
+    | "compiler"
+    | "dev-tool"
+    | "original-game-input"
+    | "mobile-package"
+    | "console-output"
+    | "documentation"
+    | "source-archive"
+    | "integrity-metadata"
+    | "debug-symbols"
+    | "unknown";
+  /**
+   * Digest of the catalog content this setup depends on: the retained
+   * signed definition entry and its contracts when one is selected, else
+   * the documented setup fields of the embedded definition, else their
+   * absence for a listing-only project. It never covers Portcove's own
+   * serialization of a definition, so an application update alone keeps
+   * the binding.
+   */
+  definition_sha256: string;
+  retained: RetainedSetupBytes;
+  role_source: FactSource;
+  /**
+   * Upstream project or release address of the retained listing.
+   */
+  source_url: string;
+}
+/**
+ * Identity facts of the program the player chose, as Core checked them.
+ */
+export interface SelectedSetupResult {
+  arguments: string[];
+  executable: string;
+  executable_sha256: string;
+  executable_size: number;
+  selected_at: string;
+  version: string;
+  working_directory: string;
 }
 export interface OutputPortPaths {
   active_install_root: string | null;
@@ -7035,7 +7957,8 @@ export interface QuaddictedPage {
   engine: QuakeEngine;
   entries: QuaddictedEntry[];
   /**
-   * A full page below the client limit suggests another page may be available.
+   * The provider returned a row beyond this page, so another page exists.
+   * False means the provider listed no further row for this query.
    */
   may_have_more: boolean;
   page: number;
@@ -7084,14 +8007,19 @@ export interface QuaddictedInstallNotes {
 /**
  * Private provider staging bound to one exact recipe and expected package.
  */
-export interface RecipeAcquisitionPlan {
+export interface OutputRecipeAcquisitionPlan {
   native_id: string;
   provider_plan: ProviderInstallPlan;
   recipe_identity_sha256: string;
   [k: string]: unknown;
 }
+/**
+ * The provider files a recipe review has staged. Each provider plan is held
+ * once, however many of its members the recipe uses, so a shared closure
+ * costs its plan once in the review, its records and IPC.
+ */
 export interface RecipeImportPlan {
-  acquisitions?: RecipeAcquisitionPlan[];
+  acquisitions?: RecipeAcquisitionRef[];
   can_apply: boolean;
   code_approval?: RecipeCodeApproval[];
   /**
@@ -7109,6 +8037,7 @@ export interface RecipeImportPlan {
    * Missing packages with an exact coordinate that the player can check.
    */
   provider_checks?: string[];
+  provider_plans?: ProviderInstallPlan[];
   recipe: ProfileRecipe;
   runtime: RecipeInputPlan;
   /**
@@ -7116,6 +8045,13 @@ export interface RecipeImportPlan {
    */
   verified_originals?: OriginalBinding[];
   [k: string]: unknown;
+}
+/**
+ * One staged recipe package and the provider plan (by digest) that holds it.
+ */
+export interface RecipeAcquisitionRef {
+  native_id: string;
+  plan_sha256: string;
 }
 export interface RecipeCodeApproval {
   native_id: string;
@@ -7147,7 +8083,8 @@ export interface RecommendationCapabilityObservation {
 export interface RecommendationObservation {
   explanation: string;
   /**
-   * Explicit accepted fixes. Only exact-scope observed gameplay/save success can clear a failure.
+   * Explicit accepted fixes. Only applicable (exact release and artifact) observed
+   * gameplay/save success can clear a failure.
    */
   fixes: string[];
   id: string;
@@ -7159,6 +8096,11 @@ export interface RecommendationObservation {
   supersedes: string[];
 }
 export interface OutputReconcileBatchOutcome {
+  /**
+   * An update check a provider request limit stopped: not checked, update state
+   * unknown; the next check starts with it.
+   */
+  deferred?: UpdateCheckDeferral | null;
   error: FailureReport | null;
   ok: boolean;
   port_id: string;
@@ -7182,6 +8124,11 @@ export interface OutputRetainedBuildBindingPreview {
   build: RetainedBuildIdentity;
   preview_sha256: string;
   previous: RetainedBuildReference | null;
+  /**
+   * Offered recovery builds this binding retires under the retention policy.
+   * The installations stay registered; only the offer ends.
+   */
+  retires?: RetainedBuildRevision[];
   setup_id: string;
   [k: string]: unknown;
 }
@@ -7215,6 +8162,10 @@ export interface RetainedBuildResolution {
   history: RetainedBuildHistoryResolution[];
   install: InstallRecord | null;
   reference: RetainedBuildReference;
+  /**
+   * Offers this setup no longer makes, newest first.
+   */
+  retired?: RetainedBuildRetirement[];
   [k: string]: unknown;
 }
 /**
@@ -7226,6 +8177,19 @@ export interface RetainedBuildHistoryResolution {
   install: InstallRecord | null;
   revision: RetainedBuildRevision;
   [k: string]: unknown;
+}
+/**
+ * Durable record of one retirement (library schema 78). The installation was
+ * not removed; only the offer ended.
+ */
+export interface RetainedBuildRetirement {
+  /**
+   * The reference revision that no longer offers the build.
+   */
+  binding_revision: number;
+  reason: RetainedBuildRetirementReason;
+  retired: RetainedBuildRevision;
+  retired_at: number;
 }
 export interface OutputRetainedBuildRemovalPreview {
   preview_sha256: string;
@@ -7659,7 +8623,53 @@ export interface StoreOriginalFolder {
   profile_id: string;
   [k: string]: unknown;
 }
+/**
+ * Immutable operands for a future exact lifecycle evidence check. Preparation
+ * has no publication or support authority.
+ */
+export interface OutputSuccessorEvidencePreparation {
+  anchor_observations: SourceEvidence[];
+  predecessor: SuccessorEvidenceSubject;
+  rule_version: number;
+  selected_at: number;
+  successor: SuccessorEvidenceSubject;
+  [k: string]: unknown;
+}
+/**
+ * The custody and operational coordinates of one exact managed package.
+ */
+export interface SuccessorEvidenceSubject {
+  artifact_sha256: string;
+  asset_id: number;
+  channel: ReleaseChannel;
+  contract_id: string;
+  coordinates: SupportCoordinates;
+  definition: DefinitionSelectionIdentity;
+  definition_sha256: string;
+  platform: Platform;
+  policy_sha256: string;
+  release_id: number;
+  repository_id: number;
+  tag: string;
+  trust_anchor_sha256: string;
+  variants: SourceIdentity[];
+  [k: string]: unknown;
+}
+/**
+ * Conservative comparisons derived from complete typed operational coordinates.
+ */
+export interface SupportCoordinates {
+  data: string;
+  launch: string;
+  setup: string;
+  [k: string]: unknown;
+}
 export interface OutputUpdateBatchOutcome {
+  /**
+   * An update check a provider request limit stopped: not checked, update state
+   * unknown; the next check starts with it.
+   */
+  deferred?: UpdateCheckDeferral | null;
   error: FailureReport | null;
   ok: boolean;
   port_id: string;
@@ -7842,6 +8852,32 @@ export interface OutputDesktopArtworkSelectionPreview {
   png_base64: string;
   [k: string]: unknown;
 }
+/**
+ * One scheduled check. `outcomes` holds only the games checked now; every game's
+ * durable last result stays in its status.
+ */
+export interface OutputDesktopAutomaticInstalledUpdateCheck {
+  /**
+   * Unix seconds when the next installed game becomes due, if any is installed.
+   */
+  next_due_at: number | null;
+  outcome: AutomaticUpdateCheckOutcome;
+  outcomes: UpdateCheckOutcome[];
+  [k: string]: unknown;
+}
+/**
+ * One game's result in a bulk update check. A `deferred` item was not checked:
+ * a provider allowance or throttle stopped it, its update state is unknown, and
+ * the next bulk check after `deferred.resets_at` starts with it.
+ */
+export interface UpdateCheckOutcome {
+  deferred?: UpdateCheckDeferral | null;
+  error: FailureReport | null;
+  ok: boolean;
+  port_id: string;
+  result: UpdateCheck | null;
+  [k: string]: unknown;
+}
 export interface OutputDesktopBackupReview {
   persistent_data_path: string;
   port_name: string;
@@ -7910,6 +8946,12 @@ export interface OutputDesktopGameFileScanRegisteredMatches {
 }
 export interface InstallBatchRecord {
   cancel_requested: boolean;
+  /**
+   * Unix seconds Portcove recorded that it was closing, restarting or told
+   * to stop while this unattended batch ran. An item the process then left
+   * unsettled was stopped cleanly, which never counts as a crash.
+   */
+  clean_stop_at?: number | null;
   created_at: number;
   format_version: number;
   id: string;
@@ -7918,10 +8960,31 @@ export interface InstallBatchRecord {
 }
 export interface InstallBatchItem {
   detail?: string | null;
+  /**
+   * For an unattended run: the partial-download entries its plan uses.
+   * An unclean stop compares only these, so another game's download
+   * progress never resets this game's crash-loop count.
+   */
+  download_keys?: string[];
   expected_plan_sha256: string;
   install_id?: string | null;
   port_id: string;
   state: InstallBatchItemState;
+  /**
+   * Set on a failed item whose failure came from a passing condition, so
+   * unattended setup retries it later instead of counting a lasting failure.
+   */
+  temporary?: TemporaryFailure | null;
+}
+/**
+ * What a temporary failure was, as recorded where it happened.
+ */
+export interface TemporaryFailure {
+  cause: TemporaryCause;
+  /**
+   * Unix seconds the provider said its limit resets, when it said.
+   */
+  stated_reset?: number | null;
 }
 export interface OutputDesktopInstallBatchReview {
   capacity: InstallBatchCapacity;
@@ -8065,11 +9128,20 @@ export interface PortIntent {
   failed_attempts?: number;
   /**
    * The plan whose standing setup last failed, and how many times it has
-   * failed. It is retried on later passes up to a small limit, then waits
-   * until the plan changes, so a permanent failure does not recur.
+   * failed for a lasting reason. It is retried on later passes up to a
+   * small limit, then waits until the plan changes, so a permanent failure
+   * does not recur. Temporary failures never count here; see
+   * `temporary_retry`.
    */
   failed_plan_sha256?: string | null;
   failure?: string | null;
+  /**
+   * Set when `failed_attempts` was counted by a Portcove that separates
+   * temporary from lasting failures. A record that reached the limit
+   * before that (it may have counted network outages) gets one more
+   * attempt after upgrade; its next failure is classified normally.
+   */
+  failure_classified?: boolean;
   format_version: number;
   mode: PortIntentMode;
   port_id: string;
@@ -8080,6 +9152,12 @@ export interface PortIntent {
    * files that arrive are used.
    */
   sources?: PortIntentSource[];
+  /**
+   * Set when the last failure of `failed_plan_sha256` came from a passing
+   * condition (network, provider limit or outage, full disk, interruption).
+   * The same plan runs again after its back-off, without an upstream change.
+   */
+  temporary_retry?: TemporaryRetry | null;
   updated_at: number;
 }
 /**
@@ -8088,6 +9166,34 @@ export interface PortIntent {
 export interface PortIntentSource {
   profile_id: string;
   sha256: string;
+}
+/**
+ * A temporary failure's retry schedule. Clears when the work succeeds, its
+ * plan changes or the player chooses again.
+ */
+export interface TemporaryRetry {
+  /**
+   * Unix seconds this failure was recorded. Unattended passes take games
+   * with a pending retry after the others, oldest attempt first. Zero for
+   * records written before it was kept.
+   */
+  attempted_at?: number;
+  /**
+   * Consecutive temporary failures of the same plan with the same cause;
+   * sets the back-off. A different cause starts the count again.
+   */
+  attempts: number;
+  cause: TemporaryCause;
+  /**
+   * For an unclean stop: the kept download bytes when it was recorded.
+   */
+  kept_downloads?: {
+    [k: string]: number;
+  };
+  /**
+   * Unix seconds before which the work is not tried again.
+   */
+  retry_after: number;
 }
 export interface OutputDesktopPortIntentAssessments {
   assessments: PortIntentAssessment[];
@@ -8110,6 +9216,11 @@ export interface PortIntentAssessment {
    * been told about yet.
    */
   newly_ready: boolean;
+  /**
+   * While a temporary failure waits: the Unix-second instant of the next
+   * automatic attempt. Each surface shows it in its own form.
+   */
+  next_attempt_at?: number | null;
   port_id: string;
   readiness: PortReadiness;
   /**
@@ -8155,17 +9266,48 @@ export interface PortMaintenance {
   [k: string]: unknown;
 }
 /**
+ * One bounded step of staging a recipe's missing packages.
+ */
+export interface OutputDesktopRecipeAcquisitionStep {
+  /**
+   * Packages this step staged, in order.
+   */
+  acquired: string[];
+  /**
+   * Set when the step stopped at a package it could not stage; earlier
+   * steps stay staged and are resumed by the next review of this recipe.
+   */
+  failure?: RecipeAcquisitionFailure | null;
+  review: RecipeImportReview;
+  [k: string]: unknown;
+}
+/**
+ * The package an acquisition batch stopped at, and why.
+ */
+export interface RecipeAcquisitionFailure {
+  message: string;
+  native_id: string;
+  [k: string]: unknown;
+}
+/**
  * A recipe review's display data and its exact Core-owned import plan.
  * JavaScript numbers cannot preserve every JSON number representation, so
  * only the unchanged serialized plan is sent back for Core to verify and use.
  */
-export interface OutputDesktopRecipeImportReview {
+export interface RecipeImportReview {
   plan: RecipeImportPlan;
   serialized_plan: string;
   /**
    * Exact native text in the same order as `plan.recipe.settings`.
    */
   setting_values: string[];
+  [k: string]: unknown;
+}
+export interface OutputDesktopReconcileOutcome {
+  error: FailureReport | null;
+  ok: boolean;
+  port_id: string;
+  result: ReconcileResult | null;
   [k: string]: unknown;
 }
 export interface RootSetupConsent {
@@ -8195,13 +9337,26 @@ export interface RootSetupConsent {
   [k: string]: unknown;
 }
 export interface RootSetupFailure {
+  /**
+   * Lasting failures of this plan; temporary ones never count here.
+   */
   attempts: number;
+  /**
+   * Set when `attempts` was counted by a Portcove that separates temporary
+   * from lasting failures; an older record at the limit gets one more try.
+   */
+  failure_classified?: boolean;
   /**
    * The install plan, or `source:` and the file, that failed.
    */
   plan_sha256: string;
   port_id: string;
   reason: string;
+  /**
+   * Set when the last failure came from a passing condition; the same plan
+   * runs again after its back-off, without an upstream change.
+   */
+  temporary_retry?: TemporaryRetry | null;
   [k: string]: unknown;
 }
 /**
@@ -8255,6 +9410,11 @@ export interface StandingSetupFailure {
  * or a requirement.
  */
 export interface RootSetupWaiting {
+  /**
+   * While a temporary failure waits: the Unix-second instant of the next
+   * automatic attempt.
+   */
+  next_attempt_at?: number | null;
   port_id?: string | null;
   profile_id: string;
   reason: string;

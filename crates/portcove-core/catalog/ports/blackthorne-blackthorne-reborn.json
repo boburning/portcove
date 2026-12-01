@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "blackthorne-blackthorne-reborn",
+    "project_url": "https://github.com/Adolanium/blackthorne-reborn",
+    "name": "Blackthorne / Blackthorne Reborn",
+    "summary": "Reimplementation of the Blackthorne (1994, DOS) engine in C++/SDL3, reading the original game data",
+    "issue_number": 5564,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "blackthorne",
+      "evidence_urls": [
+        "https://github.com/Adolanium/blackthorne-reborn",
+        "https://github.com/Adolanium/blackthorne-reborn/blob/4147d91059af84ee26ededd2944df07f303c37d4/README.md#L1-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "blackthorne-pc-dos",
+          "title": "Blackthorne (PC DOS, 1994)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/Adolanium/blackthorne-reborn/blob/4147d91059af84ee26ededd2944df07f303c37d4/README.md#L1-L10"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Blackthorne",
+    "artwork": {
+      "game_id": 452,
+      "cover_id": 156612,
+      "image_id": "co3cuc",
+      "image_sha256": "fab8d262d6ae61bee90686f596d95f07c640695279efde7c598415e4858f0127",
+      "game_slug": "blackthorne",
+      "match_kind": "underlying-game"
+    }
+  }
+}

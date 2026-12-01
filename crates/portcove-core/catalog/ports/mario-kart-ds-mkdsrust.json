@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mario-kart-ds-mkdsrust",
+    "project_url": "https://github.com/CameronStorer/MKDSrust",
+    "name": "Mario Kart DS / MKDSrust",
+    "summary": "Rust-based build script to convert user-provided MKDS rom to readable rust source code and decompilation.",
+    "issue_number": 6586,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "mario-kart-ds",
+      "evidence_urls": ["https://github.com/CameronStorer/MKDSrust"],
+      "source_editions": [
+        {
+          "id": "mario-kart-ds-nintendo-ds-usa-amce-rev-0",
+          "title": "Mario Kart DS (Nintendo DS USA rev 0, AMCE)",
+          "system": "nintendo-ds",
+          "evidence_urls": [
+            "https://github.com/CameronStorer/MKDSrust/blob/9dae79a1ce96f6aab3aae9139b7e8e9efdd101c0/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Mario Kart DS",
+    "artwork": {
+      "game_id": 2345,
+      "cover_id": 525885,
+      "image_id": "cob9rx",
+      "image_sha256": "8545073c34e038d166cc5ba8b48c46888fb860abc1c25984feb520eb82ec2649",
+      "game_slug": "mario-kart-ds",
+      "match_kind": "underlying-game"
+    }
+  }
+}

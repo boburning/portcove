@@ -360,18 +360,21 @@ impl PortcoveService {
             ));
         }
         let content = crate::library_transfer::plan_portable_content(&metadata, &content_root)?;
+        // The import journal and its recovery archive each carry the plan.
+        let journal_reserve =
+            crate::library_metadata_document::transfer_reserve(&metadata, &content, 2)?;
         let required_bytes = content.iter().try_fold(
             metadata_file
                 .size
                 .checked_mul(4)
-                .and_then(|size| size.checked_add(64 * 1024 * 1024))
+                .and_then(|size| size.checked_add(journal_reserve))
                 .ok_or_else(|| PortcoveError::state("import capacity estimate overflowed"))?,
             |size, tree| {
                 size.checked_add(tree.copy.total_bytes)
                     .ok_or_else(|| PortcoveError::state("import content size overflowed"))
             },
         )?;
-        let available_bytes = fs4::available_space(
+        let available_bytes = crate::path::transfer_available_space(
             destination_root
                 .parent()
                 .ok_or_else(|| PortcoveError::usage("import destination needs a parent"))?,
@@ -399,14 +402,15 @@ impl PortcoveService {
     }
 }
 
+/// Reads exactly what `write_library_metadata` and recovery bundles write; see
+/// `library_metadata_document` for why no whole-document ceiling applies.
 pub(crate) fn read_metadata(path: &Path) -> Result<(LibraryMetadataFile, LibraryMetadata)> {
-    let bytes = crate::path::read_bounded_regular(path, 16 * 1024 * 1024)?;
-    let document = serde_json::from_slice(&bytes)?;
+    let (digest, document) = crate::library_metadata_document::read(path)?;
     Ok((
         LibraryMetadataFile {
             path: fs::canonicalize(path)?,
-            sha256: hex::encode(Sha256::digest(&bytes)),
-            size: bytes.len() as u64,
+            sha256: digest.sha256,
+            size: digest.size,
         },
         document,
     ))
@@ -427,7 +431,7 @@ pub(crate) fn validate_metadata(
     metadata: &LibraryMetadata,
     catalogs: &PortabilityCatalogs,
 ) -> Result<()> {
-    if !matches!(metadata.schema_version, 1..=16) {
+    if !matches!(metadata.schema_version, 1..=17) {
         return Err(PortcoveError::unsupported(
             "unsupported library metadata schema",
         ));
@@ -459,7 +463,7 @@ pub(crate) fn validate_metadata(
         _ => artwork_expected.as_slice(),
     };
     match (&metadata.artwork, metadata.schema_version) {
-        (Some(artwork), 3..=16) => {
+        (Some(artwork), 3..=17) => {
             if metadata.schema_version < 16 && artwork.contains_suppression() {
                 return Err(PortcoveError::verification(
                     "artwork suppression requires library metadata schema 16",
@@ -500,7 +504,14 @@ pub(crate) fn validate_metadata(
                 ));
             }
             crate::artwork_store::validate_metadata_with(artwork, |port_id| {
-                catalogs.require_port(port_id)
+                // A local choice can wait for its listing to become available.
+                // Retain the existing gate for reviewed runtime identities outside
+                // the listing ID grammar.
+                if crate::catalog::listings::valid_listing_id(port_id) {
+                    Ok(())
+                } else {
+                    catalogs.require_port(port_id)
+                }
             })?
         }
         (None, 1 | 2) => {}
@@ -673,31 +684,36 @@ pub(crate) fn validate_metadata(
 fn retained_references_by_install(
     metadata: &LibraryMetadata,
 ) -> Result<BTreeMap<&str, Vec<&crate::RetainedBuildReference>>> {
-    if !metadata.profiles.is_empty() && !matches!(metadata.schema_version, 6..=16) {
+    if !metadata.profiles.is_empty() && metadata.schema_version < 6 {
         return Err(PortcoveError::verification(
             "profiles require library metadata schema 6",
         ));
     }
-    if !metadata.library_memberships.is_empty() && !matches!(metadata.schema_version, 7..=16) {
+    if !metadata.library_memberships.is_empty() && metadata.schema_version < 7 {
         return Err(PortcoveError::verification(
             "library memberships require library metadata schema 7",
         ));
     }
     crate::library_membership::validate_export(&metadata.library_memberships)?;
+    if !metadata.mod_portal_preferences.is_empty() && metadata.schema_version < 17 {
+        return Err(PortcoveError::verification(
+            "mod source choices require library metadata schema 17",
+        ));
+    }
+    if metadata.schema_version == 17 && metadata.mod_portal_preferences.is_empty() {
+        return Err(PortcoveError::verification(
+            "library metadata schema 17 requires mod source choices",
+        ));
+    }
+    crate::mod_portal_preferences::validate_export(&metadata.mod_portal_preferences)?;
     crate::profile::validate_export(
         &metadata.profiles,
         &metadata.retained_build_references,
         metadata.schema_version >= 11,
     )?;
-    if !metadata.retained_build_references.is_empty() && !matches!(metadata.schema_version, 5..=16)
-    {
+    if !metadata.retained_build_references.is_empty() && metadata.schema_version < 5 {
         return Err(PortcoveError::verification(
             "retained build references require library metadata schema 5",
-        ));
-    }
-    if metadata.retained_build_references.len() > crate::retained_build::MAX_REFERENCES {
-        return Err(PortcoveError::verification(
-            "library metadata exceeds the retained build reference limit",
         ));
     }
     let installs = metadata

@@ -1,0 +1,59 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "locoland-steamland-opengromada",
+    "project_url": "https://github.com/siohaza/OpenGromada",
+    "release_url": "https://github.com/siohaza/OpenGromada/releases",
+    "restrictions": [
+      {
+        "id": "game-specific-package-unconfirmed",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "OpenGromada shares one release feed across several games. Use upstream setup until a package for this game is identified.",
+        "reconsider_when": ["reviewed-successor-release"],
+        "tracking_issue": 7396
+      },
+      {
+        "id": "alien-shooter-release-scope",
+        "effect": "hold",
+        "operations": ["download"],
+        "scope": {
+          "releases": ["0.1.0", "0.1.1"]
+        },
+        "reason": "no-useful-route",
+        "explanation": "OpenGromada 0.1.0 and 0.1.1 ship the Alien Shooter build. Follow the project's setup instructions for this game.",
+        "tracking_issue": 7396
+      }
+    ],
+    "name": "Locoland (Steamland) / OpenGromada (siohaza)",
+    "summary": "Reverse engineered engine powering various Sigma Games titles",
+    "issue_number": 7396,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "locoland",
+      "evidence_urls": ["https://github.com/siohaza/OpenGromada"],
+      "source_editions": [
+        {
+          "id": "locoland-steamland-pc",
+          "title": "Locoland / Steamland (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/siohaza/OpenGromada/blob/9b1e839c2e220bde0765b100ee5dc06139603413/README.md",
+            "https://store.steampowered.com/app/352130/Locoland/"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Locoland",
+    "artwork": {
+      "game_id": 35676,
+      "cover_id": 193596,
+      "image_id": "co45do",
+      "image_sha256": "8e23eb4fa8b1d0498e51e40ef14ec5dff8c33d0ca8ad112b14de829291a5f73a",
+      "game_slug": "locoland",
+      "match_kind": "underlying-game"
+    }
+  }
+}

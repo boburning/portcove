@@ -54,9 +54,19 @@
       "id": "pharaoh",
       "evidence_urls": [
         "https://github.com/dalerank/Akhenaten/tree/3598ab90856b216a11aae35aa5ad6a519b97bd97",
-        "https://github.com/dalerank/Akhenaten"
+        "https://github.com/dalerank/Akhenaten",
+        "https://github.com/dalerank/Akhenaten/blob/c9b233044a6990812d81acc7cc190d84b5f14611/README.md#L56-L58"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "pharaoh-pc-v1-3-cleopatra",
+          "title": "Pharaoh (PC, v1.3 with Cleopatra expansion)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/dalerank/Akhenaten/blob/c9b233044a6990812d81acc7cc190d84b5f14611/README.md#L56-L58"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

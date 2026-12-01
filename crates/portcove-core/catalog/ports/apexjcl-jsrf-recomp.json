@@ -1,0 +1,42 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "apexjcl-jsrf-recomp",
+    "project_url": "https://github.com/apexJCL/jsrf-recomp",
+    "name": "Jet Set Radio Future (original Xbox) / jsrf-recomp (apexJCL)",
+    "summary": "Jet Set Radio Future — xbox recomp",
+    "issue_number": 8951,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "jet-set-radio-future",
+      "evidence_urls": [
+        "https://github.com/apexJCL/jsrf-recomp",
+        "https://github.com/apexJCL/jsrf-recomp/blob/9f5c9623b59dab03cb9739258b00f041ffb98393/README.md",
+        "https://github.com/apexJCL/jsrf-recomp/blob/9f5c9623b59dab03cb9739258b00f041ffb98393/game.toml",
+        "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/native-title-usa.toml"
+      ],
+      "source_editions": [
+        {
+          "id": "jet-set-radio-future-xbox-usa-standalone",
+          "title": "Jet Set Radio Future (Xbox USA standalone)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/apexJCL/jsrf-recomp/blob/9f5c9623b59dab03cb9739258b00f041ffb98393/README.md",
+            "https://github.com/apexJCL/jsrf-recomp/blob/9f5c9623b59dab03cb9739258b00f041ffb98393/game.toml",
+            "https://github.com/mstan/JSRFRecomp/blob/d2a6ef699f21297e3c22ca0ebf6e1721583cc2d4/native-title-usa.toml"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Jet Set Radio Future",
+    "artwork": {
+      "game_id": 1570,
+      "cover_id": 382964,
+      "image_id": "co87hw",
+      "image_sha256": "374eb365f6d13c121330b7e11a392fc13b3792108ca314aac088e36ed40c3de7",
+      "game_slug": "jet-set-radio-future",
+      "match_kind": "underlying-game"
+    }
+  }
+}

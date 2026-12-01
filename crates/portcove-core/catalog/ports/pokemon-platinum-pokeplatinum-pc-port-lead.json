@@ -74,11 +74,12 @@
       ],
       "source_editions": [
         {
-          "id": "pokemon-platinum-nintendo-ds",
-          "title": "Pokémon Platinum (Nintendo DS)",
+          "id": "pokemon-platinum-nintendo-ds-usa",
+          "title": "Pokémon Platinum (Nintendo DS USA)",
           "system": "nintendo-ds",
           "evidence_urls": [
-            "https://github.com/boburning/portcove/blob/ab20dc67f547382dbb924333c9c71186ffe2d5a4/crates/portcove-core/catalog/ports/pokemon-platinum-pokeplatinum-pc-port-lead.json"
+            "https://github.com/boburning/portcove/blob/ab20dc67f547382dbb924333c9c71186ffe2d5a4/crates/portcove-core/catalog/ports/pokemon-platinum-pokeplatinum-pc-port-lead.json",
+            "https://github.com/boburning/portcove/issues/373"
           ]
         }
       ]

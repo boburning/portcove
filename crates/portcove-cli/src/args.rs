@@ -63,6 +63,7 @@ const ROOT_COMMAND_GROUPS: &[(&str, &[&str])] = &[
             "remove",
             "status",
             "port-capabilities",
+            "port-capabilities-batch",
         ],
     ),
     (
@@ -281,6 +282,12 @@ pub(crate) enum Commands {
     PortCapabilities {
         /// Stable catalog or retained listing identity.
         port_id: String,
+    },
+    /// Read several capability reports in one process; each port succeeds or fails alone.
+    PortCapabilitiesBatch {
+        /// Stable catalog or retained listing identity; repeat for several, in output order.
+        #[arg(long = "port", required = true)]
+        ports: Vec<String>,
     },
     /// Show installation, game-file, launch, and update readiness.
     Status {
@@ -542,6 +549,41 @@ pub(crate) enum InstallationCommand {
         #[arg(long)]
         expected_preview: String,
         /// Confirm the reviewed retirement without prompting; no build files are deleted.
+        #[arg(long)]
+        yes: bool,
+    },
+    /// List this game's installed versions, their size on disk and why each one is kept.
+    Generations {
+        /// Catalog port ID whose managed installation versions should be listed.
+        port_id: String,
+    },
+    /// Review removing superseded installed versions that nothing uses; changes nothing.
+    ReclaimPlan {
+        /// Catalog port ID whose superseded installed versions should be reviewed.
+        port_id: String,
+    },
+    /// Remove exactly the reviewed superseded versions; player data and saves stay in place.
+    Reclaim {
+        /// Catalog port ID used in the preceding `installation reclaim-plan` review.
+        port_id: String,
+        /// Plan SHA-256 from `installation reclaim-plan`; changed inputs refuse the cleanup.
+        #[arg(long)]
+        expected_plan: String,
+        /// Confirm the reviewed cleanup without a prompt; the plan check still applies.
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Cancel an interrupted cleanup: move its folders back where possible; deletes nothing.
+    ReclaimAbandon {
+        /// Catalog port ID whose interrupted cleanup should be cancelled.
+        port_id: String,
+        /// Pending plan SHA-256 from `installation generations`; omit only when its record is unreadable.
+        #[arg(long)]
+        expected_plan: Option<String>,
+        /// Drop the cleanup record even if some versions cannot be moved back; deletes nothing and lists where their files are. Needs `--expected-plan`.
+        #[arg(long)]
+        release_unrestored: bool,
+        /// Confirm the cancellation without a prompt.
         #[arg(long)]
         yes: bool,
     },
@@ -1067,6 +1109,38 @@ pub(crate) enum ExternalCommand {
         #[arg(long)]
         expected_preview: String,
         /// Confirm saving the reviewed launch details without prompting; launching is a separate command.
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Review a local executable for a public GitHub port that Portcove does not list yet.
+    SelectProjectPreview {
+        /// The public GitHub project's main HTTPS address.
+        project_url: String,
+        /// The native game executable or launcher you chose.
+        executable: PathBuf,
+        /// Existing working directory for the selected executable.
+        #[arg(long)]
+        working_directory: PathBuf,
+        /// One literal launch argument per occurrence.
+        #[arg(long = "arg", allow_hyphen_values = true)]
+        arguments: Vec<String>,
+    },
+    /// Save the reviewed launch details for a personal upstream project.
+    SelectProject {
+        /// Exact public GitHub project address used in the review.
+        project_url: String,
+        /// Exact native executable or launcher path shown in the review.
+        executable: PathBuf,
+        /// Exact working directory shown in the review.
+        #[arg(long)]
+        working_directory: PathBuf,
+        /// One literal launch argument per occurrence, in the reviewed order.
+        #[arg(long = "arg", allow_hyphen_values = true)]
+        arguments: Vec<String>,
+        /// Exact fingerprint from external select-project-preview.
+        #[arg(long)]
+        expected_preview: String,
+        /// Confirm saving the reviewed registration without a prompt.
         #[arg(long)]
         yes: bool,
     },

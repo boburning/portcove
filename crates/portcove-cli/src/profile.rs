@@ -1,7 +1,10 @@
 //! CLI presentation for Core-owned local profiles and their immutable revisions.
 //! Core owns identity, validation, retention and recovery; this adapter parses
 //! arguments and renders the same decisions Desktop consumes.
-use std::{io::Read, path::PathBuf};
+use std::{
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 use clap::{Subcommand, ValueEnum};
 use portcove_core::{
@@ -16,7 +19,9 @@ use crate::{
     render_read_success,
 };
 
-const MAX_REQUEST_BYTES: u64 = 256 * 1024;
+/// Plans and revision requests are Core documents of one setup; read them
+/// with the setup contract's document bound so whatever Core wrote reads back.
+const MAX_REQUEST_BYTES: u64 = portcove_core::MAX_SETUP_DOCUMENT_BYTES as u64;
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
 pub(crate) enum PolicyArg {
@@ -249,6 +254,23 @@ pub(crate) enum ProfileCommand {
         /// Catalog port ID.
         port_id: String,
     },
+    /// Save the game's local mod website choices. Omit the website and hidden sources to reset.
+    SetModPortals {
+        /// Catalog port ID.
+        port_id: String,
+        /// Current mod website choice revision from `profile setups --json`.
+        #[arg(long)]
+        expected_revision: u64,
+        /// Public HTTPS website for this game.
+        #[arg(long, requires = "name")]
+        url: Option<String>,
+        /// Display name for the local website.
+        #[arg(long, requires = "url")]
+        name: Option<String>,
+        /// Exact automatic source ID to hide. Repeat to hide more than one.
+        #[arg(long)]
+        hide: Vec<String>,
+    },
     /// Export a profile revision as a shareable recipe: identity only, no files or saves.
     RecipeExport {
         /// Catalog port ID owning the profile.
@@ -363,7 +385,7 @@ pub(crate) enum ProfileCommand {
     },
     /// Browse a game's mods on its reviewed provider (GameBanana or Thunderstore); reads only.
     ProviderBrowse {
-        /// Catalog port ID with a reviewed provider binding.
+        /// Catalog port ID with a reviewed provider binding or descriptive source.
         port_id: String,
         /// Page number, from 1.
         #[arg(long, default_value_t = 1)]
@@ -371,6 +393,9 @@ pub(crate) enum ProfileCommand {
         /// Reviewed provider when the port offers more than one.
         #[arg(long)]
         provider: Option<String>,
+        /// Exact source ID from the port's mod websites, browsed without install support.
+        #[arg(long, conflicts_with = "provider")]
+        portal_source: Option<String>,
     },
     /// Show one mod's files or versions and the IDs `provider-plan` takes; reads only.
     ProviderProject {
@@ -482,6 +507,7 @@ impl ProfileCommand {
             Self::InspectModFile { .. } => "profile.inspect-mod-file",
             Self::PreserveModFile { .. } => "profile.preserve-mod-file",
             Self::Setups { .. } => "profile.setups",
+            Self::SetModPortals { .. } => "profile.set-mod-portals",
             Self::RecipeExport { .. } => "profile.recipe-export",
             Self::RecipeInspect { .. } => "profile.recipe-inspect",
             Self::RecipeAcquire { .. } => "profile.recipe-acquire",
@@ -582,7 +608,7 @@ fn live_text(live: &portcove_core::LiveMods) -> String {
     lines.join("\n")
 }
 
-fn read_recipe(path: &PathBuf) -> Result<portcove_core::ProfileRecipe> {
+fn read_recipe(path: &Path) -> Result<portcove_core::ProfileRecipe> {
     portcove_core::ProfileRecipe::read_file(path)
 }
 
@@ -647,7 +673,10 @@ fn read_plan<T: serde::de::DeserializeOwned>(path: &PathBuf) -> Result<T> {
         .take(MAX_REQUEST_BYTES + 1)
         .read_to_end(&mut bytes)?;
     if bytes.len() as u64 > MAX_REQUEST_BYTES {
-        return Err(PortcoveError::usage("plan file exceeds 256 KiB"));
+        return Err(PortcoveError::usage(format!(
+            "plan file exceeds {} MiB",
+            MAX_REQUEST_BYTES / (1024 * 1024)
+        )));
     }
     // `data` wrappers from `--json` output are accepted as well as the bare plan.
     let value: serde_json::Value = serde_json::from_slice(&bytes)
@@ -764,7 +793,10 @@ fn stale_note(
     })
 }
 
-pub(crate) fn provider_browse_text(result: &portcove_core::ProviderBrowsePage) -> String {
+pub(crate) fn provider_browse_text(
+    result: &portcove_core::ProviderBrowsePage,
+    portal_source: Option<&str>,
+) -> String {
     let page = &result.page;
     let total = if page.total == 0 && !page.projects.is_empty() {
         "total unknown".to_owned()
@@ -813,17 +845,25 @@ pub(crate) fn provider_browse_text(result: &portcove_core::ProviderBrowsePage) -
     }
     if !page.complete {
         if page.page < result.last_page {
+            let scope = match portal_source {
+                Some(source) => format!("--portal-source {}", clean(source)),
+                None => format!("--provider {}", clean(&result.provider)),
+            };
             lines.push(format!(
-                "More mods: `portcove profile provider-browse {} --page {} --provider {}`.",
+                "More mods: `portcove profile provider-browse {} --page {} {}`.",
                 clean(&result.port_id),
                 page.page + 1,
-                clean(&result.provider)
+                scope
             ));
         } else {
             lines.push(format!("More mods are listed on {provider} itself."));
         }
     }
-    if !page.projects.is_empty() {
+    if portal_source.is_some() {
+        lines.push(
+            "This source is available for browsing. Open its website for project details.".into(),
+        );
+    } else if !page.projects.is_empty() {
         lines.push(format!(
             "See a mod's files: `portcove profile provider-project {} MOD_ID --provider {}`.",
             clean(&result.port_id),
@@ -922,7 +962,10 @@ fn read_request(path: &PathBuf) -> Result<ProfileRevisionRequest> {
             .read_to_end(&mut bytes)?;
     }
     if bytes.len() as u64 > MAX_REQUEST_BYTES {
-        return Err(PortcoveError::usage("revision request exceeds 256 KiB"));
+        return Err(PortcoveError::usage(format!(
+            "revision request exceeds {} MiB",
+            MAX_REQUEST_BYTES / (1024 * 1024)
+        )));
     }
     serde_json::from_slice(&bytes)
         .map_err(|error| PortcoveError::usage(format!("invalid revision request: {error}")))
@@ -1167,11 +1210,20 @@ pub(crate) async fn execute(
             port_id,
             page,
             provider,
+            portal_source,
         } => {
-            let result = service
-                .browse_provider_mods_for_provider(&port_id, page, provider.as_deref())
-                .await?;
-            render_read_success(mode, name, result, provider_browse_text)
+            let result = if let Some(source) = &portal_source {
+                service
+                    .browse_external_provider_mods(&port_id, source, None, page)
+                    .await?
+            } else {
+                service
+                    .browse_provider_mods_for_provider(&port_id, page, provider.as_deref())
+                    .await?
+            };
+            render_read_success(mode, name, result, |page| {
+                provider_browse_text(page, portal_source.as_deref())
+            })
         }
         ProfileCommand::ProviderProject {
             port_id,
@@ -1629,6 +1681,27 @@ pub(crate) async fn execute(
                 )
             },
         ),
+        ProfileCommand::SetModPortals {
+            port_id,
+            expected_revision,
+            url,
+            name: page_name,
+            hide,
+        } => {
+            let saved = service.set_mod_portal_preferences(
+                &port_id,
+                expected_revision,
+                portcove_core::ModPortalChoices {
+                    local_page: url
+                        .zip(page_name)
+                        .map(|(url, name)| portcove_core::LocalModPage { name, url }),
+                    hidden_sources: hide,
+                },
+            )?;
+            render_read_success(mode, name, saved, |_| {
+                "Saved local mod website choices".into()
+            })
+        }
         ProfileCommand::Setups { port_id } => {
             render_read_success(mode, name, service.mod_setups(&port_id)?, |view| {
                 let mut lines = view
@@ -1689,6 +1762,12 @@ pub(crate) async fn execute(
                         "{subject}, checked {}: {status}",
                         utc_time(check.checked_at)
                     ));
+                }
+                if view.last_automatic_checks_incomplete {
+                    lines.push(
+                        "The results of the last automatic mod update check could not be read in full. The next automatic check records them again."
+                            .to_owned(),
+                    );
                 }
                 for held in &view.held_updates {
                     let setup = inventory
@@ -1757,18 +1836,23 @@ pub(crate) async fn execute(
         ProfileCommand::RecipePlan {
             recipe_file,
             acquisitions,
-        } => render_read_success(
-            mode,
-            name,
-            service.plan_recipe_import_with_acquisitions(
-                &read_recipe(&recipe_file)?,
-                &acquisitions
-                    .iter()
-                    .map(read_plan)
-                    .collect::<Result<Vec<_>>>()?,
-            )?,
-            recipe_plan_text,
-        ),
+        } => {
+            let recipe = read_recipe(&recipe_file)?;
+            // Without explicit acquisitions, resume the steps Core recorded
+            // for this exact recipe.
+            let plan = if acquisitions.is_empty() {
+                service.plan_recipe_import(&recipe)?
+            } else {
+                service.plan_recipe_import_with_acquisitions(
+                    &recipe,
+                    &acquisitions
+                        .iter()
+                        .map(read_plan)
+                        .collect::<Result<Vec<_>>>()?,
+                )?
+            };
+            render_read_success(mode, name, plan, recipe_plan_text)
+        }
         ProfileCommand::RecipeApply {
             recipe_file,
             name: display_name,
@@ -1777,13 +1861,20 @@ pub(crate) async fn execute(
             allow_mod_code,
             yes,
         } => {
-            let plan = service.plan_recipe_import_with_acquisitions(
-                &read_recipe(&recipe_file)?,
-                &acquisitions
-                    .iter()
-                    .map(read_plan)
-                    .collect::<Result<Vec<_>>>()?,
-            )?;
+            let recipe = read_recipe(&recipe_file)?;
+            // The same inputs `recipe-plan` reviewed: recorded steps when no
+            // acquisition files are given.
+            let plan = if acquisitions.is_empty() {
+                service.plan_recipe_import(&recipe)?
+            } else {
+                service.plan_recipe_import_with_acquisitions(
+                    &recipe,
+                    &acquisitions
+                        .iter()
+                        .map(read_plan)
+                        .collect::<Result<Vec<_>>>()?,
+                )?
+            };
             if plan.plan_sha256 != expected_plan {
                 return Err(PortcoveError::conflict(
                     "the local inputs differ from the plan you reviewed; plan again",
@@ -2112,13 +2203,15 @@ mod provider_text_tests {
             observed_at: 0,
             freshness: ProviderFreshness::Fresh,
         };
-        let empty = provider_browse_text(&page(Vec::new(), 41, 4, false));
+        let empty = provider_browse_text(&page(Vec::new(), 41, 4, false), None);
         assert!(empty.contains("No mods on this page."));
         assert!(empty.contains("provider-browse shipwright --page 5 --provider gamebanana"));
-        let unknown = provider_browse_text(&page(vec![project(false, 0, false)], 0, 1, false));
+        let unknown =
+            provider_browse_text(&page(vec![project(false, 0, false)], 0, 1, false), None);
         assert!(unknown.contains("total unknown"));
         assert!(unknown.contains("provider-browse shipwright --page 2 --provider gamebanana"));
-        let last = provider_browse_text(&page(vec![project(false, 0, false)], 1000, 50, false));
+        let last =
+            provider_browse_text(&page(vec![project(false, 0, false)], 1000, 50, false), None);
         assert!(!last.contains("--page 51"));
         assert!(last.contains("GameBanana itself"));
     }

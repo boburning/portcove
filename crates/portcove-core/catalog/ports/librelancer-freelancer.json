@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "librelancer-freelancer",
+    "name": "Freelancer / Librelancer",
+    "original_game_title": "Freelancer",
+    "original_game": {
+      "format_version": 1,
+      "id": "freelancer",
+      "evidence_urls": [
+        "https://codeberg.org/Librelancer/Librelancer/src/commit/68cc540ee41ed296a6bb6f99e1cfb0b055b21c10/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "freelancer-windows",
+          "title": "Freelancer (Windows)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://codeberg.org/Librelancer/Librelancer/src/commit/68cc540ee41ed296a6bb6f99e1cfb0b055b21c10/README.md"
+          ]
+        }
+      ]
+    },
+    "summary": "An engine reimplementation for Freelancer. Upstream recommends using files from your own unmodified Freelancer installation.",
+    "project_url": "https://codeberg.org/Librelancer/Librelancer",
+    "issue_number": 6765,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://librelancer.net/downloads.html",
+    "release_url": "https://codeberg.org/Librelancer/Librelancer/releases/tag/2025.11",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Verify the exact engine package and its original-data setup before Portcove offers this download.",
+        "tracking_issue": 6765,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "librelancer-freelancer",
+    "origin": {
+      "project_url": "https://codeberg.org/Librelancer/Librelancer",
+      "repository": {
+        "host": "codeberg.org",
+        "id": "2701821"
+      }
+    },
+    "decisions": []
+  }
+}

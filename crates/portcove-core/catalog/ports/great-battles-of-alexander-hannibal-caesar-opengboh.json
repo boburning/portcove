@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "great-battles-of-alexander-hannibal-caesar-opengboh",
+    "project_url": "https://github.com/fmestevez/opengboh",
+    "name": "Great Battles of Alexander / Hannibal / Caesar / opengboh",
+    "summary": "Open-source Rust reimplementation of the Erudite engine behind The Great Battles of Alexander, Hannibal and Caesar. Faithful rules, AI, campaigns and isometric rendering, with optional fixes for the originals' bugs. Bring your own game data (e.g. from GOG). Includes format docs and a guide to running the originals under Wine.",
+    "issue_number": 5463,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "great-battles-of-alexander",
+      "evidence_urls": [
+        "https://github.com/fmestevez/opengboh",
+        "https://github.com/fmestevez/opengboh/blob/754bff69852caf0164e87187b9ec9ca5f4490e67/README.md#L59-L64"
+      ],
+      "source_editions": [
+        {
+          "id": "great-battles-of-alexander-pc",
+          "title": "The Great Battles of Alexander (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/fmestevez/opengboh/blob/754bff69852caf0164e87187b9ec9ca5f4490e67/README.md#L59-L64"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Great Battles of Alexander"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pokemon-xd-gale-of-darkness-imyourhuckleberryponcho",
+    "project_url": "https://github.com/imyourhuckleberryponcho/Pokemon-XD-PC-Port",
+    "name": "Pokémon XD: Gale of Darkness / imyourhuckleberryponcho",
+    "summary": "Native PC Port for Pokemon XD: Gale of Darkness",
+    "issue_number": 5549,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-xd-gale-of-darkness",
+      "evidence_urls": ["https://github.com/imyourhuckleberryponcho/Pokemon-XD-PC-Port"],
+      "source_editions": []
+    },
+    "original_game_title": "Pokémon XD: Gale of Darkness",
+    "artwork": {
+      "game_id": 2724,
+      "cover_id": 92740,
+      "image_id": "co1zk4",
+      "image_sha256": "1e00eaa2f5a86ede97ef5756998b8af450af6ccba9f6a126783002c687570f72",
+      "game_slug": "pokemon-xd-gale-of-darkness",
+      "match_kind": "underlying-game"
+    }
+  }
+}

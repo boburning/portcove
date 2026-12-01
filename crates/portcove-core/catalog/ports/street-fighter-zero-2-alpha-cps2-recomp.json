@@ -4,14 +4,41 @@
     "id": "street-fighter-zero-2-alpha-cps2-recomp",
     "name": "Street Fighter Zero 2 Alpha (CPS-2 Recomp)",
     "summary": "Play Street Fighter Zero 2 Alpha in CPS-2 Recomp using your own matching arcade files.",
-    "original_game_title": "Street Fighter Alpha 2",
+    "original_game_title": "Street Fighter Zero 2 Alpha",
     "project_url": "https://github.com/tmcleroy/cps2recomp",
     "availability": "packages",
     "platforms": ["windows-x86-64", "linux-x86-64", "macos-x86-64", "macos-aarch64"],
     "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
     "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sfz2al/README.md",
     "issue_number": 7374,
-    "recommended_download_channel": "beta",
+    "recommended_download_channel": "stable",
+    "restrictions": [
+      {
+        "id": "upstream-overlay-test-builds",
+        "effect": "hold",
+        "operations": ["download"],
+        "scope": {
+          "releases": [
+            "test-2026-11-19-windows",
+            "test-2026-11-19-windows-2",
+            "test-2026-11-19-windows-3",
+            "test-2026-11-22-windows",
+            "test-2026-11-22-windows-2",
+            "test-2026-11-22-windows-3",
+            "test-2026-11-26-windows",
+            "test-2026-11-26-windows-2",
+            "test-2026-11-27-windows",
+            "test-2026-11-27-windows-2",
+            "test-2026-11-27-windows-3",
+            "test-2026-11-28-windows"
+          ]
+        },
+        "reason": "no-useful-route",
+        "explanation": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
+        "reconsider_when": ["reviewed-successor-release"],
+        "tracking_issue": 7374
+      }
+    ],
     "download_asset_hints": {
       "windows-x86-64": ["CPS2Recomp-windows-x64.zip"],
       "linux-x86-64": ["CPS2Recomp-linux-x86_64.tar.gz"],
@@ -34,9 +61,7 @@
           "instruction": "Choose Play in CPS-2 Recomp. On desktop, a frontend can call the collection launcher with two arguments, `--play` and `sfz2al`. Open the launcher without arguments to change the ROM folder or settings."
         }
       ],
-      "warnings": [
-        "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
-      ],
+      "warnings": ["Individual gameplay and save restoration are unverified."],
       "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sfz2al/README.md",
       "references": [
         {
@@ -56,7 +81,25 @@
         "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sfz2al/README.md",
         "https://github.com/tmcleroy/cps2recomp"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "street-fighter-zero-2-alpha-cps2-sfz2al",
+          "title": "Street Fighter Zero 2 Alpha (CPS-2, Asia 960826, sfz2al)",
+          "system": "capcom-cps-2",
+          "evidence_urls": [
+            "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sfz2al/README.md#L154-L155",
+            "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sfz2al/recomp.json#L4-L6"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 6703,
+      "cover_id": 295068,
+      "image_id": "co6boc",
+      "image_sha256": "f8acb4b0e86aeb0a5c924275728733c4111e4079dda155e482a2c138654d5303",
+      "game_slug": "street-fighter-alpha-2",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

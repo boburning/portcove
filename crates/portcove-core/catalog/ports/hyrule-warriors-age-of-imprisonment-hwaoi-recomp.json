@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "hyrule-warriors-age-of-imprisonment-hwaoi-recomp",
+    "project_url": "https://github.com/Alano6678/hwaoi-recomp",
+    "name": "Hyrule Warriors: Age of Imprisonment / HWAoI Recomp (Alano6678)",
+    "summary": "Experimental Hyrule Warriors: Age of Imprisonment recompilation for Windows, with a local NUP compiler. Non-60 FPS modes accelerate gameplay; higher resolutions are unstable.",
+    "issue_number": 7247,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "hyrule-warriors-age-of-imprisonment",
+      "evidence_urls": ["https://github.com/Alano6678/hwaoi-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Hyrule Warriors: Age of Imprisonment",
+    "artwork": {
+      "game_id": 338085,
+      "cover_id": 525709,
+      "image_id": "cob9n1",
+      "image_sha256": "d80a900c3135fa4849ce00bcce9173c5c75c4e80428c5407a97b3ec59c6db638",
+      "game_slug": "hyrule-warriors-age-of-imprisonment",
+      "match_kind": "underlying-game"
+    }
+  }
+}

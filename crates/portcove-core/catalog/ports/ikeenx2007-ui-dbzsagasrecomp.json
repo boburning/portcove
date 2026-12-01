@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "dragon-ball-z-sagas",
+    "origin": {
+      "project_url": "https://github.com/ikeenx2007-ui/DBZSagasRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1439670608"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "ikeenx2007-ui-dbzsagasrecomp",
+    "project_url": "https://github.com/ikeenx2007-ui/DBZSagasRecomp",
+    "name": "Dragon Ball Z: Sagas (original Xbox) / DBZSagasRecomp (ikeenx2007-ui)",
+    "summary": "Native PC port of Dragon Ball Z: Sagas (Xbox). Bring your own copy of the game.",
+    "issue_number": 8966,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "dragon-ball-z-sagas",
+      "evidence_urls": ["https://github.com/ikeenx2007-ui/DBZSagasRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Dragon Ball Z: Sagas"
+  }
+}

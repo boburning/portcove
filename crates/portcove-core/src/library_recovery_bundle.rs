@@ -76,7 +76,9 @@ impl PortcoveService {
 
 enum Creation {
     New,
-    Continuing,
+    Continuing {
+        include_mod_portal_preferences: bool,
+    },
 }
 
 fn prepare(
@@ -101,7 +103,15 @@ fn prepare(
             &destination_root,
         )?;
     }
-    let metadata = service.export_library_metadata()?;
+    let include_mod_portal_preferences = match creation {
+        Creation::New => true,
+        Creation::Continuing {
+            include_mod_portal_preferences,
+        } => include_mod_portal_preferences,
+    };
+    let metadata = service
+        .library()
+        .metadata_for_transfer(&source_root, include_mod_portal_preferences)?;
     let catalogs = PortabilityCatalogs::from_root(&metadata, &source_root)?;
     validate_metadata(&metadata, &catalogs)?;
     let content = plan_portable_content(&metadata, &source_root)?;
@@ -122,21 +132,22 @@ fn prepare(
         LibraryRecoveryExclusion::UnknownSaveLocations,
         LibraryRecoveryExclusion::HostCredentials,
     ];
-    let metadata_bytes = serde_json::to_vec_pretty(&metadata)?.len() as u64;
-    if metadata_bytes > execution::MAX_METADATA_BYTES {
-        return Err(PortcoveError::unsupported(
-            "recovery bundle metadata exceeds the supported import size",
-        ));
-    }
+    let metadata_bytes = crate::library_metadata_document::digest(&metadata)?.size;
+    crate::library_metadata_document::require_admitted(metadata_bytes, "library metadata")?;
+    // The receipt lists every reviewed content file; refuse at review, not
+    // after the copy, when this machine could not read it back.
+    let receipt_reserve = crate::library_metadata_document::encoded_size(&content)?;
+    crate::library_metadata_document::require_admitted(receipt_reserve, "recovery bundle receipt")?;
     let required_bytes = coverage
         .iter()
         .try_fold(metadata_bytes, |sum, root| sum.checked_add(root.bytes))
-        .and_then(|bytes| bytes.checked_add(64 * 1024 * 1024))
+        .and_then(|bytes| bytes.checked_add(receipt_reserve))
+        .and_then(|bytes| bytes.checked_add(1024 * 1024))
         .ok_or_else(|| PortcoveError::state("recovery bundle capacity estimate overflowed"))?;
     let parent = destination_root
         .parent()
         .ok_or_else(|| PortcoveError::usage("recovery bundle destination needs a parent"))?;
-    let available_bytes = fs4::available_space(parent)?;
+    let available_bytes = crate::path::transfer_available_space(parent)?;
     let mut plan = LibraryRecoveryBundlePlan {
         source_root,
         destination_root,

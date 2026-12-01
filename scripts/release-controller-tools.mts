@@ -17,8 +17,11 @@ export const controllerToolSourceAssetMaximumBytes = 128 * 1024;
 // Linux then measured 352,130,368 bytes on main (e38442b50) and 352,439,616
 // bytes once exact release review and pinning grew the CLI (#8494), 118,080
 // bytes over the 336 MiB bound. The lead chose 344 MiB under the same policy,
-// restoring about 8 MiB of headroom.
-export const controllerToolExpandedMaximumBytes = 344 * 1024 ** 2;
+// restoring about 8 MiB of headroom. Hosted Linux then measured 360,609,376
+// bytes on main (11195969b, 100,768 bytes below the 344 MiB bound), and the
+// installation reclamation candidate (#9565) reached 360,948,944. The lead
+// chose 352 MiB under the same policy, restoring about 8 MiB of headroom.
+export const controllerToolExpandedMaximumBytes = 352 * 1024 ** 2;
 const controllerToolManifestMaximumBytes = 64 * 1024;
 // Protected uploads use ZIP Store. The 41-member r31 archive had 6,686
 // framing bytes. Reserve a finite 16 KiB for the closed member inventory.
@@ -52,8 +55,6 @@ export const controllerToolChildren = Object.freeze([
 ] as const);
 export const controllerToolAssets = Object.freeze([
   "deny.toml",
-  ".github/workflows/application-release.yml",
-  ".github/workflows/application-release-package.yml",
   ".github/workflows/application-update-production.yml",
   ".github/workflows/ci.yml",
   ".github/workflows/release.yml",

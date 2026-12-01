@@ -9,7 +9,11 @@ import { GitHubApiError } from "./github-operation.mts";
 import type { Octokit } from "@octokit/core";
 import type { DiscoveryMetadataResponse } from "./discovery-primary-progress.mts";
 import { readFileSync } from "node:fs";
-import { observationHash } from "./upstream-observer.mts";
+import {
+  configuredCandidateObserverConfig,
+  observationHash,
+  validateObserverConfig,
+} from "./upstream-observer.mts";
 import { releaseFingerprint } from "./discovery-checkpoint.mts";
 import type { DiscoveryCheckpoint } from "./discovery-checkpoint.mts";
 import { readDiscoveryReport } from "./discovery-artifact.mts";
@@ -63,24 +67,102 @@ async function metadataRequest(
 
 const pcgamingwikiUrl = "https://www.pcgamingwiki.com/wiki/List_of_unofficial_ports";
 
+/**
+ * Reviewed sources outside normal automated collection. A `reference` source is
+ * captured at low frequency for manual research and never counts as automated
+ * coverage. A `suspended` source is probed with one cheap read per run; its
+ * last-good checkpoint and provenance stay, and normal collection resumes only
+ * when the same source reads again. Neither makes a run's coverage partial;
+ * each is reported with its reason and reconsideration condition.
+ */
+export const sourcePolicies = {
+  pcgamingwiki: {
+    role: "reference",
+    interval_days: 30,
+    reason:
+      "The unofficial-ports page is captured for manual review only and yields no structured rows; its MediaWiki and Cargo API answered HTTP 403 (Cloudflare) to the 2026-11-23 audit",
+    reconsider:
+      "Promote to collection once a supported structured surface (MediaWiki parse or Cargo query) answers and yields rows",
+  },
+  portforge: {
+    role: "suspended",
+    since: "2026-11-23",
+    reason:
+      "zamiba/portforge-mediaitems returned HTTP 404 to the 2026-11-23 audit; Git reported authentication required and raw files 404, so private, renamed and deleted are indistinguishable. A winget installer redirect ties the earlier portforge publisher to zamiba; no successor repository is attributable",
+    reconsider:
+      "Full collection resumes automatically when the same repository reads again. A publisher-named successor needs review before it becomes the source; a surviving fork never replaces it",
+  },
+} as const;
+const executionEnvironment = () =>
+  process.env.GITHUB_ACTIONS === "true" ? "github-actions" : "local";
+/** Whether a failure is a run boundary rather than an answer about the source. */
+export function runBoundary(error: unknown) {
+  return (
+    error instanceof GitHubApiError &&
+    [
+      "budget_exhausted",
+      "rate_limited",
+      "quota_unknown",
+      "quota_stale",
+      "deadline_exceeded",
+      "cancelled",
+    ].includes(error.code)
+  );
+}
+/** The facts of a failed source read: its class, HTTP status and where it ran. */
+export function failureFacts(error: unknown) {
+  return {
+    error: errorMessage(error),
+    error_class:
+      error instanceof GitHubApiError
+        ? error.code
+        : error instanceof Error
+          ? error.name
+          : "unknown",
+    ...(error instanceof GitHubApiError && error.status ? { http_status: error.status } : {}),
+    environment: executionEnvironment(),
+  };
+}
+
+/**
+ * The page's content for change detection: markup comments, scripts and styles
+ * carry per-request parser and cache details, and whitespace is not content.
+ */
+export function pageContent(html: string) {
+  return html
+    .replace(/<!--[\s\S]*?-->/gu, "")
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/giu, "")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+/** A low-frequency reference capture of the PCGamingWiki page, never automated coverage. */
 export async function collectPcgamingwikiSource(
   c: Pick<SourceContext, "http" | "save">,
 ): Promise<CollectedSource> {
   const page = await c.http.request("GET", pcgamingwikiUrl);
   c.save("pcgamingwiki", page);
-  const reviewable = page.status === 200 && Boolean(page.text.trim());
+  const captured = page.status === 200 && Boolean(page.text.trim());
+  const policy = sourcePolicies.pcgamingwiki;
   return {
     id: "pcgamingwiki",
-    status: reviewable ? "partial" : "inaccessible",
+    status: captured ? "complete" : "inaccessible",
+    coverage_role: policy.role,
     evidence: pcgamingwikiUrl,
     next_page: null,
     truncated: false,
-    records: [],
+    snapshot_kind: "reference-capture",
+    // One fingerprint of the captured page: a change hands it to manual review.
+    records: captured
+      ? [{ key: "page", fingerprint: observationHash(pageContent(page.text)) }]
+      : [],
     http_status: page.status,
-    coverage: "Response capture for manual review only; no automated table coverage",
-    next_action: reviewable
-      ? "Verify the wiki revision and relevant changed rows manually, then corroborate leads upstream"
-      : "Resume manual review on restored normal access",
+    environment: executionEnvironment(),
+    coverage: "Reference capture for manual review only; no automated table coverage",
+    reason: policy.reason,
+    reconsider: policy.reconsider,
+    next_action: captured
+      ? "Review the changed page manually, then corroborate leads upstream"
+      : "Retry the reference capture on a later run",
   };
 }
 
@@ -162,9 +244,24 @@ export async function resolveDiscoveryDefaultRevision(
   repository: string,
   repositoryId: number,
 ): Promise<string> {
+  return (await resolveDiscoveryRevision(context, repository, repositoryId)).revision;
+}
+
+/**
+ * The default-branch revision of an external source repository and its provider
+ * ID. With a pinned ID the repository must still be that one; without one the
+ * caller pins the returned ID once its read completes.
+ */
+export async function resolveDiscoveryRevision(
+  context: SourceContext,
+  repository: string,
+  repositoryId: number | undefined,
+): Promise<{ revision: string; id: number }> {
   const meta = await metadata(context, repository);
   if (
-    meta.id !== repositoryId ||
+    !Number.isSafeInteger(meta.id) ||
+    Number(meta.id) <= 0 ||
+    (repositoryId !== undefined && meta.id !== repositoryId) ||
     repoName(meta.full_name).toLowerCase() !== repository.toLowerCase() ||
     typeof meta.default_branch !== "string" ||
     meta.default_branch.length === 0
@@ -172,7 +269,7 @@ export async function resolveDiscoveryDefaultRevision(
     throw new Error("External source repository identity or default branch unavailable");
   const revision = await commit(context, meta);
   if (!/^[a-f0-9]{40}$/u.test(revision)) throw new Error("External source revision unavailable");
-  return revision;
+  return { revision, id: meta.id as number };
 }
 async function content(c: SourceContext, repo: string, file: string, ref: string) {
   const parts = file.split("/");
@@ -203,6 +300,8 @@ const entryKey = (v: Record<string, unknown>) =>
     .normalize("NFKD")
     .replace(/[^a-zA-Z0-9:/_.-]/gu, "-")
     .slice(0, 240);
+/** The suspended source's probe failed and was reported; nothing else to collect. */
+class SuspendedSource extends Error {}
 export async function collectDiscoverySources(
   c: SourceContext,
   known: DiscoveryCheckpoint,
@@ -219,20 +318,35 @@ export async function collectDiscoverySources(
   const now = c.budget.now();
   const due = (changed: boolean, checked: string) =>
     changed || !checked || now - Date.parse(checked) >= 7 * 86400000;
-  const fail = (id: string, evidence: string, error: unknown) =>
+  const fail = (
+    id: string,
+    evidence: string,
+    error: unknown,
+    extra: Record<string, unknown> = {},
+  ) =>
     accept({
       id,
-      status: "inaccessible",
+      // A run boundary (budget, quota, rate limit, deadline, cancellation) says
+      // nothing about the source: it is a resumable partial read, not an outage.
+      status: runBoundary(error) ? "partial" : "inaccessible",
+      ...(runBoundary(error)
+        ? { deferred: true, next_action: "Resume this source on a later admitted run" }
+        : {}),
       evidence,
       next_page: null,
       truncated: false,
       records: [],
-      error: errorMessage(error),
+      ...failureFacts(error),
+      ...extra,
     });
   try {
     accept(await collectQuiver(c));
   } catch (error) {
-    fail("quiver", "https://github.com/Paroxy/Quiver", error);
+    // The evidence is the request Portcove makes; quiver-launcher is the
+    // publisher's own client for the same catalog API.
+    fail("quiver", "https://api.quiverlauncher.com/api/v1/apps?limit=100&sort=added", error, {
+      implementation: "https://github.com/tgeorgiadis/quiver-launcher",
+    });
   }
   for (const repo of ["SirDiabo/GHLAppList"] as const) {
     try {
@@ -369,7 +483,51 @@ export async function collectDiscoverySources(
     fail("retcomm-collection", "https://github.com/RetroPortingToolKit/Retro-Catalog", e);
   }
   try {
-    const meta = await metadata(c, "zamiba/portforge-mediaitems");
+    // A suspended source: one metadata probe. Only the same repository, read
+    // without a redirect, resumes full collection.
+    let meta: Record<string, unknown>;
+    const policy = sourcePolicies.portforge;
+    const suspended = (error: unknown, extra: Record<string, unknown> = {}) => {
+      fail("portforge", "https://api.github.com/repos/zamiba/portforge-mediaitems", error, {
+        coverage_role: policy.role,
+        suspended_since: policy.since,
+        reason: policy.reason,
+        reconsider: policy.reconsider,
+        last_good: known.sources["portforge-tree"]?.completed_at ?? null,
+        ...extra,
+      });
+      return new SuspendedSource();
+    };
+    try {
+      meta = await metadata(c, "zamiba/portforge-mediaitems");
+    } catch (error) {
+      // Only the provider's answer about this repository keeps the suspension.
+      // Quota, credential, network and other failures say nothing about it and
+      // are reported as ordinary failures, which keep the run partial.
+      if (
+        error instanceof GitHubApiError &&
+        ![
+          "budget_exhausted",
+          "rate_limited",
+          "quota_unknown",
+          "quota_stale",
+          "retry_exhausted",
+          "credential_unavailable",
+          "deadline_exceeded",
+          "cancelled",
+        ].includes(error.code) &&
+        [403, 404, 410, 451].includes(error.status ?? 0)
+      )
+        throw suspended(error);
+      throw error;
+    }
+    // A renamed or transferred repository answers under another name: that is a
+    // successor, which needs review before it becomes the source.
+    if (str(meta.full_name).toLowerCase() !== "zamiba/portforge-mediaitems")
+      throw suspended(new Error("The repository now answers under another name"), {
+        successor: str(meta.full_name),
+        next_action: "Review the successor's attribution before it becomes the source",
+      });
     const ref = await commit(c, meta);
     const tree = rec(
       (await metadataRequest(c, `repos/${str(meta.full_name)}/git/trees/${ref}?recursive=1`)).data,
@@ -437,13 +595,24 @@ export async function collectDiscoverySources(
       },
     });
   } catch (e) {
-    fail("portforge", "https://github.com/zamiba/portforge-mediaitems", e);
+    if (!(e instanceof SuspendedSource))
+      fail("portforge", "https://github.com/zamiba/portforge-mediaitems", e);
   }
-  try {
-    accept(await collectPcgamingwikiSource(c));
-  } catch (e) {
-    fail("pcgamingwiki", pcgamingwikiUrl, e);
-  }
+  // A reference capture runs at its own low frequency.
+  const reference = known.sources.pcgamingwiki?.completed_at;
+  if (
+    !reference ||
+    now - Date.parse(reference) >= sourcePolicies.pcgamingwiki.interval_days * 86400000
+  )
+    try {
+      accept(await collectPcgamingwikiSource(c));
+    } catch (e) {
+      fail("pcgamingwiki", pcgamingwikiUrl, e, {
+        coverage_role: sourcePolicies.pcgamingwiki.role,
+        reason: sourcePolicies.pcgamingwiki.reason,
+        reconsider: sourcePolicies.pcgamingwiki.reconsider,
+      });
+    }
   try {
     accept(await collectRecompBoardSource(c, known));
   } catch (e) {
@@ -459,10 +628,8 @@ export async function collectDiscoverySources(
           await c.budget.admit(1, 1);
           await job.run();
         } catch (error) {
-          if (
-            error instanceof GitHubApiError &&
-            ["budget_exhausted", "rate_limited"].includes(error.code)
-          ) {
+          // Any run boundary stops the queue; the remaining jobs stay due.
+          if (runBoundary(error)) {
             exhausted = true;
             break;
           }
@@ -477,7 +644,7 @@ export async function collectDiscoverySources(
   return result;
 }
 export async function consumeConfiguredObserver(c: SourceContext) {
-  const expected = rec(
+  const expected = validateObserverConfig(
     JSON.parse(readFileSync(new URL("../release/upstream-observer.json", import.meta.url), "utf8")),
   );
   const runs = rec(
@@ -489,10 +656,22 @@ export async function consumeConfiguredObserver(c: SourceContext) {
     ).data,
   );
   if (!Array.isArray(runs.workflow_runs)) throw new Error("Missing scheduled observer runs");
-  const run = runs.workflow_runs
+  const recent = runs.workflow_runs
+    .slice(0, 5)
     .map(rec)
-    .find((r) => r.status === "completed" && r.conclusion === "success");
-  if (!run) throw new Error("No successful scheduled observer in bounded recent window");
+    .filter((run) => run.status === "completed" && run.conclusion === "success");
+  for (const run of recent) {
+    const collected = await readConfiguredObserverRun(c, expected, run);
+    if (collected) return collected;
+  }
+  throw new Error("No fresh complete scheduled observer artifact in bounded recent window");
+}
+
+async function readConfiguredObserverRun(
+  c: SourceContext,
+  expected: ReturnType<typeof validateObserverConfig>,
+  run: Record<string, unknown>,
+) {
   const artifacts: Record<string, unknown>[] = [];
   const artifactIds = new Set<number>();
   const first = `repos/boburning/portcove/actions/runs/${String(run.id)}/artifacts?per_page=100`;
@@ -525,8 +704,9 @@ export async function consumeConfiguredObserver(c: SourceContext) {
       a.name === `configured-upstream-observation-${String(run.id)}-${String(run.run_attempt)}` &&
       !a.expired,
   );
-  if (!artifact || Number(artifact.size_in_bytes) > 2 * 1024 * 1024)
-    throw new Error("Missing/oversized observer artifact");
+  if (!artifact) return null;
+  if (Number(artifact.size_in_bytes) > 2 * 1024 * 1024)
+    throw new Error("Oversized observer artifact");
   const response = await c.http.request("GET", str(artifact.archive_download_url), undefined, true);
   if (response.status !== 200) throw new Error("Observer artifact unavailable");
   const got = readDiscoveryReport(
@@ -534,12 +714,14 @@ export async function consumeConfiguredObserver(c: SourceContext) {
     typeof artifact.digest === "string" ? artifact.digest : undefined,
   );
   const report = rec(got.report);
-  const execution = rec(report.execution),
-    observation = rec(report.observation),
-    scope = rec(report.configured_scope);
+  const execution = rec(report.execution);
+  const scope = rec(report.configured_scope);
+  const config = [expected, configuredCandidateObserverConfig(expected)].find(
+    (candidate) => observationHash(candidate) === report.config_sha256,
+  );
   if (
     report.format !== 1 ||
-    report.config_sha256 !== observationHash(expected) ||
+    !config ||
     scope.repository_id !== expected.repository_id ||
     scope.repository !== expected.repository ||
     scope.port_id !== expected.port_id ||
@@ -547,7 +729,42 @@ export async function consumeConfiguredObserver(c: SourceContext) {
     execution.run_id !== String(run.id) ||
     execution.run_attempt !== String(run.run_attempt) ||
     execution.kind !== "schedule" ||
-    execution.source_commit !== run.head_sha ||
+    execution.source_commit !== run.head_sha
+  )
+    throw new Error("Observer report binding, freshness or facts mismatch");
+  // A scoped bootstrap can exhaust its turn before producing a complete result.
+  // Look for an older fresh report under its own exact artifact and execution.
+  if (
+    isRecord(report.exception) &&
+    report.exception.rule === "budget" &&
+    isRecord(report.exception.coverage) &&
+    report.exception.coverage.kind === "partial"
+  )
+    return null;
+  const observation = rec(report.observation);
+  const facts = rec(observation.facts);
+  const coverage = observation.coverage;
+  const assetReleaseIds = isRecord(coverage) ? coverage.asset_release_ids : undefined;
+  const releaseIds = new Set(
+    Array.isArray(facts.releases)
+      ? facts.releases.flatMap((release: unknown) => (isRecord(release) ? [release.id] : []))
+      : [],
+  );
+  if (
+    observation.config_sha256 !== report.config_sha256 ||
+    observation.format !== config.format ||
+    observation.port_id !== expected.port_id ||
+    observation.authority !== "provider-observation-only" ||
+    (config.format === 2 &&
+      (!isRecord(coverage) ||
+        coverage.kind !== "channel-candidate-assets" ||
+        coverage.complete_release_headers !== true ||
+        !Array.isArray(facts.releases) ||
+        !Array.isArray(assetReleaseIds) ||
+        new Set(assetReleaseIds).size !== assetReleaseIds.length ||
+        !assetReleaseIds.every(
+          (id: unknown) => Number.isSafeInteger(id) && Number(id) > 0 && releaseIds.has(id),
+        ))) ||
     report.stale !== false ||
     report.exception !== null ||
     typeof report.last_complete_at !== "string" ||

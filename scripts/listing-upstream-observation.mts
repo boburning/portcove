@@ -2,13 +2,36 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { platforms } from "../apps/desktop/src/catalog-values.generated.ts";
 import { isRecord } from "./runtime-values.mts";
-import { observationHash } from "./upstream-observer.mts";
-import type { ProviderObservation } from "./upstream-observer.mts";
+import {
+  compatibleGithubListingAssetUrl,
+  observationHash,
+  releaseTextFact,
+  releaseTextWindow,
+} from "./upstream-observer.mts";
+import type { ProviderObservation, ReleaseTextFact } from "./upstream-observer.mts";
+import { listingDeclarationHash } from "./listing-observation-declaration.mts";
+
+export { listingDeclarationHash };
 
 // A bounded descriptive window, never a complete-history or compatibility claim.
-export const listingObservationPolicy = "provider-listing-window-v2";
-export const listingReleaseLimit = 4;
-// Reprojection follows actual implementation and schema-inventory changes too.
+export const listingObservationPolicy = "provider-listing-window-v3";
+// The observer keeps release text for exactly this window (`releaseTextWindow`).
+export const listingReleaseLimit = releaseTextWindow;
+/**
+ * The format of a listing projection's release text beside its observation
+ * (`listing_release_text`), kept in the observer's checkpoint. The text stays outside
+ * `upstream_observation`, whose shape Core's signed listing accepts.
+ */
+export const listingReleaseTextFormat = 1;
+export interface ListingReleaseText {
+  format: typeof listingReleaseTextFormat;
+  /** The observation the text belongs to: its provider facts digest. */
+  facts_sha256: string;
+  /** Per observed release whose text the provider reported, in observation order. */
+  releases: ({ id: number } & ReleaseTextFact)[];
+}
+// Fingerprint the projection and its platform inventory. Declaration normalization
+// is bound by each listing's resulting declaration hash.
 export const listingProjectionHash = observationHash({
   policy: listingObservationPolicy,
   implementation: createHash("sha256")
@@ -16,19 +39,8 @@ export const listingProjectionHash = observationHash({
     .digest("hex"),
   platforms,
 });
-export function listingDeclarationHash(listing: Record<string, unknown>) {
-  const declaration = { ...listing };
-  delete declaration.upstream_observation;
-  // A first-listed date does not change what the listing declares, so adding it
-  // to every listing must not invalidate retained observations bound to this hash.
-  delete declaration.listed_at;
-  // Funding links are upstream descriptions refreshed independently of releases.
-  delete declaration.funding_urls;
-  // Technique and dependency explanations do not change the observed release scope.
-  delete declaration.implementation;
-  return observationHash(declaration);
-}
-const packageLimit = 32;
+/** At most this many assets of one release are observed. */
+export const listingPackageLimit = 32;
 
 /** Only already-supported public provider hosts can become observation sources. */
 export function listingProviderIdentity(
@@ -84,7 +96,56 @@ export function listingProviderIdentity(
   return { provider, repository: `${match[1]}/${match[2]}` };
 }
 
-export function listingObservationReleaseIds(observation: ProviderObservation): number[] {
+/** A literal slash-delimited namespace in an authored GitHub tag URL binds this listing. */
+export function listingTagNamespace(listing: Record<string, unknown>): string | undefined {
+  if (typeof listing.release_url !== "string") return;
+  const identity = listingProviderIdentity(listing);
+  if (identity?.provider !== "github") return;
+  const match = /^\/[^/]+\/[^/]+\/releases\/tag\/(.+)$/u.exec(
+    new URL(listing.release_url).pathname,
+  );
+  if (!match) return;
+  try {
+    const tag = decodeURIComponent(match[1]!);
+    const boundary = tag.lastIndexOf("/");
+    if (boundary > 0 && boundary < tag.length - 1) return tag.slice(0, boundary + 1);
+  } catch {
+    return;
+  }
+}
+
+function matchesTagNamespace(tag: unknown, namespace: string): boolean {
+  return (
+    typeof tag === "string" &&
+    tag.startsWith(namespace) &&
+    tag.length > namespace.length &&
+    !tag.slice(namespace.length).includes("/")
+  );
+}
+
+/** A prior observation may retain its clocks only if every retained release fits the current scope. */
+export function matchesListingReleaseScope(
+  listing: Record<string, unknown>,
+  observation: Record<string, unknown>,
+): boolean {
+  const namespace = listingTagNamespace(listing);
+  if (!namespace) return true;
+  return (
+    (observation.provider ?? "github") === "github" &&
+    typeof observation.repository === "string" &&
+    observation.repository.toLowerCase() ===
+      listingProviderIdentity(listing)?.repository.toLowerCase() &&
+    Array.isArray(observation.releases) &&
+    observation.releases.every(
+      (release: unknown) => isRecord(release) && matchesTagNamespace(release.version, namespace),
+    )
+  );
+}
+
+export function listingObservationReleaseIds(
+  observation: ProviderObservation,
+  listing?: Record<string, unknown>,
+): number[] {
   if (
     observation.facts.releases.some(
       (release) =>
@@ -93,11 +154,25 @@ export function listingObservationReleaseIds(observation: ProviderObservation): 
     )
   )
     throw new Error("Published descriptive release has no valid publication clock");
+  const namespace = listing && listingTagNamespace(listing);
   return observation.facts.releases
-    .filter((release) => !release.draft)
+    .filter(
+      (release) =>
+        !release.draft && (!namespace || matchesTagNamespace(release.tag_name, namespace)),
+    )
     .toSorted((a, b) => Date.parse(b.published_at!) - Date.parse(a.published_at!) || b.id - a.id)
     .slice(0, listingReleaseLimit)
     .map((release) => release.id);
+}
+
+/** Package evidence and public presentation share the same admitted asset collector. */
+export function listingAssetReleaseIds(
+  observation: ProviderObservation,
+  listing: Record<string, unknown>,
+): number[] {
+  const repository = listingObservationReleaseIds(observation);
+  if (!listingTagNamespace(listing)) return repository;
+  return [...new Set([...repository, ...listingObservationReleaseIds(observation, listing)])];
 }
 
 /** Consumes already collected provider facts. No network, resolver or acquisition authority. */
@@ -141,6 +216,22 @@ export function projectListingObservation<Listing extends Record<string, unknown
   observation: ProviderObservation,
   staleAfterHours: number,
 ) {
+  const full = projectGitHubListingWindow(listing, observation, staleAfterHours, false);
+  if (!listingTagNamespace(listing)) return full;
+  const scoped = projectGitHubListingWindow(listing, observation, staleAfterHours, true);
+  return {
+    ...full,
+    publication_observation: scoped.listing_update.upstream_observation,
+  };
+}
+
+/** The repository window remains the input to package-facts reproduction. */
+function projectGitHubListingWindow<Listing extends Record<string, unknown>>(
+  listing: Listing,
+  observation: ProviderObservation,
+  staleAfterHours: number,
+  scopeToListing: boolean,
+) {
   if (
     typeof listing.id !== "string" ||
     observation.authority !== "provider-observation-only" ||
@@ -150,15 +241,24 @@ export function projectListingObservation<Listing extends Record<string, unknown
     staleAfterHours > 48
   )
     throw new Error("Exact bounded provider facts and listing identity are required");
-  const selected = new Set(listingObservationReleaseIds(observation));
+  const selected = new Set(
+    listingObservationReleaseIds(observation, scopeToListing ? listing : undefined),
+  );
   const covered =
     observation.format === 1 ? selected : new Set(observation.coverage?.asset_release_ids ?? []);
   const complete =
     [...selected].every((id) => covered.has(id)) &&
     observation.facts.releases
       .filter((release) => selected.has(release.id))
-      .every((release) => release.assets.length <= packageLimit);
+      .every((release) => release.assets.length <= listingPackageLimit);
   const observedAt = observation.validation_started_at ?? observation.completed_at;
+  const releaseText: ListingReleaseText = {
+    format: listingReleaseTextFormat,
+    facts_sha256: observation.facts_sha256,
+    releases: observation.facts.releases.flatMap((release) =>
+      selected.has(release.id) && release.text ? [{ id: release.id, ...release.text }] : [],
+    ),
+  };
   const releases = observation.facts.releases
     .filter((release) => selected.has(release.id))
     .map((release) => ({
@@ -167,13 +267,19 @@ export function projectListingObservation<Listing extends Record<string, unknown
       release_url: `https://github.com/${observation.facts.repository.full_name}/releases/tag/${encodeURIComponent(release.tag_name)}`,
       published_at: release.published_at,
       provider_prerelease: release.prerelease,
-      assets_complete: covered.has(release.id) && release.assets.length <= packageLimit,
-      assets: release.assets.slice(0, packageLimit).map((asset) => ({
+      assets_complete: covered.has(release.id) && release.assets.length <= listingPackageLimit,
+      assets: release.assets.slice(0, listingPackageLimit).map((asset) => ({
         // Authored literal filename hints only; these labels do not establish compatibility.
         platform_hints: platformHints(listing, asset.name),
         id: asset.id,
         name: asset.name,
-        url: asset.browser_download_url,
+        url: compatibleGithubListingAssetUrl(
+          asset.browser_download_url,
+          observation.facts.repository.full_name,
+          release.tag_name,
+          asset.name,
+          "declared",
+        ),
         size: asset.size,
         // Provider claim only. It is not independent byte verification.
         sha256: asset.digest?.replace(/^sha256:/iu, "").toLowerCase() ?? null,
@@ -191,6 +297,8 @@ export function projectListingObservation<Listing extends Record<string, unknown
       factsHash: observation.facts_sha256,
       complete,
       releases,
+      releaseText,
+      scopeToListing,
     },
     staleAfterHours,
   );
@@ -328,7 +436,7 @@ export function projectGitLabListingObservation<Listing extends Record<string, u
       const links =
         isRecord(release.assets) && Array.isArray(release.assets.links) ? release.assets.links : [];
       const assetsComplete =
-        assets.length <= packageLimit &&
+        assets.length <= listingPackageLimit &&
         links.every(
           (link) =>
             isRecord(link) &&
@@ -349,7 +457,7 @@ export function projectGitLabListingObservation<Listing extends Record<string, u
         release_url: `https://gitlab.com/${identity.repository}/-/releases/${encodeURIComponent(version)}`,
         provider_prerelease: false,
         assets_complete: assetsComplete,
-        assets: assets.slice(0, packageLimit),
+        assets: assets.slice(0, listingPackageLimit),
       };
     });
   return projectDescriptiveListing(
@@ -380,6 +488,9 @@ function projectDescriptiveListing<Listing extends Record<string, unknown>>(
     factsHash: string;
     complete: boolean;
     releases: DescriptiveRelease[];
+    /** The observed releases' own text, beside (never inside) the observation. */
+    releaseText?: ListingReleaseText;
+    scopeToListing?: boolean;
   },
   staleAfterHours: number,
 ) {
@@ -396,7 +507,11 @@ function projectDescriptiveListing<Listing extends Record<string, unknown>>(
     release_limit: listingReleaseLimit,
     releases,
   };
-  if (!complete && isRecord(listing.upstream_observation))
+  if (
+    !complete &&
+    isRecord(listing.upstream_observation) &&
+    (!input.scopeToListing || matchesListingReleaseScope(listing, listing.upstream_observation))
+  )
     upstream_observation = {
       ...currentDerivedLabels(listing.upstream_observation, listing),
       attempted_at: input.completedAt,
@@ -448,7 +563,25 @@ function projectDescriptiveListing<Listing extends Record<string, unknown>>(
     // Deliberately no managed channel/artifact eligibility projection.
     projections: [],
     listing_update: { ...structuredClone(listing), upstream_observation },
+    // Only a complete observation's own releases: an incomplete projection
+    // keeps retained facts whose text this observation did not read.
+    ...(complete && input.releaseText ? { listing_release_text: input.releaseText } : {}),
   };
+}
+
+/** A projection without its release text, which only the observer's checkpoint keeps. */
+export function withoutListingReleaseText(policy: unknown): unknown {
+  if (!isRecord(policy) || !Object.hasOwn(policy, "listing_release_text")) return policy;
+  const { listing_release_text: _text, ...rest } = policy;
+  return rest;
+}
+
+/** Select the public observation while preserving the repository window for package facts. */
+export function listingPublicationUpdate(policy: Record<string, unknown>) {
+  if (!isRecord(policy.listing_update)) return;
+  return isRecord(policy.publication_observation)
+    ? { ...policy.listing_update, upstream_observation: policy.publication_observation }
+    : policy.listing_update;
 }
 
 /** A failed attempt annotates retained facts without advancing their success/freshness clocks. */
@@ -481,21 +614,21 @@ export function listingUpdatesForReport(
       (policy) =>
         isRecord(policy) && policy.port_id === current.id && isRecord(policy.listing_update),
     );
-    const proposed =
-      isRecord(historical) && isRecord(historical.listing_update)
-        ? historical.listing_update.upstream_observation
-        : undefined;
+    const proposed = isRecord(historical)
+      ? listingPublicationUpdate(historical)?.upstream_observation
+      : undefined;
     // Current authored facts always win. Historical policies carry only applicable observations.
-    const retained =
-      !exception && isRecord(proposed)
-        ? proposed
-        : isRecord(current.upstream_observation)
-          ? current.upstream_observation
-          : proposed;
+    const authored =
+      isRecord(current.upstream_observation) &&
+      matchesListingReleaseScope(current, current.upstream_observation)
+        ? current.upstream_observation
+        : undefined;
+    const retained = !exception && isRecord(proposed) ? proposed : (authored ?? proposed);
     const observation =
       isRecord(retained) &&
       retained.repository === source.repository &&
-      (retained.provider ?? "github") === (source.provider ?? "github")
+      (retained.provider ?? "github") === (source.provider ?? "github") &&
+      matchesListingReleaseScope(current, retained)
         ? currentDerivedLabels(retained, current)
         : undefined;
     if (!exception) return observation ? [{ ...current, upstream_observation: observation }] : [];
@@ -519,4 +652,64 @@ export function listingUpdatesForReport(
       },
     ];
   });
+}
+
+/**
+ * The observation with each release's own text attached in the worker's
+ * release shape (`name`, `body_line`, `body_line_complete`), only where the text
+ * (`listing_release_text`) names this observation's exact facts digest and a
+ * release id of it. A projection without text (one an older observer
+ * retained), text of other facts, or a malformed row leaves those releases without text: UNKNOWN, which the fit
+ * withholds (`release-text-unobserved`), never a statement either way.
+ */
+export function withReleaseText(observation: unknown, text: unknown): unknown {
+  if (
+    !isRecord(observation) ||
+    !Array.isArray(observation.releases) ||
+    !isRecord(text) ||
+    text.format !== listingReleaseTextFormat ||
+    typeof text.facts_sha256 !== "string" ||
+    text.facts_sha256 !== observation.facts_sha256 ||
+    !Array.isArray(text.releases)
+  )
+    return observation;
+  const rows = new Map<number, ReleaseTextFact>();
+  for (const row of text.releases as unknown[]) {
+    if (!isRecord(row) || !Number.isSafeInteger(row.id) || rows.has(Number(row.id))) continue;
+    try {
+      const { id: _id, ...fields } = row;
+      const fact = releaseTextFact({ text: fields });
+      if (fact) rows.set(Number(row.id), fact);
+    } catch {
+      // A malformed row reads as unobserved text.
+    }
+  }
+  return {
+    ...observation,
+    releases: (observation.releases as unknown[]).map((release) => {
+      const fact =
+        isRecord(release) && typeof release.id === "number" ? rows.get(release.id) : undefined;
+      return fact && isRecord(release)
+        ? {
+            ...release,
+            name: fact.title,
+            body_line: fact.line,
+            body_line_complete: fact.line_complete,
+          }
+        : release;
+    }),
+  };
+}
+
+/**
+ * The bytes of release text a source had beyond its budget
+ * (`releaseTextSourceBytes`), when its projection kept none for that reason;
+ * null otherwise.
+ */
+export function releaseTextOverflow(text: unknown): number | null {
+  if (!isRecord(text) || !Array.isArray(text.releases)) return null;
+  for (const row of text.releases as unknown[])
+    if (isRecord(row) && Number.isSafeInteger(row.overflow_bytes))
+      return Number(row.overflow_bytes);
+  return null;
 }

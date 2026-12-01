@@ -69,6 +69,11 @@ pub struct CatalogDownloadRelease {
     pub tag: String,
     pub preview: bool,
     pub assets_complete: bool,
+    /// The listing hold that keeps this release from being chosen for
+    /// download on this device. A held release is listed as unavailable; the
+    /// offer and the final check on the bytes still decide every package.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hold: Option<crate::acquisition_restriction::DownloadHoldSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -118,6 +123,13 @@ pub(crate) fn assess_package_name(
         return finish(
             Auxiliary,
             "This package is labeled as a dedicated server. Choose a game client to play.",
+            None,
+        );
+    }
+    if suggestion.role == ArtifactRole::DevTool && has(&["sdk", "devkit"]) && !exact_hint {
+        return finish(
+            Auxiliary,
+            "This package is labeled as a development kit. Choose the upstream game package to play.",
             None,
         );
     }
@@ -355,7 +367,9 @@ mod tests {
         let catalog = crate::Catalog::embedded().unwrap();
         let id = "crusader-no-remorse-sebsebseb1982-sdl-port";
         let listing = catalog.listing(id).unwrap();
-        assert!(catalog.port(id).is_err(), "display only");
+        if !catalog.assert_generated_registration(id) {
+            assert!(catalog.port(id).is_err(), "display only");
+        }
         for version in ["1.41.2", "1.47.0", "1.49.0"] {
             let mut assets = [
                 asset(1, &format!("crusader-{version}-windows-x64.zip")),
@@ -1017,6 +1031,37 @@ mod tests {
         );
         assert_eq!(assessments[0].suitability, "incompatible");
         assert_eq!(recommended, Some(4_u64.into()));
+    }
+
+    #[test]
+    fn development_kits_do_not_become_default_game_downloads() {
+        let releases = [
+            asset(1, "a-game-release.zip"),
+            asset(2, "another-game-release.zip"),
+            asset(3, "engine-SDK-0.9.1-linux-amd64.zip"),
+            asset(4, "engine-devkit-0.9.1-win-amd64.zip"),
+        ];
+        let linux = Platform::LinuxX86_64;
+        for hints in [vec![], vec!["linux-amd64".into(), ".zip".into()]] {
+            let (assessments, recommendation) = recommend_packages(&releases, linux, &hints, true);
+            assert_eq!(recommendation, None);
+            assert_eq!(assessments[2].suitability, "auxiliary");
+        }
+        let windows = Platform::WindowsX86_64;
+        let (assessments, recommendation) =
+            recommend_packages(&releases, windows, &["a-game-release.zip".into()], true);
+        assert_eq!(recommendation, Some(1_u64.into()));
+        assert_eq!(assessments[3].suitability, "auxiliary");
+        assert_eq!(
+            recommend_packages(
+                &releases,
+                linux,
+                &["engine-SDK-0.9.1-linux-amd64.zip".into()],
+                true,
+            )
+            .1,
+            Some(3_u64.into())
+        );
     }
 
     #[test]

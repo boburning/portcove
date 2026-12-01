@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "nfsu2-talhamudo",
+    "project_url": "https://github.com/TalhaMudo/NFSU2Recomp",
+    "name": "Need for Speed: Underground 2 / NFSU2Recomp (Apple Silicon)",
+    "summary": "Play Need for Speed: Underground 2 natively on Apple Silicon Macs (M1+). Static recompilation of the PC game (x86, Direct3D 9) to ARM64 + Metal: no Wine, CrossOver or emulator; 119 fps vs 10-15 fps under Wine. Bring your own copy; no game code or assets included.",
+    "issue_number": 6809,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "need-for-speed-underground-2",
+      "evidence_urls": [
+        "https://github.com/TalhaMudo/NFSU2Recomp",
+        "https://github.com/TalhaMudo/NFSU2Recomp/blob/5d7486d57cfacb04835860a2b1b08c0b4b9af83d/README.md#L186-L201"
+      ],
+      "source_editions": [
+        {
+          "id": "need-for-speed-underground-2-windows-pc-europe-v1-2",
+          "title": "Need for Speed: Underground 2 (Windows PC, Europe v1.2 executable without CD check)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/TalhaMudo/NFSU2Recomp/blob/5d7486d57cfacb04835860a2b1b08c0b4b9af83d/README.md#L186-L201"
+          ]
+        },
+        {
+          "id": "need-for-speed-underground-2-windows-pc-north-america-v1-2",
+          "title": "Need for Speed: Underground 2 (Windows PC, North America v1.2 executable without CD check)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://github.com/TalhaMudo/NFSU2Recomp/blob/5d7486d57cfacb04835860a2b1b08c0b4b9af83d/README.md#L186-L201"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Need for Speed: Underground 2",
+    "artwork": {
+      "game_id": 97,
+      "cover_id": 93653,
+      "image_id": "co209h",
+      "image_sha256": "0744539b20dd2374e82a30bb41d3a296e3b7fbf74b39dc4fd752c29c93440861",
+      "game_slug": "need-for-speed-underground-2",
+      "match_kind": "underlying-game"
+    }
+  }
+}

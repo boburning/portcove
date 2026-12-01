@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "gothic-ii-regoth",
+    "project_url": "https://github.com/REGoth-project/REGoth",
+    "name": "Gothic II / REGoth (REGoth-project)",
+    "summary": "OpenSource-Reimplementation of the zEngine, used by the game \"Gothic\"",
+    "issue_number": 6869,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "gothic-ii",
+      "evidence_urls": ["https://github.com/REGoth-project/REGoth"],
+      "source_editions": []
+    },
+    "original_game_title": "Gothic II",
+    "artwork": {
+      "game_id": 2262,
+      "cover_id": 100168,
+      "image_id": "co25ag",
+      "image_sha256": "75582acd3d154c1c7fdf4b5bbecd2f385294451851b0e31591b78c49a2156b68",
+      "game_slug": "gothic-ii",
+      "match_kind": "underlying-game"
+    }
+  }
+}

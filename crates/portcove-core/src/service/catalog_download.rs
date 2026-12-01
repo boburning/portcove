@@ -4,6 +4,7 @@
 use super::catalog_download_provider::{CatalogDownloadProvider, CatalogDownloadRepository};
 use super::user_selected::managed_overlap_key;
 use super::*;
+
 #[cfg(test)]
 use crate::GithubReleaseProvider;
 use crate::PortListing;
@@ -11,6 +12,7 @@ use crate::acquisition_restriction::{
     EffectiveRestrictions, Knowledge, Phase, RestrictedOperation, RestrictionSubject,
     SubjectArtifact,
 };
+use crate::release::{GithubCatalogDownloadScope, github_listing_release_namespace};
 use rusqlite::{TransactionBehavior, params};
 
 const RECORD_LIMIT: usize = 64 * 1024;
@@ -45,6 +47,14 @@ fn download_artifact_subject<'a>(
 #[cfg(test)]
 #[path = "catalog_download_tests.rs"]
 mod tests;
+
+#[path = "pending_setup_stage.rs"]
+mod stage;
+pub use stage::{
+    PendingSetupBinding, PendingSetupInvalidation, PendingSetupMessage, PendingSetupProgress,
+    PendingSetupStage, PendingSetupStageKind, RetainedSetupBytes, SelectedSetupResult,
+    UpstreamSetupHandoff, pending_setup_message,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -182,6 +192,10 @@ pub struct CatalogDownloadCandidates {
     /// serves this host; `reason` carries the same player explanation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refusal: Option<CatalogDownloadRefusal>,
+    /// The download hold that applies on this device. When it withholds the
+    /// offer, `reason` carries its authored explanation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub download_hold: Option<crate::DownloadHoldSummary>,
     pub candidates: Vec<CatalogDownloadCandidate>,
     /// Absent when an availability or provider refusal prevented discovery.
     pub coverage: Option<CatalogDownloadCoverage>,
@@ -227,6 +241,13 @@ pub struct PendingSetupRecord {
     pub archive_sha256: String,
     pub downloaded_at: String,
     pub reason: Option<String>,
+    /// Where the player is in the upstream setup that follows the download.
+    /// Publication writes format 1 or 2 without it, which earlier releases
+    /// read; Core maps a finished download to `artifact-obtained` on read
+    /// without writing it back. Format 3 persists it only once the player
+    /// moves the setup past that stage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progress: Option<PendingSetupProgress>,
 }
 
 impl PendingSetupRecord {
@@ -273,6 +294,22 @@ fn is_digest(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
+fn github_release_page_matches(expected: &str, displayed: &str) -> bool {
+    fn parts(url: &str) -> Option<(&str, &str)> {
+        let project = url.strip_prefix("https://github.com/")?;
+        let (owner, remaining) = project.split_once('/')?;
+        let (repository, route) = remaining.split_once('/')?;
+        let slug = &project[..owner.len() + 1 + repository.len()];
+        Some((slug, route.strip_prefix("releases/tag/")?))
+    }
+    match (parts(expected), parts(displayed)) {
+        (Some((repository, tag)), Some((shown_repository, shown_tag))) => {
+            repository.eq_ignore_ascii_case(shown_repository) && tag == shown_tag
+        }
+        _ => false,
+    }
+}
+
 fn validate_record(record: &PendingSetupRecord) -> Result<()> {
     record.listing.validate()?;
     record
@@ -283,13 +320,25 @@ fn validate_record(record: &PendingSetupRecord) -> Result<()> {
         .artifact
         .release_id
         .require_tag(&record.artifact.release_tag)?;
-    let expected_format = if record.artifact.release_id.github_id().is_some() {
+    // Format 3 carries a bound setup stage for either provider; the typed
+    // release identity names the provider. Formats 1 and 2 have no stage.
+    let expected_format = if record.progress.is_some() {
+        stage::STAGED_RECORD_FORMAT
+    } else if record.artifact.release_id.github_id().is_some() {
         1
     } else {
         2
     };
     if record.format_version != expected_format
         || crate::catalog::listings::has_verified_source_editions(&record.listing)
+        || record
+            .listing
+            .media
+            .iter()
+            .any(crate::CatalogMediaAsset::is_directory_only)
+        || !record.listing.mod_portals.is_empty()
+        || record.listing.official_setup_id.is_some()
+        || crate::catalog::listings::has_observed_project_cover(&record.listing)
     {
         return Err(PortcoveError::unsupported(
             "pending setup record format does not match its provider or listing fields",
@@ -304,6 +353,7 @@ fn validate_record(record: &PendingSetupRecord) -> Result<()> {
     {
         validate_retained_gitlab_source(record, *project_id, tag, *file_id)?;
     }
+    stage::validate_progress(record)?;
     if record.port_id != record.listing.id
         || Uuid::parse_str(&record.id).is_err()
         || !record.path.is_absolute()
@@ -415,8 +465,9 @@ fn validate_retained_gitlab_source(
 }
 
 fn encoded_download_record(record: &PendingSetupRecord) -> Result<String> {
-    validate_record(record)?;
-    let json = serde_json::to_string(record)?;
+    let record = stage::storage_form(record);
+    validate_record(&record)?;
+    let json = serde_json::to_string(&*record)?;
     if json.len() > RECORD_LIMIT {
         return Err(PortcoveError::conflict(
             "pending setup record exceeds its UTF-8 byte limit",
@@ -480,8 +531,9 @@ fn stored_downloads_from(connection: &rusqlite::Connection) -> Result<Vec<Stored
         }
         let _: crate::definition_entry::strict_json::UniqueValue =
             serde_json::from_str(&record_json)?;
-        let record: PendingSetupRecord = serde_json::from_str(&record_json)?;
+        let mut record: PendingSetupRecord = serde_json::from_str(&record_json)?;
         validate_record(&record)?;
+        stage::map_legacy_stage(&mut record);
         if record.port_id != port_id
             || record.id != id
             || !is_digest(&preview_sha256)
@@ -531,6 +583,21 @@ impl PortcoveService {
             .map(|stored| (stored.record, stored.record_json)))
     }
 
+    /// Ports that have a pending manual setup row, optionally for one port.
+    /// A read observation only; mutations recheck inside their transactions.
+    pub(crate) fn pending_download_port_ids_from(
+        connection: &rusqlite::Connection,
+        port_id: Option<&str>,
+    ) -> Result<std::collections::HashSet<String>> {
+        let mut statement = connection.prepare(
+            "SELECT DISTINCT port_id FROM catalog_downloads WHERE ?1 IS NULL OR port_id=?1",
+        )?;
+        let ports = statement
+            .query_map([port_id], |row| row.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(ports)
+    }
+
     pub(crate) fn require_no_pending_setup(&self, port_id: &str) -> Result<()> {
         let exists: bool = self.library.connection()?.query_row(
             "SELECT EXISTS(SELECT 1 FROM catalog_downloads WHERE port_id=?1)",
@@ -575,12 +642,36 @@ impl PortcoveService {
         sha256: Option<&str>,
         phase: Phase,
     ) -> Result<()> {
+        let listing = self.catalog.listing(port_id)?;
+        let namespace = self.listing_download_namespace(port_id, listing)?;
+        let scope = GithubCatalogDownloadScope {
+            listing_namespace: namespace.as_deref(),
+            ..Default::default()
+        };
+        if !scope.matches_listing_namespace(release_tag) {
+            return Err(PortcoveError::verification(
+                "selected release does not belong to the listing's release namespace",
+            ));
+        }
         EffectiveRestrictions::of(&self.catalog, port_id).require(&download_artifact_subject(
             release_tag,
             asset_name,
             sha256,
             phase,
         ))
+    }
+
+    fn listing_download_namespace(
+        &self,
+        port_id: &str,
+        listing: &PortListing,
+    ) -> Result<Option<String>> {
+        match listing.release_url.as_deref() {
+            Some(url) if self.catalog.port(port_id).is_err() => {
+                github_listing_release_namespace(url)
+            }
+            _ => Ok(None),
+        }
     }
 
     /// Held sibling assets leave the offer and are explained as limitations. A
@@ -644,6 +735,10 @@ impl PortcoveService {
         }
         self.require_no_pending_setup(port_id)?;
         let state = self.library.status(port_id, ReleaseChannel::Stable)?;
+        if state.external_runtime.is_none() {
+            let connection = self.library.connection()?;
+            Library::require_no_associated_personal_runtime(&connection, &self.catalog, port_id)?;
+        }
         if state
             .external_runtime
             .as_ref()
@@ -786,6 +881,7 @@ impl PortcoveService {
     ) -> Result<CatalogDownloadCandidates> {
         let channel = channel.unwrap_or(self.catalog_download_channel(port_id)?);
         let listing = self.catalog.listing(port_id)?;
+        let github_repository_id = listing.admitted_github_repository_id();
         let upstream_url = listing
             .release_url
             .as_ref()
@@ -796,6 +892,8 @@ impl PortcoveService {
             allowed: false,
             reason: None,
             refusal: None,
+            download_hold: EffectiveRestrictions::of(&self.catalog, port_id)
+                .download_hold_on(Platform::current().ok()),
             candidates: Vec::new(),
             coverage: None,
             default_destination_parent: None,
@@ -841,11 +939,35 @@ impl PortcoveService {
             .filter(|port| port.release.provider == crate::ReleaseSource::Github)
             .map(|port| port.release.github_stream_exclusions(platform))
             .unwrap_or_default();
+        let hints = definition
+            .and_then(|port| port.release.asset_hints.get(&platform))
+            .or_else(|| listing.download_asset_hints.get(&platform))
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        let listing_only = self.catalog.port(port_id).is_err();
+        let listing_namespace = self.listing_download_namespace(port_id, listing)?;
+        let restrictions = EffectiveRestrictions::listing_only(listing);
+        let github_scope = GithubCatalogDownloadScope {
+            other_stream_prefixes: github_other_stream_prefixes,
+            listing_namespace: listing_namespace.as_deref(),
+            package_hints: hints,
+            // Every restricted listing, with or without a definition: a held
+            // release is never the recommended download.
+            listing_rules: (!listing.restrictions.is_empty()).then_some((&restrictions, platform)),
+        };
         // Shared observations only serve the non-managed browse window. They never
         // enter the managed release resolver or the exact preview/download path.
         let observed = match provider {
             CatalogDownloadProvider::Github(provider)
-                if self.catalog.port(port_id).is_err() && release_window.is_none() =>
+                if listing_only
+                    && release_window.is_none()
+                    && github_repository_id.is_none_or(|expected| {
+                        listing
+                            .upstream_observation
+                            .as_ref()
+                            .and_then(|row| row.repository_id)
+                            == Some(expected)
+                    }) =>
             {
                 provider
                     .observed_catalog_download_options(
@@ -853,6 +975,7 @@ impl PortcoveService {
                         selected_release_id.as_ref(),
                         channel,
                         rolling_tag,
+                        github_scope,
                         time::OffsetDateTime::now_utc(),
                     )
                     .map(|(candidates, coverage, releases, selected)| {
@@ -867,11 +990,11 @@ impl PortcoveService {
             None => {
                 provider
                     .options(
-                        repository.name(),
+                        (repository.name(), github_repository_id),
                         selected_release_id.as_ref(),
                         channel,
                         rolling_tag,
-                        github_other_stream_prefixes,
+                        github_scope,
                         release_window,
                     )
                     .await?
@@ -885,11 +1008,6 @@ impl PortcoveService {
         }
         result.releases = releases;
         result.selected_release_id = selected.clone();
-        let hints = definition
-            .and_then(|port| port.release.asset_hints.get(&platform))
-            .or_else(|| listing.download_asset_hints.get(&platform))
-            .map(Vec::as_slice)
-            .unwrap_or_default();
         let (packages, recommended, any_suitable) = super::package_selection::recommend_packages(
             &candidates,
             platform,
@@ -978,10 +1096,24 @@ impl PortcoveService {
         listing.validate()?;
         self.require_download_available(port_id)?;
         let (repository, provider) = self.catalog_download_source(listing, provider)?;
-        let release_url = provider
-            .candidate_release_notes_url(repository.name(), release_id, asset_id)
+        let repository_id = listing.admitted_github_repository_id();
+        let (release_url, previous_release_url) = provider
+            .candidate_release_notes_url(repository.name(), release_id, asset_id, repository_id)
             .await?;
-        if release_url != displayed_url {
+        if let Some(namespace) = self.listing_download_namespace(port_id, listing)?
+            && github_listing_release_namespace(&release_url)?.as_deref()
+                != Some(namespace.as_str())
+        {
+            return Err(PortcoveError::verification(
+                "selected release does not belong to the listing's release namespace",
+            ));
+        }
+        let numeric_page_matches = repository_id.is_some()
+            && (github_release_page_matches(&release_url, displayed_url)
+                || previous_release_url
+                    .as_deref()
+                    .is_some_and(|previous| github_release_page_matches(previous, displayed_url)));
+        if release_url != displayed_url && !numeric_page_matches {
             return Err(PortcoveError::conflict(
                 "The selected release page changed. Check downloads again.",
             ));
@@ -1032,7 +1164,12 @@ impl PortcoveService {
         let destination_path = self.download_destination(request)?;
         let (repository, provider) = self.catalog_download_source(listing, provider)?;
         let artifact = provider
-            .candidate(repository.name(), &request.release_id, &request.asset_id)
+            .candidate(
+                repository.name(),
+                &request.release_id,
+                &request.asset_id,
+                listing.admitted_github_repository_id(),
+            )
             .await?;
         if request.extract_archive && !artifact.can_extract {
             return Err(PortcoveError::unsupported(
@@ -1196,6 +1333,7 @@ impl PortcoveService {
                 .try_lock_port(&request.port_id, "download-package")?;
             self.require_download_available(&request.port_id)?;
             let listing = self.catalog.listing(&request.port_id)?;
+            let github_repository_id = listing.admitted_github_repository_id();
             let repository = CatalogDownloadRepository::parse(
                 listing
                     .release_url
@@ -1234,8 +1372,7 @@ impl PortcoveService {
             }
             self.require_download_destination(stage.path())?;
             let mut listing = self.catalog.listing(&request.port_id)?.clone();
-            listing.media.retain(|asset| !asset.is_typed_igdb_scene());
-            crate::catalog::listings::strip_verified_sources(&mut listing);
+            crate::catalog::listings::strip_directory_only_retained_fields(&mut listing);
             let mut record = PendingSetupRecord {
                 format_version: if preview.artifact.release_id.github_id().is_some() {
                     1
@@ -1251,6 +1388,7 @@ impl PortcoveService {
                 archive_sha256: String::new(),
                 downloaded_at: String::new(),
                 reason: Some("Package download is in progress.".into()),
+                progress: None,
             };
             self.insert_catalog_download(
                 &record,
@@ -1266,15 +1404,20 @@ impl PortcoveService {
                         .known_catalog_artifact_hash(&request.port_id, &record.artifact)?
                         .unwrap_or_default(),
                 };
+                let (client, url) = provider.transport(
+                    repository.name(),
+                    &record.artifact,
+                    github_repository_id,
+                )?;
                 let artifact = crate::ReleaseAsset {
                     name: record.artifact.name.clone(),
-                    url: record.artifact.download_url.clone(),
+                    url,
                     size: record.artifact.size,
                     sha256: expected_sha256,
                 };
                 let source = stage.path().join("artifact.download");
                 Installer::download_with_client(
-                    &provider.client(repository.name(), &record.artifact)?,
+                    &client,
                     &artifact,
                     &source,
                     &operation,
@@ -1384,6 +1527,19 @@ impl PortcoveService {
         let json = encoded_download_record(record)?;
         let mut connection = self.library.connection()?;
         let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        // A download can prepare a replacement for an existing user-selected
+        // registration with this exact key. Only prevent a new second entry.
+        let has_existing_registration: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM external_runtime_registrations WHERE port_id=?1)",
+            [&record.port_id],
+            |row| row.get(0),
+        )?;
+        if !has_existing_registration {
+            Library::require_no_associated_personal_runtime_from_current(
+                &transaction,
+                &record.port_id,
+            )?;
+        }
         let occupied: bool = transaction.query_row(
             "SELECT EXISTS(SELECT 1 FROM installs WHERE port_id=?1)
             OR EXISTS(SELECT 1 FROM catalog_downloads WHERE port_id=?1)",
@@ -1506,6 +1662,9 @@ impl PortcoveService {
         }
         record.state = PendingSetupState::Downloaded;
         record.reason = None;
+        // Publication keeps the format earlier releases read; its stage is
+        // `artifact-obtained` on read. Format 3 waits for a later stage.
+        record.progress = None;
         let json = encoded_download_record(&record)?;
         require_download_record_capacity(&transaction, &record.port_id, &json)?;
         crate::durability::rename_noreplace(payload, &record.path)?;
@@ -1527,6 +1686,8 @@ impl PortcoveService {
         }
         transaction.commit()?;
         drop(stage);
+        // Report the stage a reader of the stored record sees.
+        stage::map_legacy_stage(&mut record);
         Ok(record)
     }
 
@@ -1562,18 +1723,30 @@ impl PortcoveService {
             Ok(bytes) => bytes,
             Err(_) => return Ok(false),
         };
-        let receipt: PublicationReceipt = match serde_json::from_slice(&bytes) {
-            Ok(receipt) => receipt,
-            Err(_) => return Ok(false),
+        Ok(receipt_bytes_match(stored, &bytes))
+    }
+
+    /// Whether the published folder still holds this attempt's receipt. Only
+    /// a missing, non-file, oversized, unreadable-as-a-receipt or different
+    /// receipt is `false`; a failure to read an existing receipt is returned
+    /// so the caller can retry instead of treating it as changed.
+    fn publication_receipt_still_matches(&self, stored: &StoredDownload) -> Result<bool> {
+        self.require_download_destination(&stored.record.path)?;
+        let path = stored.record.path.join(RECEIPT_NAME);
+        refuse_symlink_ancestors(&path)?;
+        match stage::retained_metadata(&path) {
+            Ok(metadata) if metadata.is_file() && metadata.len() <= 4096 => {}
+            Ok(_) => return Ok(false),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            Err(error) => return Err(error.into()),
+        }
+        let bytes = match crate::path::read_bounded_regular(&path, 4096) {
+            Ok(bytes) => bytes,
+            // The bounded reader refuses a non-file or grown receipt.
+            Err(error) if error.code == crate::ErrorCode::Verification => return Ok(false),
+            Err(error) => return Err(error),
         };
-        Ok(receipt
-            == PublicationReceipt {
-                format_version: 1,
-                pending_id: stored.record.id.clone(),
-                port_id: stored.record.port_id.clone(),
-                preview_sha256: stored.preview_sha256.clone(),
-                archive_sha256: stored.record.archive_sha256.clone(),
-            })
+        Ok(receipt_bytes_match(stored, &bytes))
     }
 
     pub(super) fn recover_catalog_downloads(&self) -> Result<()> {
@@ -1648,6 +1821,7 @@ impl PortcoveService {
         }
         // The destination and any retained private staging are deliberately not
         // traversed or deleted by this bookkeeping operation.
+        self.retry_personal_aliases_after_operation(Some(port_id));
         Ok(())
     }
 
@@ -1721,4 +1895,17 @@ impl PortcoveService {
             "This link does not belong to the saved setup.",
         ))
     }
+}
+
+fn receipt_bytes_match(stored: &StoredDownload, bytes: &[u8]) -> bool {
+    serde_json::from_slice::<PublicationReceipt>(bytes).is_ok_and(|receipt| {
+        receipt
+            == PublicationReceipt {
+                format_version: 1,
+                pending_id: stored.record.id.clone(),
+                port_id: stored.record.port_id.clone(),
+                preview_sha256: stored.preview_sha256.clone(),
+                archive_sha256: stored.record.archive_sha256.clone(),
+            }
+    })
 }

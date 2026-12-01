@@ -330,6 +330,11 @@ void test("observer output: complete observations count, other statuses stay uno
     fit([{ ...policy.listing_update, upstream_observation: legacy }]).disposition,
     "needs-bytes-worker",
   );
+  // A complete observation must bind its facts; without the digest it is incomplete.
+  const { facts_sha256: _digest, ...unbound } = policy.listing_update.upstream_observation;
+  const unboundFit = fit([{ ...policy.listing_update, upstream_observation: unbound }]);
+  assert.equal(unboundFit.observation, "incomplete");
+  assert.equal(unboundFit.disposition, "unobserved");
 
   const source = { repository: "owner/game", ports: [{ listing: observed }] };
   for (const [rule, status] of [
@@ -366,10 +371,11 @@ void test("observer output: complete observations count, other statuses stay uno
     ...asset,
     platform_hints: [],
   }));
-  assert.equal(
-    fit(withReleases([{ ...releases[0], assets: unhinted }])).disposition,
-    "missing-capability",
-  );
+  const unknownPlatform = fit(withReleases([{ ...releases[0], assets: unhinted }]));
+  assert.equal(unknownPlatform.observation, "complete");
+  assert.equal(unknownPlatform.disposition, "unobserved");
+  assert.match(unknownPlatform.reason, /desktop platform is unobserved/u);
+  assert.equal(fit(withReleases(releases)).disposition, "needs-bytes-worker");
 });
 
 void test("an accepted package player observation supplies data-only player facts", () => {

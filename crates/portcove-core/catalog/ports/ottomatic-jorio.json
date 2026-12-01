@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "ottomatic-jorio",
+    "project_url": "https://github.com/jorio/OttoMatic",
+    "name": "Otto Matic",
+    "summary": "Pangea Software’s Otto Matic 🤖",
+    "issue_number": 5649,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "otto-matic",
+      "evidence_urls": ["https://github.com/jorio/OttoMatic"],
+      "source_editions": []
+    },
+    "original_game_title": "Otto Matic",
+    "artwork": {
+      "game_id": 67426,
+      "cover_id": 128182,
+      "image_id": "co2qwm",
+      "image_sha256": "65bbbd9a41dc1782c73c5959cd76cfce7d6d5c6ebf06ce515a0b0b9af0f79692",
+      "game_slug": "otto-matic",
+      "match_kind": "underlying-game"
+    }
+  }
+}

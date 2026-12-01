@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "deadpool-thegh0sts",
+    "project_url": "https://github.com/thegh0sts/Deadpool-PS4-PORT",
+    "name": "Deadpool / Deadpool-PS4-PORT",
+    "summary": "Deadpool (PS4) native port for Windows — SacredFire/bbport runtime + shadPS4-derived Vulkan renderer",
+    "issue_number": 6628,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "deadpool",
+      "evidence_urls": ["https://github.com/thegh0sts/Deadpool-PS4-PORT"],
+      "source_editions": [
+        {
+          "id": "deadpool-playstation-4",
+          "title": "Deadpool (PlayStation 4)",
+          "system": "playstation-4",
+          "evidence_urls": ["https://github.com/thegh0sts/Deadpool-PS4-PORT"]
+        }
+      ]
+    },
+    "original_game_title": "Deadpool",
+    "artwork": {
+      "game_id": 1919,
+      "cover_id": 230415,
+      "image_id": "co4xsf",
+      "image_sha256": "962f0f41b356c8229666f02ecefb126169b55d779f0dfbfc2f3f7cbb2f960166",
+      "game_slug": "deadpool",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "hot-shots-golf-world-invitational",
+    "origin": {
+      "project_url": "https://github.com/finalpantasy/hot-shots-golf-ps3-recomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1462154408"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "finalpantasy-hot-shots-golf-ps3-recomp",
+    "project_url": "https://github.com/finalpantasy/hot-shots-golf-ps3-recomp",
+    "name": "Hot Shots Golf: World Invitational (PS3) / hot-shots-golf-ps3-recomp (finalpantasy)",
+    "summary": "Hot Shots Golf: World Invitational (Everybody's Golf 6 / Minna no Golf 6) PC port for Windows. Native PS3 static recompilation, no emulator. 4K, ultrawide, up to 240 FPS, HD textures, Ultimate Edition with English text and capsule machine unlocks. Bring your own game files.",
+    "issue_number": 8844,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "hot-shots-golf-world-invitational",
+      "evidence_urls": ["https://github.com/finalpantasy/hot-shots-golf-ps3-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Hot Shots Golf: World Invitational"
+  }
+}

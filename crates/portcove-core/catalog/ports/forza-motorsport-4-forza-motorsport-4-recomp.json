@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "forza-motorsport-4-forza-motorsport-4-recomp",
+    "project_url": "https://github.com/0herculabs/hl360-forza4",
+    "name": "Forza Motorsport 4 / Forza Motorsport 4 Native PC (0herculabs)",
+    "summary": "Forza Motorsport 4 native on PC",
+    "issue_number": 7171,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "forza-motorsport-4",
+      "evidence_urls": ["https://github.com/0herculabs/hl360-forza4"],
+      "source_editions": [
+        {
+          "id": "forza-motorsport-4-xbox-360-usa-rev-1",
+          "title": "Forza Motorsport 4 (Xbox 360, USA Rev. 1, Play Disc and Content Install Disc; XEX 0.0.0.14)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/0herculabs/hl360-forza4/blob/3b636188e5717fe09103df3b557ff6c25418ebda/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Forza Motorsport 4",
+    "artwork": {
+      "game_id": 3068,
+      "cover_id": 96228,
+      "image_id": "co2290",
+      "image_sha256": "28c56bd70440a6aebd4cc8ad448282b3c43178e1384b2180e9dea632fb610155",
+      "game_slug": "forza-motorsport-4",
+      "match_kind": "underlying-game"
+    }
+  }
+}

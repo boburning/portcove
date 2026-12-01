@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "alien-vs-predator-alien-vs-predator-recomp-omegakatana92",
+    "project_url": "https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-",
+    "name": "Alien vs. Predator (CPS2) / omegakatana92",
+    "summary": "Native PC port of Alien vs. Predator (Capcom, 1994, CPS-2 arcade), made by static recompilation with cps2recomp. Bring your own ROM set; not affiliated with Capcom.",
+    "issue_number": 5951,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "alien-vs-predator",
+      "evidence_urls": [
+        "https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-",
+        "https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-/blob/77bdf72bab468d4d94d4cd41174d192a78fafe4b/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "alien-vs-predator-cps2-avsp",
+          "title": "Alien vs. Predator (CPS-2 Europe 940520, avsp)",
+          "system": "capcom-cps-2",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Alien-vs-Predator-arcade-Recomp-/blob/77bdf72bab468d4d94d4cd41174d192a78fafe4b/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Alien vs. Predator",
+    "artwork": {
+      "game_id": 13679,
+      "cover_id": 120224,
+      "image_id": "co2krk",
+      "image_sha256": "cbf8936cad25945fd10b997916370d33bc9c90cf1e9919b29c893eaeceaa1396",
+      "game_slug": "alien-vs-predator--1",
+      "match_kind": "underlying-game"
+    }
+  }
+}

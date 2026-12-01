@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "saintiron82-macross30-ps3-japan-ps3recomp-windows",
+    "project_url": "https://github.com/saintiron82/macross30-releases",
+    "name": "Macross 30: Voices across the Galaxy (PS3 Japan) / saintiron82 PS3Recomp Windows release",
+    "summary": "Macross 30 local-build launcher and verified distribution packages. Original game ISO required.",
+    "issue_number": 4682,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "macross-30-voices-across-the-galaxy",
+      "evidence_urls": ["https://github.com/saintiron82/macross30-releases"],
+      "source_editions": []
+    },
+    "original_game_title": "Macross 30: Voices across the Galaxy",
+    "artwork": {
+      "game_id": 79292,
+      "cover_id": 473303,
+      "image_id": "coa57b",
+      "image_sha256": "7ecf8c3401feb98e4a25d3e38c997c80b427419217b0dd2bf7ce376af7f9a063",
+      "game_slug": "macross-30-voices-across-the-galaxy",
+      "match_kind": "underlying-game"
+    }
+  }
+}

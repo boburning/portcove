@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "teenage-mutant-ninja-turtles-iv-turtles-in-time-tmnt-iv-turtles-in-time-pc-recomp-emanuelcnjunior",
+    "project_url": "https://github.com/emanuelcnjunior/TMNT-IV-Turtles-in-Time-PC-Recomp",
+    "name": "Teenage Mutant Ninja Turtles IV: Turtles in Time / TMNT-IV-Turtles-in-Time-PC-Recomp",
+    "summary": "Teenage Mutant Ninja Turtles IV -Turtles in Time (PC Recomp)",
+    "issue_number": 8680,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "teenage-mutant-ninja-turtles-iv-turtles-in-time",
+      "evidence_urls": ["https://github.com/emanuelcnjunior/TMNT-IV-Turtles-in-Time-PC-Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Teenage Mutant Ninja Turtles IV: Turtles in Time",
+    "artwork": {
+      "game_id": 14697,
+      "cover_id": 362699,
+      "image_id": "co7ruz",
+      "image_sha256": "2bbbc43d06b8f72d1acfa6e95ac2d658a9ef76bac4dd35222fbde76100ee3204",
+      "game_slug": "teenage-mutant-ninja-turtles-iv-turtles-in-time",
+      "match_kind": "underlying-game"
+    }
+  }
+}

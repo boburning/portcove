@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "donkey-kong-country-3-mpolizel-recompiled",
+    "project_url": "https://github.com/mpolizel/DK3SNESRecomp",
+    "name": "Donkey Kong Country 3",
+    "summary": "Donkey Kong 3 SNES Recompilation",
+    "issue_number": 5504,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "donkey-kong-country-3",
+      "evidence_urls": ["https://github.com/mpolizel/DK3SNESRecomp"],
+      "source_editions": [
+        {
+          "id": "donkey-kong-country-3-super-nintendo",
+          "title": "Donkey Kong Country 3 (Super Nintendo)",
+          "system": "super-nintendo",
+          "evidence_urls": ["https://github.com/mpolizel/DK3SNESRecomp"]
+        }
+      ]
+    },
+    "original_game_title": "Donkey Kong Country 3",
+    "artwork": {
+      "game_id": 1094,
+      "cover_id": 94883,
+      "image_id": "co217n",
+      "image_sha256": "f4e13f77be3f1695208fb6de7e5ad3cc902e95e75505315bf183d1373d29648c",
+      "game_slug": "donkey-kong-country-3-dixie-kong-s-double-trouble",
+      "match_kind": "underlying-game"
+    }
+  }
+}

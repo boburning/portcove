@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tekrantgaming-cartoon-network-racing-recompiled",
+    "project_url": "https://github.com/TekRantGaming/cartoon-network-racing-recompiled",
+    "name": "Cartoon Network Racing (PS2) / TekRantGaming PS2Recomp",
+    "summary": "Native PC port of Cartoon Network Racing (PlayStation 2, USA and Europe) via static recompilation, with the TRG launcher: 16:9, up to 4K, up to 165 FPS. Bring your own disc.",
+    "issue_number": 4123,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "cartoon-network-racing",
+      "evidence_urls": ["https://github.com/TekRantGaming/cartoon-network-racing-recompiled"],
+      "source_editions": [
+        {
+          "id": "cartoon-network-racing-playstation-2",
+          "title": "Cartoon Network Racing (PlayStation 2)",
+          "system": "playstation-2",
+          "evidence_urls": ["https://github.com/TekRantGaming/cartoon-network-racing-recompiled"]
+        }
+      ]
+    },
+    "original_game_title": "Cartoon Network Racing",
+    "artwork": {
+      "game_id": 2785,
+      "cover_id": 110599,
+      "image_id": "co2dc7",
+      "image_sha256": "9043bae7d8bba460a2a644a0976c8a7f3eb47f9b32c1dff380833b0cac62a426",
+      "game_slug": "cartoon-network-racing",
+      "match_kind": "underlying-game"
+    }
+  }
+}

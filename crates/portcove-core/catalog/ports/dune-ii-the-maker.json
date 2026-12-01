@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dune-ii-the-maker",
+    "project_url": "https://github.com/stefanhendriks/Dune-II---The-Maker",
+    "name": "Dune II / The Maker",
+    "summary": "A remake of the classic Dune 2 - The Building of a Dynasty (by Westwood Studios) with several enhancements. Like: higher screenresolutions, zooming, multiselect, skirmish play, etc.",
+    "issue_number": 5670,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "dune-ii",
+      "evidence_urls": ["https://github.com/stefanhendriks/Dune-II---The-Maker"],
+      "source_editions": []
+    },
+    "original_game_title": "Dune II",
+    "artwork": {
+      "game_id": 86,
+      "cover_id": 227952,
+      "image_id": "co4vw0",
+      "image_sha256": "cb25d42a8639c7aacaa27f3d6da453412e74f9dccda5df71123b5cb1b44c09f9",
+      "game_slug": "dune-ii-the-building-of-a-dynasty",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "fast-fusion",
+    "origin": {
+      "project_url": "https://github.com/STS78721/SlowSeparation",
+      "repository": {
+        "host": "github.com",
+        "id": "1453195654"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "fast-fusion-sts78721-slowseparation",
+    "project_url": "https://github.com/STS78721/SlowSeparation",
+    "name": "Fast Fusion (Switch 2) / SlowSeparation",
+    "summary": "Setup wizard that builds a native Windows recompilation of Fast Fusion (Switch 2) locally from your own game dump.",
+    "issue_number": 8722,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "fast-fusion",
+      "evidence_urls": ["https://github.com/STS78721/SlowSeparation"],
+      "source_editions": []
+    },
+    "original_game_title": "Fast Fusion"
+  }
+}

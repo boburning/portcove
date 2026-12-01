@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tmcleroy-soulcalibur2-xbox-recomp",
+    "project_url": "https://github.com/tmcleroy/soulcalibur2-recomp",
+    "name": "Soulcalibur II (original Xbox USA) / tmcleroy Soulcalibur2 Recomp",
+    "summary": "Soulcalibur II (Xbox) as a native port for macOS, Linux/Steam Deck and Windows, with Link and Heihachi from your own discs",
+    "issue_number": 4266,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "soulcalibur-ii",
+      "evidence_urls": ["https://github.com/tmcleroy/soulcalibur2-recomp"],
+      "source_editions": [
+        {
+          "id": "soulcalibur-ii-xbox",
+          "title": "Soulcalibur II (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/tmcleroy/soulcalibur2-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Soulcalibur II",
+    "artwork": {
+      "game_id": 227989,
+      "cover_id": 282480,
+      "image_id": "co61yo",
+      "image_sha256": "006c0d740a26690765e77f75e8022cded21b893fe46652d53bdea8f2bfb0f0f8",
+      "game_slug": "soulcalibur-ii--3",
+      "match_kind": "underlying-game"
+    }
+  }
+}

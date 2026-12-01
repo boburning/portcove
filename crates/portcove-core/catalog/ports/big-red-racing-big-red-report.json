@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "big-red-racing-big-red-report",
+    "project_url": "https://github.com/BigRedReport/bigredreport",
+    "name": "Big Red Racing / Big Red Report",
+    "summary": "Big Red Racing PC Port",
+    "issue_number": 5762,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "big-red-racing",
+      "evidence_urls": ["https://github.com/BigRedReport/bigredreport"],
+      "source_editions": []
+    },
+    "original_game_title": "Big Red Racing",
+    "artwork": {
+      "game_id": 19233,
+      "cover_id": 114053,
+      "image_id": "co2g05",
+      "image_sha256": "98d45c386b084ed054c34442aae8e52e051506461b13ae5620500301ead71cc9",
+      "game_slug": "big-red-racing",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "strife-delphidoom",
+    "project_url": "https://github.com/jval1972/DelphiDoom",
+    "name": "Strife / DelphiDoom (jval1972)",
+    "summary": "Source port of Doom, Heretic, Hexen and Strife developed in Delphi",
+    "issue_number": 7333,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "strife",
+      "evidence_urls": ["https://github.com/jval1972/DelphiDoom"],
+      "source_editions": []
+    },
+    "original_game_title": "Strife",
+    "artwork": {
+      "game_id": 5570,
+      "cover_id": 128897,
+      "image_id": "co2rgh",
+      "image_sha256": "77463b86f8c9aaae3fdc649eb9b5ae6b772e909cb57f868cff80adcaec65ccb2",
+      "game_slug": "strife",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/readme.txt#L68"
+    ]
+  }
+}

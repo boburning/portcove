@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "star-wars-shadows-of-the-empire-shadows-recomp",
+    "project_url": "https://github.com/sp00nznet/shadows-recomp",
+    "name": "Star Wars: Shadows of the Empire / Shadows Recomp",
+    "summary": "Star Wars: Shadows of the Empire (1997 PC), statically recompiled with pcrecomp: modern controls, F10 menu, widescreen",
+    "issue_number": 5854,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "star-wars-shadows-of-the-empire",
+      "evidence_urls": ["https://github.com/sp00nznet/shadows-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Star Wars: Shadows of the Empire",
+    "artwork": {
+      "game_id": 164,
+      "cover_id": 101011,
+      "image_id": "co25xv",
+      "image_sha256": "1dd963ff17ff5fb846f44a7215c9ee73662bd9991aad4bd3110b8284920677e9",
+      "game_slug": "star-wars-shadows-of-the-empire",
+      "match_kind": "underlying-game"
+    }
+  }
+}

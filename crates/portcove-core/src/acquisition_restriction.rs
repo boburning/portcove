@@ -17,6 +17,8 @@ const MAX_SCOPE_VALUES: usize = 64;
 
 /// Core's explanation when a hold names an identity this operation can never
 /// prove, such as the release package of an extracted folder.
+const HELD_FOR_REVIEW: &str = "This operation is held for review.";
+
 pub(crate) const UNVERIFIABLE_IDENTITY: &str = "Install through Portcove to verify the release archive. An extracted folder cannot prove which release package it came from.";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -31,7 +33,8 @@ pub struct AcquisitionRestriction {
     /// Descriptive; required for a hold and refused for a permit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<RestrictionReason>,
-    /// Player-facing explanation; required for a hold and refused for a permit.
+    /// Authored explanation, shown by the CLI and in Desktop's technical
+    /// details; required for a hold and refused for a permit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub explanation: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -271,6 +274,59 @@ pub enum RestrictionReason {
     LegacyUnclassified,
 }
 
+/// How far a download hold reaches for one listing on this device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum DownloadHoldExtent {
+    /// Every fresh download of this listing is held, on every platform.
+    Listing,
+    /// Every fresh download of this listing is held on this device's platform.
+    Platform,
+    /// Fresh downloads are held except for exact packages a permit names.
+    ReviewedPackagesOnly,
+    /// Downloads of exact releases are held; other releases can be offered.
+    Releases,
+    /// Downloads of exact packages are held; other packages can be offered.
+    Packages,
+}
+
+/// The download hold that applies to one listing on this device. Presentation
+/// only: it grants nothing, and every offer and download repeats the full check.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DownloadHoldSummary {
+    pub extent: DownloadHoldExtent,
+    /// Core withholds the whole download offer on this device. A scoped hold
+    /// leaves other releases or packages to the offer's own checks.
+    pub offer_withheld: bool,
+    pub reason: RestrictionReason,
+    /// The authored explanation of the deciding hold: supporting evidence for
+    /// details, not a player summary.
+    pub explanation: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tracking_issue: Option<u64>,
+}
+
+impl DownloadHoldSummary {
+    fn of(restriction: &AcquisitionRestriction, extent: DownloadHoldExtent) -> Self {
+        Self {
+            extent,
+            offer_withheld: matches!(
+                extent,
+                DownloadHoldExtent::Listing | DownloadHoldExtent::Platform
+            ),
+            reason: restriction
+                .reason
+                .unwrap_or(RestrictionReason::LegacyUnclassified),
+            explanation: restriction
+                .explanation
+                .clone()
+                .unwrap_or_else(|| HELD_FOR_REVIEW.into()),
+            tracking_issue: restriction.tracking_issue,
+        }
+    }
+}
+
 /// Descriptive condition for reconsidering a decision. Never evaluated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
@@ -318,6 +374,9 @@ pub(crate) struct RestrictionSubject<'a> {
     pub artifact: Knowledge<SubjectArtifact<'a>>,
     pub input: Knowledge<&'a str>,
     pub component: Knowledge<&'a RestrictedComponent>,
+    /// Release selection: an exact-artifact permit can cancel a hold for a
+    /// known release with unknown bytes only when it names that release.
+    selection: bool,
 }
 
 impl<'a> RestrictionSubject<'a> {
@@ -331,7 +390,16 @@ impl<'a> RestrictionSubject<'a> {
             artifact: Knowledge::Deferred,
             input: Knowledge::Deferred,
             component: Knowledge::Deferred,
+            selection: false,
         }
+    }
+
+    /// A release choice before its bytes are known. Unlike an offer, an
+    /// exact-artifact permit for another release never counts as a possible
+    /// match, so a whole hold stays on releases no permit names.
+    pub(crate) const fn at_selection(mut self) -> Self {
+        self.selection = true;
+        self
     }
 
     /// The last gate before bytes are used: nothing is deferred any more, so a
@@ -414,7 +482,7 @@ impl RestrictionOutcome {
             self.decision
                 .as_ref()
                 .and_then(|(decision, _)| decision.explanation.clone())
-                .unwrap_or_else(|| "This operation is held for review.".into()),
+                .unwrap_or_else(|| HELD_FOR_REVIEW.into()),
         )
     }
 
@@ -533,6 +601,91 @@ impl EffectiveRestrictions {
         outcome.is_held().then_some(outcome)
     }
 
+    /// The download hold that applies on `platform`, the device's own when
+    /// known. A hold that withholds the offer wins; otherwise the broadest hold
+    /// that still reaches part of this platform's downloads is reported.
+    pub(crate) fn download_hold_on(
+        &self,
+        platform: Option<Platform>,
+    ) -> Option<DownloadHoldSummary> {
+        use DownloadHoldExtent as E;
+        let mut subject = RestrictionSubject::deferred(RestrictedOperation::Download);
+        if let Some(platform) = platform {
+            subject = subject.on(platform);
+        }
+        let outcome = self.evaluate(&subject);
+        if outcome.is_held() {
+            let (decision, _) = outcome.decision.as_ref()?;
+            let extent = if decision.scope.platforms.is_empty() {
+                E::Listing
+            } else {
+                E::Platform
+            };
+            return Some(DownloadHoldSummary::of(decision, extent));
+        }
+        let holds = self
+            .managed
+            .iter()
+            .chain(&self.listing)
+            .filter(|restriction| {
+                restriction.effect == RestrictionEffect::Hold
+                    && restriction
+                        .operations
+                        .contains(&RestrictedOperation::Download)
+                    && (restriction.scope.platforms.is_empty()
+                        || platform.is_some_and(|p| restriction.scope.platforms.contains(&p)))
+            })
+            .collect::<Vec<_>>();
+        let find = |extent: E, matches: fn(&RestrictionScope) -> bool| {
+            holds
+                .iter()
+                .find(|restriction| matches(&restriction.scope))
+                .map(|restriction| DownloadHoldSummary::of(restriction, extent))
+        };
+        // A broader hold that does not withhold the offer is one a more
+        // specific permit may still cancel.
+        find(E::ReviewedPackagesOnly, |scope| {
+            scope.releases.is_empty() && scope.artifacts.is_empty()
+        })
+        .or_else(|| {
+            find(E::Releases, |scope| {
+                !scope.releases.is_empty() && scope.artifacts.is_empty()
+            })
+        })
+        .or_else(|| find(E::Packages, |scope| !scope.artifacts.is_empty()))
+    }
+
+    /// The hold that keeps one known release from being chosen for download on
+    /// `platform` before its bytes are known, or `None` when some package of it
+    /// may still be offered. Presentation and selection only: the offer and
+    /// the final check on the bytes repeat the full decision.
+    pub(crate) fn release_download_hold(
+        &self,
+        platform: Platform,
+        release: &str,
+    ) -> Option<DownloadHoldSummary> {
+        use DownloadHoldExtent as E;
+        let mut subject = RestrictionSubject::deferred(RestrictedOperation::Download)
+            .on(platform)
+            .at_selection();
+        subject.release = Knowledge::Known(release);
+        let outcome = self.evaluate(&subject);
+        if !outcome.is_held() {
+            return None;
+        }
+        let (decision, _) = outcome.decision.as_ref()?;
+        let extent = if !decision.scope.releases.is_empty() {
+            E::Releases
+        } else if self.has_scoped_permit(RestrictedOperation::Download) {
+            E::ReviewedPackagesOnly
+        } else if decision.scope.platforms.is_empty() {
+            E::Listing
+        } else {
+            E::Platform
+        };
+        Some(DownloadHoldSummary::of(decision, extent))
+    }
+
     /// Exact artifacts a permit names for this operation and platform.
     pub(crate) fn permitted_artifacts(
         &self,
@@ -554,6 +707,16 @@ impl EffectiveRestrictions {
                     }
             })
             .flat_map(|restriction| &restriction.scope.artifacts)
+    }
+
+    /// The normal repository default can be a different game when this listing
+    /// holds all downloads except later reviewed files.
+    pub(crate) fn prefers_reviewed_listing_downloads(&self) -> bool {
+        self.listing.iter().any(|rule| {
+            rule.effect == RestrictionEffect::Hold
+                && rule.operations.contains(&RestrictedOperation::Download)
+                && rule.scope.is_whole()
+        }) && self.has_scoped_permit(RestrictedOperation::Download)
     }
 
     /// Whether some permit for this operation names exact releases or artifacts.
@@ -683,14 +846,26 @@ fn fit(restriction: &AcquisitionRestriction, subject: &RestrictionSubject<'_>) -
         phase,
         |v, r| v == r,
     ))
-    .and(dimension(
-        &scope.artifacts,
-        subject.artifact,
-        hold,
-        phase,
-        // An unnamed subject satisfies a named hold, never a named permit.
-        |v, a| v.names(a.version, a.sha256, a.asset_name, hold),
-    ))
+    .and(
+        match (subject.selection, hold, subject.artifact, subject.release) {
+            // An artifact fixes its release, so a permit naming only other
+            // releases cannot match this one once its bytes are known.
+            (true, false, Knowledge::Deferred, Knowledge::Known(release))
+                if !scope.artifacts.is_empty()
+                    && !scope.artifacts.iter().any(|v| v.version == release) =>
+            {
+                Fit::No
+            }
+            _ => dimension(
+                &scope.artifacts,
+                subject.artifact,
+                hold,
+                phase,
+                // An unnamed subject satisfies a named hold, never a named permit.
+                |v, a| v.names(a.version, a.sha256, a.asset_name, hold),
+            ),
+        },
+    )
     // No Core path resolves inputs or components yet, so even an offer
     // cannot defer them: a hold on them fails closed, a permit never matches.
     .and(dimension(
@@ -1135,4 +1310,4 @@ pub(crate) fn validate_transition(
 
 #[cfg(test)]
 #[path = "acquisition_restriction_tests.rs"]
-mod acquisition_restriction_tests;
+pub(crate) mod acquisition_restriction_tests;

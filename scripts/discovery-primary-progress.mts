@@ -1,4 +1,4 @@
-import { discoveryCheckpointBytes } from "./discovery-checkpoint.mts";
+import { discoveryCheckpointEnvelope } from "./discovery-checkpoint.mts";
 import { GitHubApiError, nextLink } from "./github-operation.mts";
 import type { Octokit } from "@octokit/core";
 
@@ -39,7 +39,6 @@ interface Progress {
   reads: Read[];
   validation_cursor: number;
 }
-const maximumBytes = discoveryCheckpointBytes;
 const freshnessMs = 12 * 3600000;
 const canRecordAbsentFile = (endpoint: string) =>
   /\/(?:readme\?ref=[a-f0-9]{40}$|contents\/\.recomp\.json\?ref=)/u.test(endpoint);
@@ -118,7 +117,7 @@ export class DiscoveryPrimaryReads {
     this.persist();
   }
   private persist() {
-    if (Buffer.byteLength(JSON.stringify(this.journal.entries)) > maximumBytes)
+    if (Buffer.byteLength(JSON.stringify(this.journal.entries)) > discoveryCheckpointEnvelope())
       throw new Error("Research continuation exceeds the bounded journal byte envelope");
     try {
       this.journal.persist();
@@ -176,7 +175,7 @@ export class DiscoveryPrimaryReads {
       const candidate = { ...this.state, reads: [...this.state.reads, read] };
       if (
         Buffer.byteLength(JSON.stringify({ ...this.journal.entries, [this.key]: candidate })) >
-        maximumBytes
+        discoveryCheckpointEnvelope()
       )
         throw new Error("Research continuation exceeds the bounded journal byte envelope");
       this.state.reads.push(read);
@@ -251,6 +250,7 @@ export function discoveryNextPage(
   first: string,
   current: string,
   repositoryId?: number,
+  fixedParameters: readonly string[] = [],
 ) {
   const raw = header(response, "link");
   if (raw) {
@@ -294,7 +294,14 @@ export function discoveryNextPage(
     candidate.searchParams.getAll("page").length !== 1 ||
     candidate.searchParams.getAll("per_page").length !== 1 ||
     candidate.searchParams.get("per_page") !== base.searchParams.get("per_page") ||
-    [...candidate.searchParams.keys()].some((key) => !["page", "per_page"].includes(key)) ||
+    fixedParameters.some(
+      (key) =>
+        candidate.searchParams.getAll(key).length !== 1 ||
+        candidate.searchParams.get(key) !== base.searchParams.get(key),
+    ) ||
+    [...candidate.searchParams.keys()].some(
+      (key) => !["page", "per_page", ...fixedParameters].includes(key),
+    ) ||
     !page ||
     !/^[1-9]\d*$/u.test(page) ||
     !Number.isSafeInteger(Number(page)) ||

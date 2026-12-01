@@ -1,0 +1,43 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "need-for-speed-iii-hot-pursuit-opennfs",
+    "project_url": "https://github.com/OpenNFS/OpenNFS",
+    "name": "Need for Speed III: Hot Pursuit / OpenNFS (OpenNFS)",
+    "summary": "OpenNFS reads some assets from the documented original game data. Its parser and gameplay are still in development.",
+    "issue_number": 6859,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "need-for-speed-iii-hot-pursuit",
+      "evidence_urls": ["https://github.com/OpenNFS/OpenNFS"],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+          ],
+          "system": "pc",
+          "title": "Need for Speed III: Hot Pursuit (PC)",
+          "id": "need-for-speed-iii-hot-pursuit-pc"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/OpenNFS/OpenNFS/blob/dcd9197033272f8be307a839105e74185809f9f9/README.md#L18-L36"
+          ],
+          "system": "playstation",
+          "title": "Need for Speed III: Hot Pursuit (PlayStation game data)",
+          "id": "need-for-speed-iii-hot-pursuit-playstation"
+        }
+      ]
+    },
+    "original_game_title": "Need for Speed III: Hot Pursuit",
+    "artwork": {
+      "game_id": 92,
+      "cover_id": 93643,
+      "image_id": "co2097",
+      "image_sha256": "edfb275397b71a8625b3b1cfd107fb6368de0e9934b9914fe4b64b3ed6edd199",
+      "game_slug": "need-for-speed-iii-hot-pursuit",
+      "match_kind": "underlying-game"
+    }
+  }
+}

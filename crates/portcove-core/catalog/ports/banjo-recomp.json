@@ -63,7 +63,16 @@
           ]
         }
       ]
-    }
+    },
+    "mod_portals": [
+      {
+        "id": "recomplauncher-gamebanana",
+        "site": "community_site",
+        "name": "GameBanana",
+        "url": "https://gamebanana.com/games/24169",
+        "instructions": "RecompLauncher installs this port's mods from this GameBanana section. Check that a mod supports this port before you use it."
+      }
+    ]
   },
   "n64_recomp_persistence_v1": true,
   "integration": {

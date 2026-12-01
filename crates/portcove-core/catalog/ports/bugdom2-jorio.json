@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "bugdom2-jorio",
+    "project_url": "https://github.com/jorio/Bugdom2",
+    "name": "Bugdom 2",
+    "summary": "Pangea Software’s Bugdom 2 for modern systems 🦗",
+    "issue_number": 5643,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "bugdom-2",
+      "evidence_urls": ["https://github.com/jorio/Bugdom2"],
+      "source_editions": []
+    },
+    "original_game_title": "Bugdom 2",
+    "artwork": {
+      "game_id": 94750,
+      "cover_id": 309706,
+      "image_id": "co6myy",
+      "image_sha256": "c0033068ac925f6c86782f3eee3afb550d2f9e5cd4a3c7efaec6e8f87d32f72d",
+      "game_slug": "bugdom-2",
+      "match_kind": "underlying-game"
+    }
+  }
+}

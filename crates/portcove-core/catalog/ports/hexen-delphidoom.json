@@ -1,0 +1,24 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "hexen-delphidoom",
+    "project_url": "https://github.com/jval1972/DelphiDoom",
+    "name": "Hexen / DelphiDoom (jval1972)",
+    "summary": "Source port of Doom, Heretic, Hexen and Strife developed in Delphi",
+    "issue_number": 7334,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "hexen",
+      "evidence_urls": ["https://github.com/jval1972/DelphiDoom"],
+      "source_editions": []
+    },
+    "original_game_title": "Hexen"
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/readme.txt#L3"
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "trev82usa-lamborghini-static-recomp",
+    "project_url": "https://github.com/trev82usa/Lamborghini-static-recomp",
+    "name": "Lamborghini (original Xbox) / Lamborghini-static-recomp (trev82usa)",
+    "summary": "Native Linux port of Rage's unreleased Xbox racer Lamborghini via static recompilation (xboxrecomp). Bring your own game files.",
+    "issue_number": 8922,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "lamborghini",
+      "evidence_urls": ["https://github.com/trev82usa/Lamborghini-static-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Lamborghini",
+    "artwork": {
+      "game_id": 201970,
+      "cover_id": 491036,
+      "image_id": "coaivw",
+      "image_sha256": "b27383e914bd1e2870d904336f7cab035154f6635b6ff668d7223bc8c1fc2be8",
+      "game_slug": "lamborghini",
+      "match_kind": "underlying-game"
+    }
+  }
+}

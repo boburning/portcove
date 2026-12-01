@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "alexbeav-wwf-war-zone-recomp",
+    "project_url": "https://github.com/alexbeavs-ps1-ports/wwf-war-zone-recomp",
+    "name": "WWF War Zone / Alexbeavs PSXRecomp",
+    "summary": "Static recompilation of WWF War Zone (PlayStation). Owned-input kit: you supply your own disc and BIOS.",
+    "issue_number": 6658,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "wwf-war-zone",
+      "evidence_urls": ["https://github.com/alexbeavs-ps1-ports/wwf-war-zone-recomp"],
+      "source_editions": [
+        {
+          "id": "wwf-war-zone-playstation",
+          "title": "WWF War Zone (PlayStation)",
+          "system": "playstation",
+          "evidence_urls": ["https://github.com/alexbeavs-ps1-ports/wwf-war-zone-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "WWF War Zone",
+    "artwork": {
+      "game_id": 3645,
+      "cover_id": 136596,
+      "image_id": "co2xec",
+      "image_sha256": "9700197daa1431f072cf23ced0e470146abf88f603510d37cc6b4a536eaaf538",
+      "game_slug": "wwf-war-zone",
+      "match_kind": "underlying-game"
+    }
+  }
+}

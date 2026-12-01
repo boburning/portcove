@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "resident-evil-cvx-camybiohazard",
+    "project_url": "https://github.com/camybiohazard/Project-Veronica",
+    "name": "Resident Evil Code Veronica X / camybiohazard Project Veronica",
+    "summary": "Enhanced RE CVX port/recompilation including enhanced rendering options",
+    "issue_number": 5600,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "resident-evil-code-veronica-x",
+      "evidence_urls": ["https://github.com/camybiohazard/Project-Veronica"],
+      "source_editions": []
+    },
+    "original_game_title": "Resident Evil Code: Veronica X",
+    "artwork": {
+      "game_id": 24369,
+      "cover_id": 134779,
+      "image_id": "co2vzv",
+      "image_sha256": "116af5d59a8459585ff058f9eb5185abeaa3dd06c6365927827d6ba719e66e6c",
+      "game_slug": "resident-evil-code-veronica-x",
+      "match_kind": "underlying-game"
+    }
+  }
+}

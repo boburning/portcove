@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "drakolordx7-pokopia-switch2-nxrecomp",
+    "project_url": "https://github.com/drakolordx7/pokopia-recomp",
+    "name": "Pokemon Pokopia (Switch 2 v2.0.1a) / drakolordx7 Pokopia Recomp",
+    "summary": "Static recompilation of Pokemon Pokopia for Windows. Requires your own copy of the original game.",
+    "issue_number": 4272,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-pokopia",
+      "evidence_urls": ["https://github.com/drakolordx7/pokopia-recomp"],
+      "source_editions": [
+        {
+          "id": "pokemon-pokopia-nintendo-switch-2",
+          "title": "Pokémon Pokopia (Nintendo Switch 2)",
+          "system": "nintendo-switch-2",
+          "evidence_urls": [
+            "https://www.nintendo.com/en-gb/Games/Nintendo-Switch-2-games/Pokemon-Pokopia-2915161.html",
+            "https://github.com/drakolordx7/switch2-recomp/blob/5339bf85b05e84c34a7f18d8a43db1de1f1692b2/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Pokémon Pokopia",
+    "artwork": {
+      "game_id": 366893,
+      "cover_id": 528579,
+      "image_id": "cobbur",
+      "image_sha256": "36ed729eb15e78049e724d66964d27b014d539773e4b8a1d6cee9c9e0010befe",
+      "game_slug": "pokemon-pokopia",
+      "match_kind": "underlying-game"
+    }
+  }
+}

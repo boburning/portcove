@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "medal-of-honor-ps1-pal-europe-cr1tika7-mohrecomp",
+    "project_url": "https://github.com/Cr1TiKa7/MOHRecomp",
+    "name": "Medal of Honor (PS1 PAL Europe) / Cr1TiKa7 MOHRecomp",
+    "summary": "Static recompilation of Medal of Honor (PAL) for Windows, Linux and macOS.",
+    "issue_number": 5442,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "medal-of-honor",
+      "evidence_urls": ["https://github.com/Cr1TiKa7/MOHRecomp"],
+      "source_editions": [
+        {
+          "id": "medal-of-honor-playstation",
+          "title": "Medal of Honor (PlayStation)",
+          "system": "playstation",
+          "evidence_urls": ["https://github.com/Cr1TiKa7/MOHRecomp"]
+        }
+      ]
+    },
+    "original_game_title": "Medal of Honor",
+    "artwork": {
+      "game_id": 1307,
+      "cover_id": 127137,
+      "image_id": "co2q3l",
+      "image_sha256": "68f0022eee941c4178a898d579f94d29b08c3fec2d57676ca7c59b8ab052b35d",
+      "game_slug": "medal-of-honor--2",
+      "match_kind": "underlying-game"
+    }
+  }
+}

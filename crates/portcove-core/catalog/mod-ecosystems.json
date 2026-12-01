@@ -1,0 +1,284 @@
+{
+  "format_version": 1,
+  "families": [
+    {
+      "id": "idgames",
+      "members": "Classic Doom-engine source ports that load PWAD and DeHackEd content for Doom, Doom II, Final Doom, Heretic, Hexen or Strife. Not Doom 3, the RPG games, Heretic II, Hexen II or console conversions.",
+      "portals": [
+        {
+          "id": "family-idgames",
+          "site": "community_site",
+          "name": "/idgames archive",
+          "url": "https://www.doomworld.com/idgames/",
+          "instructions": "The Doom community's /idgames archive holds levels and mods for Doom-engine games. Check that a WAD supports this port and game before you use it."
+        }
+      ]
+    },
+    {
+      "id": "quaddicted",
+      "members": "Single-player Quake 1 engines that load custom maps and mods with -game. Not QuakeWorld clients, Quake II or later, or console conversions.",
+      "portals": [
+        {
+          "id": "family-quaddicted",
+          "site": "community_site",
+          "name": "Quaddicted",
+          "url": "https://www.quaddicted.com/db/v2/",
+          "instructions": "Quaddicted lists single-player Quake maps and mods with their engine requirements. Check that a release supports this port before you use it."
+        }
+      ]
+    },
+    {
+      "id": "contentdb",
+      "members": "Luanti and engines that read its ContentDB.",
+      "portals": [
+        {
+          "id": "family-contentdb",
+          "site": "community_site",
+          "name": "ContentDB",
+          "url": "https://content.luanti.org/",
+          "instructions": "Luanti's catalog of games, mods and texture packs. You can also install them from Luanti's Content tab."
+        }
+      ]
+    },
+    {
+      "id": "vcmi-repository",
+      "members": "VCMI, whose launcher installs mods from this repository index.",
+      "portals": [
+        {
+          "id": "family-vcmi-repository",
+          "site": "community_site",
+          "name": "VCMI mod repository",
+          "url": "https://github.com/vcmi/vcmi-mods-repository",
+          "instructions": "The mod index VCMI's launcher installs from. Use the launcher's Mods tab to install them."
+        }
+      ]
+    },
+    {
+      "id": "bananas",
+      "members": "OpenTTD and its forks that use OpenTTD's online content service.",
+      "portals": [
+        {
+          "id": "family-bananas",
+          "site": "community_site",
+          "name": "BaNaNaS",
+          "url": "https://bananas.openttd.org/",
+          "instructions": "OpenTTD's add-on content service. You can also download content in the game from Check Online Content."
+        }
+      ]
+    },
+    {
+      "id": "openra-resource-center",
+      "members": "OpenRA.",
+      "portals": [
+        {
+          "id": "family-openra-resource-center",
+          "site": "community_site",
+          "name": "OpenRA Resource Center",
+          "url": "https://resource.openra.net/",
+          "instructions": "Maps shared by the OpenRA community."
+        }
+      ]
+    },
+    {
+      "id": "openrct2-plugins",
+      "members": "OpenRCT2.",
+      "portals": [
+        {
+          "id": "family-openrct2-plugins",
+          "site": "community_site",
+          "name": "OpenRCT2 plug-ins",
+          "url": "https://openrct2plugins.org/",
+          "instructions": "An unofficial directory of OpenRCT2 plug-ins. Check that a plug-in supports your OpenRCT2 version before you use it."
+        }
+      ]
+    },
+    {
+      "id": "morrowind",
+      "members": "Reimplementations that load mods made for the original The Elder Scrolls III: Morrowind.",
+      "portals": [
+        {
+          "id": "family-morrowind-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/morrowind/mods",
+          "instructions": "Mods made for the original Morrowind. Support in OpenMW can be hit-and-miss; check a mod's OpenMW compatibility before you use it."
+        },
+        {
+          "id": "family-morrowind-modding-openmw",
+          "site": "community_site",
+          "name": "Modding OpenMW",
+          "url": "https://modding-openmw.com/",
+          "instructions": "Community guides and mod lists tested with OpenMW."
+        }
+      ]
+    },
+    {
+      "id": "fallout-2",
+      "members": "Reimplementations that load mods made for the original Fallout 2.",
+      "portals": [
+        {
+          "id": "family-fallout-2-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/fallout2/mods",
+          "instructions": "Mods made for the original Fallout 2. Total conversions are partially supported, and mods that need Sfall features may not work."
+        }
+      ]
+    },
+    {
+      "id": "fallout-new-vegas",
+      "members": "Reimplementations that load ESP and ESM mods made for the original Fallout: New Vegas.",
+      "portals": [
+        {
+          "id": "family-fallout-new-vegas-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/newvegas/mods",
+          "instructions": "Mods made for the original Fallout: New Vegas. Check that a mod supports this port, especially script extender mods."
+        }
+      ]
+    },
+    {
+      "id": "gta-iii",
+      "members": "Reimplementations that load asset mods made for the original Grand Theft Auto III.",
+      "portals": [
+        {
+          "id": "family-gta-iii-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/gta3/mods",
+          "instructions": "Mods made for the original Grand Theft Auto III. Most asset mods work; code mods such as ASI, CLEO or limit adjusters do not."
+        }
+      ]
+    },
+    {
+      "id": "gta-vice-city",
+      "members": "Reimplementations that load asset mods made for the original Grand Theft Auto: Vice City.",
+      "portals": [
+        {
+          "id": "family-gta-vice-city-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/grandtheftautovicecity/mods",
+          "instructions": "Mods made for the original Grand Theft Auto: Vice City. Most asset mods work; code mods such as ASI, CLEO or limit adjusters do not."
+        }
+      ]
+    },
+    {
+      "id": "jedi-outcast",
+      "members": "Engines that load mods made for the original Star Wars Jedi Knight II: Jedi Outcast.",
+      "portals": [
+        {
+          "id": "family-jedi-outcast-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/star-wars-jedi-knight-ii-jedi-outcast/mods",
+          "instructions": "Mods and maps made for the original Jedi Outcast. Check that a mod supports this port before you use it."
+        }
+      ]
+    },
+    {
+      "id": "quake-iii-arena",
+      "members": "Engines that load mods and maps made for the original Quake III Arena.",
+      "portals": [
+        {
+          "id": "family-quake-iii-arena-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/quake-iii-arena/mods",
+          "instructions": "Mods made for the original Quake III Arena. Check that a mod supports this engine before you use it."
+        },
+        {
+          "id": "family-quake-iii-arena-lvlworld",
+          "site": "community_site",
+          "name": "LvL",
+          "url": "https://lvlworld.com/",
+          "instructions": "Maps for Quake III Arena, with reviews and downloads."
+        }
+      ]
+    },
+    {
+      "id": "cnc-generals",
+      "members": "Reimplementations that load mods made for the original Command & Conquer: Generals and Zero Hour.",
+      "portals": [
+        {
+          "id": "family-cnc-generals-zero-hour-moddb",
+          "site": "mod_db",
+          "name": "Mod DB: Zero Hour",
+          "url": "https://www.moddb.com/games/cc-generals-zero-hour/mods",
+          "instructions": "Mods made for the original Zero Hour. Check that a mod supports this port before you use it."
+        },
+        {
+          "id": "family-cnc-generals-base-moddb",
+          "site": "mod_db",
+          "name": "Mod DB: Generals",
+          "url": "https://www.moddb.com/games/cc-generals/mods",
+          "instructions": "Mods made for the original Generals. Check that a mod supports this port before you use it."
+        }
+      ]
+    },
+    {
+      "id": "elite-force",
+      "members": "Engines that run Elite Force Holomatch multiplayer and its mods.",
+      "portals": [
+        {
+          "id": "family-elite-force-moddb",
+          "site": "mod_db",
+          "name": "Mod DB",
+          "url": "https://www.moddb.com/games/star-trek-voyager-elite-force/mods",
+          "instructions": "Multiplayer (Holomatch) mods made for the original Elite Force with the Quake III SDK. Single-player mods do not run in this engine."
+        }
+      ]
+    },
+    {
+      "id": "kenshi",
+      "members": "Clients that load mods made with the original Kenshi Forgotten Construction Set.",
+      "portals": [
+        {
+          "id": "family-kenshi-nexus",
+          "site": "nexus_mods",
+          "name": "Nexus Mods",
+          "url": "https://www.nexusmods.com/games/kenshi/mods",
+          "instructions": "Kenshi mods made with the Forgotten Construction Set. Mods that need DLL plug-ins may not work."
+        }
+      ]
+    }
+  ],
+  "formats": [
+    {
+      "id": "dolphin-texture-pack",
+      "name": "Dolphin texture packs",
+      "instructions": "GameBanana's section for the original game. This port loads texture packs made for the Dolphin emulator. Other kinds of mods there may not work."
+    },
+    {
+      "id": "switch-layeredfs",
+      "name": "Switch RomFS mods",
+      "instructions": "GameBanana's section for the original game. This port loads RomFS (LayeredFS) mods made for the Switch and its emulators. Other kinds of mods there may not work."
+    },
+    {
+      "id": "pcsx2-texture-pack",
+      "name": "PCSX2 texture packs",
+      "instructions": "GameBanana's section for the original game. This port loads texture packs made for the PCSX2 emulator. Other kinds of mods there may not work."
+    },
+    {
+      "id": "ppsspp-texture-pack",
+      "name": "PPSSPP texture packs",
+      "instructions": "GameBanana's section for the original game. This port loads texture packs made for the PPSSPP emulator. Other kinds of mods there may not work."
+    },
+    {
+      "id": "cemu-graphic-pack",
+      "name": "Cemu graphic packs",
+      "instructions": "GameBanana's section for the original game. This port loads graphic packs made for the Cemu emulator. Other kinds of mods there may not work."
+    },
+    {
+      "id": "duckstation-texture-pack",
+      "name": "DuckStation texture packs",
+      "instructions": "GameBanana's section for the original game. This port loads texture packs made for the DuckStation emulator. Other kinds of mods there may not work."
+    },
+    {
+      "id": "citra-texture-pack",
+      "name": "Citra texture packs",
+      "instructions": "GameBanana's section for the original game. This port loads texture packs made for the Citra and Azahar emulators. Other kinds of mods there may not work."
+    }
+  ]
+}

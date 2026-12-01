@@ -7,6 +7,7 @@ import { useAppTranslation } from "../localization";
 import { errorText } from "../view-model";
 import { Button } from "./ui/button";
 import { requestStandingSetup } from "../features/game-file-discovery/use-standing-setup";
+import { NextAttemptTime, waitingRetry } from "../features/game-file-discovery/next-attempt";
 
 const choices: readonly PortIntentMode[] = [
   "discover_only",
@@ -53,7 +54,7 @@ function BoundSetupIntentChoice({ portId, generation, installed = false }: Props
   const [reading, setReading] = useState(true);
   const [readFailed, setReadFailed] = useState(false);
   const [readRequest, setReadRequest] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState<PortIntentMode>();
   const [error, setError] = useState<string>();
   // This context owns serialized reads and writes until its bound view unmounts.
   const owner = useRef({ active: true, pending: true });
@@ -98,12 +99,13 @@ function BoundSetupIntentChoice({ portId, generation, installed = false }: Props
   };
 
   const current: PortIntentMode = intent?.mode ?? "discover_only";
-  const controlsDisabled = !loaded || reading || readFailed || busy;
+  const busy = saving !== undefined;
+  const unavailable = !loaded || reading || readFailed;
   const choose = async (mode: PortIntentMode) => {
     const scope = owner.current;
     if (!scope.active || scope.pending || !loaded || readFailed) return;
     scope.pending = true;
-    setBusy(true);
+    setSaving(mode);
     setError(undefined);
     try {
       const saved = await desktopApi.setPortIntent(portId, mode, generation);
@@ -113,62 +115,30 @@ function BoundSetupIntentChoice({ portId, generation, installed = false }: Props
       if (scope.active) setError(errorText(value));
     } finally {
       scope.pending = false;
-      if (scope.active) setBusy(false);
+      if (scope.active) setSaving(undefined);
     }
   };
 
   return (
     <fieldset className="mt-6 grid min-w-0 gap-2 text-sm wrap-anywhere" aria-busy={busy || reading}>
       <legend className="text-base">{t("intent.legend")}</legend>
-      {choices
-        .map((mode) => ({ mode, ...choiceCopy(t, mode) }))
-        .map((choice) => (
-          <label key={choice.mode} className="flex cursor-pointer items-start gap-3">
-            <input
-              className="shrink-0"
-              aria-label={choice.label}
-              aria-describedby={`${name}-${choice.mode}`}
-              type="radio"
-              name={name}
-              value={choice.mode}
-              checked={loaded && current === choice.mode}
-              disabled={controlsDisabled}
-              onChange={() => void choose(choice.mode)}
-            />
-            <span>
-              <strong>{choice.label}</strong>
-              <span id={`${name}-${choice.mode}`} className="block text-pc-muted-foreground">
-                {choice.detail}
-              </span>
-            </span>
-          </label>
-        ))}
+      <SetupIntentRadios
+        t={t}
+        name={name}
+        confirmed={loaded ? current : undefined}
+        unavailable={unavailable}
+        saving={saving}
+        choose={(mode) => void choose(mode)}
+      />
       {!loaded && reading && !readFailed && <p role="status">{t("intent.reading")}</p>}
-      {intent?.explicitly_uninstalled_at && !installed && (
-        <div>
-          <p>{t("intent.uninstalled")}</p>
-          {current !== "discover_only" && current !== "ignored" && (
-            <Button
-              data-focusable
-              variant="outline"
-              disabled={controlsDisabled}
-              onClick={() => void choose(current)}
-            >
-              {t("intent.useAgain", { choice: choiceCopy(t, current).label })}
-            </Button>
-          )}
-        </div>
-      )}
-      {intent?.failure && (
-        <p>
-          {/* Core's failure text is exact, never interpolated. */}
-          <Trans
-            t={t}
-            i18nKey="intent.failed"
-            components={{ reason: <bdi>{intent.failure}</bdi> }}
-          />
-        </p>
-      )}
+      <RemovedInstallChoice
+        t={t}
+        intent={intent}
+        installed={installed}
+        disabled={unavailable || busy}
+        choose={(mode) => void choose(mode)}
+      />
+      <SetupIntentFailure t={t} intent={intent} />
       {error && <p role="alert">{error}</p>}
       {(readFailed || readRequest > 0) && (
         <Button
@@ -183,5 +153,121 @@ function BoundSetupIntentChoice({ portId, generation, installed = false }: Props
         </Button>
       )}
     </fieldset>
+  );
+}
+
+function RemovedInstallChoice({
+  t,
+  intent,
+  installed,
+  disabled,
+  choose,
+}: {
+  t: TFunction<"gameFiles">;
+  intent: PortIntent | undefined;
+  installed: boolean;
+  disabled: boolean;
+  choose: (mode: PortIntentMode) => void;
+}) {
+  if (!intent?.explicitly_uninstalled_at || installed) return null;
+  const mode = intent.mode;
+  return (
+    <div>
+      <p>{t("intent.uninstalled")}</p>
+      {mode !== "discover_only" && mode !== "ignored" && (
+        <Button
+          data-focusable
+          variant="outline"
+          disabled={disabled}
+          onClick={({ currentTarget }) => {
+            // Reusing the choice may remove this button on successful readback.
+            if (document.activeElement === currentTarget) {
+              currentTarget
+                .closest("fieldset")
+                ?.querySelector<HTMLInputElement>('input[type="radio"]:checked')
+                ?.focus();
+            }
+            choose(mode);
+          }}
+        >
+          {t("intent.useAgain", { choice: choiceCopy(t, mode).label })}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function SetupIntentRadios({
+  t,
+  name,
+  confirmed,
+  unavailable,
+  saving,
+  choose,
+}: {
+  t: TFunction<"gameFiles">;
+  name: string;
+  confirmed: PortIntentMode | undefined;
+  unavailable: boolean;
+  saving: PortIntentMode | undefined;
+  choose: (mode: PortIntentMode) => void;
+}) {
+  return choices.map((mode) => {
+    const { label, detail } = choiceCopy(t, mode);
+    const savingThisChoice = saving === mode;
+    return (
+      <label key={mode} className="flex cursor-pointer items-start gap-3">
+        <input
+          className="shrink-0"
+          aria-label={label}
+          aria-describedby={`${name}-${mode}`}
+          type="radio"
+          name={name}
+          value={mode}
+          checked={confirmed === mode}
+          disabled={unavailable || (saving !== undefined && !savingThisChoice)}
+          aria-disabled={savingThisChoice || undefined}
+          onClick={(event) => {
+            // Native disabling blurs this radio. Keep it focusable and block activation.
+            if (savingThisChoice) event.preventDefault();
+          }}
+          onChange={() => choose(mode)}
+        />
+        <span>
+          <strong>{label}</strong>
+          <span id={`${name}-${mode}`} className="block text-pc-muted-foreground">
+            {detail}
+          </span>
+        </span>
+      </label>
+    );
+  });
+}
+
+function SetupIntentFailure({
+  t,
+  intent,
+}: {
+  t: TFunction<"gameFiles">;
+  intent: PortIntent | undefined;
+}) {
+  if (!intent?.failure) return null;
+  // Keep Core's failure text exact. Only a lasting failure waits for an input change.
+  const reason = <bdi>{intent.failure}</bdi>;
+  const retry = intent.temporary_retry;
+  return (
+    <p>
+      {waitingRetry(retry) ? (
+        <Trans
+          t={t}
+          i18nKey="intent.failedTemporaryNext"
+          components={{ reason, time: <NextAttemptTime at={retry.retry_after} /> }}
+        />
+      ) : retry ? (
+        <Trans t={t} i18nKey="intent.failedTemporary" components={{ reason }} />
+      ) : (
+        <Trans t={t} i18nKey="intent.failed" components={{ reason }} />
+      )}
+    </p>
   );
 }

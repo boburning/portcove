@@ -48,6 +48,25 @@ struct Progress {
 
 impl Progress {
     fn error(&self, error: PortcoveError) -> PortcoveError {
+        // A definition that needs a newer engine is recorded with the same
+        // eligibility its availability assessment reports, so the refusal
+        // reads as "needs a newer Portcove" for this subject only.
+        let error = if crate::definition_capabilities::requires_newer_engine(&error) {
+            let eligibility = crate::DefinitionEligibility::escalate(
+                crate::DefinitionEligibilityReason::EngineCapabilityRequired,
+            );
+            error
+                .detail(
+                    "definition_eligibility_outcome",
+                    wire_name(eligibility.outcome),
+                )
+                .detail(
+                    "definition_eligibility_reason",
+                    wire_name(eligibility.reason),
+                )
+        } else {
+            error
+        };
         error
             .detail("definition_refresh_phase", self.phase)
             .detail("definition_policy_changed", self.policy_changed.to_string())
@@ -56,6 +75,14 @@ impl Progress {
                 self.launch_assessment_changed.to_string(),
             )
     }
+}
+
+// Unit enum variants always serialize as their snake_case wire name.
+fn wire_name(value: impl Serialize) -> String {
+    serde_json::to_value(value)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_owned))
+        .unwrap_or_default()
 }
 
 impl PortcoveService {
@@ -72,7 +99,28 @@ impl PortcoveService {
     ) -> Result<DefinitionRefresh> {
         let root = provisioning::installed_compiled_root(self.library())?;
         let transport = super::super::DefinitionHttpsTransport::new(source)?;
-        refresh(self, source, stable_id, root, transport, emit).await
+        refresh(self, source, stable_id, None, root, transport, emit).await
+    }
+
+    pub(in crate::definition_repository) async fn refresh_definition_for_game(
+        &self,
+        source: &DefinitionRepositorySource,
+        stable_id: &str,
+        original_game_id: &str,
+        emit: impl FnMut(OperationEvent),
+    ) -> Result<DefinitionRefresh> {
+        let root = provisioning::installed_compiled_root(self.library())?;
+        let transport = super::super::DefinitionHttpsTransport::new(source)?;
+        refresh(
+            self,
+            source,
+            stable_id,
+            Some(original_game_id),
+            root,
+            transport,
+            emit,
+        )
+        .await
     }
 }
 
@@ -80,6 +128,7 @@ async fn refresh<T: Transport + Send + Sync + 'static>(
     service: &PortcoveService,
     source: &DefinitionRepositorySource,
     stable_id: &str,
+    original_game_id: Option<&str>,
     root: &[u8],
     transport: T,
     mut emit: impl FnMut(OperationEvent),
@@ -155,6 +204,20 @@ async fn refresh<T: Transport + Send + Sync + 'static>(
                     .await?,
             )
         };
+        if let (Some(original_game_id), Some(candidate)) = (original_game_id, &candidate) {
+            progress.phase = "listing_setup_identity";
+            let projection = candidate.inspect_catalog_projection("official", stable_id)?;
+            let port = projection.catalog().port(stable_id)?;
+            let original = port
+                .presentation
+                .as_ref()
+                .and_then(|presentation| presentation.original_game.as_ref());
+            if !original.is_some_and(|original| original.id == original_game_id) {
+                return Err(PortcoveError::verification(
+                    "the published setup no longer matches this listing's original game",
+                ));
+            }
+        }
         operation.begin_publication()?;
         admit(
             service.library(),
@@ -471,6 +534,41 @@ fn scheduled_subjects<T>(known: &[T], day: u64) -> impl Iterator<Item = &T> {
 }
 
 #[cfg(test)]
+pub(crate) async fn refresh_fixture<T: Transport + Send + Sync + 'static>(
+    service: &PortcoveService,
+    source: &DefinitionRepositorySource,
+    stable_id: &str,
+    root: &[u8],
+    transport: T,
+    emit: impl FnMut(OperationEvent),
+) -> Result<DefinitionRefresh> {
+    provisioning::installed_fixture_root(service.library(), root)?;
+    refresh(service, source, stable_id, None, root, transport, emit).await
+}
+
+#[cfg(test)]
+pub(crate) async fn refresh_linked_fixture<T: Transport + Send + Sync + 'static>(
+    service: &PortcoveService,
+    source: &DefinitionRepositorySource,
+    stable_id: &str,
+    original_game_id: &str,
+    root: &[u8],
+    transport: T,
+) -> Result<DefinitionRefresh> {
+    provisioning::installed_fixture_root(service.library(), root)?;
+    refresh(
+        service,
+        source,
+        stable_id,
+        Some(original_game_id),
+        root,
+        transport,
+        |_| {},
+    )
+    .await
+}
+
+#[cfg(test)]
 mod scheduled_subject_tests {
     use super::*;
 
@@ -525,17 +623,4 @@ mod scheduled_subject_tests {
             }
         }
     }
-}
-
-#[cfg(test)]
-pub(crate) async fn refresh_fixture<T: Transport + Send + Sync + 'static>(
-    service: &PortcoveService,
-    source: &DefinitionRepositorySource,
-    stable_id: &str,
-    root: &[u8],
-    transport: T,
-    emit: impl FnMut(OperationEvent),
-) -> Result<DefinitionRefresh> {
-    provisioning::installed_fixture_root(service.library(), root)?;
-    refresh(service, source, stable_id, root, transport, emit).await
 }

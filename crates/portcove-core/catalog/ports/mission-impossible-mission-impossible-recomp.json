@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mission-impossible-mission-impossible-recomp",
+    "project_url": "https://github.com/nickallevato/mi_n64_exe",
+    "name": "Mission: Impossible / Mission: Impossible Recompiled (nickallevato)",
+    "summary": "Static recompilation of Mission: Impossible (Nintendo 64) for Linux. Requires your own copy of the original game.",
+    "issue_number": 7246,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "mission-impossible",
+      "evidence_urls": [
+        "https://github.com/nickallevato/mi_n64_exe",
+        "https://github.com/nickallevato/mi_n64_exe/blob/1ccbcb0b571aa2e702a598d728a1f43081d24c9f/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "mission-impossible-nintendo-64-usa",
+          "title": "Mission: Impossible (Nintendo 64, USA)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/nickallevato/mi_n64_exe/blob/1ccbcb0b571aa2e702a598d728a1f43081d24c9f/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Mission: Impossible",
+    "artwork": {
+      "game_id": 3123,
+      "cover_id": 323673,
+      "image_id": "co6xqx",
+      "image_sha256": "4f670300374fdb589ccb29d22b9eb31f9510f4540fb6f446f6707fb9d36be231",
+      "game_slug": "mission-impossible",
+      "match_kind": "underlying-game"
+    }
+  }
+}

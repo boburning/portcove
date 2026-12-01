@@ -1,4 +1,5 @@
 import { desktopApi } from "../api";
+import { useLastPlayedLabel } from "../features/library/last-played";
 import {
   CurrentGamePlayControl,
   currentGamePlayKey,
@@ -18,9 +19,10 @@ import { IdentityIcon } from "../features/identity/IdentityIcon";
 import { identityStyle } from "../features/identity/identity-style";
 import { ListingMaintenanceFacts } from "../features/browsing/ListingMaintenanceFacts";
 import { UpstreamActivityFacts } from "../features/browsing/UpstreamActivityFacts";
+import { ProjectStarsFacts } from "../features/browsing/ProjectStars";
 import { gameFilesPresentation } from "../features/port-actions/browse-presentation";
 import { CurrentStateSummary, ManagementRow } from "./ui/patterns";
-import { DetailLayout } from "./DetailLayout";
+import { DetailLayout, type RevealDetailSection } from "./DetailLayout";
 import { ChoiceSelect } from "./ChoiceSelect";
 import { SetupStatement, UpdateNoticePreferences, type DetailOrganization } from "./DetailChoices";
 import {
@@ -51,7 +53,15 @@ import { ArtworkControls } from "./Artwork";
 import { GameHeroFramingPreview } from "./GameHero";
 import type { ApplyBackupAction } from "./BackupReview";
 import { ReleaseChannelControl } from "./ReleaseChannel";
-import { useContext, useEffect, useRef, useState, type RefObject, type ReactNode } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+  type ReactNode,
+} from "react";
 import {
   type LucideIcon,
   AlertTriangle,
@@ -71,6 +81,8 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  History,
+  Layers,
   ShieldCheck,
   Wrench,
 } from "lucide-react";
@@ -119,9 +131,13 @@ import { BackupHistory } from "./BackupHistory";
 import { PortableSaves } from "./PortableSaves";
 import { ProtectionSummary } from "./ProtectionSummary";
 import { GameSettingsControl } from "./GameSettingsControl";
+import type { ReportSettingsDraft, SettingsDraftSummary } from "./GameSettingsPanel";
 import { ExternalModPortals } from "./ExternalModPortals";
+import { UpstreamModSupportNote } from "../features/browsing/UpstreamModSupport";
+import { currentUpstreamModSupport } from "../features/browsing/upstream-mod-support";
 import { JakModsBrowser } from "./JakModsBrowser";
 import { GithubModHandoff, ModSetupsControl, type ModPlayState } from "./ModSetupsControl";
+import { ReadOnlyModProviderBrowser, reviewedProviderChoices } from "./ModProviderBrowser";
 import { readModSetupInventory } from "../features/mod-setups/read-mod-setup-inventory";
 import type { BackupReadState } from "../features/backups/use-port-backups";
 import { GameUpdateControl, UpdatePolicyControl } from "./GameUpdates";
@@ -529,7 +545,7 @@ function detailBodyAvailability(
   return { directInstall, initialSection };
 }
 
-function DetailBody(model: {
+type DetailBodyModel = {
   backLabel?: string | undefined;
   favoriteControl?: ReactNode;
   managementSupplement?: ReactNode;
@@ -582,77 +598,129 @@ function DetailBody(model: {
   outputApplying: (applying: boolean) => void;
   actions: DetailActions;
   openLibraryStorage?: (() => void) | undefined;
-}) {
-  const { busy } = model;
-  const managedPreparation = needsManagedPreparation(model.port, model.installed, model.status);
-  const external = usesExternalRuntimeRoute(model.port, model.status);
-  const { t: tMods } = useAppTranslation("gameSettings");
+};
+
+function useDetailModAvailability(model: DetailBodyModel, external: boolean) {
   const activeInstall = model.status?.active?.id;
-  const modsKey = `${model.libraryGeneration}:${model.port.id}:${activeInstall}`;
+  const modsKey = JSON.stringify([
+    model.libraryGeneration,
+    model.port.id,
+    activeInstall,
+    model.port.mod_provider_bindings,
+  ]);
   const [modSupport, setModSupport] = useState<{
     key: string;
     supported: boolean | "unavailable";
     github?: Pick<
       import("../types").ModSetupsView,
-      "github_release_url" | "github_native_import_offered" | "external_mod_portals"
+      | "github_release_url"
+      | "github_native_import_offered"
+      | "external_mod_portals"
+      | "mod_portal_preferences"
+      | "provider"
+      | "providers"
     >;
   }>();
   const [communitySource, setCommunitySource] = useState<{ key: string; url: string }>();
   const mayHaveCommunitySource = model.port.adapter === "upstream-managed-setup";
   useEffect(() => {
     if (!mayHaveCommunitySource) return;
-    let current = true;
+    const lifetime = new AbortController();
     void desktopApi.jakModsSetupUrl(model.port.id, model.libraryGeneration).then(
       (url) => {
-        if (current) setCommunitySource(url ? { key: modsKey, url } : undefined);
+        if (!lifetime.signal.aborted) setCommunitySource(url ? { key: modsKey, url } : undefined);
       },
       () => {
-        if (current) setCommunitySource(undefined);
+        if (!lifetime.signal.aborted) setCommunitySource(undefined);
       },
     );
-    return () => {
-      current = false;
-    };
+    return () => lifetime.abort();
   }, [mayHaveCommunitySource, model.port.id, model.libraryGeneration, modsKey]);
-  const hasCommunitySource = mayHaveCommunitySource && communitySource?.key === modsKey;
+  const communitySourceUrl =
+    mayHaveCommunitySource && communitySource?.key === modsKey ? communitySource.url : undefined;
   const [modSupportRetry, retryModSupport] = useState(0);
-  const [observedModPlay, setModPlay] = useState<ModPlayState>();
-  const modPlay =
-    observedModPlay?.port === model.port.id &&
-    observedModPlay.generation === model.libraryGeneration
-      ? observedModPlay
-      : undefined;
-  const [reviewFromPlay, requestModReview] = useState(0);
+  const signedPortalFacts = model.displayPort?.listing?.mod_portals;
   useEffect(() => {
-    let current = true;
+    const lifetime = new AbortController();
     const managed = !external && Boolean(activeInstall);
     const read = managed
       ? readModSetupInventory(model.port.id, model.libraryGeneration)
       : desktopApi.modSetups(model.port.id, model.libraryGeneration, true);
     void read
       .then((view) => {
-        if (current)
+        if (!lifetime.signal.aborted)
           setModSupport({ key: modsKey, supported: managed && view.supported, github: view });
       })
       .catch(async () => {
-        if (!managed || !current) return;
+        if (!managed || lifetime.signal.aborted) return;
         setModSupport({ key: modsKey, supported: "unavailable" });
         try {
           const view = await desktopApi.modSetups(model.port.id, model.libraryGeneration, true);
-          if (current) setModSupport({ key: modsKey, supported: "unavailable", github: view });
+          if (!lifetime.signal.aborted)
+            setModSupport({ key: modsKey, supported: "unavailable", github: view });
         } catch {
           // Keep the managed inventory error and its retry action.
         }
       });
-    return () => {
-      current = false;
-    };
-  }, [external, activeInstall, model.port.id, model.libraryGeneration, modsKey, modSupportRetry]);
+    return () => lifetime.abort();
+  }, [
+    external,
+    activeInstall,
+    model.port.id,
+    model.libraryGeneration,
+    modsKey,
+    modSupportRetry,
+    signedPortalFacts,
+    model.port.mod_sources,
+  ]);
   const modState = modSupport?.key === modsKey ? modSupport : undefined;
   const currentModSupport = modState?.supported;
   const modsAvailable = !external && Boolean(activeInstall) && currentModSupport === true;
   const githubSource = modState?.github;
-  const externalModPortals = githubSource?.external_mod_portals ?? [];
+  const providerSources = reviewedProviderChoices(githubSource);
+  return {
+    modsKey,
+    modsAvailable,
+    currentModSupport,
+    retryModSupport,
+    githubSource,
+    providerSources,
+    communitySourceUrl,
+  };
+}
+
+function DetailBody(model: DetailBodyModel) {
+  const { busy } = model;
+  const managedPreparation = needsManagedPreparation(model.port, model.installed, model.status);
+  const external = usesExternalRuntimeRoute(model.port, model.status);
+  const { t: tMods } = useAppTranslation("gameSettings");
+  const modAvailability = useDetailModAvailability(model, external);
+  const { modsKey, modsAvailable, currentModSupport, retryModSupport } = modAvailability;
+  const [observedModPlay, setModPlay] = useState<{
+    key: string;
+    state: ModPlayState | undefined;
+  }>();
+  const reportModPlay = useCallback(
+    (state: ModPlayState | undefined) => setModPlay({ key: modsKey, state }),
+    [modsKey],
+  );
+  const modPlay = observedModPlay?.key === modsKey ? observedModPlay.state : undefined;
+  const [drafts, setDrafts] = useState(
+    () => new Map<string, SettingsDraftSummary & { scope: string }>(),
+  );
+  const reportDraft = useCallback<ReportSettingsDraft>(
+    (id, summary) => {
+      setDrafts((previous) => {
+        const next = new Map(previous);
+        if (summary) next.set(id, { ...summary, scope: modsKey });
+        else next.delete(id);
+        return next;
+      });
+    },
+    [modsKey],
+  );
+  const settingsDrafts = [...drafts.values()].filter(({ scope }) => scope === modsKey);
+  const [reviewFromPlay, requestModReview] = useState(0);
   const routePresentation = setupRoutePresentation(
     model.displayPort ?? { ...model.port, definition: model.port },
     model.status,
@@ -677,6 +745,7 @@ function DetailBody(model: {
       ? installedPlayPresentation(true, detailHeaderTrial(model), model.pendingSetup).label
       : undefined;
   const operations = useOperationPresentation();
+  const lastPlayed = useLastPlayedLabel(model.status?.last_launched_at);
   const launchReadiness = presentPortAction(
     operations,
     model.port.id,
@@ -732,69 +801,18 @@ function DetailBody(model: {
       installation={
         model.installReadbackRequired ? "" : detailInstallationLabel(model.status, directInstall)
       }
-      action={(reveal) =>
-        model.installReadbackRequired ? null : model.installed && model.launchReady ? (
-          <div className="detail-hero-primary grid justify-items-end gap-1">
-            <DetailHeaderAction
-              {...{
-                model,
-                busy: modPlay?.busy && modsAvailable ? tMods("mods.browse.installing") : busy,
-              }}
-            />
-            {modsAvailable && modPlay && (
-              <>
-                <span className="min-w-0 text-xs [overflow-wrap:anywhere] text-pc-muted-foreground">
-                  <Trans
-                    t={tMods}
-                    i18nKey="mods.workspace.playUses"
-                    components={{ name: <bdi>{modPlay.name}</bdi> }}
-                  />
-                </span>
-                {modPlay.pending > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={modPlay.busy || Boolean(busy)}
-                    onClick={() => {
-                      reveal("mods");
-                      requestModReview((request) => request + 1);
-                    }}
-                  >
-                    {tMods("mods.workspace.review")}
-                  </Button>
-                )}
-              </>
-            )}
-          </div>
-        ) : (
-          <Button
-            data-focusable
-            variant={
-              model.state.checkAgain && model.checkAgain && !setupRoutes.promoteAlternative && !busy
-                ? "outline"
-                : "primary"
-            }
-            size="lg"
-            aria-label={`${setupActionLabel}: ${gameIdentityLabel(model.port)}`}
-            disabled={Boolean(busy)}
-            onClick={() => {
-              reveal(
-                "files",
-                setupRoutes.promoteAlternative
-                  ? "detail-self-service-setup"
-                  : "detail-game-actions",
-                external || setupRoutes.promoteAlternative
-                  ? undefined
-                  : ".primary-actions button:not(:disabled):not([aria-disabled=true]), .preparation-control button:not(:disabled)",
-              );
-              if (directInstall) void model.actions.reviewInstall();
-            }}
-          >
-            {setupActionLabel}
-            <Icon glyph={ArrowRight} />
-          </Button>
-        )
-      }
+      lastPlayed={lastPlayed}
+      action={(reveal) => (
+        <DetailHeroPrimaryAction
+          model={model}
+          reveal={reveal}
+          modPlay={modsAvailable ? modPlay : undefined}
+          setupActionLabel={setupActionLabel}
+          directInstall={directInstall}
+          external={external}
+          promoteAlternative={setupRoutes.promoteAlternative}
+        />
+      )}
       attention={(reveal) => (
         <>
           {model.installed && (
@@ -830,58 +848,260 @@ function DetailBody(model: {
           <DetailAttention model={model} setupRoutes={setupRoutes} reveal={reveal} />
         </>
       )}
+      stagedChanges={(reveal, selected) => (
+        <PendingChangeReview
+          key={modsKey}
+          settings={settingsDrafts}
+          modPlay={modsAvailable ? modPlay : undefined}
+          // The Mods section docks its own staged changes.
+          modsDocked={selected === "mods"}
+          busy={Boolean(busy)}
+          reviewMods={() => {
+            reveal("mods", modPlay?.review?.headingId);
+            if (!modPlay?.review?.open) requestModReview((request) => request + 1);
+          }}
+          reviewSettings={({ formId, canReview }) =>
+            reveal("configuration", formId, canReview ? "[data-settings-file-review]" : undefined)
+          }
+        />
+      )}
     >
       {(reveal, currentSection) => ({
         overview: <DetailOverviewSection model={model} />,
         files: <DetailFilesSection {...{ model, managedPreparation }} />,
-        ...(modsAvailable ||
-        hasCommunitySource ||
-        githubSource?.github_release_url ||
-        externalModPortals.length > 0
-          ? {
-              mods: (
-                <>
-                  <ExternalModPortals
-                    portals={externalModPortals}
-                    port={model.port.id}
-                    generation={model.libraryGeneration}
-                  />
-                  {hasCommunitySource && (
-                    <JakModsBrowser
-                      setupUrl={communitySource.url}
-                      key={`community-${modsKey}`}
-                      portId={model.port.id}
-                      generation={model.libraryGeneration}
-                    />
-                  )}
-                  {modsAvailable ? (
-                    <ModSetupsControl
-                      key={modsKey}
-                      portId={model.port.id}
-                      generation={model.libraryGeneration}
-                      libraryRoot={model.libraryRoot}
-                      busy={Boolean(busy)}
-                      openGameFiles={() => reveal("files")}
-                      active={currentSection === "mods"}
-                      onPlayState={setModPlay}
-                      reviewFromPlay={reviewFromPlay}
-                      onAppliedFromPlay={() => reveal("overview")}
-                    />
-                  ) : githubSource?.github_release_url ? (
-                    <GithubModHandoff view={githubSource} />
-                  ) : null}
-                </>
-              ),
-            }
-          : {}),
+        ...detailModsSection(modAvailability, {
+          model,
+          active: currentSection === "mods",
+          reveal,
+          reportModPlay,
+          reviewFromPlay,
+        }),
         saves: <DetailSavesSection {...{ model, external }} />,
         ...(model.status?.active && !external
-          ? { configuration: <DetailConfigurationSection model={model} /> }
+          ? {
+              configuration: <DetailConfigurationSection model={model} reportDraft={reportDraft} />,
+            }
           : {}),
         versions: <DetailVersionsSection {...{ model, external }} />,
         manage: <DetailManageSection {...{ model, external, reveal, previewActions }} />,
       })}
     </DetailLayout>
+  );
+}
+
+function detailModsSection(
+  availability: ReturnType<typeof useDetailModAvailability>,
+  {
+    model,
+    active,
+    reveal,
+    reportModPlay,
+    reviewFromPlay,
+  }: {
+    model: DetailBodyModel;
+    active: boolean;
+    reveal: RevealDetailSection;
+    reportModPlay: (state: ModPlayState | undefined) => void;
+    reviewFromPlay: number;
+  },
+) {
+  const { modsKey, modsAvailable, providerSources, communitySourceUrl, githubSource } =
+    availability;
+  // Core admits this explanation only for a listing without mod websites.
+  const upstreamSupport = currentUpstreamModSupport(model.displayPort?.listing);
+  if (
+    !upstreamSupport &&
+    !modsAvailable &&
+    !providerSources.length &&
+    !communitySourceUrl &&
+    !githubSource?.github_release_url &&
+    !githubSource?.mod_portal_preferences &&
+    !githubSource?.external_mod_portals?.length
+  )
+    return {};
+  const { busy } = model;
+  return {
+    mods: (
+      <>
+        {upstreamSupport &&
+          !githubSource?.external_mod_portals?.length &&
+          !githubSource?.github_release_url &&
+          !providerSources.length &&
+          !communitySourceUrl &&
+          !modsAvailable && <UpstreamModSupportNote support={upstreamSupport} />}
+        <ExternalModPortals
+          view={githubSource}
+          port={model.port.id}
+          generation={model.libraryGeneration}
+        />
+        {communitySourceUrl && (
+          <JakModsBrowser
+            setupUrl={communitySourceUrl}
+            key={`community-${modsKey}`}
+            portId={model.port.id}
+            generation={model.libraryGeneration}
+          />
+        )}
+        {modsAvailable ? (
+          <ModSetupsControl
+            key={modsKey}
+            portId={model.port.id}
+            generation={model.libraryGeneration}
+            libraryRoot={model.libraryRoot}
+            busy={Boolean(busy)}
+            openGameFiles={() => reveal("files")}
+            active={active}
+            onPlayState={reportModPlay}
+            reviewFromPlay={reviewFromPlay}
+            onAppliedFromPlay={() => reveal("overview")}
+          />
+        ) : (
+          <>
+            {providerSources.length > 0 && (
+              <ReadOnlyModProviderBrowser
+                key={modsKey}
+                portId={model.port.id}
+                generation={model.libraryGeneration}
+                sources={providerSources}
+                active={active}
+              />
+            )}
+            {githubSource?.github_release_url && <GithubModHandoff view={githubSource} />}
+          </>
+        )}
+      </>
+    ),
+  };
+}
+
+function DetailHeroPrimaryAction({
+  model,
+  reveal,
+  modPlay,
+  setupActionLabel,
+  directInstall,
+  external,
+  promoteAlternative,
+}: {
+  model: DetailBodyModel;
+  reveal: RevealDetailSection;
+  modPlay: ModPlayState | undefined;
+  setupActionLabel: string;
+  directInstall: boolean;
+  external: boolean;
+  promoteAlternative: boolean;
+}) {
+  const { t: tMods } = useAppTranslation("gameSettings");
+  const { busy } = model;
+  if (model.installReadbackRequired) return null;
+  return model.installed && model.launchReady ? (
+    <div className="detail-hero-primary grid justify-items-end gap-1">
+      <DetailHeaderAction
+        {...{
+          model,
+          busy: modPlay?.busy ? tMods("mods.browse.installing") : busy,
+        }}
+      />
+      {modPlay && (
+        <span className="min-w-0 text-xs [overflow-wrap:anywhere] text-pc-muted-foreground">
+          <Trans
+            t={tMods}
+            i18nKey="mods.workspace.playUses"
+            components={{ name: <bdi>{modPlay.name}</bdi> }}
+          />
+        </span>
+      )}
+    </div>
+  ) : (
+    <Button
+      data-focusable
+      variant={
+        model.state.checkAgain && model.checkAgain && !promoteAlternative && !busy
+          ? "outline"
+          : "primary"
+      }
+      size="lg"
+      aria-label={`${setupActionLabel}: ${gameIdentityLabel(model.port)}`}
+      disabled={Boolean(busy)}
+      onClick={() => {
+        reveal(
+          "files",
+          promoteAlternative ? "detail-self-service-setup" : "detail-game-actions",
+          external || promoteAlternative
+            ? undefined
+            : ".primary-actions button:not(:disabled):not([aria-disabled=true]), .preparation-control button:not(:disabled)",
+        );
+        if (directInstall) void model.actions.reviewInstall();
+      }}
+    >
+      {setupActionLabel}
+      <Icon glyph={ArrowRight} />
+    </Button>
+  );
+}
+
+function PendingChangeReview({
+  settings,
+  modPlay,
+  modsDocked,
+  busy,
+  reviewMods,
+  reviewSettings,
+}: {
+  settings: readonly SettingsDraftSummary[];
+  modPlay: ModPlayState | undefined;
+  modsDocked: boolean;
+  busy: boolean;
+  reviewMods: () => void;
+  reviewSettings: (draft: SettingsDraftSummary) => void;
+}) {
+  const { t } = useAppTranslation("detail");
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  const settingsCount = settings.reduce((sum, file) => sum + file.count, 0);
+  const count = settingsCount + (modPlay?.pending ?? 0);
+  // On Mods with only mod changes, that section's own dock is the entrance.
+  if (!count || (modsDocked && !settingsCount)) return null;
+  const choose = (open: () => void) => {
+    if (disclosure.current) disclosure.current.open = false;
+    open();
+  };
+  return (
+    <details ref={disclosure} className="detail-staged-review min-w-0">
+      <summary data-focusable className="disclosure-pad-2 cursor-pointer">
+        <Icon glyph={Layers} />
+        <span className="font-semibold">{t("changeReview.open", { count })}</span>
+        <span className="detail-staged-note">{t("changeReview.notApplied")}</span>
+      </summary>
+      <ul className="m-0 grid list-none gap-1 px-2 pb-2">
+        {!!modPlay?.pending && (
+          <li>
+            <Button
+              type="button"
+              variant="ghost"
+              data-focusable
+              disabled={busy || (modPlay.busy && !modPlay.review?.open)}
+              onClick={() => choose(reviewMods)}
+            >
+              {t("changeReview.mods", { count: modPlay.pending })}
+            </Button>
+          </li>
+        )}
+        {settings.map((draft) => (
+          <li key={draft.formId}>
+            <Button
+              type="button"
+              variant="ghost"
+              data-focusable
+              className="h-auto max-w-full flex-wrap justify-start text-start whitespace-normal"
+              onClick={() => choose(() => reviewSettings(draft))}
+            >
+              {t("changeReview.settings", { count: draft.count })}
+              <bdi className="min-w-0 wrap-anywhere text-pc-muted-foreground">{draft.path}</bdi>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -2297,13 +2517,13 @@ function SourceField({
   const bios = heading === "Required BIOS";
   const copy = sourceFieldCopy(profile, bios);
   const selectedOverride = Boolean(path.trim()) && (!source || path !== source.path);
-  const sourceNote = selectedOverride
-    ? bios
-      ? "Selected BIOS file has not been checked. Choose Check required BIOS to check and save this location."
-      : "Selected path has not been checked. Choose Check game files to check and save this location."
-    : source
-      ? sourceHealthNote(inspection?.health ?? health, bios)
-      : copy.note;
+  const sourceNote = sourceLocationNote({
+    bios,
+    selectedOverride,
+    hasSavedSource: Boolean(source),
+    health: inspection?.health ?? health,
+    initialNote: copy.note,
+  });
   const inputId = `source-${profileId}`;
   return (
     <div className="[&_small]:mt-[7px] [&_small]:block [&_small]:text-pc-muted-foreground">
@@ -2350,6 +2570,27 @@ function SourceField({
       )}
     </div>
   );
+}
+
+function sourceLocationNote({
+  bios,
+  selectedOverride,
+  hasSavedSource,
+  health,
+  initialNote,
+}: {
+  bios: boolean;
+  selectedOverride: boolean;
+  hasSavedSource: boolean;
+  health: SourceHealth | null | undefined;
+  initialNote: string;
+}) {
+  if (selectedOverride) {
+    return bios
+      ? "Selected BIOS file has not been checked. Choose Check required BIOS to check and save this location."
+      : "Selected path has not been checked. Choose Check game files to check and save this location.";
+  }
+  return hasSavedSource ? sourceHealthNote(health, bios) : initialNote;
 }
 
 function SourceFileDetails({ source }: { source?: SourceRecord | undefined }) {
@@ -2567,6 +2808,24 @@ function installedPlayPresentation(launchReady: boolean, trial: boolean, pending
 /** The disc choice that keeps the game's saved disc. */
 const SAVED_DISC = "saved";
 
+function launchDiscSelection(selectableDiscs: number, disc: string) {
+  const offerDiscs = selectableDiscs > 1;
+  if (!offerDiscs) return undefined;
+  const selected =
+    disc !== SAVED_DISC && Number(disc) <= selectableDiscs ? Number(disc) : undefined;
+  return {
+    selected,
+    value: selected === undefined ? SAVED_DISC : String(selected),
+    options: [
+      { value: SAVED_DISC, label: "Saved disc" },
+      ...Array.from({ length: selectableDiscs }, (_, index) => ({
+        value: String(index + 1),
+        label: `Disc ${index + 1}`,
+      })),
+    ],
+  };
+}
+
 function InstalledPlayActions({
   compact = false,
   hero = false,
@@ -2593,16 +2852,16 @@ function InstalledPlayActions({
   actions: DetailActions;
 }) {
   const registerPlay = useContext(CurrentGamePlayControl);
+  const launchBlocked = !launchReady || Boolean(busy);
+  const launchInProgress = launchReady && Boolean(busy);
   const confirmedPlay = launchReady && !trial && !pendingSetup;
-  const paletteTarget = confirmedPlay && !busy ? commandPlayKey : undefined;
+  const paletteTarget = confirmedPlay && !launchBlocked ? commandPlayKey : undefined;
   // Per-view choice: Core records it as the game's own saved disc when this
   // launch starts. The default sends no disc, so the game starts its saved disc.
   const [disc, setDisc] = useState(SAVED_DISC);
-  const offerDiscs = selectableDiscs > 1;
-  const discChoice =
-    offerDiscs && disc !== SAVED_DISC && Number(disc) <= selectableDiscs ? Number(disc) : undefined;
   if (preparationRequired)
     return <StagedActivation version={stagedVersion} busy={busy} activate={actions.activate} />;
+  const discSelection = launchDiscSelection(selectableDiscs, disc);
   const presentation = installedPlayPresentation(launchReady, trial, pendingSetup);
   return (
     <div
@@ -2612,20 +2871,14 @@ function InstalledPlayActions({
         hero && "detail-hero-primary",
       )}
     >
-      {offerDiscs && (
+      {discSelection && (
         <ChoiceSelect
           inline
           showInlineLabel={false}
           label="Disc to start"
-          value={discChoice === undefined ? SAVED_DISC : String(discChoice)}
-          options={[
-            { value: SAVED_DISC, label: "Saved disc" },
-            ...Array.from({ length: selectableDiscs }, (_, index) => ({
-              value: String(index + 1),
-              label: `Disc ${index + 1}`,
-            })),
-          ]}
-          disabled={!launchReady || Boolean(busy)}
+          value={discSelection.value}
+          options={discSelection.options}
+          disabled={launchBlocked}
           onChange={setDisc}
         />
       )}
@@ -2639,11 +2892,11 @@ function InstalledPlayActions({
         variant="primary"
         size="lg"
         title={presentation.title}
-        disabled={!launchReady || Boolean(busy)}
-        focusableWhenDisabled={launchReady && Boolean(busy)}
-        aria-busy={launchReady && Boolean(busy)}
+        disabled={launchBlocked}
+        focusableWhenDisabled={launchInProgress}
+        aria-busy={launchInProgress}
         onClick={() => {
-          void actions.launch(discChoice);
+          void actions.launch(discSelection?.selected);
         }}
       >
         <Icon
@@ -4145,6 +4398,20 @@ function DetailOverviewActions({
           </span>
           <Icon glyph={ArrowUpRight} />
         </Button>
+        {model.status?.active && !model.status.external_runtime && (
+          <Button
+            variant="ghost"
+            className="grid min-h-22.5 items-start justify-start gap-x-3.5 gap-y-4.25 rounded-[0.625rem] border-pc-border bg-pc-surface p-4.5 text-start"
+            onClick={() => reveal("versions")}
+          >
+            <Icon glyph={History} size="lg" />
+            <span>
+              <strong>Versions & updates</strong>
+              <small>{overviewVersionsStatus(model.status)}</small>
+            </span>
+            <Icon glyph={ArrowUpRight} />
+          </Button>
+        )}
       </div>
       {model.openActivity && (
         <div className="detail-history-resource">
@@ -4157,6 +4424,17 @@ function DetailOverviewActions({
       )}
     </>
   );
+}
+
+/** The managed installation's update state as observed; an absent check stays unchecked. */
+function overviewVersionsStatus(status: PortStatus) {
+  if (status.staged) return `Update saved for later · ${status.staged.version}`;
+  const check = currentUpdateSnapshot(status)?.check;
+  if (!check) return "Updates not checked yet";
+  // Content design: a check that found nothing is not a claim of being current.
+  return check.update_available
+    ? `Update available at last check · ${check.release.version}`
+    : "No update found at last check";
 }
 
 function DetailOverviewSection({ model }: { model: Parameters<typeof DetailBody>[0] }) {
@@ -4186,6 +4464,7 @@ function DetailOverviewEvidence({ model }: { model: Parameters<typeof DetailBody
         <ProjectReleaseSummary port={model.port} />
         <dl className="detail-facts">
           <UpstreamActivityFacts port={model.port} status={model.status} />
+          <ProjectStarsFacts port={model.displayPort ?? model.port} />
           <ListingMaintenanceFacts listing={model.displayPort?.listing} />
         </dl>
       </details>
@@ -4265,31 +4544,102 @@ function DetailFilesSection({
           />
         )}
       </div>
-      <aside className="detail-file-context" aria-label="Installation and file details">
-        <h3>Installation</h3>
-        <p>
-          {model.installReadbackRequired
-            ? "Installation details will appear after the library refreshes"
-            : model.status?.external_runtime
-              ? "External installation"
-              : model.installed
-                ? "Managed by Portcove"
-                : "Not installed"}
-        </p>
-        {!model.managedRouteReadbackRequired &&
-          (model.status?.active?.path || model.status?.external_runtime?.path) && (
-            <p className="wrap-anywhere select-text">
-              {model.status?.active?.path ?? model.status?.external_runtime?.path}
-            </p>
-          )}
-        {model.hasFileObservations && (
-          <details className="detail-file-observations">
-            <summary data-focusable>File matching details</summary>
-            {model.observations}
-          </details>
-        )}
-      </aside>
+      <DetailFileContext model={model} />
     </div>
+  );
+}
+
+function DetailFileContext({ model }: { model: Parameters<typeof DetailBody>[0] }) {
+  return (
+    <aside className="detail-file-context" aria-label="Installation and file details">
+      <h3>Installation</h3>
+      <p>
+        {model.installReadbackRequired
+          ? "Installation details will appear after the library refreshes"
+          : model.status?.external_runtime
+            ? "External installation"
+            : model.installed
+              ? "Managed by Portcove"
+              : "Not installed"}
+      </p>
+      {!model.managedRouteReadbackRequired &&
+        (model.status?.active?.path || model.status?.external_runtime?.path) && (
+          <p className="wrap-anywhere select-text">
+            {model.status?.active?.path ?? model.status?.external_runtime?.path}
+          </p>
+        )}
+      {model.hasFileObservations && (
+        <details className="detail-file-observations">
+          <summary data-focusable>File matching details</summary>
+          {model.observations}
+        </details>
+      )}
+    </aside>
+  );
+}
+
+function DetailManagedInstallation({
+  model,
+  external,
+  reveal,
+}: {
+  model: Parameters<typeof DetailBody>[0];
+  external: boolean;
+  reveal: import("./DetailLayout").RevealDetailSection;
+}) {
+  return (
+    <CurrentStateSummary
+      title={
+        model.managedRouteReadbackRequired
+          ? "Check the current installation"
+          : model.installReadbackRequired
+            ? "Installation finished · awaiting library refresh"
+            : !model.status
+              ? "Installation status unavailable"
+              : model.status.active || model.status.external_runtime
+                ? model.status.external_runtime
+                  ? "External installation"
+                  : "Managed installation"
+                : "No active installation"
+      }
+    >
+      {model.managedRouteReadbackRequired && <p>{managedRouteReadbackGuidance}</p>}
+      {!model.managedRouteReadbackRequired && model.status?.active && (
+        <div className="text-sm wrap-anywhere">
+          <p className="my-1 select-text">{model.status.active.path}</p>
+          <p className="m-0 text-pc-muted-foreground">
+            Portcove manages this installation. Saved-data coverage is shown in Saves & backups.
+          </p>
+        </div>
+      )}
+      {!model.managedRouteReadbackRequired && model.status?.external_runtime && (
+        <div className="text-sm wrap-anywhere">
+          <RuntimeLaunchFacts
+            executable={model.status.external_runtime.executable}
+            workingDirectory={model.status.external_runtime.path}
+            launchArguments={model.status.external_runtime.user_selected?.arguments}
+          />
+          <p className="m-0 text-pc-muted-foreground">
+            You maintain this folder and its updates. Review Saves & backups for any data Portcove
+            can protect.
+          </p>
+          {external && !model.installReadbackRequired && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                reveal("files", "detail-game-actions", {
+                  focus: "[data-external-runtime-next-action]",
+                })
+              }
+            >
+              {usesUserSelectedRuntime(model.port, model.status)
+                ? "Open launch details"
+                : "Open game folder controls"}
+            </Button>
+          )}
+        </div>
+      )}
+    </CurrentStateSummary>
   );
 }
 
@@ -4306,58 +4656,7 @@ function DetailManageSection({
 }) {
   return (
     <>
-      <CurrentStateSummary
-        title={
-          model.managedRouteReadbackRequired
-            ? "Check the current installation"
-            : model.installReadbackRequired
-              ? "Installation finished · awaiting library refresh"
-              : !model.status
-                ? "Installation status unavailable"
-                : model.status.active || model.status.external_runtime
-                  ? model.status.external_runtime
-                    ? "External installation"
-                    : "Managed installation"
-                  : "No active installation"
-        }
-      >
-        {model.managedRouteReadbackRequired && <p>{managedRouteReadbackGuidance}</p>}
-        {!model.managedRouteReadbackRequired && model.status?.active && (
-          <div className="text-sm wrap-anywhere">
-            <p className="my-1 select-text">{model.status.active.path}</p>
-            <p className="m-0 text-pc-muted-foreground">
-              Portcove manages this installation. Saved-data coverage is shown in Saves & backups.
-            </p>
-          </div>
-        )}
-        {!model.managedRouteReadbackRequired && model.status?.external_runtime && (
-          <div className="text-sm wrap-anywhere">
-            <RuntimeLaunchFacts
-              executable={model.status.external_runtime.executable}
-              workingDirectory={model.status.external_runtime.path}
-              launchArguments={model.status.external_runtime.user_selected?.arguments}
-            />
-            <p className="m-0 text-pc-muted-foreground">
-              You maintain this folder and its updates. Review Saves & backups for any data Portcove
-              can protect.
-            </p>
-            {external && !model.installReadbackRequired && (
-              <Button
-                variant="outline"
-                onClick={() =>
-                  reveal("files", "detail-game-actions", {
-                    focus: "[data-external-runtime-next-action]",
-                  })
-                }
-              >
-                {usesUserSelectedRuntime(model.port, model.status)
-                  ? "Open launch details"
-                  : "Open game folder controls"}
-              </Button>
-            )}
-          </div>
-        )}
-      </CurrentStateSummary>
+      <DetailManagedInstallation model={model} external={external} reveal={reveal} />
       <ManagementRow
         title="Artwork"
         targetId="detail-artwork"
@@ -4489,7 +4788,13 @@ function DetailSavesSection({
   );
 }
 
-function DetailConfigurationSection({ model }: { model: Parameters<typeof DetailBody>[0] }) {
+function DetailConfigurationSection({
+  model,
+  reportDraft,
+}: {
+  model: Parameters<typeof DetailBody>[0];
+  reportDraft: ReportSettingsDraft;
+}) {
   const active = model.status?.active;
   if (!active) return null;
   return (
@@ -4499,8 +4804,136 @@ function DetailConfigurationSection({ model }: { model: Parameters<typeof Detail
         installId={active.id}
         generation={model.libraryGeneration}
         busy={Boolean(model.busy)}
+        reportDraft={reportDraft}
       />
     </div>
+  );
+}
+
+function DetailInstalledVersion({
+  model,
+  external,
+}: {
+  model: Parameters<typeof DetailBody>[0];
+  external: boolean;
+}) {
+  if (model.installReadbackRequired) {
+    return (
+      <CurrentStateSummary
+        title={
+          model.managedRouteReadbackRequired
+            ? "Check the current installation"
+            : "Installed version will appear after the library refreshes"
+        }
+      />
+    );
+  }
+
+  const runtime = model.status?.external_runtime;
+  if (runtime) {
+    return (
+      <CurrentStateSummary
+        title={
+          <span className="inline-flex items-center gap-2">
+            <Icon glyph={ExternalLink} />
+            Updates managed externally
+          </span>
+        }
+      >
+        <p>
+          {runtime.user_selected ? (
+            "Portcove launches the files you registered."
+          ) : (
+            <>
+              Registered version <bdi>{runtime.version}</bdi>.
+            </>
+          )}{" "}
+          You or the upstream launcher maintain this installation.
+        </p>
+        <ProjectLink href={model.port.project_url}>
+          Open upstream project <Icon glyph={ArrowRight} />
+        </ProjectLink>
+      </CurrentStateSummary>
+    );
+  }
+
+  return (
+    <InstallationVersionSummary
+      status={model.status}
+      selectedChannel={model.selectedChannel}
+      portcoveUpdates={!external && model.port.release.provider !== "user-prepared"}
+      action={
+        !external && model.stagedVersion ? (
+          <StagedActivation
+            primary
+            version={model.stagedVersion}
+            busy={model.busy}
+            activate={model.actions.activate}
+          />
+        ) : undefined
+      }
+    />
+  );
+}
+
+function DetailManagedVersionControls({ model }: { model: Parameters<typeof DetailBody>[0] }) {
+  return (
+    <>
+      {model.status?.active && <AutomaticSnapshotsSummary generation={model.libraryGeneration} />}
+      <CarriedFilesSummary record={model.status?.carried_files} />
+      {model.installed && model.status && model.actions.exactRelease && (
+        <ExactReleasePreference
+          key={JSON.stringify([
+            model.libraryGeneration,
+            model.port.id,
+            model.status.active?.id,
+            model.status.active?.manifest_sha256,
+            model.selectedChannel,
+            model.status.update_policy,
+          ])}
+          actions={model.actions.exactRelease}
+          status={model.status}
+          busy={Boolean(model.busy)}
+        />
+      )}
+      {model.port.release.provider !== "user-prepared" && (
+        <UpdatesGroup
+          perform={model.perform}
+          port={model.port}
+          status={model.status}
+          installed={model.installed}
+          deferSetupChoices={model.deferSetupChoices}
+          selectedChannel={model.selectedChannel}
+          policy={model.policy}
+          libraryGeneration={model.libraryGeneration}
+          busy={model.busy}
+          actions={model.actions}
+        />
+      )}
+
+      {model.installed && (
+        <ManagementRow
+          title="Previous version"
+          description={
+            model.status?.previous
+              ? `Previous version ${model.status.previous.version}. Review whether it can be restored before switching.`
+              : "No previous version is recorded."
+          }
+        >
+          <VersionRollback
+            status={model.status}
+            busy={model.busy}
+            rollback={model.actions.rollback}
+          />
+        </ManagementRow>
+      )}
+      {model.port.release.provider === "user-prepared" && (
+        <p className="mt-4">
+          You or the upstream launcher manage updates for this installation.{" "}
+          <ProjectLink href={model.port.project_url}>Open upstream project</ProjectLink>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -4514,115 +4947,8 @@ function DetailVersionsSection({
   return (
     <div className="detail-versions-workspace">
       <div className="detail-version-main">
-        {model.installReadbackRequired ? (
-          <CurrentStateSummary
-            title={
-              model.managedRouteReadbackRequired
-                ? "Check the current installation"
-                : "Installed version will appear after the library refreshes"
-            }
-          />
-        ) : model.status?.external_runtime ? (
-          <CurrentStateSummary
-            title={
-              <span className="inline-flex items-center gap-2">
-                <Icon glyph={ExternalLink} />
-                Updates managed externally
-              </span>
-            }
-          >
-            <p>
-              {model.status.external_runtime.user_selected ? (
-                "Portcove launches the files you registered."
-              ) : (
-                <>
-                  Registered version <bdi>{model.status.external_runtime.version}</bdi>.
-                </>
-              )}{" "}
-              You or the upstream launcher maintain this installation.
-            </p>
-            <ProjectLink href={model.port.project_url}>
-              Open upstream project <Icon glyph={ArrowRight} />
-            </ProjectLink>
-          </CurrentStateSummary>
-        ) : (
-          <InstallationVersionSummary
-            status={model.status}
-            selectedChannel={model.selectedChannel}
-            portcoveUpdates={!external && model.port.release.provider !== "user-prepared"}
-            action={
-              !external && model.stagedVersion ? (
-                <StagedActivation
-                  primary
-                  version={model.stagedVersion}
-                  busy={model.busy}
-                  activate={model.actions.activate}
-                />
-              ) : undefined
-            }
-          />
-        )}
-        {!external && model.status?.active && (
-          <AutomaticSnapshotsSummary generation={model.libraryGeneration} />
-        )}
-        {!external && <CarriedFilesSummary record={model.status?.carried_files} />}
-        {!external && model.installed && model.status && model.actions.exactRelease && (
-          <ExactReleasePreference
-            key={JSON.stringify([
-              model.libraryGeneration,
-              model.port.id,
-              model.status.active?.id,
-              model.status.active?.manifest_sha256,
-              model.selectedChannel,
-              model.status.update_policy,
-              model.status.exact_release,
-            ])}
-            actions={model.actions.exactRelease}
-            status={model.status}
-            busy={Boolean(model.busy)}
-          />
-        )}
-        {!external && model.port.release.provider !== "user-prepared" && (
-          <UpdatesGroup
-            perform={model.perform}
-            port={model.port}
-            status={model.status}
-            installed={model.installed}
-            deferSetupChoices={model.deferSetupChoices}
-            selectedChannel={model.selectedChannel}
-            policy={model.policy}
-            libraryGeneration={model.libraryGeneration}
-            busy={model.busy}
-            actions={model.actions}
-          />
-        )}
-
-        {!external && (
-          <>
-            {model.installed && (
-              <ManagementRow
-                title="Previous version"
-                description={
-                  model.status?.previous
-                    ? `Previous version ${model.status.previous.version}. Review whether it can be restored before switching.`
-                    : "No previous version is recorded."
-                }
-              >
-                <VersionRollback
-                  status={model.status}
-                  busy={model.busy}
-                  rollback={model.actions.rollback}
-                />
-              </ManagementRow>
-            )}
-          </>
-        )}
-        {!external && model.port.release.provider === "user-prepared" && (
-          <p className="mt-4">
-            You or the upstream launcher manage updates for this installation.{" "}
-            <ProjectLink href={model.port.project_url}>Open upstream project</ProjectLink>
-          </p>
-        )}
+        <DetailInstalledVersion model={model} external={external} />
+        {!external && <DetailManagedVersionControls model={model} />}
       </div>
       {!external && model.installed && model.organization && (
         <aside className="detail-version-options" aria-label="Update notice preferences">

@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "magical-blocks-rac08241988",
+    "project_url": "https://github.com/rac08241988/MagicalBlocks",
+    "name": "Magical Tetris Challenge / Magical Blocks",
+    "summary": "Windows PC port of Magical Tetris Challenge (Nintendo 64), made with N64Recomp. Bring your own ROM. No game files included.",
+    "issue_number": 5967,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "magical-tetris-challenge",
+      "evidence_urls": ["https://github.com/rac08241988/MagicalBlocks"],
+      "source_editions": [
+        {
+          "id": "magical-tetris-challenge-nintendo-64",
+          "title": "Magical Tetris Challenge (Nintendo 64)",
+          "system": "nintendo-64",
+          "evidence_urls": ["https://github.com/rac08241988/MagicalBlocks"]
+        }
+      ]
+    },
+    "original_game_title": "Magical Tetris Challenge",
+    "artwork": {
+      "game_id": 3398,
+      "cover_id": 154603,
+      "image_id": "co3baj",
+      "image_sha256": "3ea8c2f97fb2727d6b2ffda414117cd92ca4d23801b00c01146f198b79eb8bec",
+      "game_slug": "magical-tetris-challenge",
+      "match_kind": "underlying-game"
+    }
+  }
+}

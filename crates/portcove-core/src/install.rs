@@ -12,23 +12,46 @@ use crate::{
     ResolvedRelease, Result, RuntimeIdentity, RuntimeOrigin,
     adapter::{hash_file, walk_files},
     archive::{
-        extract_archive_with_checkpoint, extract_tar_xz_with_checkpoint,
-        validate_download_progress, validate_download_size,
+        extract_archive_with_checkpoint, extract_tar_xz_with_checkpoint, validate_download_size,
     },
     operation::{
         LifecycleFaultInjector, LifecycleFaultPoint, LifecycleOperation, LifecycleOperationKind,
         LifecyclePhase, NoLifecycleFaults, OperationStore,
     },
 };
-use futures_util::StreamExt;
 
 const LINUX_PACKAGED_LIBRARY_DIRECTORY: &str = "linux-libraries";
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use tokio::io::AsyncWriteExt;
 
 mod partial_download;
+/// The library's partial-download store for install, update and catalog assets.
+const PARTIAL_DOWNLOADS_DIR: &str = "partial-v1";
+
+impl crate::Library {
+    /// Kept partial-download bytes of these entries, for telling an
+    /// unattended run that keeps moving from one that keeps ending at the
+    /// same point. Entries of other plans are left out.
+    pub(crate) fn kept_downloads_of(
+        &self,
+        keys: &[String],
+    ) -> crate::temporary_failure::KeptDownloads {
+        let mut kept =
+            partial_download::kept_downloads(&self.downloads_dir().join(PARTIAL_DOWNLOADS_DIR));
+        kept.retain(|key, _| keys.contains(key));
+        kept
+    }
+}
+
+/// The partial-download entries an install plan's downloads use.
+pub(crate) fn plan_download_keys(plan: &crate::InstallPlan) -> Vec<String> {
+    std::iter::once(&plan.release.asset)
+        .chain(plan.bundled_runtime.iter().map(|runtime| &runtime.asset))
+        .chain(&plan.auxiliary_downloads)
+        .filter_map(partial_download::PartialDownloads::entry_key)
+        .collect()
+}
 mod transfer;
 
 #[derive(Debug, Clone)]
@@ -74,6 +97,7 @@ struct AssetPreparation<'a> {
     acquisition: Option<AssetAcquisition<'a>>,
     acquired: Option<&'a Path>,
     requires_tar_xz: bool,
+    reviewed_package_format: Option<crate::PackageFormat>,
     tar_xz_allow_file_links: bool,
     unwrap_inner_archive: bool,
 }
@@ -118,8 +142,12 @@ pub struct InstallQualification {
     retained_contract: Option<crate::installed_contract::InstalledContract>,
     platform: Platform,
     requires_tar_xz: bool,
+    reviewed_package_format: Option<crate::PackageFormat>,
     native_mac_bundle_tar_xz: bool,
     executable_hints: Vec<String>,
+    /// The setup program a managed preparation route runs on this host. A new
+    /// package must contain it before publication (#8602).
+    setup_executable_hints: Vec<String>,
     runtime_subdirectory: Option<String>,
     external_profile_policy: Option<crate::ExternalProfilePolicy>,
     persistent_paths: Vec<String>,
@@ -135,6 +163,17 @@ pub struct InstallQualification {
 }
 
 impl InstallQualification {
+    pub(crate) fn psx_toolchain(
+        &self,
+        port_id: &str,
+    ) -> Result<crate::psx_tool_artifacts::ToolchainArtifact> {
+        if let Some(contract) = &self.retained_contract {
+            let catalog = contract.catalog(port_id)?;
+            return crate::psx_tool_artifacts::selected(&catalog, port_id, self.platform);
+        }
+        Ok(crate::psx_tool_artifacts::embedded(self.platform)?.clone())
+    }
+
     pub(crate) fn with_shared_preferences(
         mut self,
         accepted: Option<crate::managed_shared_preferences::Acceptance>,
@@ -311,8 +350,17 @@ impl InstallQualification {
             retained_contract: None,
             platform,
             requires_tar_xz: port.release.requires_tar_xz(platform),
+            reviewed_package_format: port.reviewed_package_format(platform),
             native_mac_bundle_tar_xz: crate::runtime::native_mac_bundle_tar_xz(port, platform),
             executable_hints,
+            setup_executable_hints: if crate::preparation::managed(port) {
+                port.setup_executable_hints
+                    .get(&platform)
+                    .cloned()
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            },
             runtime_subdirectory: port.runtime_subdirectory_for(platform).map(str::to_owned),
             external_profile_policy: port.external_profile_policy,
             persistent_paths: crate::persistence::declared_paths(port, platform).to_vec(),
@@ -555,6 +603,7 @@ impl InstallQualification {
         // This synthetic installer port clears the loader's required persistent paths.
         port.mod_loader = None;
         port.mod_provider_bindings = None;
+        port.mod_sources.clear();
         port.source_profile = None;
         port.presentation = None;
         port.source_environment = None;
@@ -1169,11 +1218,7 @@ impl Installer {
             )?;
         }
         if request.qualification.managed_shared_preferences.is_some()
-            || request
-                .release
-                .asset
-                .sha256
-                .eq_ignore_ascii_case(crate::managed_shared_preferences::SHA)
+            || crate::managed_shared_preferences::known_artifact(&request.release.asset.sha256)
         {
             let port = catalog.port(&request.port_id)?;
             if request.qualification.retained_contract.is_none()
@@ -1228,6 +1273,24 @@ impl Installer {
             )?;
         }
         let port = catalog.port(&request.port_id)?;
+        if port.reviewed_launch_contract_v1.is_some() {
+            let resolution = request
+                .qualification
+                .acquisition
+                .as_ref()
+                .filter(|resolved| resolved.scope.is_some())
+                .filter(|_| request.qualification.retained_contract.is_some())
+                .ok_or_else(|| {
+                    PortcoveError::verification(
+                        "named package and launch declarations require independent acquisition authority",
+                    )
+                })?;
+            resolution.require_selection(
+                port,
+                request.qualification.platform,
+                request.release.channel,
+            )?;
+        }
         let requires_tar_xz = port.release.requires_tar_xz(request.qualification.platform);
         let is_tar_xz = request
             .release
@@ -1235,10 +1298,18 @@ impl Installer {
             .name
             .to_ascii_lowercase()
             .ends_with(".tar.xz");
+        let reviewed_format = port.reviewed_package_format(request.qualification.platform);
+        if reviewed_format != request.qualification.reviewed_package_format
+            || reviewed_format.is_some_and(|format| !format.matches(&request.release.asset.name))
+        {
+            return Err(PortcoveError::verification(
+                "reviewed archive format requires the matching retained and admitted acquisition",
+            ));
+        }
         if requires_tar_xz != request.qualification.requires_tar_xz
             || request.qualification.native_mac_bundle_tar_xz
                 != crate::runtime::native_mac_bundle_tar_xz(port, request.qualification.platform)
-            || is_tar_xz != requires_tar_xz
+            || (reviewed_format.is_none() && is_tar_xz != requires_tar_xz)
             || (requires_tar_xz && request.qualification.retained_contract.is_none())
         {
             return Err(PortcoveError::unsupported(
@@ -1272,6 +1343,19 @@ impl Installer {
             return Err(PortcoveError::unsupported(
                 "Managed installation requires player-data preflight before activation. Install inactive, then activate through Core; the previous installation is preserved.",
             ));
+        }
+        if port.managed_runtime_applies_to.is_some() {
+            let resolution = request.qualification.acquisition.as_ref()
+                .filter(|resolved| resolved.scope.is_some())
+                .filter(|_| request.qualification.retained_contract.is_some())
+                .ok_or_else(|| PortcoveError::verification(
+                    "reviewed runtime compatibility artifacts require independent acquisition authority",
+                ))?;
+            resolution.require_selection(
+                port,
+                request.qualification.platform,
+                request.release.channel,
+            )?;
         }
         if crate::managed_runtime_policy::requires_provider_resolution_on(
             port,
@@ -1311,6 +1395,14 @@ impl Installer {
                     return Err(PortcoveError::conflict(
                         "installation acquisition proof changed",
                     ));
+                }
+                if let Some(forge) = &scope.forge {
+                    resolution.require_selection(
+                        port,
+                        request.qualification.platform,
+                        request.release.channel,
+                    )?;
+                    forge.require_asset(&request.release, request.qualification.platform)?;
                 }
                 scope.require_current()?;
                 scope.require_asset_url(&request.release.asset.url)?;
@@ -1482,6 +1574,7 @@ impl Installer {
                         .map(|inputs| inputs.path(&request.release.asset))
                         .transpose()?,
                     requires_tar_xz: request.qualification.requires_tar_xz,
+                    reviewed_package_format: request.qualification.reviewed_package_format,
                     tar_xz_allow_file_links: !request.qualification.native_mac_bundle_tar_xz,
                     // Only macOS and Linux routes with a declared executable unwrap a
                     // package that publishes one inner archive; other payload shapes
@@ -1753,6 +1846,19 @@ impl Installer {
                     )?;
                 }
             }
+            require_declared_setup_program(
+                port,
+                &payload_root,
+                &request.qualification,
+                || -> Result<bool> {
+                    Ok(replacement.is_some()
+                        || crate::profile::active_install_id(
+                            &self.library.connection()?,
+                            &port.id,
+                        )?
+                        .is_some())
+                },
+            )?;
             crate::preparation::source::require_fresh_canonical_data(port, &self.library)?;
             if crate::preparation::source::native(port) {
                 let selected = resolve_declared_executable(&payload_root, &request.qualification)?;
@@ -1817,6 +1923,7 @@ impl Installer {
                         .map(|inputs| inputs.path(&runtime.asset))
                         .transpose()?,
                     requires_tar_xz: false,
+                    reviewed_package_format: None,
                     tar_xz_allow_file_links: true,
                     unwrap_inner_archive: false,
                 },
@@ -1839,6 +1946,7 @@ impl Installer {
             operation.checkpoint()?;
         }
         if let Some(preparation) = request.managed.clone() {
+            let toolchain = request.qualification.psx_toolchain(&request.port_id)?;
             if let Some((dependency, destination)) =
                 crate::psx::missing_offline_webp(&payload_root)?
             {
@@ -1873,7 +1981,7 @@ impl Installer {
             emit(operation.message("info", "Preparing and compiling PlayStation game data"));
             let managed_root = payload_root.clone();
             run_managed_install_worker(lifecycle, operation, move |checkpoint| {
-                crate::psx::prepare_install(&managed_root, &preparation, &checkpoint)
+                crate::psx::prepare_install(&managed_root, &preparation, &toolchain, &checkpoint)
             })
             .await?;
             operation.checkpoint()?;
@@ -1938,7 +2046,8 @@ impl Installer {
             &install.path,
         )?;
         if request.activate {
-            crate::profile::require_default_recovery_capacity(
+            crate::profile::require_default_retention_ready(
+                &self.library,
                 &self.library.connection()?,
                 &install.port_id,
                 &install.id,
@@ -2226,6 +2335,7 @@ impl Installer {
             acquisition,
             acquired,
             requires_tar_xz,
+            reviewed_package_format,
             tar_xz_allow_file_links,
             unwrap_inner_archive,
         } = input;
@@ -2248,7 +2358,17 @@ impl Installer {
                 }
                 extraction_operation.checkpoint()
             };
-            let result = if requires_tar_xz {
+            let result = if let Some(format) = reviewed_package_format {
+                crate::archive::extract_reviewed_package(
+                    &extraction_path,
+                    &extraction_root,
+                    &asset_name,
+                    expected_size,
+                    format,
+                    false,
+                    &checkpoint,
+                )
+            } else if requires_tar_xz {
                 extract_tar_xz_with_checkpoint(
                     &extraction_path,
                     &extraction_root,
@@ -2361,11 +2481,36 @@ impl Installer {
     where
         F: FnMut(OperationEvent),
     {
+        #[cfg(test)]
+        let forge_fixture_asset = if let Some(scope) =
+            scope.filter(|scope| scope.forge.is_some() && scope.fixture_origin.is_some())
+        {
+            scope.require_asset_url(&asset.url)?;
+            let canonical = reqwest::Url::parse(&asset.url)
+                .map_err(|_| PortcoveError::verification("invalid forge fixture artifact URL"))?;
+            crate::reviewed_forge::fixture_destination(scope, &canonical)?.map(|url| ReleaseAsset {
+                url: url.into(),
+                ..asset.clone()
+            })
+        } else {
+            None
+        };
         let client = match scope {
             Some(scope) => {
                 scope.require_current()?;
                 scope.require_asset_url(&asset.url)?;
-                reqwest::Client::builder()
+                let builder = if scope.forge.is_some() {
+                    crate::reviewed_forge::public_transport(reqwest::Client::builder())
+                } else {
+                    reqwest::Client::builder()
+                };
+                #[cfg(test)]
+                let builder = if forge_fixture_asset.is_some() {
+                    reqwest::Client::builder().no_proxy()
+                } else {
+                    builder
+                };
+                builder
                     .user_agent(concat!("Portcove/", env!("CARGO_PKG_VERSION")))
                     .connect_timeout(self.network_bounds.0)
                     .read_timeout(self.network_bounds.1)
@@ -2384,7 +2529,7 @@ impl Installer {
         // The library store checks its own capacity. The caller still verifies
         // the complete archive after it reaches private install staging.
         let partials = partial_download::PartialDownloads::new(
-            self.library.downloads_dir().join("partial-v1"),
+            self.library.downloads_dir().join(PARTIAL_DOWNLOADS_DIR),
         );
         let retained = if let Some((port_id, operation_id)) = download.install_owner {
             let library = self.library.clone();
@@ -2409,6 +2554,8 @@ impl Installer {
             self.is_library_staged(download.path)
                 .then_some(transfer::RetainedDownload::private(&partials))
         };
+        #[cfg(test)]
+        let asset = forge_fixture_asset.as_ref().unwrap_or(asset);
         transfer::download_resuming(
             &client,
             asset,
@@ -2584,6 +2731,48 @@ impl Installer {
             &qualification.current_mutable_paths(install)?,
             qualification.strict_staged_source,
         )
+    }
+
+    /// Differences from the installation's verified manifest wherever its
+    /// folder is now: regular files the manifest does not list (apart from
+    /// Portcove's manifest and launch marker), and listed files that are
+    /// missing or changed. Mutable and generated paths count as unshipped:
+    /// games keep progress and settings there, so a cleanup that must never
+    /// delete player data treats them as such. Needs no path-bound
+    /// qualification, so it also checks a folder moved aside for cleanup.
+    pub(crate) fn manifest_differences(
+        install: &InstallRecord,
+    ) -> Result<(Vec<String>, Vec<String>)> {
+        let manifest = verified_manifest(install)?;
+        let shipped = manifest
+            .files
+            .iter()
+            .map(|file| file.path.as_str())
+            .collect::<std::collections::BTreeSet<_>>();
+        let mut unshipped = Vec::new();
+        for candidate in walk_files(&install.path)? {
+            let relative = manifest_relative(&install.path, &candidate)?;
+            if relative != ".portcove-manifest.json"
+                && relative != ".portcove-launched"
+                && !shipped.contains(relative.as_str())
+            {
+                unshipped.push(relative);
+            }
+        }
+        let mut changed = Vec::new();
+        for file in &manifest.files {
+            let candidate = manifest_member(&install.path, &file.path)?;
+            if !is_regular_file_without_symlink(&candidate) {
+                changed.push(format!("missing: {}", file.path));
+                continue;
+            }
+            let (sha256, size) = hash_file(&candidate)?;
+            if size != file.size || sha256 != file.sha256 {
+                changed.push(format!("changed: {}", file.path));
+            }
+        }
+        unshipped.sort();
+        Ok((unshipped, changed))
     }
 
     pub(crate) fn verify_source_only_repair(
@@ -3324,6 +3513,7 @@ impl Installer {
         Ok(Some(crate::game_settings::RetainedSettingsDefaults {
             contract: settings.clone(),
             shipped: manifest.shipped_settings_defaults,
+            #[cfg(windows)]
             capture_gaps: manifest.shipped_settings_capture_gaps,
         }))
     }
@@ -3821,6 +4011,8 @@ pub(crate) fn retained_catalog_for_install(
     catalog_for_verified_manifest(install, &manifest)
 }
 
+use crate::historical_artifacts::LegacyDkrArtifact;
+
 fn verify_loader_files(install: &InstallRecord, files: &[ManifestFile]) -> Result<bool> {
     if files.is_empty()
         || files.len() > 4096
@@ -4058,39 +4250,26 @@ mod reviewed_loader_payload_tests {
     }
 }
 
-#[derive(Deserialize)]
-struct LegacyDkrArtifact {
-    version: String,
-    platform: Platform,
-    asset_name: String,
-    size: u64,
-    sha256: String,
-    executable: String,
-}
-
 fn legacy_dkr_artifact(
     install: &InstallRecord,
     manifest: &InstallManifest,
-) -> Result<Option<LegacyDkrArtifact>> {
+) -> Result<Option<&'static LegacyDkrArtifact>> {
     if install.port_id != "dkr-r" || manifest.retained_contract.is_some() {
         return Ok(None);
     }
     // Only verified pre-contract manifests reach here. Never derive historical
     // launch or persistence from today's non-owning definition or host platform.
-    let artifacts: Vec<LegacyDkrArtifact> =
-        serde_json::from_str(include_str!("legacy_dkr/artifacts.json"))?;
-    let artifact = artifacts.into_iter().find(|artifact| {
-        install.version == artifact.version
-            && install.artifact.asset_name == artifact.asset_name
-            && install.artifact.size == artifact.size
-            && install.artifact.sha256 == artifact.sha256
-            && Path::new(&install.selected_executable).file_name()
-                == Some(std::ffi::OsStr::new(&artifact.executable))
-            && manifest
-                .platform
-                .is_none_or(|platform| platform == artifact.platform)
-            && manifest.runtime.is_none()
-    });
+    let artifact = crate::historical_artifacts::dkr_artifacts()
+        .iter()
+        .find(|row| {
+            manifest.runtime.is_none()
+                && row.matches(
+                    &install.version,
+                    manifest.platform,
+                    &install.artifact,
+                    &install.selected_executable,
+                )
+        });
     artifact.map(Some).ok_or_else(|| PortcoveError::verification(
         "legacy DKR-R installation is outside the recorded compatibility identities; preserve its files and review its original contract",
     ))
@@ -4113,7 +4292,7 @@ fn catalog_for_verified_manifest(
     if artifact.platform == Platform::LinuxX86_64 {
         document.ports[0]
             .executable_hints
-            .insert(artifact.platform, vec![artifact.executable]);
+            .insert(artifact.platform, vec![artifact.executable.clone()]);
     }
     crate::Catalog::from_json(&serde_json::to_string(&document)?).map(Some)
 }
@@ -5602,6 +5781,54 @@ pub(crate) fn resolve_declared_executable(
         _ => {}
     }
     Ok(executable)
+}
+
+/// A managed preparation route runs the setup program its package declares.
+/// Resolve it in the staged package exactly as preparation will, so a package
+/// that could never be prepared is refused before anything is published.
+/// `has_current_installation` keeps the refusal true to the state: an update
+/// leaves the current installation unchanged, a first install adds nothing.
+/// It is read only on refusal, so ports without a setup program never open
+/// the library for it, and a failed read cannot hide the refusal.
+fn require_declared_setup_program(
+    port: &PortDefinition,
+    payload_root: &Path,
+    qualification: &InstallQualification,
+    has_current_installation: impl FnOnce() -> Result<bool>,
+) -> Result<()> {
+    if qualification.setup_executable_hints.is_empty() {
+        return Ok(());
+    }
+    let selected = resolve_declared_executable(payload_root, qualification)?;
+    let working = crate::adapter::launch_working_directory(
+        port,
+        payload_root,
+        &selected,
+        qualification.platform,
+    )?;
+    resolve_executable_hints(
+        &working,
+        qualification.platform,
+        &qualification.setup_executable_hints,
+        "setup executable",
+    )
+    .map(|_| ())
+    .map_err(|error| {
+        let outcome = match has_current_installation() {
+            Ok(true) => "Portcove did not install it. Your current installation is unchanged.",
+            Ok(false) => "nothing was installed.",
+            Err(_) => "Portcove did not install it.",
+        };
+        PortcoveError::verification(format!(
+            "This download does not contain the setup program this game needs, so {outcome} Choose another release, or report the missing setup program to the port's maintainers."
+        ))
+        .detail("port_id", &port.id)
+        .detail(
+            "expected_setup_program",
+            qualification.setup_executable_hints.join(", "),
+        )
+        .detail("cause", error.message)
+    })
 }
 
 pub(crate) fn resolve_executable_hints(
@@ -8722,7 +8949,7 @@ mod tests {
         let working = root.join("G-Diffuser");
         fs::create_dir_all(&working).unwrap();
         fs::write(working.join("G-Diffuser.exe"), b"trusted executable").unwrap();
-        let catalog = crate::Catalog::embedded().unwrap();
+        let catalog = crate::catalog::managed_route_fixture_catalog();
         let port = catalog.port("g-diffuser").unwrap();
         let qualification =
             crate::test_fixture::retained_qualification(port, Platform::WindowsX86_64).unwrap();
@@ -8789,7 +9016,7 @@ mod tests {
         fs::write(root.join("game.exe"), b"trusted executable").unwrap();
         let source = root.join("baserom.us.rev0.z64");
         fs::write(&source, b"trusted source").unwrap();
-        let catalog = crate::Catalog::embedded().unwrap();
+        let catalog = crate::catalog::managed_route_fixture_catalog();
         let port = catalog.port("g-diffuser").unwrap();
         let mut qualification =
             crate::test_fixture::retained_qualification(port, Platform::WindowsX86_64).unwrap();

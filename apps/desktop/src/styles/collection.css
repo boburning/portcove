@@ -678,6 +678,34 @@
   .collection-row .collection-title {
     font-weight: 600;
   }
+  @media (max-height: 24rem) {
+    .loading-state:has(> .loading-identity),
+    .empty-state:has(> .empty-mascot-stage) {
+      min-block-size: 0;
+      gap: var(--space-2);
+      padding-block: var(--space-3);
+    }
+
+    .empty-state > .empty-mascot-stage,
+    .loading-identity > .loading-mark {
+      inline-size: var(--space-8);
+      block-size: var(--space-8);
+    }
+
+    .loading-state > .loading-identity {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+    }
+
+    .loading-identity > .brand-wordmark {
+      inline-size: 7rem;
+      block-size: var(--space-8);
+    }
+  }
+
   .library-empty-result .empty-state {
     min-block-size: 330px;
     gap: var(--space-4);
@@ -1206,15 +1234,122 @@
     appearance: none;
   }
 
+  .mod-workspace-title {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+    letter-spacing: -0.025em;
+  }
+
+  .mod-workspace-intro {
+    max-inline-size: 70ch;
+    margin: 0;
+  }
+
   .mod-workspace-bar {
-    padding-block-end: var(--space-3);
+    padding-block: var(--space-2) var(--space-4);
     border-block-end: 1px solid var(--color-border);
   }
 
+  /* One segmented control: both views sit in a single bordered track. */
   .mod-workspace-views {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
+    padding: 3px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-elevated);
+  }
+
+  .mod-workspace-views > button {
+    border-radius: var(--radius-sm);
+  }
+
+  .mod-package-tools > input[type="search"] {
+    flex: 1 1 16rem;
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+
+  .mod-package-additions {
+    margin-block-end: var(--space-2);
+    border-style: dashed;
+  }
+
+  /* Staged mod changes dock to the bottom of the workspace in both views. */
+  .mod-review-dock-slot {
+    position: sticky;
+    z-index: 2;
+    inset-block-end: var(--space-3);
+  }
+
+  .mod-review-dock-slot:empty {
+    display: none;
+  }
+
+  .mod-review-dock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-elevated);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .mod-review-dock > [role="alert"] {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .mod-review-dock-count {
+    margin-inline-end: auto;
+    font-weight: 600;
+  }
+
+  .mod-package-list {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-elevated);
+  }
+
+  .mod-package-row {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .mod-package-row + .mod-package-row {
+    border-block-start: 1px solid var(--color-border-subtle);
+  }
+
+  .mod-package-order {
+    min-inline-size: 2ch;
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mod-package-main {
+    display: grid;
+    flex: 1 1 14rem;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+
+  .mod-package-name {
+    min-block-size: 2.25rem;
+  }
+
+  /* Version and size sit under the name, aligned past the switch. */
+  .mod-package-facts {
+    padding-inline-start: calc(2.5rem + var(--space-3));
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
   }
 
   .mod-setup-select,
@@ -1255,13 +1390,30 @@
     background: var(--color-bg-elevated);
   }
 
+  /* Cover cards: artwork runs to the card edge; text and actions share one inset. */
   [data-layout="covers"] > .mod-catalog-item {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: 1fr auto auto;
     align-items: start;
+    column-gap: var(--space-2);
+    row-gap: var(--space-2);
+    overflow: hidden;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
-    padding: var(--space-2);
+    padding-block-end: var(--space-3);
+    transition: border-color var(--duration-normal) var(--ease-standard);
+  }
+
+  .mod-catalog-installed {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-success-text);
+  }
+
+  .mod-catalog-metric {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   [data-layout="rows"] .mod-catalog-item {
@@ -1328,6 +1480,27 @@
     inline-size: min(100%, 30rem);
   }
 
+  [data-layout="covers"] > .mod-catalog-item:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  [data-layout="covers"] > .mod-catalog-item > :not(.mod-catalog-project) {
+    margin-inline: var(--space-3);
+  }
+
+  [data-layout="covers"] .mod-catalog-project .mod-catalog-art {
+    border-radius: 0;
+    border-block-end: 1px solid var(--color-border-subtle);
+  }
+
+  [data-layout="covers"] .mod-catalog-project .mod-catalog-identity {
+    padding-inline: var(--space-3);
+  }
+
+  [data-layout="covers"] .mod-catalog-project strong {
+    font-size: var(--text-md);
+  }
+
   .mod-catalog-category,
   .mod-catalog-credit,
   .mod-catalog-metric,
@@ -1358,6 +1531,44 @@
   [data-layout="covers"] :is(.mod-catalog-action, .mod-catalog-metric) {
     grid-row: 3;
     align-self: center;
+  }
+
+  /* A staged addition reads as status, so its label joins the status line
+     and Undo keeps the action column. */
+  [data-layout="covers"] .mod-catalog-action:has(> .mod-catalog-pending) {
+    display: contents;
+  }
+
+  [data-layout="covers"] .mod-catalog-action > .mod-catalog-pending {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-inline: var(--space-3);
+    color: var(--color-text);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  [data-layout="covers"] .mod-catalog-action:has(> .mod-catalog-pending) > button {
+    grid-column: 2;
+    grid-row: 3;
+    margin-inline-end: var(--space-3);
+  }
+
+  /* An installed project can stage another file: both states stay readable. */
+  [data-layout="covers"] > .mod-catalog-item:has(.mod-catalog-installed):has(.mod-catalog-pending) {
+    grid-template-rows: 1fr auto auto auto;
+  }
+
+  [data-layout="covers"]
+    > .mod-catalog-item:has(.mod-catalog-installed):has(.mod-catalog-pending)
+    .mod-catalog-pending {
+    grid-row: 3;
+  }
+
+  [data-layout="covers"]
+    > .mod-catalog-item:has(.mod-catalog-installed):has(.mod-catalog-pending)
+    :is(.mod-catalog-metric, .mod-catalog-action > button) {
+    grid-row: 4;
   }
 
   @container library-query (width <= 34rem) {
@@ -1519,12 +1730,20 @@
     }
   }
 
-  /* The status keeps a readable minimum. Play joins it on one row when both
-     fit; a wider action group, such as a release-withdrawal badge with Play,
-     wraps onto its own row instead of compressing the status. */
+  /* Keep complete status words beside Play, including in dense cover grids. */
   .collection-cover .library-entry-footer .collection-state {
-    flex: 1 1 var(--cover-status-min, 6rem);
+    flex: 1 1 min-content;
     min-inline-size: min(100%, var(--cover-status-min, 6rem));
+    max-inline-size: 100%;
+    overflow-wrap: break-word;
+  }
+
+  /* When the full status and a setup or review action cannot share a row,
+     give the status the footer width and move the action to the next row. */
+  .collection-cover
+    .library-entry-footer:has(.library-card-action:not(.library-card-play))
+    .collection-state {
+    flex-basis: max-content;
   }
 
   .collection-cover .library-card-play {
@@ -1535,5 +1754,117 @@
     .collection-covers:not(.discover-grid) .collection-cover .collection-personal-actions {
       inline-size: min(calc(40% - 0.8 * var(--cover-card-inset)), var(--collection-art-limit));
     }
+  }
+}
+
+@layer utilities {
+  /* The segmented track already marks the selected view; the tab underline is redundant. */
+  .mod-workspace-views > button::after {
+    content: none;
+  }
+}
+
+@layer components {
+  /* Rows are the dense mode: version and last played sit under the project. */
+  .collection-row-facts {
+    display: block;
+    margin-block-start: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+}
+
+@layer components {
+  .library-updates-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-block-end: var(--space-4);
+    padding-block: var(--space-2);
+    border-block-end: 1px solid var(--color-border-subtle);
+    color: var(--color-text);
+    font-size: var(--text-sm);
+  }
+
+  .library-updates-notice > button {
+    margin-inline-start: auto;
+  }
+}
+
+@layer components {
+  /* Rows layout column labels share the rows' tracks. */
+  .mod-catalog-columns {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) minmax(6rem, 0.35fr) 5rem minmax(5rem, auto);
+    gap: var(--space-3);
+    padding: 0 var(--space-2) var(--space-1);
+    border-block-end: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  @container library-query (width <= 34rem) {
+    .mod-catalog-columns {
+      display: none;
+    }
+  }
+
+  .mod-package-hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .mod-setup-tools {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .mod-setup-tools-title {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+}
+
+@layer components {
+  /* Per-mod facts, closed by default so the list stays scannable. */
+  .mod-package-details {
+    padding-inline-start: calc(2.5rem + var(--space-3));
+    font-size: var(--text-xs);
+  }
+
+  .mod-package-details > summary {
+    inline-size: fit-content;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .mod-package-details > dl {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-2) 0 0;
+  }
+
+  .mod-package-details > dl > div {
+    display: grid;
+    grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .mod-package-details dt {
+    color: var(--color-text-muted);
+  }
+
+  .mod-package-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
   }
 }

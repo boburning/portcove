@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "x-men-legends-openxml1xbox-gtteancum",
+    "project_url": "https://github.com/GTTeancum/XML1-recomp",
+    "name": "X-Men Legends / OpenXML1xbox (GTTeancum)",
+    "summary": "X-Men Legends original Xbox to Windows recompilation feasibility project targeting Direct3D 8",
+    "issue_number": 5490,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "x-men-legends",
+      "evidence_urls": ["https://github.com/GTTeancum/XML1-recomp"],
+      "source_editions": [
+        {
+          "id": "x-men-legends-xbox",
+          "title": "X-Men Legends (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/GTTeancum/XML1-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "X-Men Legends",
+    "artwork": {
+      "game_id": 4575,
+      "cover_id": 79595,
+      "image_id": "co1pez",
+      "image_sha256": "8c56a337b0474f34b8a1df2e128ef2854f80119482d6684ea9c3db29d078b02f",
+      "game_slug": "x-men-legends",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "yu-gi-oh-capsule-monster-coliseum",
+    "origin": {
+      "project_url": "https://github.com/jonaslouras/ps2recomp-yugioh-capsule-monster-coliseum",
+      "repository": {
+        "host": "github.com",
+        "id": "1437103027"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "yugioh-capsule-monster-coliseum-jonaslouras",
+    "project_url": "https://github.com/jonaslouras/ps2recomp-yugioh-capsule-monster-coliseum",
+    "name": "Yu-Gi-Oh! Capsule Monster Coliseum (PS2) / jonaslouras Recomp",
+    "summary": "PS2Recomp-based source route for Yu-Gi-Oh! Capsule Monster Coliseum (PS2) on Windows: you export a function map and build it yourself from your own disc. The small release executable is not the documented build.",
+    "issue_number": 8811,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "yu-gi-oh-capsule-monster-coliseum",
+      "evidence_urls": ["https://github.com/jonaslouras/ps2recomp-yugioh-capsule-monster-coliseum"],
+      "source_editions": []
+    },
+    "original_game_title": "Yu-Gi-Oh! Capsule Monster Coliseum"
+  }
+}

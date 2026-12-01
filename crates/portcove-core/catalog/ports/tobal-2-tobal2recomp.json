@@ -53,7 +53,16 @@
         "https://github.com/MatheusLeffa/Tobal2Recomp/releases/tag/v0.2.6",
         "https://github.com/MatheusLeffa/Tobal2Recomp"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "tobal-2-playstation-japan-slpm86033",
+          "title": "Tobal 2 (PlayStation, Japan, SLPM-86033)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/MatheusLeffa/Tobal2Recomp/blob/592867eac17c3447befc79cef1a5023b007b1781/README.md"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tobal 2"
   }

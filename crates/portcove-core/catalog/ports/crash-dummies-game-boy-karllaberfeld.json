@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "crash-dummies-game-boy-karllaberfeld",
+    "project_url": "https://github.com/KarlLaberfeld/Crash-Dummies-Native",
+    "name": "The Incredible Crash Dummies (Game Boy) / KarlLaberfeld",
+    "summary": "Unofficial experimental Windows port of The Incredible Crash Dummies for Game Boy. Native C++/Win32, keyboard and XInput; original ROM required.",
+    "issue_number": 6615,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-incredible-crash-dummies",
+      "evidence_urls": ["https://github.com/KarlLaberfeld/Crash-Dummies-Native"],
+      "source_editions": [
+        {
+          "id": "the-incredible-crash-dummies-game-boy",
+          "title": "The Incredible Crash Dummies (Game Boy)",
+          "system": "game-boy",
+          "evidence_urls": ["https://github.com/KarlLaberfeld/Crash-Dummies-Native"]
+        }
+      ]
+    },
+    "original_game_title": "The Incredible Crash Dummies",
+    "artwork": {
+      "game_id": 365652,
+      "cover_id": 486287,
+      "image_id": "coaf7z",
+      "image_sha256": "083936ffa724ee116a059b3914829693c3c02da1dd9bea2aad0cc93a6577a1e4",
+      "game_slug": "the-incredible-crash-dummies--2",
+      "match_kind": "underlying-game"
+    }
+  }
+}

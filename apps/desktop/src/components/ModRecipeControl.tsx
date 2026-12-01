@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { type Ref, useEffect, useId, useRef, useState } from "react";
 import { Trans } from "react-i18next";
 import { desktopApi } from "../api";
 import { pickModRecipePath, saveModRecipePath } from "../file-picker";
 import { useAppTranslation } from "../localization";
-import type { OutputDesktopRecipeImportReview } from "../transport-types.generated";
+import type { RecipeImportReview } from "../transport-types.generated";
 import { errorText } from "../view-model";
 import { providerName } from "./ModProviderBrowser";
 import { Button } from "./ui/button";
@@ -19,7 +19,14 @@ type Props = {
   onImported: (message: string) => void;
 };
 
-type RecipeAction = "export" | "open" | "import" | "close" | `provider:${string}`;
+type ProviderAction = `provider:${string}`;
+type RecipeAction = "export" | "open" | "import" | "close" | ProviderAction;
+
+type RecipeActionState = {
+  disabled: boolean;
+  focusableWhenDisabled: boolean;
+  "aria-busy": boolean;
+};
 
 export function ModRecipeControl({
   portId,
@@ -31,11 +38,15 @@ export function ModRecipeControl({
   onImported,
 }: Props) {
   const { t } = useAppTranslation("gameSettings");
-  const [review, setReview] = useState<OutputDesktopRecipeImportReview>();
+  const [review, setReview] = useState<RecipeImportReview>();
   const plan = review?.plan;
   const [allowCode, setAllowCode] = useState(false);
   const [name, setName] = useState("");
   const [pending, setPending] = useState<RecipeAction>();
+  const [pausePending, setPausePending] = useState(false);
+  const pauseAfterStep = useRef(false);
+  const pauseTrigger = useRef<HTMLButtonElement>(null);
+  const returnToRecipe = useRef(false);
   const [notice, setNotice] = useState<string>();
   const [failure, setFailure] = useState<string>();
   const nameId = useId();
@@ -54,10 +65,7 @@ export function ModRecipeControl({
     };
   }, [portId, generation]);
   useEffect(() => () => onBusyChange(false), [onBusyChange]);
-  const showReview = (
-    next?: OutputDesktopRecipeImportReview,
-    trigger: HTMLElement | null = null,
-  ) => {
+  const showReview = (next?: RecipeImportReview, trigger: HTMLElement | null = null) => {
     focusReviewFrom.current = document.activeElement === trigger ? trigger : null;
     setReview(next);
   };
@@ -77,7 +85,13 @@ export function ModRecipeControl({
     if (document.activeElement === document.body) openButton.current?.focus();
   }, [plan, locked]);
 
-  function actionState(action: RecipeAction) {
+  useEffect(() => {
+    if (pending || !returnToRecipe.current) return;
+    returnToRecipe.current = false;
+    if (document.activeElement === document.body) reviewHeading.current?.focus();
+  }, [pending]);
+
+  function actionState(action: RecipeAction): RecipeActionState {
     const active = pending === action;
     return { disabled: locked, focusableWhenDisabled: active, "aria-busy": active };
   }
@@ -94,6 +108,9 @@ export function ModRecipeControl({
       }
     } finally {
       if (active.current) {
+        if (kind === "provider:all" && document.activeElement === pauseTrigger.current) {
+          returnToRecipe.current = true;
+        }
         setPending(undefined);
         onBusyChange(false);
       }
@@ -119,6 +136,7 @@ export function ModRecipeControl({
     focusOpenOnClose.current = reviewSection.current?.contains(document.activeElement) ?? false;
     showReview();
     setAllowCode(false);
+    setNotice(undefined);
   };
 
   const inspectRecipe = () =>
@@ -154,11 +172,49 @@ export function ModRecipeControl({
     });
   };
 
+  // Stages every missing package in bounded steps. Each step is recorded by
+  // Core, so a stop or restart keeps what was already checked.
+  const checkAllProviders = (trigger: HTMLButtonElement) => {
+    if (!review || !plan || !profileId) return;
+    void run("provider:all", async () => {
+      setFailure(undefined);
+      setAllowCode(false);
+      setPausePending(false);
+      pauseAfterStep.current = false;
+      const total = plan.provider_checks?.length ?? 0;
+      let current = review;
+      let done = 0;
+      for (;;) {
+        const step = await desktopApi.acquireModRecipePackages(
+          portId,
+          profileId,
+          current,
+          generation,
+        );
+        if (!active.current) return;
+        current = step.review;
+        done += step.acquired.length;
+        showReview(current, trigger);
+        setNotice(t("mods.recipe.checkedSoFar", { done, total }));
+        if (step.failure) {
+          setFailure(
+            t("mods.recipe.checkStopped", {
+              name: step.failure.native_id,
+              reason: step.failure.message,
+            }),
+          );
+          return;
+        }
+        if (step.acquired.length === 0 || !current.plan.provider_checks?.length) return;
+        if (pauseAfterStep.current) {
+          setNotice(t("mods.recipe.checksPaused", { done, total }));
+          return;
+        }
+      }
+    });
+  };
+
   const needsCode = Boolean(plan?.code_approval?.length);
-  const exactProviderChecks = new Set(plan?.provider_checks);
-  const packageProviders = new Map(
-    plan?.recipe.packages.map((pack) => [pack.native_id, pack.provider]),
-  );
   const importRecipe = () => {
     if (!review || !plan?.can_apply || !name.trim() || (needsCode && !allowCode)) return;
     void run("import", async () => {
@@ -187,7 +243,7 @@ export function ModRecipeControl({
       </div>
       {notice && <p role="status">{notice}</p>}
       {failure && <p role="alert">{failure}</p>}
-      {plan && (
+      {review && plan && (
         <section
           ref={reviewSection}
           aria-labelledby={reviewTitle}
@@ -201,138 +257,30 @@ export function ModRecipeControl({
           >
             {t("mods.recipe.review")}
           </h4>
-          <p>{t(plan.can_apply ? "mods.recipe.ready" : "mods.recipe.held")}</p>
-          <p>{t("mods.recipe.platform", { platform: plan.recipe.runtime.platform })}</p>
-          {plan.originals.some((original) => original.status !== "available") && (
-            <div className="grid gap-1">
-              <p>{t("mods.recipe.originalNeeded")}</p>
-              {openGameFiles && (
-                <Button variant="outline" disabled={locked} onClick={openGameFiles}>
-                  {t("mods.recipe.gameFiles")}
-                </Button>
-              )}
-            </div>
-          )}
-          {plan.recipe.packages.length > 0 && (
-            <ul className="list-disc ps-5" aria-label={t("mods.recipe.packages")}>
-              {plan.recipe.packages.map((pack) => (
-                <li key={pack.native_id}>
-                  {t(pack.enabled ? "mods.recipe.enabled" : "mods.recipe.disabled", {
-                    name: pack.native_id,
-                  })}
-                </li>
-              ))}
-            </ul>
-          )}
-          <details open={!plan.can_apply}>
-            <summary>{t("mods.recipe.details")}</summary>
-            <ul className="list-disc ps-5">
-              {[plan.runtime, ...plan.originals].map((input, index) => (
-                <li key={JSON.stringify([input.name, index])}>
-                  <strong>{input.name}</strong> {input.detail}
-                </li>
-              ))}
-              {plan.packages.map((input) => {
-                const provider = exactProviderChecks.has(input.name)
-                  ? packageProviders.get(input.name)
-                  : undefined;
-                return (
-                  <li key={input.name}>
-                    <strong>
-                      <bdi>{input.name}</bdi>
-                    </strong>{" "}
-                    {provider?.file ? (
-                      <Trans
-                        t={t}
-                        i18nKey="mods.recipe.providerFile"
-                        components={{
-                          provider: <bdi>{providerName(provider.provider)}</bdi>,
-                          project: <bdi>{provider.project}</bdi>,
-                          file: <bdi>{provider.file}</bdi>,
-                        }}
-                      />
-                    ) : (
-                      input.detail
-                    )}
-                  </li>
-                );
-              })}
-              {[...new Set([...plan.holds, ...plan.recipe.uncaptured])].map((detail) => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
-            {plan.recipe.orderings.map((ordering) => (
-              <div key={ordering.domain} className="mt-2">
-                <p>{t("mods.recipe.order", { domain: ordering.domain })}</p>
-                <ol className="list-decimal ps-5">
-                  {ordering.native_ids.map((id) => (
-                    <li key={id}>{id}</li>
-                  ))}
-                </ol>
-              </div>
-            ))}
-            {Boolean(plan.recipe.settings?.length) && (
-              <div className="mt-2">
-                <p>{t("mods.recipe.settings")}</p>
-                <ul className="list-disc ps-5">
-                  {plan.recipe.settings?.map((setting, index) => (
-                    <li key={JSON.stringify([setting.native_id, setting.option_id])}>
-                      <bdi>
-                        {t("mods.recipe.setting", {
-                          mod: setting.native_id,
-                          option: setting.option_id,
-                        })}
-                      </bdi>
-                      {" · "}
-                      <bdi>{review?.setting_values[index]}</bdi>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <p className="mt-2">
-              {t("mods.recipe.identity")}{" "}
-              <code className="break-all" dir="ltr">
-                {plan.recipe.identity_sha256}
-              </code>
-            </p>
-          </details>
-          {!profileId && Boolean(plan.provider_checks?.length) && (
-            <p>{t("mods.recipe.providerSetupNeeded")}</p>
-          )}
-          {profileId &&
-            plan.provider_checks?.map((nativeId) => (
-              <Button
-                key={nativeId}
-                variant="outline"
-                {...actionState(`provider:${nativeId}`)}
-                onClick={(event) => checkProvider(nativeId, event.currentTarget)}
-              >
-                {t("mods.recipe.checkProvider", { name: nativeId })}
-              </Button>
-            ))}
-          {plan.can_apply && needsCode && (
-            <div className="grid gap-1">
-              <label className="flex items-start gap-2">
-                <input
-                  type="checkbox"
-                  checked={allowCode}
-                  disabled={locked}
-                  onChange={(event) => setAllowCode(event.currentTarget.checked)}
-                />
-                {t("mods.recipe.allowCode")}
-              </label>
-              <ul className="list-disc ps-5">
-                {plan.code_approval?.map((code) => (
-                  <li key={code.native_id}>
-                    {code.native_id}{" "}
-                    <code className="break-all" dir="ltr">
-                      {code.sha256}
-                    </code>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <RecipeReviewSummary plan={plan} locked={locked} openGameFiles={openGameFiles} />
+          <RecipeReviewDetails review={review} />
+          <RecipeProviderChecks
+            providerChecks={plan.provider_checks}
+            hasProfile={Boolean(profileId)}
+            checkingAll={pending === "provider:all"}
+            pausePending={pausePending}
+            pauseTrigger={pauseTrigger}
+            actionState={actionState}
+            onCheckAll={checkAllProviders}
+            onCheck={checkProvider}
+            onPause={() => {
+              pauseAfterStep.current = true;
+              setPausePending(true);
+              setNotice(t("mods.recipe.finishingStep"));
+            }}
+          />
+          {plan.can_apply && plan.code_approval && (
+            <RecipeCodeApproval
+              approvals={plan.code_approval}
+              accepted={allowCode}
+              locked={locked}
+              onChange={setAllowCode}
+            />
           )}
           {plan.can_apply && (
             <div className="grid gap-1">
@@ -368,5 +316,228 @@ export function ModRecipeControl({
         </section>
       )}
     </div>
+  );
+}
+
+function RecipeReviewSummary({
+  plan,
+  locked,
+  openGameFiles,
+}: {
+  plan: RecipeImportReview["plan"];
+  locked: boolean;
+  openGameFiles: Props["openGameFiles"];
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      <p>{t(plan.can_apply ? "mods.recipe.ready" : "mods.recipe.held")}</p>
+      <p>{t("mods.recipe.platform", { platform: plan.recipe.runtime.platform })}</p>
+      {plan.originals.some((original) => original.status !== "available") && (
+        <div className="grid gap-1">
+          <p>{t("mods.recipe.originalNeeded")}</p>
+          {openGameFiles && (
+            <Button variant="outline" disabled={locked} onClick={openGameFiles}>
+              {t("mods.recipe.gameFiles")}
+            </Button>
+          )}
+        </div>
+      )}
+      {plan.recipe.packages.length > 0 && (
+        <ul className="list-disc ps-5" aria-label={t("mods.recipe.packages")}>
+          {plan.recipe.packages.map((pack) => (
+            <li key={pack.native_id}>
+              {t(pack.enabled ? "mods.recipe.enabled" : "mods.recipe.disabled", {
+                name: pack.native_id,
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function RecipeProviderChecks({
+  providerChecks,
+  hasProfile,
+  checkingAll,
+  pausePending,
+  pauseTrigger,
+  actionState,
+  onCheckAll,
+  onCheck,
+  onPause,
+}: {
+  providerChecks: RecipeImportReview["plan"]["provider_checks"];
+  hasProfile: boolean;
+  checkingAll: boolean;
+  pausePending: boolean;
+  pauseTrigger: Ref<HTMLButtonElement>;
+  actionState: (action: ProviderAction) => RecipeActionState;
+  onCheckAll: (trigger: HTMLButtonElement) => void;
+  onCheck: (nativeId: string, trigger: HTMLButtonElement) => void;
+  onPause: () => void;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      {!hasProfile && Boolean(providerChecks?.length) && (
+        <p>{t("mods.recipe.providerSetupNeeded")}</p>
+      )}
+      {hasProfile && (providerChecks?.length ?? 0) > 1 && (
+        <Button
+          variant="outline"
+          {...actionState("provider:all")}
+          onClick={(event) => onCheckAll(event.currentTarget)}
+        >
+          {t("mods.recipe.checkAllProviders")}
+        </Button>
+      )}
+      {checkingAll && (
+        <Button
+          ref={pauseTrigger}
+          variant="outline"
+          disabled={pausePending}
+          focusableWhenDisabled
+          onClick={onPause}
+        >
+          {t("mods.recipe.pauseChecks")}
+        </Button>
+      )}
+      {hasProfile &&
+        providerChecks?.map((nativeId) => (
+          <Button
+            key={nativeId}
+            variant="outline"
+            {...actionState(`provider:${nativeId}`)}
+            onClick={(event) => onCheck(nativeId, event.currentTarget)}
+          >
+            {t("mods.recipe.checkProvider", { name: nativeId })}
+          </Button>
+        ))}
+    </>
+  );
+}
+
+function RecipeCodeApproval({
+  approvals,
+  accepted,
+  locked,
+  onChange,
+}: {
+  approvals: NonNullable<RecipeImportReview["plan"]["code_approval"]>;
+  accepted: boolean;
+  locked: boolean;
+  onChange: (accepted: boolean) => void;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  if (approvals.length === 0) return null;
+  return (
+    <div className="grid gap-1">
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          checked={accepted}
+          disabled={locked}
+          onChange={(event) => onChange(event.currentTarget.checked)}
+        />
+        {t("mods.recipe.allowCode")}
+      </label>
+      <ul className="list-disc ps-5">
+        {approvals.map((code) => (
+          <li key={code.native_id}>
+            {code.native_id}{" "}
+            <code className="break-all" dir="ltr">
+              {code.sha256}
+            </code>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function RecipeReviewDetails({ review }: { review: RecipeImportReview }) {
+  const { t } = useAppTranslation("gameSettings");
+  const { plan } = review;
+  const exactProviderChecks = new Set(plan.provider_checks);
+  const packageProviders = new Map(
+    plan.recipe.packages.map((pack) => [pack.native_id, pack.provider]),
+  );
+  return (
+    <details open={!plan.can_apply}>
+      <summary>{t("mods.recipe.details")}</summary>
+      <ul className="list-disc ps-5">
+        {[plan.runtime, ...plan.originals].map((input, index) => (
+          <li key={JSON.stringify([input.name, index])}>
+            <strong>{input.name}</strong> {input.detail}
+          </li>
+        ))}
+        {plan.packages.map((input) => {
+          const provider = exactProviderChecks.has(input.name)
+            ? packageProviders.get(input.name)
+            : undefined;
+          return (
+            <li key={input.name}>
+              <strong>
+                <bdi>{input.name}</bdi>
+              </strong>{" "}
+              {provider?.file ? (
+                <Trans
+                  t={t}
+                  i18nKey="mods.recipe.providerFile"
+                  components={{
+                    provider: <bdi>{providerName(provider.provider)}</bdi>,
+                    project: <bdi>{provider.project}</bdi>,
+                    file: <bdi>{provider.file}</bdi>,
+                  }}
+                />
+              ) : (
+                input.detail
+              )}
+            </li>
+          );
+        })}
+        {[...new Set([...plan.holds, ...plan.recipe.uncaptured])].map((detail) => (
+          <li key={detail}>{detail}</li>
+        ))}
+      </ul>
+      {plan.recipe.orderings.map((ordering) => (
+        <div key={ordering.domain} className="mt-2">
+          <p>{t("mods.recipe.order", { domain: ordering.domain })}</p>
+          <ol className="list-decimal ps-5">
+            {ordering.native_ids.map((id) => (
+              <li key={id}>{id}</li>
+            ))}
+          </ol>
+        </div>
+      ))}
+      {Boolean(plan.recipe.settings?.length) && (
+        <div className="mt-2">
+          <p>{t("mods.recipe.settings")}</p>
+          <ul className="list-disc ps-5">
+            {plan.recipe.settings?.map((setting, index) => (
+              <li key={JSON.stringify([setting.native_id, setting.option_id])}>
+                <bdi>
+                  {t("mods.recipe.setting", {
+                    mod: setting.native_id,
+                    option: setting.option_id,
+                  })}
+                </bdi>
+                {" · "}
+                <bdi>{review.setting_values[index]}</bdi>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="mt-2">
+        {t("mods.recipe.identity")}{" "}
+        <code className="break-all" dir="ltr">
+          {plan.recipe.identity_sha256}
+        </code>
+      </p>
+    </details>
   );
 }

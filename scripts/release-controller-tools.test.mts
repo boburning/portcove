@@ -1492,7 +1492,7 @@ void test("tool manifest retains the aggregate and per-file byte limits on both 
         (total, file) => total + file.bytes,
         0,
       ),
-      360_710_144,
+      369_098_752,
     );
     files[2]!.bytes++;
     assert.throws(
@@ -1554,12 +1554,7 @@ void test("Windows tools require explicit platform selection and exact executabl
   assert.throws(() => controllerToolPlatformProfile("windows-arm64" as ControllerToolPlatform));
 });
 void test("Linux controller retains exact qualified review recipes and raw Git launcher", () => {
-  for (const file of [
-    ".github/workflows/ci.yml",
-    ".github/workflows/application-release.yml",
-    ".github/workflows/application-release-package.yml",
-    "scripts/semantic-source-git.py",
-  ]) {
+  for (const file of [".github/workflows/ci.yml", "scripts/semantic-source-git.py"]) {
     assert.ok(controllerToolPaths.includes(file));
     assert.ok(!controllerToolPlatformProfile("windows-x86_64").paths.includes(file));
   }
@@ -1712,7 +1707,7 @@ void test("tool acquisition retains the phase deadline before outputs and after 
 void test("stored controller tool ZIP metadata admits the fixed archive ceiling before transfer", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "controller-tool-zip-bound-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  assert.equal(controllerToolZipMaximumBytes, 360_792_064);
+  assert.equal(controllerToolZipMaximumBytes, 369_180_672);
   const f = fixture();
   const admitted: number[] = [];
   for (const bytes of [controllerToolZipMaximumBytes, controllerToolZipMaximumBytes + 1]) {

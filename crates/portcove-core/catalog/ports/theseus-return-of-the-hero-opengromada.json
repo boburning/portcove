@@ -1,0 +1,49 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "theseus-return-of-the-hero-opengromada",
+    "project_url": "https://github.com/siohaza/OpenGromada",
+    "release_url": "https://github.com/siohaza/OpenGromada/releases",
+    "restrictions": [
+      {
+        "id": "game-specific-package-unconfirmed",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "OpenGromada shares one release feed across several games. Use upstream setup until a package for this game is identified.",
+        "reconsider_when": ["reviewed-successor-release"],
+        "tracking_issue": 7394
+      },
+      {
+        "id": "alien-shooter-release-scope",
+        "effect": "hold",
+        "operations": ["download"],
+        "scope": {
+          "releases": ["0.1.0", "0.1.1"]
+        },
+        "reason": "no-useful-route",
+        "explanation": "OpenGromada 0.1.0 and 0.1.1 ship the Alien Shooter build. Follow the project's setup instructions for this game.",
+        "tracking_issue": 7394
+      }
+    ],
+    "name": "Theseus: Return of the Hero / OpenGromada (siohaza)",
+    "summary": "Reverse engineered engine powering various Sigma Games titles",
+    "issue_number": 7394,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "theseus-return-of-the-hero",
+      "evidence_urls": ["https://github.com/siohaza/OpenGromada"],
+      "source_editions": []
+    },
+    "original_game_title": "Theseus: Return of the Hero",
+    "artwork": {
+      "game_id": 76089,
+      "cover_id": 432454,
+      "image_id": "co99om",
+      "image_sha256": "04abd6a151074bac92dadab310c7e84880beb187371756d3f20c1a06951aa594",
+      "game_slug": "theseus-return-of-the-hero",
+      "match_kind": "underlying-game"
+    }
+  }
+}

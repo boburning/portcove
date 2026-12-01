@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "airline-tycoon-deluxe-openat",
+    "project_url": "https://github.com/ModdingOldGames/OpenATDUnity",
+    "name": "Airline Tycoon Deluxe / OpenAT",
+    "summary": "Open-source Unity 6 reimplementation of Airline Tycoon Deluxe (faithful + enhanced). Requires your own copy of the game.",
+    "issue_number": 5911,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "airline-tycoon-deluxe",
+      "evidence_urls": ["https://github.com/ModdingOldGames/OpenATDUnity"],
+      "source_editions": []
+    },
+    "original_game_title": "Airline Tycoon Deluxe",
+    "artwork": {
+      "game_id": 11086,
+      "cover_id": 106683,
+      "image_id": "co2abf",
+      "image_sha256": "a351013da2ffb6ce21a5f31679c378a03f7d165e51f37d91fea3cb331c627594",
+      "game_slug": "airline-tycoon-deluxe",
+      "match_kind": "underlying-game"
+    }
+  }
+}

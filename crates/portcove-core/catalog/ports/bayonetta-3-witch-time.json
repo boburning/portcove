@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "bayonetta-3-witch-time",
+    "project_url": "https://github.com/Zexyen/Witch-Time",
+    "name": "Bayonetta 3 / Witch Time (Zexyen)",
+    "summary": "Unofficial static recompilation of Bayonetta 3. Builds the game on your PC from your own legally dumped copy. No game files, keys or SDK code included.",
+    "issue_number": 7211,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "bayonetta-3",
+      "evidence_urls": ["https://github.com/Zexyen/Witch-Time"],
+      "source_editions": []
+    },
+    "original_game_title": "Bayonetta 3",
+    "artwork": {
+      "game_id": 76888,
+      "cover_id": 232074,
+      "image_id": "co4z2i",
+      "image_sha256": "720ebfca301dc419025f71668fd2e88520df9990ca6534bd80009eefd3e0947c",
+      "game_slug": "bayonetta-3",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["switch-layeredfs"],
+    "evidence_urls": [
+      "https://github.com/Zexyen/Witch-Time/blob/6b8f9960b9362e7de647ae768f5de51e6450f59d/README.md#L34"
+    ]
+  }
+}

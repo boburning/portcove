@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "landstalker-project-friday",
+    "project_url": "https://github.com/CmdrLucid/Project-Friday",
+    "name": "Landstalker / Project Friday",
+    "summary": "Static recompilation of Landstalker for Windows and Linux.",
+    "issue_number": 5923,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "landstalker",
+      "evidence_urls": ["https://github.com/CmdrLucid/Project-Friday"],
+      "source_editions": []
+    },
+    "original_game_title": "Landstalker",
+    "artwork": {
+      "game_id": 15072,
+      "cover_id": 610241,
+      "image_id": "cod2v5",
+      "image_sha256": "94e437ee6dec58742599add8363d3d98a44483e82f187bf7e4162ebaa67c7ccb",
+      "game_slug": "landstalker",
+      "match_kind": "underlying-game"
+    }
+  }
+}

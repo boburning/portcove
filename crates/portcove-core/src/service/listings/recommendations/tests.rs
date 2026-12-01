@@ -634,25 +634,34 @@ async fn pinned_real_sm64_relationships_stay_independent_and_sparse_without_fabr
             .iter()
             .any(|port| port.port_id == "super-mario-64-sm64-co-op-dx")
     );
-    // Other explicitly related projects may provide an edition, but sparse quality
-    // and missing candidate-specific edition provenance never manufacture a winner.
+    // Exact authored editions stay scoped to each project. They do not
+    // manufacture a recommendation or fill another project's unknown edition.
     assert!(
         result
             .assessment
             .as_ref()
             .is_none_or(|assessment| assessment.recommended.is_none())
     );
-    for id in ["render96ex", "super-mario-64-sm64-co-op-dx"] {
-        assert!(
-            result
-                .ports
-                .iter()
-                .find(|port| port.port_id == id)
-                .unwrap()
-                .edition_ids
-                .is_empty()
-        );
-    }
+    let editions = |id| {
+        result
+            .ports
+            .iter()
+            .find(|port| port.port_id == id)
+            .unwrap()
+            .edition_ids
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(editions("render96ex"), ["super-mario-64-n64-usa"]);
+    assert_eq!(
+        editions("ghostship"),
+        ["super-mario-64-n64-usa", "super-mario-64-n64-japan"]
+    );
+    assert_eq!(
+        editions("super-mario-64-sm64-co-op-dx"),
+        ["super-mario-64-n64-usa"]
+    );
     assert!(
         result
             .ports
@@ -1214,4 +1223,123 @@ async fn historical_assessment_does_not_backdate_new_provider_facts() {
         .unwrap();
     assert!(current.ports[0].offered_release.is_some());
     assert_eq!(f.provider.calls.load(Ordering::SeqCst), 2);
+}
+
+#[tokio::test]
+async fn missing_original_files_condition_install_advice_with_every_unregistered_profile() {
+    let mut f = fixture();
+    let embedded = Catalog::embedded().unwrap();
+    let donor = embedded.port("mortal-kombat-4-recompiled").unwrap();
+    let (game, bios) = (
+        donor.source_profile.clone().unwrap(),
+        donor.bios_source_profile.clone().unwrap(),
+    );
+    let release = f.provider.release.lock().unwrap().clone();
+    edit(&mut f, |document| {
+        let source_catalog = document.source_catalog.as_mut().unwrap();
+        let donor_contracts: Vec<_> = source_catalog
+            .contracts
+            .iter()
+            .filter(|contract| contract.port_id == donor.id)
+            .cloned()
+            .collect();
+        assert_eq!(donor_contracts.len(), 2);
+        for id in ["comparison-alpha", "comparison-beta"] {
+            for mut contract in donor_contracts.clone() {
+                contract.id = format!("{}-{id}", contract.id);
+                contract.port_id = id.into();
+                source_catalog.contracts.push(contract);
+            }
+        }
+        for port in document
+            .ports
+            .iter_mut()
+            .filter(|port| port.id.starts_with("comparison-"))
+        {
+            // The donor's route declares both original files; the fixture
+            // keeps only its own identity, release and evidence.
+            let mut replacement = donor.clone();
+            replacement.id = port.id.clone();
+            replacement.name = port.name.clone();
+            replacement.project_url = port.project_url.clone();
+            replacement.release.repository = port.release.repository.clone();
+            let mut presentation = port.presentation.take().unwrap();
+            presentation.source_requirements = donor
+                .presentation
+                .as_ref()
+                .unwrap()
+                .source_requirements
+                .clone();
+            replacement.presentation = Some(presentation);
+            *port = replacement;
+            assert_eq!(port.source_profile.as_ref(), Some(&game));
+            assert!(!port.optional_game_source);
+            let mut metadata = observations(&port.id, &release, port.id == "comparison-alpha");
+            for observation in &mut metadata.observations {
+                observation.scope.source_profile_id = game.clone();
+                observation.scope.route_id = crate::game_recommendations::route_id(port);
+            }
+            port.presentation.as_mut().unwrap().recommendation =
+                Some(serde_json::to_value(metadata).unwrap());
+        }
+    });
+    let report = f
+        .service
+        .compare_game_ports_at(
+            &f.request,
+            &f.preferences,
+            evaluation_time(&f.request).unwrap(),
+        )
+        .await
+        .unwrap();
+    let alpha = report
+        .ports
+        .iter()
+        .find(|port| port.port_id == "comparison-alpha")
+        .unwrap();
+    assert!(!alpha.installed);
+    let crate::RecommendationOperationEligibility::AwaitingOriginalFiles {
+        source_profile_ids, ..
+    } = &alpha.operation
+    else {
+        panic!("expected waiting original files, got {:?}", alpha.operation);
+    };
+    assert_eq!(source_profile_ids, &vec![game.clone(), bios.clone()]);
+    let assessment = report.assessment.as_ref().unwrap();
+    assert_eq!(
+        assessment.status,
+        crate::PortRecommendationStatus::RecommendedStartingPoint
+    );
+    assert_eq!(
+        assessment.recommended.as_ref().unwrap().port_id,
+        "comparison-alpha"
+    );
+    let expected = [&game, &bios].map(|id| crate::RecommendationCondition::RequiresOriginalFiles {
+        source_profile_id: id.clone(),
+    });
+    assert_eq!(assessment.recommended_conditions, expected);
+    for id in [&game, &bios] {
+        assert_eq!(
+            report.source_profile_labels.get(id),
+            Some(&embedded.source_profile(id).unwrap().label)
+        );
+    }
+
+    // A caller-chosen source context is hypothetical: with both profiles
+    // selected nothing is listed as a condition, and the real install wait
+    // stays unknown instead of becoming allowed.
+    f.request.source_profile_ids = Some([game.clone(), bios.clone()].into());
+    let selected = f
+        .service
+        .compare_game_ports_at(
+            &f.request,
+            &f.preferences,
+            evaluation_time(&f.request).unwrap(),
+        )
+        .await
+        .unwrap();
+    let selected_assessment = selected.assessment.as_ref().unwrap();
+    assert!(selected_assessment.recommended.is_none());
+    assert!(selected_assessment.recommended_conditions.is_empty());
+    assert!(selected.source_profile_labels.is_empty());
 }

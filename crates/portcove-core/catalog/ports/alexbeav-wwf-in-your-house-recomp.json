@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "alexbeav-wwf-in-your-house-recomp",
+    "project_url": "https://github.com/alexbeavs-ps1-ports/wwf-in-your-house-recomp",
+    "name": "WWF In Your House / Alexbeavs PSXRecomp",
+    "summary": "Static recompilation of WWF In Your House (PlayStation). Owned-input kit: you supply your own disc and BIOS.",
+    "issue_number": 6656,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "wwf-in-your-house",
+      "evidence_urls": ["https://github.com/alexbeavs-ps1-ports/wwf-in-your-house-recomp"],
+      "source_editions": [
+        {
+          "id": "wwf-in-your-house-playstation",
+          "title": "WWF In Your House (PlayStation)",
+          "system": "playstation",
+          "evidence_urls": ["https://github.com/alexbeavs-ps1-ports/wwf-in-your-house-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "WWF In Your House",
+    "artwork": {
+      "game_id": 23238,
+      "cover_id": 187042,
+      "image_id": "co40bm",
+      "image_sha256": "dc4a93368c6392be085ac7f83c7a741f68ce9124827e7fb866426a16eb68c557",
+      "game_slug": "wwf-in-your-house",
+      "match_kind": "underlying-game"
+    }
+  }
+}

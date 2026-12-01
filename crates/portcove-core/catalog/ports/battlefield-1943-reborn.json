@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "battlefield-1943-reborn",
+    "project_url": "https://github.com/TekRantGaming/Battlefield-1943-Reborn",
+    "name": "Battlefield 1943 / Reborn",
+    "summary": "Battlefield 1943 Reborn: the Xbox 360 game running natively on PC, with its online multiplayer restored. Releases and server packages.",
+    "issue_number": 6568,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "battlefield-1943",
+      "evidence_urls": ["https://github.com/TekRantGaming/Battlefield-1943-Reborn"],
+      "source_editions": [
+        {
+          "id": "battlefield-1943-xbox-360",
+          "title": "Battlefield 1943 (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": ["https://github.com/TekRantGaming/Battlefield-1943-Reborn"]
+        }
+      ]
+    },
+    "original_game_title": "Battlefield 1943",
+    "artwork": {
+      "game_id": 351,
+      "cover_id": 77583,
+      "image_id": "co1nv3",
+      "image_sha256": "b22b57af6ce0ef042876fc6bfcfe1b3a75b9d9320b65c1f03892329a141d0c2f",
+      "game_slug": "battlefield-1943",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -123,6 +123,43 @@ impl PortcoveService {
         }
     }
 
+    /// Read at most one saved original for artwork applicability, inside the
+    /// same bounded inspection used by the desktop's artwork context.
+    pub fn inspect_registered_artwork_source(
+        &self,
+        profile_id: &str,
+    ) -> Result<crate::SourceInspectionReport> {
+        self.with_registered_artwork_source(profile_id, |report| report, || Ok(()))
+    }
+
+    pub(crate) fn with_registered_artwork_source<T>(
+        &self,
+        profile_id: &str,
+        project: impl FnOnce(crate::SourceInspectionReport) -> T,
+        before_publish: impl FnOnce() -> Result<()>,
+    ) -> Result<T> {
+        let operation = crate::OperationCoordinator::new("artwork-source", None);
+        let limits = crate::RegisteredSourceInspectionLimits {
+            max_file_bytes: 64 * 1024 * 1024,
+            max_hash_bytes: 128 * 1024 * 1024,
+            max_elapsed_ms: 5_000,
+        };
+        self.inspect_registered_sources_bounded_with_projection(
+            &[profile_id.to_owned()],
+            &limits,
+            &operation,
+            |batch| match batch.observations.into_iter().next() {
+                Some(crate::RegisteredSourceObservation::Inspected { report }) => {
+                    Ok(project(*report))
+                }
+                _ => Err(PortcoveError::not_found(
+                    "the original is no longer registered",
+                )),
+            },
+            |_| before_publish(),
+        )
+    }
+
     /// Inspect the registered source and preserve missing/unreadable states as a
     /// machine-readable report. The saved baseline and source bytes are unchanged.
     pub fn inspect_registered_source(
@@ -631,6 +668,95 @@ impl PortcoveService {
     }
 }
 
+fn require_current_admitted_inspection(report: &crate::SourceInspectionReport) -> Result<()> {
+    if let Some(problem) = &report.problem {
+        return Err(PortcoveError::source(problem.message.clone())
+            .detail("profile_id", &report.profile_id)
+            .detail("inspection_state", &report.state_code));
+    }
+    let registered = report
+        .registered
+        .as_ref()
+        .ok_or_else(|| PortcoveError::state("registered source inspection omitted its baseline"))?;
+    let inspection = report.inspection.as_ref().ok_or_else(|| {
+        PortcoveError::state("available source inspection omitted its observed facts")
+    })?;
+    if report.health != SourceHealth::Current {
+        let actual_content = inspection.observed_digests.iter().find(|digest| {
+            digest.algorithm == crate::SourceDigestAlgorithm::Sha256
+                && digest.scope != crate::DigestScope::OriginalContainer
+        });
+        let actual_storage = inspection
+            .observed_digests
+            .iter()
+            .find(|digest| {
+                digest.algorithm == crate::SourceDigestAlgorithm::Sha256
+                    && digest.scope == crate::DigestScope::OriginalContainer
+            })
+            .or_else(|| {
+                inspection.observed_digests.iter().find(|digest| {
+                    digest.algorithm == crate::SourceDigestAlgorithm::Sha256
+                        && digest.scope == crate::DigestScope::OriginalFile
+                })
+            });
+        return Err(PortcoveError::source(format!(
+            "source changed since registration: {}",
+            registered.path.display()
+        ))
+        .detail("profile_id", &report.profile_id)
+        .detail("recorded_sha256", &registered.sha256)
+        .detail(
+            "actual_sha256",
+            actual_content.map_or("", |digest| digest.value.as_str()),
+        )
+        .detail("recorded_size", registered.size.to_string())
+        .detail(
+            "actual_size",
+            actual_content.map_or_else(String::new, |digest| digest.size.to_string()),
+        )
+        .detail("recorded_storage_sha256", &registered.storage_sha256)
+        .detail(
+            "actual_storage_sha256",
+            actual_storage.map_or("", |digest| digest.value.as_str()),
+        )
+        .detail("recorded_storage_size", registered.storage_size.to_string())
+        .detail(
+            "actual_storage_size",
+            actual_storage.map_or_else(String::new, |digest| digest.size.to_string()),
+        )
+        .detail("inspection_state", &report.state_code));
+    }
+    if !matches!(
+        inspection.assessment.admission,
+        crate::SourceAdmission::Admitted { .. }
+    ) {
+        return Err(PortcoveError::source(inspection.message.clone())
+            .detail("profile_id", &report.profile_id)
+            .detail("inspection_state", &report.state_code));
+    }
+    Ok(())
+}
+
+fn source_removal_fingerprint(
+    source: &SourceRecord,
+    dependent_port_ids: &[String],
+    installed_dependent_port_ids: &[String],
+) -> Result<String> {
+    let path = crate::path::unicode(&source.path, "source")?;
+    let encoded = serde_json::to_vec(&(
+        source.profile_id.as_str(),
+        path,
+        source.sha256.as_str(),
+        source.size,
+        source.storage_sha256.as_str(),
+        source.storage_size,
+        source.updated_at,
+        dependent_port_ids,
+        installed_dependent_port_ids,
+    ))?;
+    Ok(hex::encode(Sha256::digest(encoded)))
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
@@ -806,93 +932,4 @@ mod tests {
         assert_eq!(std::fs::read(&older_path).unwrap(), older_bytes);
         assert_eq!(std::fs::read(&newer_path).unwrap(), newer_bytes);
     }
-}
-
-fn require_current_admitted_inspection(report: &crate::SourceInspectionReport) -> Result<()> {
-    if let Some(problem) = &report.problem {
-        return Err(PortcoveError::source(problem.message.clone())
-            .detail("profile_id", &report.profile_id)
-            .detail("inspection_state", &report.state_code));
-    }
-    let registered = report
-        .registered
-        .as_ref()
-        .ok_or_else(|| PortcoveError::state("registered source inspection omitted its baseline"))?;
-    let inspection = report.inspection.as_ref().ok_or_else(|| {
-        PortcoveError::state("available source inspection omitted its observed facts")
-    })?;
-    if report.health != SourceHealth::Current {
-        let actual_content = inspection.observed_digests.iter().find(|digest| {
-            digest.algorithm == crate::SourceDigestAlgorithm::Sha256
-                && digest.scope != crate::DigestScope::OriginalContainer
-        });
-        let actual_storage = inspection
-            .observed_digests
-            .iter()
-            .find(|digest| {
-                digest.algorithm == crate::SourceDigestAlgorithm::Sha256
-                    && digest.scope == crate::DigestScope::OriginalContainer
-            })
-            .or_else(|| {
-                inspection.observed_digests.iter().find(|digest| {
-                    digest.algorithm == crate::SourceDigestAlgorithm::Sha256
-                        && digest.scope == crate::DigestScope::OriginalFile
-                })
-            });
-        return Err(PortcoveError::source(format!(
-            "source changed since registration: {}",
-            registered.path.display()
-        ))
-        .detail("profile_id", &report.profile_id)
-        .detail("recorded_sha256", &registered.sha256)
-        .detail(
-            "actual_sha256",
-            actual_content.map_or("", |digest| digest.value.as_str()),
-        )
-        .detail("recorded_size", registered.size.to_string())
-        .detail(
-            "actual_size",
-            actual_content.map_or_else(String::new, |digest| digest.size.to_string()),
-        )
-        .detail("recorded_storage_sha256", &registered.storage_sha256)
-        .detail(
-            "actual_storage_sha256",
-            actual_storage.map_or("", |digest| digest.value.as_str()),
-        )
-        .detail("recorded_storage_size", registered.storage_size.to_string())
-        .detail(
-            "actual_storage_size",
-            actual_storage.map_or_else(String::new, |digest| digest.size.to_string()),
-        )
-        .detail("inspection_state", &report.state_code));
-    }
-    if !matches!(
-        inspection.assessment.admission,
-        crate::SourceAdmission::Admitted { .. }
-    ) {
-        return Err(PortcoveError::source(inspection.message.clone())
-            .detail("profile_id", &report.profile_id)
-            .detail("inspection_state", &report.state_code));
-    }
-    Ok(())
-}
-
-fn source_removal_fingerprint(
-    source: &SourceRecord,
-    dependent_port_ids: &[String],
-    installed_dependent_port_ids: &[String],
-) -> Result<String> {
-    let path = crate::path::unicode(&source.path, "source")?;
-    let encoded = serde_json::to_vec(&(
-        source.profile_id.as_str(),
-        path,
-        source.sha256.as_str(),
-        source.size,
-        source.storage_sha256.as_str(),
-        source.storage_size,
-        source.updated_at,
-        dependent_port_ids,
-        installed_dependent_port_ids,
-    ))?;
-    Ok(hex::encode(Sha256::digest(encoded)))
 }

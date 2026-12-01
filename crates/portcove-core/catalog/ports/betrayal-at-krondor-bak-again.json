@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "betrayal-at-krondor-bak-again",
+    "project_url": "https://github.com/stellargames/bakagain",
+    "name": "Betrayal at Krondor / BaK-Again",
+    "summary": "A modern, moddable remake of the 1993 role-playing game Betrayal at Krondor, built in Unity. It runs the original game's story, world, rules and art from your own copy of the game, and plays on Windows, Linux and Android.",
+    "issue_number": 5482,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "betrayal-at-krondor",
+      "evidence_urls": [
+        "https://github.com/stellargames/bakagain",
+        "https://github.com/stellargames/bakagain/blob/a3d1d20fe2f6a95c164bc00050dfb18c7bcc1c34/README.md#L1-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "betrayal-at-krondor-pc",
+          "title": "Betrayal at Krondor (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/stellargames/bakagain/blob/a3d1d20fe2f6a95c164bc00050dfb18c7bcc1c34/README.md#L1-L10"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Betrayal at Krondor",
+    "artwork": {
+      "game_id": 2211,
+      "cover_id": 101612,
+      "image_id": "co26ek",
+      "image_sha256": "541b71dddaefeb667c38f2e6c34fb2301d347961996c14a9d1e678b1afa705ed",
+      "game_slug": "betrayal-at-krondor",
+      "match_kind": "underlying-game"
+    }
+  }
+}

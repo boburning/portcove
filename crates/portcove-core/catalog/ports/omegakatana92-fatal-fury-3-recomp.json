@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "omegakatana92-fatal-fury-3-recomp",
+    "project_url": "https://github.com/omegakatana92/Fatal-Fury-3-Recomp",
+    "name": "Fatal Fury 3: Road to the Final Victory (Neo Geo) / Fatal-Fury-3-Recomp (omegakatana92)",
+    "summary": "Native static recompilation of Fatal Fury 3: Road to the Final Victory for Windows x64 and Steam Deck/Linux. The 68000 code is translated to C and runs on the neogeorecomp MVS board model with the real BIOS; Musashi covers remaining paths. SDL2 video/audio, YM2610 sound, 99.6% measured native coverage. No ROMs or BIOS. PolyForm Noncommercial 1.0.0.",
+    "issue_number": 3858,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "fatal-fury-3-road-to-the-final-victory",
+      "evidence_urls": ["https://github.com/omegakatana92/Fatal-Fury-3-Recomp"],
+      "source_editions": [
+        {
+          "id": "fatal-fury-3-neo-geo-fatfury3",
+          "title": "Fatal Fury 3: Road to the Final Victory (Neo Geo, set fatfury3)",
+          "system": "neo-geo",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Fatal-Fury-3-Recomp/blob/4109f4af33a99214f5842ffc4efa8e36f22582b1/README.md",
+            "https://github.com/mamedev/mame/blob/ca48656c92325c821b85984952e96241d60c7aef/src/mame/neogeo/neogeo.cpp#L5719-L5744"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Fatal Fury 3: Road to the Final Victory",
+    "artwork": {
+      "game_id": 6690,
+      "cover_id": 209283,
+      "image_id": "co4hhf",
+      "image_sha256": "593f1b61960e22eaea963d2e378cb766d41d2b84ff2ece64687ad036c3b17b94",
+      "game_slug": "fatal-fury-3-road-to-the-final-victory",
+      "match_kind": "underlying-game"
+    }
+  }
+}

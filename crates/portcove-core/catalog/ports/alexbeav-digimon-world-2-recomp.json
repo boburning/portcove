@@ -65,8 +65,8 @@
       ],
       "source_editions": [
         {
-          "id": "digimon-world-2-playstation",
-          "title": "Digimon World 2 (PlayStation)",
+          "id": "digimon-world-2-playstation-slus-01193",
+          "title": "Digimon World 2 (PlayStation USA, SLUS-01193)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/digimon-world-2-recomp/blob/d69bcf91b264687854b689408b45f4e999a0dfff/game.toml"

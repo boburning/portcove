@@ -1,6 +1,6 @@
 use super::*;
 use policy::provisioning::{apply_fixture, review_fixture};
-use policy::refresh::{DefinitionRefreshDisposition, refresh_fixture};
+use policy::refresh::{DefinitionRefreshDisposition, refresh_fixture, refresh_linked_fixture};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -119,15 +119,111 @@ fn provision(library: &Library, root: &[u8]) {
 }
 
 fn ordinary_targets() -> Vec<(String, Vec<u8>)> {
+    ordinary_targets_for_original(None)
+}
+
+fn ordinary_targets_for_original(
+    original: Option<&crate::OriginalGameIdentity>,
+) -> Vec<(String, Vec<u8>)> {
     let mut document =
         serde_json::to_value(Catalog::embedded().unwrap().authoritative_document()).unwrap();
     let metadata = serde_json::to_value(metadata_catalog().authoritative_document()).unwrap();
-    document["ports"]
-        .as_array_mut()
-        .unwrap()
-        .push(metadata["ports"][0].clone());
+    let mut port = metadata["ports"][0].clone();
+    if let Some(original) = original {
+        port["presentation"] = serde_json::json!({
+            "original_game": original,
+            "installation_method": "portable-package",
+            "source_requirements": [],
+            "saves_and_settings": "portcove-managed"
+        });
+    }
+    document["ports"].as_array_mut().unwrap().push(port);
     let catalog = Catalog::from_json(&document.to_string()).unwrap();
     repository_targets_for(&catalog, ID)
+}
+
+#[tokio::test]
+async fn reviewed_setup_link_verifies_original_identity_before_policy_admission() {
+    use policy::provisioning::official_catalog::reviewed_setup_game;
+
+    let fixture = authority_provisioning::separated_fixture();
+    let key = Key::new(fixture._directory.path());
+    let embedded = Catalog::embedded().unwrap();
+    let mut directory = embedded.listing_document().clone();
+    let listing = directory
+        .listings
+        .iter_mut()
+        .find(|listing| listing.id == "chameleon-twist-recompiled")
+        .unwrap();
+    let listing_id = listing.id.clone();
+    let original = listing.original_game.clone().unwrap();
+    listing.official_setup_id = Some(ID.into());
+    directory.format_version = 18;
+    let catalog = embedded.with_listing_document(directory).unwrap();
+    assert_eq!(
+        reviewed_setup_game(&catalog, &listing_id, ID).unwrap(),
+        original.id
+    );
+    assert!(reviewed_setup_game(&catalog, &listing_id, "different-managed-setup").is_err());
+    assert!(reviewed_setup_game(&catalog, "unlisted-project", ID).is_err());
+    assert!(catalog.port(ID).is_err());
+
+    let mut targets = ordinary_targets_for_original(Some(&original));
+    let policy = availability_for(&targets, ID, 1);
+    targets.push((
+        format!("policy/official/{ID}.json"),
+        serde_json::to_vec(&policy).unwrap(),
+    ));
+    let root = fixture
+        .publish_with_policy(
+            &targets,
+            true,
+            &DEFINITION_ROLE_PATHS,
+            later(),
+            Some((&key, 1)),
+        )
+        .await;
+    let (_directory, library) = library();
+    provision(&library, &root);
+    let service = PortcoveService::new(library.clone()).unwrap();
+    let error = refresh_linked_fixture(
+        &service,
+        &source(&fixture),
+        ID,
+        "unrelated-game",
+        &root,
+        FilesystemTransport,
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(
+        error.details["definition_refresh_phase"],
+        "listing_setup_identity"
+    );
+    assert_eq!(error.details["definition_policy_changed"], "false");
+    assert!(
+        library
+            .definition_selection_status()
+            .unwrap()
+            .selected
+            .is_none()
+    );
+    let result = refresh_linked_fixture(
+        &service,
+        &source(&fixture),
+        ID,
+        &original.id,
+        &root,
+        FilesystemTransport,
+    )
+    .await
+    .unwrap();
+    assert!(matches!(
+        result.disposition,
+        DefinitionRefreshDisposition::Selected
+    ));
+    assert_eq!(result.stable_id, ID);
+    assert!(result.policy_changed);
 }
 
 fn ordinary_availability(revision: u64) -> Value {
@@ -857,6 +953,21 @@ async fn scheduled_refresh_shares_metadata_and_preserves_each_known_definition_s
             serde_json::to_vec(&document).unwrap(),
         );
     }
+    // Published listings need a newer Portcove. That stays visible while the
+    // known definitions are admitted and then replay as verified.
+    targets.insert(
+        policy::listing_delivery::TARGET.into(),
+        serde_json::to_vec(&serde_json::json!({
+            "listing_delivery_schema": 1,
+            "revision": 1,
+            "withdrawn_ids": [],
+            "directory": {
+                "format_version": crate::catalog::listings::MAX_LISTING_FORMAT + 1,
+                "listings": [{"id": "newer-listing", "future_field": true}],
+            },
+        }))
+        .unwrap(),
+    );
     // An authenticated but unknown policy target cannot make a new ID known.
     targets.insert(
         "policy/official/unlisted-scheduled-fixture.json".into(),
@@ -904,8 +1015,13 @@ async fn scheduled_refresh_shares_metadata_and_preserves_each_known_definition_s
     )
     .await
     .unwrap();
-    // No descriptive target in this fixture. Known definitions can still be admitted.
+    // The descriptive target needs a newer Portcove. Known definitions are
+    // still admitted, and the result says the listings need an update.
     assert_eq!(first.outcome, Outcome::Refreshed);
+    assert_eq!(
+        first.serving,
+        Some(crate::DefinitionDeliveryServing::RequiresNewerPortcove)
+    );
     let selections = ids.map(|id| {
         library
             .definition_selection_status_for("official", id)
@@ -916,28 +1032,29 @@ async fn scheduled_refresh_shares_metadata_and_preserves_each_known_definition_s
         let (effective, _) = library.load_catalog().unwrap();
         assert!(effective.definition_selection(id).is_some());
     }
-    let requests = transport.requests.lock().unwrap();
-    assert_eq!(
-        requests
-            .iter()
-            .filter(|url| request_leaf(url) == Some("timestamp.json"))
-            .count(),
-        1
-    );
-    assert_eq!(
-        requests
-            .iter()
-            .filter(|url| request_leaf(url)
-                .is_some_and(|leaf| leaf.ends_with(".index.json") || leaf == "index.json"))
-            .count(),
-        1
-    );
-    assert!(
-        !requests
-            .iter()
-            .any(|url| url.path().ends_with("unlisted-scheduled-fixture.json"))
-    );
-    drop(requests);
+    {
+        let requests = transport.requests.lock().unwrap();
+        assert_eq!(
+            requests
+                .iter()
+                .filter(|url| request_leaf(url) == Some("timestamp.json"))
+                .count(),
+            1
+        );
+        assert_eq!(
+            requests
+                .iter()
+                .filter(|url| request_leaf(url)
+                    .is_some_and(|leaf| leaf.ends_with(".index.json") || leaf == "index.json"))
+                .count(),
+            1
+        );
+        assert!(
+            !requests
+                .iter()
+                .any(|url| url.path().ends_with("unlisted-scheduled-fixture.json"))
+        );
+    }
 
     let activities = library.activities(10).unwrap().len();
     let replay = automatic_refresh_fixture(
@@ -951,6 +1068,10 @@ async fn scheduled_refresh_shares_metadata_and_preserves_each_known_definition_s
     .await
     .unwrap();
     assert_eq!(replay.outcome, Outcome::Refreshed);
+    assert_eq!(
+        replay.serving,
+        Some(crate::DefinitionDeliveryServing::RequiresNewerPortcove)
+    );
     assert_eq!(library.activities(10).unwrap().len(), activities);
     assert_eq!(
         ids.map(|id| library
@@ -1057,4 +1178,181 @@ async fn scheduled_refresh_shares_metadata_and_preserves_each_known_definition_s
     let (effective, _) = library.load_catalog().unwrap();
     assert!(effective.definition_selection(ids[0]).is_none());
     assert!(effective.definition_selection(ids[1]).is_some());
+}
+
+/// Rewrite one indexed entry with a named feature this reader does not know,
+/// keeping the index's digest and length bindings exact.
+fn with_changed_entry(
+    targets: &mut [(String, Vec<u8>)],
+    id: &str,
+    change: impl FnOnce(&mut Value),
+) {
+    let mut index: Value = serde_json::from_slice(&targets[0].1).unwrap();
+    let old = index["definitions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|definition| definition["stable_id"] == id)
+        .unwrap()["target"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let position = targets.iter().position(|(name, _)| *name == old).unwrap();
+    let mut entry: Value = serde_json::from_slice(&targets[position].1).unwrap();
+    change(&mut entry);
+    let entry = serde_json::to_vec(&entry).unwrap();
+    let digest = hex::encode(Sha256::digest(&entry));
+    let target = format!("sha256/{digest}.json");
+    for definition in index["definitions"].as_array_mut().unwrap() {
+        if definition["target"] == old.as_str() {
+            definition["target"] = target.clone().into();
+        }
+    }
+    for record in index["contents"].as_array_mut().unwrap() {
+        if record["target"] == old.as_str() {
+            *record =
+                serde_json::json!({"target": target, "sha256": digest, "length": entry.len()});
+        }
+    }
+    targets[0].1 = serde_json::to_vec(&index).unwrap();
+    targets[position] = (target, entry);
+}
+
+/// A scheduled check records an unknown named feature, or an entry schema
+/// newer than this reader, exactly as a manual refresh of the same subject
+/// does: as needing a newer engine, instead of only logging and skipping it.
+#[tokio::test]
+async fn scheduled_and_manual_refresh_record_the_same_unknown_named_feature_refusal() {
+    record_the_same_newer_engine_refusal(
+        |entry| {
+            entry["definition_schema"] = 4.into();
+            entry["required_features"] = serde_json::json!(["native.future-layout-v7"]);
+        },
+        ("unknown_required_feature", "native.future-layout-v7"),
+    )
+    .await;
+    // A future entry shape is refused on its schema number alone, before this
+    // reader interprets any field it does not know.
+    record_the_same_newer_engine_refusal(
+        |entry| {
+            entry["definition_schema"] = 5.into();
+            entry["future_layout"] = serde_json::json!({"shape": "unknown to this reader"});
+        },
+        ("unsupported_definition_schema", "5"),
+    )
+    .await;
+}
+
+async fn record_the_same_newer_engine_refusal(
+    change: impl FnOnce(&mut Value),
+    (detail, value): (&str, &str),
+) {
+    use policy::provisioning::official_catalog::{
+        automatic_refresh_fixture, serialize_automatic_refresh_fixtures,
+    };
+    let _fixtures = serialize_automatic_refresh_fixtures().await;
+    const SOURCE: &[u8] = br#"{"metadata_base_url":"https://catalog.invalid/metadata/","targets_base_url":"https://catalog.invalid/targets/"}"#;
+    let catalog = Catalog::embedded().unwrap();
+    let id = catalog.ports()[0].id.clone();
+    let mut targets = repository_targets_for(&catalog, &id);
+    with_changed_entry(&mut targets, &id, change);
+    let document = availability_for(&targets, &id, 1);
+    targets.push((
+        format!("policy/official/{id}.json"),
+        serde_json::to_vec(&document).unwrap(),
+    ));
+    let recorded = |library: &Library| {
+        let activities = library.activities(10).unwrap();
+        let [activity] = activities.as_slice() else {
+            panic!("one refresh activity must be recorded: {activities:?}");
+        };
+        assert_eq!(activity.operation, crate::ActivityOperation::UpdateCatalog);
+        let failure = activity.failure.clone().unwrap();
+        assert_eq!(failure.code, ErrorCode::Unsupported);
+        assert_eq!(failure.details[detail], value);
+        // The recorded value is the eligibility availability reports for a
+        // definition that needs a newer engine, not only a failed activity.
+        let wire = |value: Value| value.as_str().unwrap().to_owned();
+        assert_eq!(
+            failure.details["definition_eligibility_outcome"],
+            wire(serde_json::to_value(DefinitionEligibilityOutcome::Escalate).unwrap())
+        );
+        assert_eq!(
+            failure.details["definition_eligibility_reason"],
+            wire(
+                serde_json::to_value(DefinitionEligibilityReason::EngineCapabilityRequired)
+                    .unwrap()
+            )
+        );
+        assert!(
+            library
+                .definition_selection_status_for("official", &id)
+                .unwrap()
+                .selected
+                .is_none()
+        );
+        (failure.code, failure.message, failure.details)
+    };
+
+    let fixture = authority_provisioning::separated_fixture();
+    let key = Key::new(fixture._directory.path());
+    let root = fixture
+        .publish_with_policy(
+            &targets,
+            true,
+            &DEFINITION_ROLE_PATHS,
+            later(),
+            Some((&key, 1)),
+        )
+        .await;
+    let (_manual_directory, library) = self::library();
+    provision(&library, &root);
+    let service = PortcoveService::new(library.clone()).unwrap();
+    let error = refresh_fixture(
+        &service,
+        &source(&fixture),
+        &id,
+        &root,
+        FilesystemTransport,
+        |_| {},
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(
+        error.details["definition_refresh_phase"],
+        "policy_admission"
+    );
+    let manual = recorded(&library);
+
+    let fixture = authority_provisioning::separated_fixture();
+    let key = Key::new(fixture._directory.path());
+    let root = authority_provisioning::single_owner_root(&fixture).await;
+    fixture
+        .publish_with_policy(
+            &targets,
+            true,
+            &DEFINITION_ROLE_PATHS,
+            later(),
+            Some((&key, 1)),
+        )
+        .await;
+    let (_scheduled_directory, library) = self::library();
+    let host = tempfile::tempdir().unwrap();
+    let preferences =
+        crate::HostPreferenceStore::new(host.path().join("preferences.json")).unwrap();
+    preferences
+        .set_official_catalog_automatic_updates(true)
+        .unwrap();
+    let service = PortcoveService::new(library.clone()).unwrap();
+    automatic_refresh_fixture(
+        &service,
+        &preferences,
+        &root,
+        SOURCE,
+        &source(&fixture),
+        ObservedTransport::default(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(recorded(&library), manual);
 }

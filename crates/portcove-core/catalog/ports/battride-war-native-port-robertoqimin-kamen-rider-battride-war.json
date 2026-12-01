@@ -45,8 +45,22 @@
     "original_game": {
       "format_version": 1,
       "id": "kamen-rider-battride-war",
-      "evidence_urls": ["https://github.com/robertoqimin/battride-war-recomp"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/robertoqimin/battride-war-recomp",
+        "https://github.com/robertoqimin/battride-war-recomp/blob/04cc79afbc9ca6c2e15dfd70ea6a415614566977/README.md#L5-L5",
+        "https://github.com/robertoqimin/battride-war-recomp/blob/04cc79afbc9ca6c2e15dfd70ea6a415614566977/README.md#L21-L26"
+      ],
+      "source_editions": [
+        {
+          "id": "kamen-rider-battride-war-playstation-3-japan-bljs10220",
+          "title": "Kamen Rider: Battride War (PlayStation 3, Japan, BLJS10220)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/robertoqimin/battride-war-recomp/blob/04cc79afbc9ca6c2e15dfd70ea6a415614566977/README.md#L5-L5",
+            "https://github.com/robertoqimin/battride-war-recomp/blob/04cc79afbc9ca6c2e15dfd70ea6a415614566977/README.md#L21-L26"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

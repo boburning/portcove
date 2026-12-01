@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "llamapixels-tenchurfdrecomp",
+    "project_url": "https://github.com/Llamapixels/TenchuRFDRecomp",
+    "name": "Tenchu: Return from Darkness (original Xbox) / TenchuRFDRecomp (Llamapixels)",
+    "summary": "Tenchu: Return from Darkness - HoloCatt Recomp Project: work-in-progress static recompilation of Tenchu: Return from Darkness (original Xbox) for Windows. Bring your own disc image: no game files included.",
+    "issue_number": 8889,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "tenchu-return-from-darkness",
+      "evidence_urls": [
+        "https://github.com/Llamapixels/TenchuRFDRecomp",
+        "https://github.com/Llamapixels/TenchuRFDRecomp/blob/0f896244c41b69af92a55feb28d5951ead9ca85e/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "tenchu-return-from-darkness-xbox-usa-asia",
+          "title": "Tenchu: Return from Darkness (Xbox USA/Asia)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/Llamapixels/TenchuRFDRecomp/blob/0f896244c41b69af92a55feb28d5951ead9ca85e/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Tenchu: Return from Darkness",
+    "artwork": {
+      "game_id": 22257,
+      "cover_id": 224800,
+      "image_id": "co4tgg",
+      "image_sha256": "3533081a6492d88c6d2b83c6a9039832e03311139889608261c5e47b1c1375ed",
+      "game_slug": "tenchu-return-from-darkness",
+      "match_kind": "underlying-game"
+    }
+  }
+}

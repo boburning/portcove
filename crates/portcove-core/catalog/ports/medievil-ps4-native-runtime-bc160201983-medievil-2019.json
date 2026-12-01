@@ -40,7 +40,24 @@
       "format_version": 1,
       "id": "medievil-2019",
       "evidence_urls": ["https://github.com/bc160201983/medievil_2019_pc_port"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "medievil-2019-playstation-4-cusa11227",
+          "title": "MediEvil (2019) (PlayStation 4, CUSA11227)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/bc160201983/medievil_2019_pc_port/blob/c5e248e2a5f0563d1e14fb7272d863a3e2e646bf/README.md"
+          ]
+        },
+        {
+          "id": "medievil-2019-playstation-4-cusa12982",
+          "title": "MediEvil (2019) (PlayStation 4 Europe, CUSA12982)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/bc160201983/medievil_2019_pc_port/blob/c5e248e2a5f0563d1e14fb7272d863a3e2e646bf/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dungeon-keeper-2-glkeeper",
+    "project_url": "https://github.com/codenamecpp/GLKeeper",
+    "name": "Dungeon Keeper 2 / Grim Lands Keeper (codenamecpp)",
+    "summary": "Open Source Dungeon Keeper 2 Reimplementation",
+    "issue_number": 7039,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "dungeon-keeper-2",
+      "evidence_urls": ["https://github.com/codenamecpp/GLKeeper"],
+      "source_editions": []
+    },
+    "original_game_title": "Dungeon Keeper 2",
+    "artwork": {
+      "game_id": 36,
+      "cover_id": 96742,
+      "image_id": "co22na",
+      "image_sha256": "bac5c0718c4a6b119c684b18286e34887a79b8a5bd7ac0f0992473472a61753c",
+      "game_slug": "dungeon-keeper-2",
+      "match_kind": "underlying-game"
+    }
+  }
+}

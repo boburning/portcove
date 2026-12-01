@@ -449,6 +449,13 @@ Controlled read failures and injected input observations retain their fixture
 labels. No private originals, real user profile, release signing or physical
 controller are required by this selection.
 
+On a host without a saved SteamGridDB key, the local artwork scenario enters
+contextual setup from Background and cancels. It verifies that the native
+WebView returns focus to the setup action under the same role and that key
+status and artwork choice stay unchanged. The report records when a configured
+host or unavailable credential status prevents this observation. Provider
+authentication and saving a real key remain separate acceptance.
+
 Recovery bundle interruption waits for the restarted Library to display results
 for the exact active generation before entering Settings. In job
 [136765401809](https://github.com/boburning/portcove/actions/runs/44877522122/job/136765401809),
@@ -478,6 +485,19 @@ digests, scope and decoded geometry. It checks Escape returns focus to the same
 port's gallery. It requires live image access on a cold cache and does not use a
 provider key. A bundled directory result leaves signed delivery and released
 client acceptance open.
+
+## Registered Windows game and implementation choice
+
+Dispatch `native-design-compatibility.yml` with `windows-installed-game-choice`,
+`windows-2022` and one exact published Preview tag. The disposable runner
+verifies the release attestation, installs the normal per-user package and runs
+`native-game-first-choice-and-restart` from the tagged source. That checkout
+supplies the embedded catalog and the independently reviewed relationship
+fixture for the installed release. Use a Preview that includes the #9342
+relationship search correction. The receipt binds the installed executable,
+the selected Majora's Mask implementation and the confirmed restart. It covers
+Discover and the retained decision. Cached catalog refresh, installed game
+launch and gameplay have separate observations.
 
 ## Hosted installed application update
 

@@ -77,5 +77,11 @@
       "https://github.com/fabiangreffrath/woof/blob/woof_16.0.0/README.md#legalese",
       "https://github.com/fabiangreffrath/woof"
     ]
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/fabiangreffrath/woof/blob/4f58eeb61d4e552a4301c3ec7394baecac0a26cc/README.md#L29"
+    ]
   }
 }

@@ -66,9 +66,19 @@
       "id": "dead-rising-2-case-zero",
       "evidence_urls": [
         "https://github.com/wivi514/Dead_Rising_2_Case_Zero_Xenon_Recomp",
-        "https://github.com/wivi514/Dead_Rising_2_Case_Zero_Xenon_Recomp/tree/b3895adbe68fdc8fb56bf5c195b9e82028fbbd82"
+        "https://github.com/wivi514/Dead_Rising_2_Case_Zero_Xenon_Recomp/tree/b3895adbe68fdc8fb56bf5c195b9e82028fbbd82",
+        "https://github.com/wivi514/Dead_Rising_2_Case_Zero_Xenon_Recomp/blob/10d45b0952dd1b7f53f29dbff0795a27abb81ff7/README.md#L38-L46"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "dead-rising-2-case-zero-xbox-360-xbla",
+          "title": "Dead Rising 2: Case Zero (Xbox 360 XBLA)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/wivi514/Dead_Rising_2_Case_Zero_Xenon_Recomp/blob/10d45b0952dd1b7f53f29dbff0795a27abb81ff7/README.md#L38-L46"
+          ]
+        }
+      ]
     },
     "original_game_title": "Dead Rising 2: Case Zero"
   }

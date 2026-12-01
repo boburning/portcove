@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "whompay-godfather-the-dons-edition-ps3-eu-godfather-reborn",
+    "project_url": "https://github.com/whompay/GodfatherReborn",
+    "name": "The Godfather: The Don's Edition / Godfather Reborn (PS3 EU)",
+    "summary": "Installer that builds a native PC version of The Godfather: The Don's Edition from your own copy of the game.",
+    "issue_number": 8340,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-godfather-the-dons-edition",
+      "evidence_urls": ["https://github.com/whompay/GodfatherReborn"],
+      "source_editions": [
+        {
+          "id": "the-godfather-the-dons-edition-ps3-eu-bles00043",
+          "title": "The Godfather: The Don's Edition (PlayStation 3, Europe, BLES00043)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/whompay/GodfatherReborn/blob/6d4ccca5e6f9bd51d565027002161af0e464a1eb/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "The Godfather: The Don's Edition",
+    "artwork": {
+      "game_id": 20683,
+      "cover_id": 531193,
+      "image_id": "cobdvd",
+      "image_sha256": "1fa41aaaaa5127eae0b7b32baad9e2c1fee1559a891b5c574f459aae6e667707",
+      "game_slug": "the-godfather-the-dons-edition",
+      "match_kind": "underlying-game"
+    }
+  }
+}

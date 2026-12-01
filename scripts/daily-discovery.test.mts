@@ -1,4 +1,4 @@
-import { replacePreparedFile } from "./prepared-file-replacement.mts";
+import { exerciseWindowsReaderSharing } from "./fixtures/discovery-windows-sharing.mts";
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { once } from "node:events";
@@ -8,15 +8,21 @@ import {
   createDiscoveryTransport,
   selectDiscoveryProfile,
 } from "./discovery-budget.mts";
-import { boundedDiscoveryRequest } from "./discovery-http.mts";
+import { boundedDiscoveryRequest, discoveryReadCeiling } from "./discovery-http.mts";
 import { boundedDiscoveryInput } from "./daily-discovery-session.mts";
 import { readDiscoveryReport } from "./discovery-artifact.mts";
+import { consumeConfiguredObserver } from "./daily-discovery-sources.mts";
+import {
+  configuredCandidateObserverConfig,
+  observationHash,
+  validateObserverConfig,
+} from "./upstream-observer.mts";
 import { deflateRawSync, crc32 } from "node:zlib";
 import { createHash } from "node:crypto";
 import { isRecord } from "./runtime-values.mts";
 import { readFileSync } from "node:fs";
 import { mkdtempSync, rmSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
-import { spawnSync, spawn } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -30,7 +36,6 @@ import { createGitHubClient } from "./github-client.mts";
 import { discoveryGitHubScope } from "./discovery-github.mts";
 import { fixtureGitHub } from "./fixtures/github-sdk-fixtures.mts";
 import { renderPortIssueBody } from "./roadmap-issue.mts";
-import { renameSync, readdirSync } from "node:fs";
 import * as discoverySession from "./daily-discovery-session.mts";
 import {
   discoveryBootstrapModules,
@@ -49,71 +54,7 @@ const envelope = {
 void test(
   "Windows reader sharing permits bounded atomic state replacement and preserves persistent failure",
   { skip: process.platform !== "win32", timeout: 20000 },
-  async (t) => {
-    const root = fileURLToPath(new URL("../", import.meta.url));
-    mkdirSync(path.join(root, "work"), { recursive: true });
-    const state = mkdtempSync(path.join(root, "work/discovery-sharing-fixture-"));
-    t.after(() => rmSync(state, { recursive: true, force: true }));
-    const target = path.join(state, "budget.json");
-    const script = path.join(state, "hold.ps1");
-    writeFileSync(
-      script,
-      'param([string]$Target,[int]$Hold)\n$stream=[IO.File]::Open($Target,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)\ntry { [Console]::Out.WriteLine("held"); Start-Sleep -Milliseconds $Hold } finally {$stream.Dispose()}',
-    );
-    for (const asynchronous of [false, true]) {
-      for (const milliseconds of [300, 1800]) {
-        writeFileSync(target, "old");
-        const child = spawn("pwsh", ["-NoProfile", "-File", script, target, String(milliseconds)], {
-          windowsHide: true,
-          stdio: ["ignore", "pipe", "pipe"],
-        });
-        const exited = once(child, "exit");
-        try {
-          const signal: unknown[] = await once(child.stdout, "data");
-          const ready = signal[0];
-          assert.ok(Buffer.isBuffer(ready));
-          assert.match(ready.toString("utf8"), /held/);
-          const probe = path.join(state, "probe.next");
-          writeFileSync(probe, "probe");
-          assert.throws(() => renameSync(probe, target), { code: "EPERM" });
-          const started = performance.now();
-          if (milliseconds === 300) {
-            // Exercise the production writer; old implementation fails at this same boundary.
-            if (asynchronous) {
-              writeFileSync(probe, JSON.stringify({ requests: 134 }));
-              await replacePreparedFile(probe, target);
-            } else discoverySession.atomic(target, { requests: 134 });
-            assert.deepEqual(JSON.parse(readFileSync(target, "utf8")), { requests: 134 });
-          } else {
-            if (asynchronous) {
-              writeFileSync(probe, JSON.stringify({ requests: 135 }));
-              await assert.rejects(replacePreparedFile(probe, target), { code: "EPERM" });
-              assert.deepEqual(JSON.parse(readFileSync(probe, "utf8")), { requests: 135 });
-            } else
-              assert.throws(() => discoverySession.atomic(target, { requests: 135 }), {
-                code: "EPERM",
-              });
-            assert.equal(readFileSync(target, "utf8"), "old");
-            const pending = asynchronous
-              ? "probe.next"
-              : readdirSync(state).find(
-                  (name) => name.startsWith("budget.json.") && name.endsWith(".next"),
-                );
-            assert.ok(pending);
-            assert.deepEqual(JSON.parse(readFileSync(path.join(state, pending), "utf8")), {
-              requests: 135,
-            });
-          }
-          assert.ok(
-            performance.now() - started < 1600,
-            "state replacement must retain its finite wait",
-          );
-        } finally {
-          assert.deepEqual(await exited, [0, null]);
-        }
-      }
-    }
-  },
+  exerciseWindowsReaderSharing,
 );
 void test("bootstrap identity covers the complete statically loaded module closure", async () => {
   // Production discovery bootstrap imports precede package installation.
@@ -225,16 +166,19 @@ void test("actual discovery startup consumes its bootstrap identities and bounde
   ]) {
     const program = `
       import assert from 'node:assert/strict';import {mock} from 'node:test';
-      import {registerHooks} from 'node:module';import path from 'node:path';
+      import {registerHooks} from 'node:module';import path from 'node:path';import {fileURLToPath} from 'node:url';
       const entry=${JSON.stringify(entry)},state=${JSON.stringify(state)},variant=${JSON.stringify(variant)};
       const expected=${JSON.stringify([...discoveryBootstrapModules.map((name) => `scripts/${name}`), ...discoveryDependencyInputs])};
-      const root=path.dirname(path.dirname(new URL(entry).pathname));
+      const root=path.dirname(path.dirname(fileURLToPath(entry)));
       let fetched=false,checkedOut=false,installed=false,sessions=0;const reads=new Map();
       process.env.GH_TOKEN="synthetic-install-secret";process.env.GITHUB_TOKEN="synthetic-other-secret";
+      process.env.PORTCOVE_MAINTENANCE_DATABASE_URL="postgres://synthetic-store";process.env.PORTCOVE_NEON_METER_TOKEN="synthetic-meter";
       const clean=environment=>{assert.equal(environment.GH_TOKEN,undefined);assert.equal(environment.GITHUB_TOKEN,undefined);assert.equal(environment.NODE_OPTIONS,undefined);};
       Object.defineProperty(process.stdin,'isTTY',{value:true,configurable:true});
       mock.module('node:child_process',{namedExports:{execFileSync:(command,args)=>{
         assert.equal(command,'git');
+        assert.equal(process.env.PORTCOVE_MAINTENANCE_DATABASE_URL,undefined,'Git must not inherit the store URL');
+        assert.equal(process.env.PORTCOVE_NEON_METER_TOKEN,undefined,'Git must not inherit the meter credential');
         if(args[0]==='status'||args[0]==='branch')return '';
         if(args[0]==='fetch'){
           assert.deepEqual(args,['fetch','--no-write-commit-graph','--no-auto-maintenance','--no-tags','--no-recurse-submodules','origin','main']);
@@ -266,7 +210,8 @@ void test("actual discovery startup consumes its bootstrap identities and bounde
         clean(options.environment);assert.deepEqual(options.exclusive,['fixture-output']);assert.equal(options.executionTimeoutMilliseconds,600000);
         installed=true;return variant==='failed-install'?1:0;
       }}});
-      mock.module(${JSON.stringify(dependency("./daily-discovery-session.mts"))},{namedExports:{runDiscoverySession:async(observed,root,head)=>{
+      mock.module(${JSON.stringify(dependency("./daily-discovery-session.mts"))},{namedExports:{runDiscoverySession:async(observed,root,head,started,store)=>{
+        assert.deepEqual(store,{url:'postgres://synthetic-store',meterToken:'synthetic-meter'});
         assert.equal(observed,state);assert.equal(head,'a'.repeat(40));assert.ok(fetched&&checkedOut&&installed);
         for(const name of expected)assert.equal(reads.get(name),name==='package.json'||name==='.node-version'?4:3);sessions++;
       }}});
@@ -572,20 +517,50 @@ void test("bounded stream stops on response cap, counts redirects, and strips cr
     boundedDiscoveryRequest({ ...envelope, method: "POST" }),
     /Invalid bounded/u,
   );
-  // Named curated lists may raise the cap to 8 MiB, never beyond.
+  // Named reads may raise the cap to the physical read ceiling, never beyond.
   const largest = await boundedDiscoveryRequest(
-    { ...envelope, cap: 8 * 1024 * 1024 },
+    { ...envelope, cap: discoveryReadCeiling },
     async () => new Response("ok"),
   );
   assert.equal(largest.bytes, 2);
   await assert.rejects(
-    boundedDiscoveryRequest({ ...envelope, cap: 8 * 1024 * 1024 + 1 }, async () =>
+    boundedDiscoveryRequest({ ...envelope, cap: discoveryReadCeiling + 1 }, async () =>
       assert.fail("Oversized cap must not dispatch"),
     ),
     /Invalid bounded/u,
   );
+  // A conditional read sends the retained validators on the first request only.
+  const seen: Headers[] = [];
+  const unchanged = await boundedDiscoveryRequest(
+    { ...envelope, conditional: { etag: '"abc"', last_modified: "Mon, 01 Jan 2026 00:00:00 GMT" } },
+    async (_url, init) => {
+      seen.push(new Headers(init?.headers));
+      return new Response(null, { status: 304 });
+    },
+  );
+  assert.equal(unchanged.status, 304);
+  assert.equal(seen[0]!.get("if-none-match"), '"abc"');
+  assert.equal(seen[0]!.get("if-modified-since"), "Mon, 01 Jan 2026 00:00:00 GMT");
+  const redirected: Headers[] = [];
+  await boundedDiscoveryRequest(
+    { ...envelope, conditional: { etag: '"abc"' } },
+    async (_url, init) => {
+      redirected.push(new Headers(init?.headers));
+      return redirected.length === 1
+        ? new Response(null, { status: 302, headers: { location: "https://example.org/next" } })
+        : new Response("moved");
+    },
+  );
+  assert.equal(redirected[1]!.get("if-none-match"), null, "a redirect target is read in full");
+  for (const conditional of [{ etag: "a\r\nX: y" }, { etag: "" }, "etag"])
+    await assert.rejects(
+      boundedDiscoveryRequest({ ...envelope, conditional }, async () =>
+        assert.fail("Invalid validators must not dispatch"),
+      ),
+      /Invalid bounded/u,
+    );
   const transport = createDiscoveryTransport(new DiscoveryBudget("ordinary"), "token");
-  for (const limit of [0, 8 * 1024 * 1024 + 1, 1.5])
+  for (const limit of [0, discoveryReadCeiling + 1, 1.5])
     await assert.rejects(
       transport.request("GET", "https://example.org/list.json", undefined, false, limit),
       (error: unknown) => error instanceof GitHubApiError && error.code === "request_refused",
@@ -657,6 +632,168 @@ function zip(text: string, declaredSize?: number) {
   end.writeUInt32LE(before.length, 16);
   return Buffer.concat([before, central, name, end]);
 }
+void test("daily discovery binds full and Core-scoped configured reports to scheduled evidence", async () => {
+  const template = validateObserverConfig(
+    JSON.parse(readFileSync(new URL("../release/upstream-observer.json", import.meta.url), "utf8")),
+  );
+  const scoped = configuredCandidateObserverConfig(template);
+  const run = {
+    id: 123,
+    run_attempt: 1,
+    head_sha: "a".repeat(40),
+    html_url: "https://github.com/boburning/portcove/actions/runs/123",
+    status: "completed",
+    conclusion: "success",
+  };
+  const nextRun = {
+    ...run,
+    id: run.id + 1,
+    html_url: "https://github.com/boburning/portcove/actions/runs/124",
+  };
+  const facts = { repository: { id: template.repository_id }, releases: [] };
+  const factsHash = observationHash(facts);
+  let bytes = Buffer.alloc(0);
+  let nextArtifact: Buffer | null | undefined;
+  const nextDownloadUrl =
+    "https://api.github.com/repos/boburning/portcove/actions/artifacts/10/zip";
+  const downloadUrl = "https://api.github.com/repos/boburning/portcove/actions/artifacts/9/zip";
+  const budget = new DiscoveryBudget("ordinary");
+  const sdk = await createGitHubClient(
+    discoveryGitHubScope(budget, "fixture-token", {
+      fetch: async (url) => {
+        const pathname = new URL(typeof url === "string" || url instanceof URL ? url : url.url)
+          .pathname;
+        if (pathname.endsWith("/workflows/354075266/runs"))
+          return Response.json({
+            workflow_runs: nextArtifact === undefined ? [run] : [nextRun, run],
+          });
+        if (pathname.endsWith("/runs/124/artifacts")) {
+          return Response.json({
+            total_count: nextArtifact ? 1 : 0,
+            artifacts: nextArtifact
+              ? [
+                  {
+                    id: 10,
+                    name: "configured-upstream-observation-124-1",
+                    archive_download_url: nextDownloadUrl,
+                    size_in_bytes: nextArtifact.length,
+                    digest: `sha256:${createHash("sha256").update(nextArtifact).digest("hex")}`,
+                  },
+                ]
+              : [],
+          });
+        }
+        assert.ok(pathname.endsWith("/runs/123/artifacts"));
+        return Response.json({
+          total_count: 1,
+          artifacts: [
+            {
+              id: 9,
+              name: "configured-upstream-observation-123-1",
+              archive_download_url: downloadUrl,
+              size_in_bytes: bytes.length,
+              digest: `sha256:${createHash("sha256").update(bytes).digest("hex")}`,
+            },
+          ],
+        });
+      },
+    }),
+  );
+  let saves = 0;
+  const source = {
+    sdk,
+    budget,
+    http: {
+      request: async (method: string, url: string) => {
+        assert.equal(method, "GET");
+        assert.ok(url === downloadUrl || url === nextDownloadUrl);
+        const available = url === nextDownloadUrl ? nextArtifact : bytes;
+        assert.ok(available);
+        return {
+          requests: 1,
+          bytes: available.length,
+          status: 200,
+          text: available.toString("base64"),
+          headers: {},
+        };
+      },
+    },
+    save: () => {
+      saves++;
+    },
+  };
+  const report = (config: typeof template) => {
+    const configHash = observationHash(config);
+    return {
+      format: 1,
+      config_sha256: configHash,
+      configured_scope: template,
+      execution: {
+        run_id: String(run.id),
+        run_attempt: String(run.run_attempt),
+        kind: "schedule",
+        source_commit: run.head_sha,
+      },
+      stale: false,
+      exception: null,
+      last_complete_at: new Date().toISOString(),
+      observation: {
+        format: config.format,
+        config_sha256: configHash,
+        port_id: template.port_id,
+        authority: "provider-observation-only",
+        facts,
+        facts_sha256: factsHash,
+        ...(config.format === 2
+          ? {
+              coverage: {
+                kind: "channel-candidate-assets",
+                complete_release_headers: true,
+                asset_release_ids: [] as number[],
+              },
+            }
+          : {}),
+      },
+    };
+  };
+  for (const config of [template, scoped]) {
+    bytes = zip(JSON.stringify(report(config)));
+    const consumed = await consumeConfiguredObserver(source);
+    assert.deepEqual(consumed.records, [
+      { key: `repo:${template.repository_id}`, fingerprint: factsHash },
+    ]);
+  }
+  const mismatch = report(scoped);
+  mismatch.observation.config_sha256 = observationHash(template);
+  bytes = zip(JSON.stringify(mismatch));
+  await assert.rejects(consumeConfiguredObserver(source), /binding, freshness or facts mismatch/);
+
+  const partial = report(scoped);
+  partial.observation.coverage!.complete_release_headers = false;
+  bytes = zip(JSON.stringify(partial));
+  await assert.rejects(consumeConfiguredObserver(source), /binding, freshness or facts mismatch/);
+  const foreignAssets = report(scoped);
+  foreignAssets.observation.coverage!.asset_release_ids = [42];
+  bytes = zip(JSON.stringify(foreignAssets));
+  await assert.rejects(consumeConfiguredObserver(source), /binding, freshness or facts mismatch/);
+  assert.equal(saves, 2);
+  bytes = zip(JSON.stringify(report(template)));
+  const pending = report(scoped);
+  nextArtifact = zip(
+    JSON.stringify({
+      ...pending,
+      execution: { ...pending.execution, run_id: String(nextRun.id) },
+      exception: { rule: "budget", coverage: { kind: "partial" } },
+      observation: null,
+    }),
+  );
+  assert.equal((await consumeConfiguredObserver(source)).evidence, run.html_url);
+
+  nextArtifact = null;
+  assert.equal((await consumeConfiguredObserver(source)).evidence, run.html_url);
+  assert.equal(saves, 4);
+});
+
 void test("observer ZIP validates digest, structure, declared expansion and actual inflation cap", () => {
   const bytes = zip('{"ok":true}');
   assert.deepEqual(
@@ -1320,4 +1457,101 @@ void test("quota refresh cannot spend reserved bytes expired runtime or active p
     assert.equal(f.calls().length, 0);
     assert.equal(f.budget.usage.requests, 339);
   }
+});
+
+void test("a configured shared store owns lead collection and keeps local research", async () => {
+  const { MaintenanceStoreError } = await import("./maintenance-store.mts");
+  const lead = (id: number, revision: string) => ({
+    id,
+    repository: `ports/game-${id}`,
+    url: `https://github.com/ports/game-${id}`,
+    description: "",
+    revision,
+    observed_at: "2026-11-01T00:00:00.000Z",
+    evidence: "lead-search-1.json",
+    status: "pending" as const,
+  });
+  const make = () => {
+    const session = Object.create(
+      discoverySession.DiscoverySession.prototype,
+    ) as discoverySession.DiscoverySession;
+    Object.assign(session, {
+      sharedStore: {},
+      leads: {
+        format: 1,
+        next_family: 0,
+        slices: {},
+        records: {
+          "1": {
+            ...lead(1, "a"),
+            status: "researched",
+            research: { evidence_id: "e1", file: "local.json", material: "m" },
+          },
+        },
+      },
+      journal: { notes: [], collection_done: false, started_at: "2026-11-23T00:00:00.000Z" },
+      inventory: { issues: [], items: [], archivedItems: [] },
+      externalCollectionAttempted: false,
+      leadCollectionAttempted: false,
+      leadPages: 0,
+      leadFamilies: new Set(),
+      deferredLeadFamilies: new Set(),
+      researchedLeads: new Set([1, 2]),
+      persist: () => {},
+    });
+    return session;
+  };
+  const stored = make();
+  await stored.leadsFromSharedStore(async () => ({
+    outcome: "read",
+    revision: 7,
+    bytes: 100,
+    leads: {
+      format: 1,
+      next_family: 2,
+      slices: {},
+      records: { "1": lead(1, "a"), "2": lead(2, "b") },
+    },
+  }));
+  assert.equal(stored.leads.records["1"]!.status, "researched", "local research is kept");
+  assert.ok(stored.leads.records["2"], "the store's leads arrive");
+  assert.ok(
+    stored.externalCollectionAttempted && stored.leadCollectionAttempted,
+    "curated lists and lead searches are not collected again locally",
+  );
+  assert.deepEqual(stored.journal.lead_collection, {
+    owner: "shared-store",
+    revision: 7,
+    records: 2,
+    bytes: 100,
+  });
+  assert.deepEqual(stored.journal.notes, [], "coverage is not marked partial");
+  assert.ok(
+    stored.leadWorkComplete(),
+    "the store's searches satisfy the run's search requirement, so finish and recheck can complete",
+  );
+  const summary = stored.leadSummary();
+  assert.deepEqual(summary.pending_families, [], "no family is reported as pending locally");
+  assert.equal(summary.collection?.owner, "shared-store");
+
+  const empty = make();
+  await empty.leadsFromSharedStore(async () => ({ outcome: "empty", bytes: 1 }));
+  assert.ok(!empty.leadCollectionAttempted, "an empty store leaves local collection in place");
+
+  const unavailable = make();
+  await unavailable.leadsFromSharedStore(async () => {
+    throw new MaintenanceStoreError("psql exited 2: connection refused");
+  });
+  assert.ok(!unavailable.leadCollectionAttempted, "an unavailable store falls back to local");
+  assert.equal(unavailable.journal.notes.length, 1, "and the fallback is recorded");
+  assert.ok(!unavailable.leadWorkComplete(), "local collection must then do its own searches");
+
+  const broken = make();
+  await assert.rejects(
+    broken.leadsFromSharedStore(async () => {
+      throw new TypeError("defect");
+    }),
+    TypeError,
+    "a defect is not mistaken for an unavailable store",
+  );
 });

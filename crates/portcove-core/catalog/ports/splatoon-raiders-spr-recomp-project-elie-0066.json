@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "splatoon-raiders-spr-recomp-project-elie-0066",
+    "project_url": "https://github.com/Elie-0066/SPR-Recomp-Project",
+    "name": "Splatoon Raiders / SPR-Recomp-Project",
+    "summary": "Unofficial static recompilation of Splatoon Raiders (Switch 2) to native Linux/Windows x86-64 with a Vulkan renderer. No game data included: bring your own dump.",
+    "issue_number": 8688,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "splatoon-raiders",
+      "evidence_urls": [
+        "https://github.com/Elie-0066/SPR-Recomp-Project",
+        "https://github.com/Elie-0066/SPR-Recomp-Project/blob/3db3e95ab4a1d53c31f71323a72ff06160b3cdff/README.md#L7-L18"
+      ],
+      "source_editions": [
+        {
+          "id": "splatoon-raiders-nintendo-switch-2",
+          "title": "Splatoon Raiders (Nintendo Switch 2)",
+          "system": "nintendo-switch-2",
+          "evidence_urls": [
+            "https://github.com/Elie-0066/SPR-Recomp-Project/blob/3db3e95ab4a1d53c31f71323a72ff06160b3cdff/README.md#L7-L18"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Splatoon Raiders",
+    "artwork": {
+      "game_id": 348977,
+      "cover_id": 557916,
+      "image_id": "cobyho",
+      "image_sha256": "b5737e9e2e8ffe81d6fb38429e0ccc6d2b6a6aff477190780425f962771ac159",
+      "game_slug": "splatoon-raiders",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "soulcalibur-ii",
       "evidence_urls": ["https://github.com/n0madic/Soulcalibur2HD-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "soulcalibur-ii-playstation-3-npub31366",
+          "title": "Soulcalibur II HD Online (PlayStation 3 USA, NPUB31366)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/n0madic/Soulcalibur2HD-recomp/blob/16da5c2940412717ab8b6ac49e566c7422610d77/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

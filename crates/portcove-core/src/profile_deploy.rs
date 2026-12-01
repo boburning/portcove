@@ -38,8 +38,6 @@ use crate::{
 
 pub(crate) const STORE: &str = ".portcove-profiles";
 const MODS: &str = "mods";
-const MAX_DFU_PACKAGES: usize = 32;
-const MAX_DFU_OBSERVED_FILES: usize = 2 * MAX_DFU_PACKAGES;
 const OVERRIDE_DOMAIN: &str = "asset-override";
 
 #[path = "profile_dfu_deploy.rs"]
@@ -288,7 +286,11 @@ pub(crate) struct StagedPackage {
     pub code_consent: bool,
 }
 
-const MAX_CODE_CONSENTS: usize = 4096;
+/// The consent ledger's parse budget (about 80 bytes per digest, ~5 MiB).
+/// Retained history keeps older package bytes, and their consents, alive, so
+/// this is sized well past one setup; consents for bytes no longer in the
+/// package store are pruned when it fills.
+const MAX_CODE_CONSENTS: usize = 16 * crate::setup_capacity::MAX_SETUP_PACKAGES;
 
 /// Digests the player allowed to run code in this library, for this game.
 pub(crate) fn consented_code(layout: &Layout) -> Result<BTreeSet<String>> {
@@ -324,9 +326,17 @@ pub(crate) fn record_code_consent(layout: &Layout, sha256: &str) -> Result<()> {
         return Ok(());
     }
     if digests.len() > MAX_CODE_CONSENTS {
-        return Err(PortcoveError::state(
-            "too many mods with allowed code are recorded",
-        ));
+        // A consent only ever applies to bytes in the package store; bytes
+        // that left it need a fresh review (and consent) to come back.
+        let packages = layout.store().join("packages");
+        digests.retain(|digest| digest == sha256 || packages.join(digest).exists());
+    }
+    if digests.len() > MAX_CODE_CONSENTS {
+        return Err(
+            PortcoveError::state("too many mods with allowed code are recorded")
+                .detail("recorded", digests.len().to_string())
+                .detail("limit", MAX_CODE_CONSENTS.to_string()),
+        );
     }
     fs::create_dir_all(layout.store())?;
     crate::durability::write_bytes_atomically(
@@ -455,17 +465,9 @@ fn inspect_retained_dfu_packages(
     revision: &ProfileRevision,
     platform: crate::Platform,
 ) -> Result<Vec<(crate::dfu_mod::DfuModInspection, bool)>> {
-    if revision.packages.len() > MAX_DFU_PACKAGES
-        || revision
-            .packages
-            .iter()
-            .fold(0_u64, |size, package| size.saturating_add(package.size))
-            > 256 * 1024 * 1024
-    {
-        return Err(PortcoveError::unsupported(
-            "Daggerfall Unity setup exceeds the data-only review bounds",
-        ));
-    }
+    // Each package is read and reviewed on its own (bounded by
+    // `dfu_mod::MAX_BYTES`); only its small review row is kept, so the setup's
+    // package count and total size are the shared setup contract's, not DFU's.
     revision.packages.iter().map(|package| {
         let stored = layout.package(&package.sha256, &package.native_id);
         let inspected = crate::dfu_mod::inspect_data_only(&stored, platform)?;
@@ -483,15 +485,6 @@ fn inspect_retained_dfu_packages(
 }
 
 fn require_dfu_metadata(rows: &[(crate::dfu_mod::DfuModInspection, bool)]) -> Result<()> {
-    if rows.len() > MAX_DFU_PACKAGES
-        || rows.iter().fold(0_u64, |size, (row, _)| {
-            size.saturating_add(row.package.size)
-        }) > 256 * 1024 * 1024
-    {
-        return Err(PortcoveError::unsupported(
-            "Daggerfall Unity setup exceeds the data-only review bounds",
-        ));
-    }
     let mut names = BTreeSet::new();
     let mut guids = BTreeSet::new();
     let mut titles = BTreeSet::new();
@@ -726,12 +719,10 @@ fn observe(layout: &Layout, owners: &[&ProfileRevision]) -> Result<ModsObservati
                 .insert((file.sha256, file.size));
         }
     }
-    for (index, entry) in fs::read_dir(&mods)?.enumerate() {
-        if layout.dfu_platform.is_some() && index >= MAX_DFU_OBSERVED_FILES {
-            return Err(PortcoveError::conflict(
-                "Daggerfall Unity Mods contains too many files to verify ownership",
-            ));
-        }
+    // Every entry is classified, however many there are: an entry this walk
+    // did not see could be a player's file that a later step overwrites.
+    // Only names expected for this setup are read; others are just named.
+    for entry in fs::read_dir(&mods)? {
         let entry = entry?;
         let name = entry.file_name().to_string_lossy().into_owned();
         let metadata = fs::symlink_metadata(entry.path())?;
@@ -774,8 +765,26 @@ fn require_clean(observation: &ModsObservation, action: &str) -> Result<()> {
     Err(PortcoveError::conflict(format!(
         "the mods folder has files this profile does not own; {action} is held so they are not overwritten or deleted"
     ))
-    .detail("unmanaged", observation.unmanaged.join(", "))
-    .detail("changed_owned", observation.drifted.join(", ")))
+    .detail("unmanaged", named_files(&observation.unmanaged))
+    .detail("changed_owned", named_files(&observation.drifted))
+    .detail("unmanaged_count", observation.unmanaged.len().to_string())
+    .detail("changed_owned_count", observation.drifted.len().to_string()))
+}
+
+/// Names files for a message. The counts are reported separately and in full,
+/// so a long list is shortened only in what is shown.
+fn named_files(names: &[String]) -> String {
+    const SHOWN: usize = 32;
+    let mut text = names
+        .iter()
+        .take(SHOWN)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(", ");
+    if names.len() > SHOWN {
+        text.push_str(&format!(", and {} more", names.len() - SHOWN));
+    }
+    text
 }
 
 fn stage_copy(layout: &Layout, source: &Path, destination: &Path) -> Result<()> {
@@ -2134,6 +2143,7 @@ impl PortcoveService {
         self.catalog().port(port_id)?;
         let path_layout = Layout::for_user(&self.library.user_dir(port_id));
         let _guard = self.library.try_lock_port(port_id, "activate-profile")?;
+        crate::installation_reclamation::require_no_pending_reclamation(&self.library, port_id)?;
         self.recover_switch_locked(port_id, &path_layout)?;
         let connection = self.library.connection()?;
         let target = profile_current(&connection, port_id, profile_id)?;
@@ -2854,6 +2864,10 @@ pub struct ModSetupsView {
     /// Results of the last automatic check, even after reopening the library.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub last_automatic_checks: Vec<crate::ProviderAutoUpdateCheck>,
+    /// The last automatic pass recorded results that cannot be shown whole, so
+    /// `last_automatic_checks` is not a complete report of that pass.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub last_automatic_checks_incomplete: bool,
     /// The mod provider this game has a reviewed binding for (`gamebanana` or
     /// `thunderstore`), if any.
     #[serde(default)]
@@ -2872,6 +2886,9 @@ pub struct ModSetupsView {
     /// Reviewed upstream browser routes for this port and host.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub external_mod_portals: Vec<crate::ExternalModPortal>,
+    /// Local descriptive link choices and the defaults they can hide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mod_portal_preferences: Option<crate::ModPortalPreferenceView>,
     /// Count from the materialized revision, including disabled mods.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub applied_package_count: Option<usize>,
@@ -2888,10 +2905,13 @@ pub struct ModSetupsView {
 impl ModSetupsView {
     fn browse_only(
         port_id: &str,
+        port: Option<&crate::PortDefinition>,
         github_release_url: Option<String>,
         github_native_import_offered: bool,
         external_mod_portals: Vec<crate::ExternalModPortal>,
+        mod_portal_preferences: crate::ModPortalPreferenceView,
     ) -> Self {
+        let (provider, providers) = provider_browse_choices(port);
         Self {
             port_id: port_id.into(),
             supported: false,
@@ -2901,16 +2921,35 @@ impl ModSetupsView {
             live: None,
             held_updates: Vec::new(),
             last_automatic_checks: Vec::new(),
-            provider: None,
+            last_automatic_checks_incomplete: false,
+            provider,
             github_release_url,
             github_native_import_offered,
             external_mod_portals,
-            providers: Vec::new(),
+            mod_portal_preferences: Some(mod_portal_preferences),
+            providers,
             applied_package_count: None,
             current_install_id: None,
             progress_copy_supported: false,
         }
     }
+}
+
+fn provider_browse_choices(port: Option<&crate::PortDefinition>) -> (Option<String>, Vec<String>) {
+    let provider = port
+        .and_then(crate::provider_binding::default_binding)
+        .map(|binding| binding.provider().to_owned());
+    let providers = port
+        .and_then(crate::provider_binding::configured_bindings)
+        .filter(|bindings| bindings.len() > 1)
+        .map(|bindings| {
+            bindings
+                .iter()
+                .map(|binding| binding.provider().to_owned())
+                .collect()
+        })
+        .unwrap_or_default();
+    (provider, providers)
 }
 
 impl PortcoveService {
@@ -2928,20 +2967,25 @@ impl PortcoveService {
     pub fn preview_mod_handoff(&self, port_id: &str) -> Result<ModSetupsView> {
         let catalog = self.catalog();
         let platform = crate::Platform::current().ok();
-        let external_mod_portals = crate::external_mod_portal::portals(catalog, port_id, platform);
-        let (url, native) = match catalog.port(port_id) {
+        let crate::ModPortalsView {
+            external_mod_portals,
+            mod_portal_preferences,
+        } = self.effective_external_mod_portals(port_id, platform)?;
+        let (definition, url, native) = match catalog.port(port_id) {
             Ok(port) => (
-                crate::github_mods::github_mod_release_url(port),
+                Some(port),
+                crate::github_mods::github_mod_release_url(port, platform),
                 self.github_native_import(port, platform)?,
             ),
-            Err(_) if !external_mod_portals.is_empty() => (None, false),
-            Err(error) => return Err(error),
+            Err(_) => (None, None, false),
         };
         Ok(ModSetupsView::browse_only(
             port_id,
+            definition,
             url,
             native,
             external_mod_portals,
+            mod_portal_preferences,
         ))
     }
 
@@ -2953,20 +2997,22 @@ impl PortcoveService {
         let Ok(port) = self.catalog().port(port_id) else {
             return self.preview_mod_handoff(port_id);
         };
-        let github_release_url = crate::github_mods::github_mod_release_url(port);
+        let github_release_url =
+            crate::github_mods::github_mod_release_url(port, crate::Platform::current().ok());
         let github_native_import_offered =
             self.github_native_import(port, crate::Platform::current().ok())?;
-        let external_mod_portals = crate::external_mod_portal::portals(
-            self.catalog(),
-            port_id,
-            crate::Platform::current().ok(),
-        );
+        let crate::ModPortalsView {
+            external_mod_portals,
+            mod_portal_preferences,
+        } = self.effective_external_mod_portals(port_id, crate::Platform::current().ok())?;
         let Some(layout) = self.optional_deploy_layout(port_id)? else {
             return Ok(ModSetupsView::browse_only(
                 port_id,
+                Some(port),
                 github_release_url,
                 github_native_import_offered,
                 external_mod_portals,
+                mod_portal_preferences,
             ));
         };
         // Reviews abandoned without Cancel (a closed window, a changed setup)
@@ -2987,23 +3033,18 @@ impl PortcoveService {
                     .map(|entry| entry.packages.len())
             })
             .transpose()?;
+        let last_checks = crate::provider_auto_update::last_checks(&layout, &inventory);
+        let (provider, providers) = provider_browse_choices(Some(port));
         Ok(ModSetupsView {
             github_release_url,
             github_native_import_offered,
             external_mod_portals,
+            mod_portal_preferences: Some(mod_portal_preferences),
             held_updates,
-            last_automatic_checks: crate::provider_auto_update::last_checks(&layout, &inventory),
-            provider: crate::provider_binding::default_binding(port)
-                .map(|binding| binding.provider().to_owned()),
-            providers: crate::provider_binding::configured_bindings(port)
-                .filter(|bindings| bindings.len() > 1)
-                .map(|bindings| {
-                    bindings
-                        .iter()
-                        .map(|binding| binding.provider().to_owned())
-                        .collect()
-                })
-                .unwrap_or_default(),
+            last_automatic_checks: last_checks.checks,
+            last_automatic_checks_incomplete: last_checks.incomplete,
+            provider,
+            providers,
             current_install_id,
             progress_copy_supported: crate::portable_saves::contract_for(port_id).is_some(),
             port_id: port_id.into(),

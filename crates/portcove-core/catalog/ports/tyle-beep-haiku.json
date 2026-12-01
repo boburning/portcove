@@ -1,0 +1,48 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tyle-beep-haiku",
+    "project_url": "https://github.com/tyle-beep/Haiku",
+    "name": "Fire Emblem Fates Special Edition / Haiku (tyle-beep)",
+    "summary": "Fire Emblem Fates, statically recompiled to a native Windows program. Contains no game files: you build it from your own dump.",
+    "issue_number": 8356,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "fire-emblem-fates-special-edition",
+      "evidence_urls": [
+        "https://github.com/tyle-beep/Haiku",
+        "https://github.com/tyle-beep/Haiku/blob/26669c95b6bb4ecb152ec6883b6118d1135a383c/README.md#L7-L10",
+        "https://github.com/tyle-beep/Haiku/blob/26669c95b6bb4ecb152ec6883b6118d1135a383c/README.md#L30-L32",
+        "https://github.com/tyle-beep/Haiku/blob/26669c95b6bb4ecb152ec6883b6118d1135a383c/README.md#L30-L33"
+      ],
+      "source_editions": [
+        {
+          "id": "fire-emblem-fates-special-edition-3ds-us",
+          "title": "Fire Emblem Fates Special Edition (Nintendo 3DS, US CTR-P-BFZE)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/tyle-beep/Haiku/blob/26669c95b6bb4ecb152ec6883b6118d1135a383c/README.md#L30-L33"
+          ]
+        },
+        {
+          "id": "fire-emblem-fates-special-edition-3ds-europe",
+          "title": "Fire Emblem Fates Special Edition (Nintendo 3DS, Europe CTR-P-BFZP)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/tyle-beep/Haiku/blob/26669c95b6bb4ecb152ec6883b6118d1135a383c/README.md#L30-L33"
+          ]
+        },
+        {
+          "id": "fire-emblem-if-special-edition-3ds-japan",
+          "title": "Fire Emblem if Special Edition (Nintendo 3DS, Japan CTR-P-BFZJ)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/tyle-beep/Haiku/blob/26669c95b6bb4ecb152ec6883b6118d1135a383c/README.md#L30-L33"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Fire Emblem Fates Special Edition"
+  }
+}

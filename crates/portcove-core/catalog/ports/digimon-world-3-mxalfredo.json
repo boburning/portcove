@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "digimon-world-3-mxalfredo",
+    "project_url": "https://github.com/MxAlfredo/dw3_port",
+    "name": "Digimon World 3 / MxAlfredo DW3 Port",
+    "summary": "PC/Android port of Digimon World 3 built from the dw3_decomp decompilation. Bring your own disc. Moddable.",
+    "issue_number": 5592,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "digimon-world-2003",
+      "evidence_urls": [
+        "https://github.com/MxAlfredo/dw3_port",
+        "https://github.com/MxAlfredo/dw3_port/blob/4d6602abbd566ab03e2aee0a31089dd9b6d50272/README.md#L3-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "digimon-world-2003-playstation-sles-03936",
+          "title": "Digimon World 2003 (PlayStation Europe, SLES-03936)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/MxAlfredo/dw3_port/blob/4d6602abbd566ab03e2aee0a31089dd9b6d50272/README.md#L3-L10"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Digimon World 3",
+    "artwork": {
+      "game_id": 19678,
+      "cover_id": 372792,
+      "image_id": "co7znc",
+      "image_sha256": "749fda15ec94cf39a3fd9b294100b690d6701c5c15cde76a3997657e56fe1662",
+      "game_slug": "digimon-world-3",
+      "match_kind": "underlying-game"
+    }
+  }
+}

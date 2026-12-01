@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "serious-sam-xbox",
+    "origin": {
+      "project_url": "https://github.com/MarkPremier/SeriousRecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1441352006"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "markpremier-seriousrecomp",
+    "project_url": "https://github.com/MarkPremier/SeriousRecomp",
+    "name": "Serious Sam (original Xbox) / SeriousRecomp (MarkPremier)",
+    "summary": "Static recompilation of Serious Sam (Xbox, 2002) to native PC",
+    "issue_number": 8905,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "serious-sam-xbox",
+      "evidence_urls": ["https://github.com/MarkPremier/SeriousRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Serious Sam (Xbox)"
+  }
+}

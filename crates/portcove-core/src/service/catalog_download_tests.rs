@@ -204,6 +204,98 @@ fn pending_catalog_record_formats_preserve_legacy_and_refuse_missing_or_foreign_
 }
 
 #[tokio::test]
+async fn pending_downloads_strip_and_reject_directory_only_artwork() {
+    let (_temporary, mut service, request) = fixture();
+    let mut directory = service.catalog.listing_document().clone();
+    directory.format_version = crate::catalog_media::LANDSCAPE_COVER_LISTING_FORMAT;
+    let artwork = serde_json::from_value(json!({
+        "game_id":17, "cover_id":31, "image_id":"projectcover",
+        "image_sha256":"a".repeat(64), "game_slug":"project", "match_kind":"port",
+        "observed_github_repository_id":42
+    }))
+    .unwrap();
+    directory.listings[0].artwork = Some(artwork);
+    let landscape: crate::CatalogMediaAsset = serde_json::from_value(json!({
+        "id": "project-landscape",
+        "role": "landscape_cover",
+        "subject": {"kind": "port", "port_id": request.port_id},
+        "caption": "Project landscape cover",
+        "url": "https://raw.githubusercontent.com/owner/game/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/wide.png",
+        "sha256": "b".repeat(64),
+        "width": 960,
+        "height": 540,
+        "attribution": "Example project",
+        "source_url": "https://github.com/owner/game",
+        "license": "CC-BY-4.0",
+        "rights_url": "https://creativecommons.org/licenses/by/4.0/",
+    }))
+    .unwrap();
+    directory.listings[0].media.push(landscape.clone());
+    service.catalog = service
+        .catalog
+        .clone()
+        .with_listing_document(directory)
+        .unwrap();
+    assert_eq!(
+        service
+            .catalog
+            .listing(&request.port_id)
+            .unwrap()
+            .media
+            .as_slice(),
+        std::slice::from_ref(&landscape)
+    );
+    let github = GithubFixture::new(archive(), None, None);
+    let preview = service
+        .catalog_download_preview_with_provider(&request, &github.provider)
+        .await
+        .unwrap();
+    let pending = service
+        .download_catalog_package_with_provider(
+            &request,
+            &preview.preview_sha256,
+            |_| {},
+            &github.provider,
+        )
+        .await
+        .unwrap();
+    let encoded = service
+        .library
+        .connection()
+        .unwrap()
+        .query_row(
+            "SELECT record_json FROM catalog_downloads WHERE port_id=?1",
+            [&request.port_id],
+            |row| row.get::<_, String>(0),
+        )
+        .unwrap();
+    assert!(super::stage::tests::released_reader_accepts(&encoded));
+    let mut decoded: PendingSetupRecord = serde_json::from_str(&encoded).unwrap();
+    assert_eq!(decoded.id, pending.id);
+    assert_eq!(decoded.format_version, 1);
+    assert!(decoded.listing.artwork.is_none());
+    assert!(decoded.listing.media.is_empty());
+    assert!(!encoded.contains("observed_github_repository_id"));
+    validate_record(&decoded).unwrap();
+
+    decoded.listing.media.push(landscape);
+    decoded.listing.validate().unwrap();
+    assert_eq!(
+        validate_record(&decoded).unwrap_err().code,
+        crate::ErrorCode::Unsupported
+    );
+    decoded.listing.media.clear();
+
+    decoded.listing.artwork = service
+        .catalog
+        .listing(&request.port_id)
+        .unwrap()
+        .artwork
+        .clone();
+    assert!(validate_record(&decoded).is_err());
+}
+
+#[tokio::test]
 async fn catalog_default_candidates_use_recommendation_and_explicit_choices_win() {
     let (_temporary, mut service, request) = fixture();
     assert_eq!(
@@ -335,6 +427,157 @@ async fn downloaded_win32_game_is_distinguished_from_converter_without_running_e
         .unwrap();
     assert!(ambiguous.complete);
     assert!(ambiguous.recommended_executable.is_none());
+}
+
+#[tokio::test]
+async fn extracted_package_manifest_suggests_a_native_program_for_an_unknown_listing() {
+    let (temporary, mut service, mut request) = fixture();
+    let mut document = service.catalog.listing_document().clone();
+    document.format_version = crate::catalog::listings::REPOSITORY_BOUND_LISTING_FORMAT;
+    request.port_id = "github-123".into();
+    document.listings[0].id = request.port_id.clone();
+    document.listings[0].project_url = "https://github.com/owner/game/".into();
+    service.catalog = service
+        .catalog
+        .clone()
+        .with_listing_document(document)
+        .unwrap();
+    let probe_root = temporary.path().join("manifest-native-fixture");
+    fs::create_dir(&probe_root).unwrap();
+    let probe = fs::read(crate::test_fixture::build_probe(&probe_root)).unwrap();
+    let first = if cfg!(windows) {
+        "bin/FirstPlayer.exe"
+    } else {
+        "bin/FirstPlayer"
+    };
+    let second = if cfg!(windows) {
+        "bin/SecondPlayer.exe"
+    } else {
+        "bin/SecondPlayer"
+    };
+    let fallback = if cfg!(windows) {
+        "bin/Game.exe"
+    } else {
+        "bin/Game"
+    };
+    let manifest = |format, repo, programs: &[&str]| {
+        serde_json::to_vec(&json!({
+            "format": format, "repo": repo,
+            "start": {"program": programs, "args": ["--upstream-only"]},
+        }))
+        .unwrap()
+    };
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let native = zip::write::SimpleFileOptions::default().unix_permissions(0o755);
+    for path in [first, second, fallback] {
+        zip.start_file(path, native).unwrap();
+        zip.write_all(&probe).unwrap();
+    }
+    zip.start_file(
+        "recomplauncher.json",
+        zip::write::SimpleFileOptions::default(),
+    )
+    .unwrap();
+    zip.write_all(&manifest(1, "new-owner/renamed-game", &[first, second]))
+        .unwrap();
+    let github = GithubFixture::for_api_repository(
+        "repositories/123",
+        zip.finish().unwrap().into_inner(),
+        None,
+        None,
+    );
+    github.assets.lock().unwrap()[0]["browser_download_url"] =
+        json!("https://github.com/new-owner/renamed-game/releases/download/v1.0/game.zip");
+    *github.repository_identity.lock().unwrap() =
+        Some(json!({"id":123,"full_name":"new-owner/renamed-game"}));
+    let preview = service
+        .catalog_download_preview_with_provider(&request, &github.provider)
+        .await
+        .unwrap();
+    let pending = service
+        .download_catalog_package_with_provider(
+            &request,
+            &preview.preview_sha256,
+            |_| {},
+            &github.provider,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        pending.listing.project_url,
+        "https://github.com/owner/game/"
+    );
+    assert_eq!(
+        pending.artifact.release_url,
+        "https://github.com/new-owner/renamed-game/releases/tag/v1.0"
+    );
+    let inspect = || {
+        service
+            .discover_setup_launch_targets(&request.port_id, &pending.id)
+            .unwrap()
+    };
+    let declared = inspect();
+    assert!(declared.complete);
+    assert!(declared.explanation.contains("The setup manifest names"));
+    assert_eq!(
+        declared.recommended_executable,
+        Some(pending.path.join(first))
+    );
+    assert!(service.catalog.port(&request.port_id).is_err());
+    let path = pending.path.join("recomplauncher.json");
+    let mut padded = manifest(1, "owner/game", &[first]);
+    padded.resize(64 * 1024, b' ');
+    fs::write(&path, &padded).unwrap();
+    assert_eq!(
+        inspect().recommended_executable,
+        Some(pending.path.join(first))
+    );
+    padded.push(b' ');
+    for invalid in [
+        manifest(2, "owner/game", &[first]),
+        manifest(1, "different/game", &[first]),
+        manifest(1, "owner/game", &["../FirstPlayer", first]),
+        manifest(1, "owner/game", &["bin/NoLongerPresent"]),
+        br#"{"format":1,"start":{}}"#.to_vec(),
+        padded,
+    ] {
+        fs::write(&path, invalid).unwrap();
+        let resolved = inspect();
+        assert!(resolved.complete);
+        assert_eq!(
+            resolved.recommended_executable,
+            Some(pending.path.join(fallback))
+        );
+    }
+    fs::remove_file(&path).unwrap();
+    assert_eq!(
+        inspect().recommended_executable,
+        Some(pending.path.join(fallback))
+    );
+    fs::write(&path, manifest(1, "OWNER/Game", &[second, first])).unwrap();
+    let changed = inspect();
+    let chosen = changed.recommended_executable.unwrap();
+    assert_eq!(chosen, pending.path.join(second));
+    let working = chosen.parent().unwrap();
+    assert!(service.library.all_installs().unwrap().is_empty());
+    let preview = service
+        .preview_user_selected_runtime(&request.port_id, &chosen, working, &[])
+        .unwrap();
+    let consent = service
+        .authorize_user_selected_runtime(
+            &request.port_id,
+            &chosen,
+            working,
+            &[],
+            &preview.preview_sha256,
+        )
+        .unwrap();
+    let registered = service
+        .register_user_selected_runtime(&request.port_id, &chosen, working, &[], &consent.token)
+        .unwrap();
+    assert_eq!(registered.executable, chosen);
+    assert!(registered.user_selected.unwrap().arguments.is_empty());
+    assert!(service.library.all_installs().unwrap().is_empty());
 }
 
 #[tokio::test]
@@ -808,6 +1051,12 @@ async fn assert_embedded_download_holds(
         let (_temporary, mut service, mut request) = fixture();
         service.catalog = Catalog::embedded().unwrap();
         request.port_id = id.into();
+        let expected_provider = expected_provider.or_else(|| {
+            service
+                .catalog
+                .assert_generated_registration(id)
+                .then_some(crate::ReleaseSource::UserPrepared)
+        });
         assert_eq!(
             service
                 .catalog
@@ -861,14 +1110,177 @@ async fn assert_embedded_download_holds(
     }
 }
 
+/// A held user-prepared listing is refused before any network request. The
+/// listings come from the embedded data: a user-prepared integration whose
+/// listing has a whole download hold and no permit.
 #[tokio::test]
-async fn upstream_registrations_keep_unrestricted_asset_downloads_held() {
-    assert_embedded_download_holds(
-        &["grand-theft-auto-san-andreas-unity", "linewars-ii-sdl3"],
-        true,
-        Some(crate::ReleaseSource::UserPrepared),
-    )
-    .await;
+async fn held_user_prepared_listings_refuse_downloads_before_network() {
+    let catalog = Catalog::embedded().unwrap();
+    let held: Vec<&str> = catalog
+        .listings()
+        .iter()
+        .filter(|listing| {
+            catalog
+                .port(&listing.id)
+                .is_ok_and(|port| port.release.provider == crate::ReleaseSource::UserPrepared)
+                && listing.restrictions.iter().any(|restriction| {
+                    restriction.effect == crate::RestrictionEffect::Hold
+                        && restriction
+                            .operations
+                            .contains(&crate::RestrictedOperation::Download)
+                        && restriction.scope.is_whole()
+                })
+                && !listing
+                    .restrictions
+                    .iter()
+                    .any(|restriction| restriction.effect == crate::RestrictionEffect::Permit)
+        })
+        .map(|listing| listing.id.as_str())
+        .collect();
+    assert!(!held.is_empty());
+    assert_embedded_download_holds(&held, true, Some(crate::ReleaseSource::UserPrepared)).await;
+}
+
+/// Embedded listings that keep a whole download hold but permit their reviewed
+/// files (#8538, #1422): (port, [(host, release tag, SHA-256, asset name)]).
+type ReviewedHostFile = (Platform, &'static str, &'static str, &'static str);
+
+const REVIEWED_EMBEDDED_PERMITS: &[(&str, &[ReviewedHostFile])] = &[
+    (
+        "chameleon-twist-recompiled",
+        &[(
+            Platform::WindowsX86_64,
+            "v0.1",
+            "8e705d3826ab413afac92ea753d7f11dbc93be9ea507a3ef86bb6003019b5c56",
+            "ChameleonTwistJPRecompiled.zip",
+        )],
+    ),
+    (
+        "grand-theft-auto-san-andreas-unity",
+        &[
+            (
+                Platform::WindowsX86_64,
+                "v4.0",
+                "3cf2f15827d154d172fa259117e0699fc344ab5157a1a134288820361fe27eab",
+                "SanAndreasUnity-4.0-windows.zip",
+            ),
+            (
+                Platform::LinuxX86_64,
+                "v4.0",
+                "fb135b7f080517393af0b17d5c1ced9ae44951b31cfdc907eb7ed851df48859a",
+                "SanAndreasUnity-4.0-linux.zip",
+            ),
+        ],
+    ),
+    (
+        "linewars-ii-sdl3",
+        &[
+            (
+                Platform::WindowsX86_64,
+                "v1.0.0",
+                "5bfededd432f529ab84780c07ba1f1a970708a9c7817998a52ef0b5e844b5ef8",
+                "LineWars2-SDL3-v1.0.0-win64.zip",
+            ),
+            (
+                Platform::LinuxX86_64,
+                "v1.0.0",
+                "8166787cd8a76cfa349ea35b59c3ef8b7d6624dcabe4c67097149bb9c077ac20",
+                "LineWars2-SDL3-v1.0.0-linux-x86_64.tar.gz",
+            ),
+        ],
+    ),
+];
+
+/// A reviewed file is offered only when the provider reports its exact
+/// SHA-256; other bytes under the same tag and name stay withheld, and the
+/// downloaded bytes decide the download.
+#[tokio::test]
+async fn reviewed_embedded_permits_offer_only_their_exact_files() {
+    let Ok(host) = Platform::current() else {
+        return;
+    };
+    for (id, files) in REVIEWED_EMBEDDED_PERMITS {
+        let Some((_, tag, reviewed, name)) = files.iter().find(|file| file.0 == host) else {
+            continue;
+        };
+        let catalog = Catalog::embedded().unwrap();
+        let listing = catalog.listing(id).unwrap();
+        let explanation = listing.download_block_reason.clone().unwrap();
+        let repository = crate::release::catalog_download_repository(
+            listing
+                .release_url
+                .as_deref()
+                .unwrap_or(&listing.project_url),
+        )
+        .unwrap();
+        let bytes = archive();
+        let actual = crate::signed_catalog::digest(&bytes);
+        assert_ne!(actual, *reviewed);
+        // (provider digest, offered, refusal of these non-reviewed bytes)
+        let cases = [
+            (
+                Some(*reviewed),
+                true,
+                "downloaded package failed SHA-256 verification",
+            ),
+            (Some(actual.as_str()), false, ""),
+            (None, true, explanation.as_str()),
+        ];
+        for (digest, offered, refusal) in cases {
+            let (_temporary, mut service, mut request) = fixture();
+            service.catalog = catalog.clone();
+            request.port_id = (*id).into();
+            let github = GithubFixture::for_repository(
+                &repository,
+                bytes.clone(),
+                digest.map(|digest| format!("sha256:{digest}")),
+                None,
+            );
+            github.assets.lock().unwrap()[0]["name"] = json!(name);
+            github.releases.lock().unwrap()[0]["tag_name"] = json!(tag);
+            let options = service
+                .catalog_download_options_with_provider(id, None, None, Some(&github.provider))
+                .await
+                .unwrap();
+            assert!(github.requests.load(Ordering::SeqCst) > 0, "{id}");
+            let names: Vec<_> = options.candidates.iter().map(|c| c.name.as_str()).collect();
+            if !offered {
+                assert!(names.is_empty(), "{id}");
+                assert!(
+                    options
+                        .coverage
+                        .unwrap()
+                        .limitations
+                        .contains(&format!("{name}: {explanation}")),
+                    "{id}"
+                );
+                continue;
+            }
+            assert!(options.allowed, "{id} {:?}", options.reason);
+            assert_eq!(names, [*name], "{id}");
+            // A provider digest decides only the offer; these bytes are not the
+            // reviewed file, so the download is refused before publication.
+            let preview = service
+                .catalog_download_preview_with_provider(&request, &github.provider)
+                .await
+                .unwrap();
+            let error = service
+                .download_catalog_package_with_provider(
+                    &request,
+                    &preview.preview_sha256,
+                    |_| {},
+                    &github.provider,
+                )
+                .await
+                .unwrap_err();
+            assert_eq!(error.message, refusal, "{id}");
+            assert_eq!(
+                fs::read_dir(&request.destination_parent).unwrap().count(),
+                0,
+                "{id}"
+            );
+        }
+    }
 }
 
 #[tokio::test]
@@ -998,6 +1410,7 @@ async fn newly_restricted_listing_invalidates_an_earlier_download_review_without
 
 struct GithubFixture {
     provider: GithubReleaseProvider,
+    repository_identity: Arc<Mutex<Option<Value>>>,
     assets: Arc<Mutex<Vec<Value>>>,
     releases: Arc<Mutex<Vec<Value>>>,
     release_assets: Arc<Mutex<HashMap<u64, Vec<Value>>>>,
@@ -1017,7 +1430,17 @@ impl GithubFixture {
         digest: Option<String>,
         sidecar: Option<String>,
     ) -> Self {
-        let release_path = format!("/repos/{repository}/releases");
+        Self::for_api_repository(&format!("repos/{repository}"), bytes, digest, sidecar)
+    }
+
+    fn for_api_repository(
+        api_repository: &str,
+        bytes: Vec<u8>,
+        digest: Option<String>,
+        sidecar: Option<String>,
+    ) -> Self {
+        let repository_path = format!("/{api_repository}");
+        let release_path = format!("{repository_path}/releases");
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         listener.set_nonblocking(true).unwrap();
         let origin = format!("http://{}", listener.local_addr().unwrap());
@@ -1030,6 +1453,7 @@ impl GithubFixture {
             );
         }
         let assets = Arc::new(Mutex::new(inventory));
+        let repository_identity = Arc::new(Mutex::new(None::<Value>));
         let releases = Arc::new(Mutex::new(vec![
             json!({"id":7,"tag_name":"v1.0","draft":false,"prerelease":false,"published_at":null,"assets":[]}),
         ]));
@@ -1040,6 +1464,7 @@ impl GithubFixture {
         let (thread_assets, thread_stopped, thread_requests) =
             (assets.clone(), stopped.clone(), requests.clone());
         let (thread_releases, thread_release_assets) = (releases.clone(), release_assets.clone());
+        let thread_identity = repository_identity.clone();
         let worker = thread::spawn(move || {
             while !thread_stopped.load(Ordering::SeqCst) {
                 let mut stream = match listener.accept() {
@@ -1092,8 +1517,10 @@ impl GithubFixture {
                 };
                 // Deliberately omit embedded assets: the dedicated, paginated
                 // endpoint is the complete checksum authority, including sidecars.
-                let body = if path.contains("/assets?") {
-                    let release_id: u64 = url.path().split('/').nth(5).unwrap().parse().unwrap();
+                let body = if path == repository_path {
+                    serde_json::to_vec(&*thread_identity.lock().unwrap()).unwrap()
+                } else if path.contains("/assets?") {
+                    let release_id: u64 = url.path().rsplit('/').nth(1).unwrap().parse().unwrap();
                     let inventory = thread_release_assets
                         .lock()
                         .unwrap()
@@ -1105,9 +1532,32 @@ impl GithubFixture {
                     serde_json::to_vec(&thread_releases.lock().unwrap()[0]).unwrap()
                 } else if path.starts_with(&format!("{release_path}?")) {
                     page_bytes(&thread_releases.lock().unwrap())
+                } else if path == format!("{release_path}/assets/11") {
+                    assert!(
+                        request
+                            .to_ascii_lowercase()
+                            .contains("accept: application/octet-stream")
+                    );
+                    bytes.clone()
+                } else if path == format!("{release_path}/assets/12") {
+                    assert!(
+                        request
+                            .to_ascii_lowercase()
+                            .contains("accept: application/octet-stream")
+                    );
+                    sidecar.clone().unwrap().into_bytes()
                 } else if path == "/download/game.zip" {
+                    assert!(
+                        !release_path.starts_with("/repositories/"),
+                        "numeric releases must not use a name-based transfer"
+                    );
+
                     bytes.clone()
                 } else if path == "/download/game.zip.sha256" {
+                    assert!(
+                        !release_path.starts_with("/repositories/"),
+                        "numeric releases must not use a name-based sidecar"
+                    );
                     sidecar.clone().unwrap().into_bytes()
                 } else {
                     panic!("unexpected fixture request: {path}")
@@ -1123,6 +1573,7 @@ impl GithubFixture {
         });
         Self {
             provider: GithubReleaseProvider::with_api_root(origin).unwrap(),
+            repository_identity,
             assets,
             releases,
             release_assets,
@@ -1152,7 +1603,9 @@ async fn channel_selection_reaches_beyond_recent_history_without_browsing_every_
             .map(|id| json!({
                 "id":id,
                 "tag_name":if channel == ReleaseChannel::Rolling && id == 115 { "nightly".into() } else { format!("v{id}") },
-                "draft":false,
+                // Preview takes the window's newest release of either kind
+                // (#9702), so only drafts before it make Preview read on.
+                "draft":channel == ReleaseChannel::Beta && id < 115,
                 "prerelease":if channel == ReleaseChannel::Stable { id < 115 } else { channel == ReleaseChannel::Beta && id == 115 },
                 "published_at":null,"assets":[]
             }))
@@ -1164,7 +1617,14 @@ async fn channel_selection_reaches_beyond_recent_history_without_browsing_every_
             .unwrap();
         assert_eq!(selected, Some(115), "{channel:?}");
         assert_eq!(candidates[0].release_id, 115);
-        assert_eq!(summaries.len(), 11, "recent ten plus selected channel");
+        // The recent ten plus the selected channel release; Preview's recent
+        // ten are drafts, which are never listed.
+        let listed = if channel == ReleaseChannel::Beta {
+            1
+        } else {
+            11
+        };
+        assert_eq!(summaries.len(), listed, "{channel:?}: listed releases");
         assert_eq!(summaries.last().unwrap().id, 115);
         assert!(
             !coverage.release_history_complete,
@@ -1177,7 +1637,7 @@ async fn channel_selection_reaches_beyond_recent_history_without_browsing_every_
 }
 
 #[tokio::test]
-async fn preview_falls_back_only_after_bounded_complete_channel_observation() {
+async fn preview_takes_a_stable_release_from_the_browse_window() {
     let github = GithubFixture::new(archive(), None, None);
     *github.releases.lock().unwrap() = (1..=120)
         .map(|id| json!({"id":id,"tag_name":format!("v{id}"),"draft":false,"prerelease":false,"published_at":null,"assets":[]}))
@@ -1187,10 +1647,12 @@ async fn preview_falls_back_only_after_bounded_complete_channel_observation() {
         .catalog_download_options("owner/game", None, ReleaseChannel::Beta, None, &[])
         .await
         .unwrap();
+    // #9702: no older release of either kind can be newer than the window's
+    // newest stable release, so Preview reads only the window and its assets.
     assert_eq!(selected, Some(1));
     assert_eq!(summaries.len(), 10);
     assert!(!coverage.release_history_complete);
-    assert_eq!(github.requests.load(Ordering::SeqCst), 4);
+    assert_eq!(github.requests.load(Ordering::SeqCst), 2);
 }
 
 #[tokio::test]
@@ -1292,7 +1754,37 @@ async fn discovery_completeness_requires_the_end_of_each_selected_asset_inventor
 
 #[tokio::test]
 async fn download_without_published_digest_retains_honest_provenance_and_non_owning_handoff() {
-    let (_temporary, service, request) = fixture();
+    let (_temporary, mut service, request) = fixture();
+    let mut listing = service.catalog.listing(&request.port_id).unwrap().clone();
+    listing.original_game = Catalog::embedded()
+        .unwrap()
+        .listing("chameleon-twist-recompiled")
+        .unwrap()
+        .original_game
+        .clone();
+    listing.official_setup_id = Some("chameleon-twist-jp-recompiled".into());
+    listing.mod_portals.push(crate::ListingModPortal {
+        id: "community".into(),
+        site: crate::ModPortalSite::CommunitySite,
+        name: "Game mods".into(),
+        url: "https://mods.example.com/".into(),
+        instructions: "Read the community instructions.".into(),
+    });
+    service.catalog = service
+        .catalog
+        .with_listing_document(crate::CatalogListingDocument {
+            format_version: 18,
+            listings: vec![listing],
+        })
+        .unwrap();
+    assert_eq!(
+        service
+            .preview_mod_handoff(&request.port_id)
+            .unwrap()
+            .external_mod_portals
+            .len(),
+        1
+    );
     let bytes = archive();
     let expected = crate::signed_catalog::digest(&bytes);
     let github = GithubFixture::new(bytes, None, None);
@@ -1314,6 +1806,36 @@ async fn download_without_published_digest_retains_honest_provenance_and_non_own
     assert_eq!(pending.archive_sha256, expected);
     assert!(pending.artifact.sha256.is_none());
     assert!(pending.path.join("readme.txt").is_file());
+    // Publication stores the format earlier releases read: no record format
+    // field (format 1) and no stage. `artifact-obtained` is the read-time
+    // stage only, so a later rollback to an earlier release keeps working.
+    let raw = service
+        .library
+        .connection()
+        .unwrap()
+        .query_row(
+            "SELECT record_json FROM catalog_downloads WHERE port_id=?1",
+            [&pending.port_id],
+            |row| row.get::<_, String>(0),
+        )
+        .unwrap();
+    // The released reader's own parse accepts the real publication row.
+    assert!(super::stage::tests::released_reader_accepts(&raw), "{raw}");
+    let stored: Value = serde_json::from_str(&raw).unwrap();
+    assert!(stored.get("format_version").is_none(), "{stored}");
+    assert!(stored.get("progress").is_none(), "{stored}");
+    assert!(stored["listing"].get("mod_portals").is_none(), "{stored}");
+    assert!(
+        stored["listing"].get("official_setup_id").is_none(),
+        "{stored}"
+    );
+    let mut invalid = pending.clone();
+    invalid.listing.official_setup_id = Some("chameleon-twist-jp-recompiled".into());
+    assert!(validate_record(&invalid).is_err());
+    assert_eq!(
+        pending.stage_kind(),
+        Some(crate::PendingSetupStageKind::ArtifactObtained)
+    );
     assert_eq!(
         service
             .pending_setup_folder(&pending.port_id, &pending.id)
@@ -1324,6 +1846,39 @@ async fn download_without_published_digest_retains_honest_provenance_and_non_own
     assert!(service.require_no_pending_setup(&pending.port_id).is_err());
     let reopened = PortcoveService::new(service.library.clone()).unwrap();
     assert!(reopened.catalog.listing(&pending.port_id).is_err());
+    let handoff = reopened.preview_mod_handoff(&pending.port_id).unwrap();
+    assert!(handoff.external_mod_portals.is_empty());
+    let local_page = crate::LocalModPage {
+        name: "My mod website".into(),
+        url: "https://example.org/my-mods".into(),
+    };
+    let saved = reopened
+        .set_mod_portal_preferences(
+            &pending.port_id,
+            0,
+            crate::ModPortalChoices {
+                local_page: Some(local_page.clone()),
+                hidden_sources: vec![],
+            },
+        )
+        .unwrap();
+    assert!(saved.mod_portal_preferences.automatic_sources.is_empty());
+    let resumed = PortcoveService::new(service.library.clone()).unwrap();
+    let handoff = resumed.preview_mod_handoff(&pending.port_id).unwrap();
+    assert!(!handoff.supported);
+    let [portal] = handoff.external_mod_portals.as_slice() else {
+        panic!("the pending setup should show only the player's mod website");
+    };
+    assert_eq!(portal.url, local_page.url);
+    assert!(!portal.browse_available);
+    let reset = resumed
+        .set_mod_portal_preferences(
+            &pending.port_id,
+            saved.mod_portal_preferences.preferences.revision,
+            crate::ModPortalChoices::default(),
+        )
+        .unwrap();
+    assert!(reset.external_mod_portals.is_empty());
     let snapshot = reopened.workspace_snapshot(10).unwrap();
     assert_eq!(
         snapshot.pending_setups.as_slice(),
@@ -1352,6 +1907,7 @@ async fn download_without_published_digest_retains_honest_provenance_and_non_own
         .forget_pending_setup(&pending.port_id, &pending.id)
         .unwrap();
     assert!(reopened.pending_setups().unwrap().is_empty());
+    assert!(reopened.preview_mod_handoff(&pending.port_id).is_err());
     assert_eq!(
         fs::read(pending.path.join("player-save.dat")).unwrap(),
         b"my save"
@@ -1648,6 +2204,7 @@ fn intent(
         archive_sha256: "a".repeat(64),
         downloaded_at: "2026-10-22T00:00:00Z".into(),
         reason: None,
+        progress: None,
     };
     let review = "b".repeat(64);
     service
@@ -2080,6 +2637,30 @@ fn workspace_retains_legacy_registered_description_without_new_listing_revalidat
         .library
         .register_external_runtime(&record, &legacy)
         .unwrap();
+    assert!(service.catalog().listing(&record.port_id).is_err());
+    let choice = service
+        .set_mod_portal_preferences(
+            &record.port_id,
+            0,
+            crate::ModPortalChoices {
+                local_page: Some(crate::LocalModPage {
+                    name: "My legacy game mods".into(),
+                    url: "https://mods.example.net/legacy".into(),
+                }),
+                hidden_sources: vec![],
+            },
+        )
+        .unwrap();
+    let reopened = PortcoveService::new_read_only(service.library.clone()).unwrap();
+    let mods = reopened.preview_mod_handoff(&record.port_id).unwrap();
+    assert_eq!(mods.external_mod_portals, choice.external_mod_portals);
+    assert!(!mods.supported);
+    assert!(
+        mods.mod_portal_preferences
+            .unwrap()
+            .automatic_sources
+            .is_empty()
+    );
     let snapshot = service.workspace_snapshot(10).unwrap();
     assert!(
         snapshot
@@ -2373,6 +2954,12 @@ async fn assert_embedded_resolved_frontend_download(
     let (_temporary, mut service, mut request) = fixture();
     service.catalog = Catalog::embedded().unwrap();
     request.port_id = id.into();
+    let expected_adapter = expected_adapter.or_else(|| {
+        service
+            .catalog
+            .assert_generated_registration(id)
+            .then_some(crate::AdapterKind::StagedSourcePortable)
+    });
     assert_eq!(
         service.catalog.port(id).ok().map(|port| port.adapter),
         expected_adapter
@@ -2736,7 +3323,9 @@ async fn mgrayd_fable2pubgames_recomp_upstream_release_download_3995() {
         "mgrayd-fable2pubgames-recomp",
         "v0.1.0",
         "Fable2PubGames-Recomp-v0.1.0-win-x64.zip",
-        None,
+        // User-selected registration is not a managed Install, so the
+        // upstream package download stays offered on every host.
+        Some(crate::AdapterKind::StagedSourcePortable),
         &[],
     )
     .await;
@@ -3282,6 +3871,177 @@ fn shared_browse_observation(listing: &mut PortListing, status: &str, age_hours:
 }
 
 #[tokio::test]
+async fn admitted_github_listing_browses_and_acquires_only_from_its_numeric_repository() {
+    for (with_sidecar, renamed) in [(false, false), (true, false), (false, true), (true, true)] {
+        let (_temporary, mut service, mut request) = fixture();
+        let mut listing = service.catalog.listing(&request.port_id).unwrap().clone();
+        listing.id = "github-123".into();
+        request.port_id = listing.id.clone();
+        shared_browse_observation(&mut listing, "complete", 0);
+        let format_version = crate::catalog::listings::REPOSITORY_BOUND_LISTING_FORMAT;
+        assert!(
+            service
+                .catalog
+                .clone()
+                .with_listing_document(crate::CatalogListingDocument {
+                    format_version,
+                    listings: vec![listing.clone()],
+                })
+                .is_err(),
+            "an observation from repository 42 must not belong to the listing for repository 123"
+        );
+        listing.upstream_observation = None;
+        service.catalog = service
+            .catalog
+            .with_listing_document(crate::CatalogListingDocument {
+                format_version,
+                listings: vec![listing],
+            })
+            .unwrap();
+
+        // The only available release API is repository 123. A name-based
+        // request would reach an unrelated route.
+        let bytes = archive();
+        let expected = crate::signed_catalog::digest(&bytes);
+        let github = GithubFixture::for_api_repository(
+            "repositories/123",
+            bytes,
+            None,
+            with_sidecar.then(|| format!("{expected}  game.zip\n")),
+        );
+        if renamed {
+            for asset in github.assets.lock().unwrap().iter_mut() {
+                let name = asset["name"].as_str().unwrap();
+                asset["browser_download_url"] = json!(format!(
+                    "https://github.com/new-owner/renamed-game/releases/download/v1.0/{name}"
+                ));
+            }
+            *github.repository_identity.lock().unwrap() =
+                Some(json!({"id":42,"full_name":"new-owner/renamed-game"}));
+            assert!(
+                service
+                    .catalog_download_options_with_provider(
+                        &request.port_id,
+                        None,
+                        None,
+                        Some(&github.provider),
+                    )
+                    .await
+                    .is_err()
+            );
+            *github.repository_identity.lock().unwrap() =
+                Some(json!({"id":123,"full_name":"new-owner/renamed-game"}));
+        }
+        let options = service
+            .catalog_download_options_with_provider(
+                &request.port_id,
+                None,
+                None,
+                Some(&github.provider),
+            )
+            .await
+            .unwrap();
+        assert!(options.allowed);
+        assert_eq!(options.candidates.len(), 1 + usize::from(with_sidecar));
+        assert!(options.candidates[0].sha256.is_none());
+        if renamed {
+            assert_eq!(
+                options.candidates[0].release_url,
+                "https://github.com/new-owner/renamed-game/releases/tag/v1.0"
+            );
+            let provider = CatalogDownloadProvider::Github(github.provider.clone());
+            let notes = service
+                .catalog_download_release_notes_inner(
+                    &request.port_id,
+                    &request.release_id,
+                    &request.asset_id,
+                    &options.candidates[0].release_url,
+                    Some(&provider),
+                )
+                .await
+                .unwrap();
+            assert_eq!(notes, options.candidates[0].release_url);
+
+            let mut listing = service.catalog.listing(&request.port_id).unwrap().clone();
+            shared_browse_observation(&mut listing, "complete", 0);
+            let observation = listing.upstream_observation.as_mut().unwrap();
+            observation.repository_id = Some(123);
+            observation.repository = "Owner/Game".into();
+            observation.releases[0].release_url =
+                "https://github.com/Owner/Game/releases/tag/v1.0".into();
+            observation.releases[0].assets[0].url =
+                "https://github.com/Owner/Game/releases/download/v1.0/game.zip".into();
+            service.catalog = service
+                .catalog
+                .with_listing_document(crate::CatalogListingDocument {
+                    format_version,
+                    listings: vec![listing],
+                })
+                .unwrap();
+            let before = github.requests.load(Ordering::SeqCst);
+            let observed = service
+                .catalog_download_options_with_provider(
+                    &request.port_id,
+                    None,
+                    None,
+                    Some(&github.provider),
+                )
+                .await
+                .unwrap();
+            assert_eq!(github.requests.load(Ordering::SeqCst), before);
+            assert_eq!(
+                observed.candidates[0].release_url,
+                "https://github.com/Owner/Game/releases/tag/v1.0"
+            );
+            assert_eq!(
+                service
+                    .catalog_download_release_notes_inner(
+                        &request.port_id,
+                        &request.release_id,
+                        &request.asset_id,
+                        &observed.candidates[0].release_url,
+                        Some(&provider),
+                    )
+                    .await
+                    .unwrap(),
+                notes
+            );
+            assert!(
+                service
+                    .catalog_download_release_notes_inner(
+                        &request.port_id,
+                        &request.release_id,
+                        &request.asset_id,
+                        "https://github.com/Owner/Game/releases/tag/V1.0",
+                        Some(&provider),
+                    )
+                    .await
+                    .is_err()
+            );
+        }
+
+        let preview = service
+            .catalog_download_preview_with_provider(&request, &github.provider)
+            .await
+            .unwrap();
+        assert_eq!(
+            preview.artifact.sha256.as_deref(),
+            with_sidecar.then_some(expected.as_str())
+        );
+        let downloaded = service
+            .download_catalog_package_with_provider(
+                &request,
+                &preview.preview_sha256,
+                |_| {},
+                &github.provider,
+            )
+            .await
+            .unwrap();
+        assert_eq!(downloaded.archive_sha256, expected);
+    }
+}
+
+#[tokio::test]
 async fn shared_observation_browse_counts_requests_and_keeps_exact_preview_live() {
     for size in [1, 20, 100] {
         let (_temporary, mut service, request) = fixture();
@@ -3449,20 +4209,24 @@ async fn fresh_browse_observation_works_offline_but_unknown_release_and_preview_
                 Some(&999.into()),
                 ReleaseChannel::Stable,
                 None,
+                Default::default(),
                 time::OffsetDateTime::now_utc()
             )
             .is_none()
     );
-    assert!(
+    // The window's stable release is the Preview offer too (#9702).
+    assert_eq!(
         provider
             .observed_catalog_download_options(
                 &listing,
                 None,
                 ReleaseChannel::Beta,
                 None,
+                Default::default(),
                 time::OffsetDateTime::now_utc()
             )
-            .is_none()
+            .map(|options| options.3),
+        Some(Some(7))
     );
     listing.upstream_observation.as_mut().unwrap().releases[0].assets[0].url =
         "https://foreign.invalid/game.zip".into();
@@ -3473,13 +4237,136 @@ async fn fresh_browse_observation_works_offline_but_unknown_release_and_preview_
                 None,
                 ReleaseChannel::Stable,
                 None,
+                Default::default(),
                 time::OffsetDateTime::now_utc()
             )
             .is_none()
     );
 }
 
+#[tokio::test]
+async fn browse_observation_offers_the_newest_release_of_either_kind_on_preview() {
+    let (_temporary, service, request) = fixture();
+    let github = GithubFixture::new(archive(), None, None);
+    let provider = github.provider.clone();
+    drop(github);
+    let base = service.catalog.listing(&request.port_id).unwrap().clone();
+    let release = |id: u64, version: &str, prerelease: bool| {
+        json!({
+            "id":id,"version":version,
+            "release_url":format!("https://github.com/owner/game/releases/tag/{version}"),
+            "published_at":"2026-01-01T00:00:00Z","provider_prerelease":prerelease,
+            "assets_complete":true,
+            "assets":[{"id":id * 10,"name":"game.zip",
+                "url":format!("https://github.com/owner/game/releases/download/{version}/game.zip"),
+                "size":42,"sha256":null,"platform_hints":[]}]
+        })
+    };
+    for (releases, beta, stable) in [
+        // tmcleroy/cps2recomp on 2026-11-30.
+        (
+            vec![
+                release(9, "v2.0.0", false),
+                release(8, "v1.6.0-beta.7", true),
+            ],
+            9,
+            9,
+        ),
+        (
+            vec![
+                release(9, "v2.1.0-beta.1", true),
+                release(8, "v2.0.0", false),
+            ],
+            9,
+            8,
+        ),
+    ] {
+        let mut listing = base.clone();
+        shared_browse_observation(&mut listing, "complete", 0);
+        listing.upstream_observation.as_mut().unwrap().releases =
+            serde_json::from_value(json!(releases)).unwrap();
+        for (channel, expected) in [
+            (ReleaseChannel::Beta, beta),
+            (ReleaseChannel::Stable, stable),
+        ] {
+            assert_eq!(
+                provider
+                    .observed_catalog_download_options(
+                        &listing,
+                        None,
+                        channel,
+                        None,
+                        Default::default(),
+                        time::OffsetDateTime::now_utc()
+                    )
+                    .map(|options| options.3),
+                Some(Some(expected)),
+                "{channel:?}"
+            );
+        }
+    }
+}
+
 const SCOPED_HOLD: &str = "Sibling packages bundle original game data.";
+
+#[tokio::test]
+async fn listing_download_uses_its_namespace_in_mixed_observations_and_at_offer() {
+    let (_temporary, mut service, request) = fixture();
+    let github = GithubFixture::new(archive(), None, None);
+    let provider = github.provider.clone();
+    drop(github);
+    let mut listing = service.catalog.listing(&request.port_id).unwrap().clone();
+    let root = "https://github.com/owner/game/releases";
+    listing.release_url = Some(format!("{root}/tag/client%2Fv1"));
+    shared_browse_observation(&mut listing, "complete", 0);
+    let releases = &mut listing.upstream_observation.as_mut().unwrap().releases;
+    releases[0].version = "client/v1".into();
+    releases[0].release_url = format!("{root}/tag/client%2Fv1");
+    releases[0].assets[0].url = format!("{root}/download/client%2Fv1/game.zip");
+    let mut server = releases[0].clone();
+    server.id = 8.into();
+    server.version = "server/v2".into();
+    server.release_url = format!("{root}/tag/server%2Fv2");
+    server.published_at = "2026-01-02T00:00:00Z".into();
+    server.assets.clear();
+    releases.insert(0, server);
+    service.catalog = service
+        .catalog
+        .clone()
+        .with_listing_document(crate::CatalogListingDocument {
+            format_version: 4,
+            listings: vec![listing],
+        })
+        .unwrap();
+    let result = service
+        .catalog_download_options_with_provider(&request.port_id, None, None, Some(&provider))
+        .await
+        .unwrap();
+    assert_eq!(result.selected_release_id, Some(7.into()));
+    assert_eq!(result.releases.len(), 1);
+    assert_eq!(result.releases[0].tag, "client/v1");
+    assert_eq!(result.candidates[0].release_tag, "client/v1");
+    assert!(
+        service
+            .require_download_artifact(
+                &request.port_id,
+                "server/v2",
+                "game.zip",
+                None,
+                Phase::Offer
+            )
+            .is_err()
+    );
+    service
+        .require_download_artifact(
+            &request.port_id,
+            "client/v1",
+            "game.zip",
+            None,
+            Phase::Offer,
+        )
+        .unwrap();
+}
 
 /// A whole download hold with one reviewed package permitted through data alone.
 fn permit_reviewed_package(service: &mut PortcoveService, sha256: &str) {
@@ -3499,6 +4386,117 @@ fn permit_reviewed_package(service: &mut PortcoveService, sha256: &str) {
         .clone()
         .with_listing_document(document)
         .unwrap();
+}
+
+#[tokio::test]
+async fn a_shared_feed_respects_held_and_permitted_packages_without_changing_an_explicit_release() {
+    for (signed, release_hold, held_only_observation) in [
+        (false, false, false),
+        (true, false, false),
+        (false, true, false),
+        (true, true, false),
+        (true, true, true),
+    ] {
+        let (_temporary, mut service, request) = fixture();
+        let bytes = archive();
+        let sha256 = crate::signed_catalog::digest(&bytes);
+        let github = GithubFixture::new(bytes, Some(format!("sha256:{sha256}")), None);
+        permit_reviewed_package(&mut service, &sha256);
+        let mut sibling_asset = github.assets.lock().unwrap()[0].clone();
+        sibling_asset["id"] = json!(12);
+        sibling_asset["digest"] = json!(format!("sha256:{}", "4".repeat(64)));
+        {
+            let mut releases = github.releases.lock().unwrap();
+            releases[0]["assets"] = json!(github.assets.lock().unwrap().clone());
+            releases.insert(
+                0,
+                json!({
+                    "id":8,"tag_name":"v2.0","draft":false,"prerelease":false,
+                    "published_at":null,"assets":[sibling_asset.clone()],
+                }),
+            );
+        }
+        github
+            .release_assets
+            .lock()
+            .unwrap()
+            .insert(8, vec![sibling_asset]);
+
+        let mut document = service.catalog.listing_document().clone();
+        let listing = &mut document.listings[0];
+        if release_hold {
+            listing.restrictions = serde_json::from_value(json!([{
+                "id":"test-build","effect":"hold","operations":["download"],
+                "scope":{"releases":["v2.0"]},"reason":"no-useful-route","explanation":SCOPED_HOLD
+            }]))
+            .unwrap();
+        }
+        listing
+            .download_asset_hints
+            .insert(Platform::current().unwrap(), vec!["game.zip".into()]);
+        if signed {
+            shared_browse_observation(listing, "complete", 0);
+            let observation = listing.upstream_observation.as_mut().unwrap();
+            observation.releases[0].assets[0].sha256 = Some(sha256.clone());
+            let mut sibling = observation.releases[0].clone();
+            sibling.id = 8.into();
+            sibling.version = "v2.0".into();
+            sibling.release_url = "https://github.com/owner/game/releases/tag/v2.0".into();
+            sibling.published_at = "2026-01-02T00:00:00Z".into();
+            sibling.assets[0].id = 12;
+            sibling.assets[0].url =
+                "https://github.com/owner/game/releases/download/v2.0/game.zip".into();
+            sibling.assets[0].sha256 = Some("4".repeat(64));
+            observation.releases.insert(0, sibling);
+            if held_only_observation {
+                observation.releases.truncate(1);
+            }
+        }
+        service.catalog = service
+            .catalog
+            .clone()
+            .with_listing_document(document)
+            .unwrap();
+
+        let options = service
+            .catalog_download_options_with_provider(
+                &request.port_id,
+                None,
+                None,
+                Some(&github.provider),
+            )
+            .await
+            .unwrap();
+        assert!(options.allowed);
+        assert_eq!(options.selected_release_id, Some(7.into()));
+        assert_eq!(options.candidates.len(), 1);
+        assert_eq!(options.candidates[0].asset_id, 11_u64);
+        assert_eq!(options.recommended_asset_id, Some(11.into()));
+        assert_eq!(options.releases.len(), 2);
+
+        let explicit = service
+            .catalog_download_options_with_provider(
+                &request.port_id,
+                Some(8),
+                None,
+                Some(&github.provider),
+            )
+            .await
+            .unwrap();
+        assert!(explicit.allowed);
+        assert_eq!(explicit.selected_release_id, Some(8.into()));
+        assert!(explicit.candidates.is_empty());
+        assert_eq!(
+            github.requests.load(Ordering::SeqCst),
+            if held_only_observation {
+                2
+            } else if signed {
+                0
+            } else {
+                4
+            }
+        );
+    }
 }
 
 #[tokio::test]
@@ -3636,5 +4634,161 @@ async fn a_release_whose_packages_are_all_held_still_lists_the_reachable_release
             .unwrap()
             .limitations
             .contains(&format!("game.zip: {SCOPED_HOLD}"))
+    );
+}
+
+/// Every host has a package in a full CPS-2 release; overlays are Windows-only.
+fn cps2_release(id: u64, tag: &str, prerelease: bool, names: &[&str]) -> Value {
+    json!({
+        "id":id,"tag_name":tag,"draft":false,"prerelease":prerelease,"published_at":null,
+        "assets":names.iter().enumerate().map(|(index, name)| json!({
+            "id":id * 100 + index as u64,"name":name,"size":1,"digest":null,
+            "browser_download_url":format!("https://github.com/tmcleroy/cps2recomp/releases/download/{tag}/{name}"),
+        })).collect::<Vec<_>>(),
+    })
+}
+
+#[tokio::test]
+async fn a_cps2_row_with_a_definition_never_recommends_a_held_overlay() {
+    // #9627: listing rules now reach selection for rows with a definition.
+    // #9702: the listing recommends Stable since upstream's v2.0.0.
+    let (_temporary, mut service, _request) = fixture();
+    service.catalog = Catalog::embedded().unwrap();
+    let id = "cps2recomp-street-fighter-alpha";
+    assert!(service.catalog.port(id).is_ok());
+    let github = GithubFixture::for_repository("tmcleroy/cps2recomp", archive(), None, None);
+    *github.releases.lock().unwrap() = vec![
+        cps2_release(
+            9,
+            "v2.0.0",
+            false,
+            &[
+                "CPS2Recomp-windows-x64.zip",
+                "CPS2Recomp-linux-x64.tar.gz",
+                "CPS2Recomp-macos-x64.zip",
+                "CPS2Recomp-macos-arm64.zip",
+            ],
+        ),
+        cps2_release(
+            8,
+            "test-2026-11-28-windows",
+            true,
+            &["CPS2Recomp-windows-x64.zip"],
+        ),
+        cps2_release(
+            7,
+            "v1.6.0-beta.7",
+            false,
+            &[
+                "CPS2Recomp-windows-x64.zip",
+                "CPS2Recomp-linux-x64.tar.gz",
+                "CPS2Recomp-macos-x64.zip",
+                "CPS2Recomp-macos-arm64.zip",
+            ],
+        ),
+    ];
+    let options = service
+        .catalog_download_options_with_provider(id, None, None, Some(&github.provider))
+        .await
+        .unwrap();
+    assert!(options.allowed, "{:?}", options.reason);
+    assert_eq!(options.selected_release_id, Some(9.into()));
+    let held: Vec<_> = options
+        .releases
+        .iter()
+        .map(|release| {
+            (
+                release.tag.as_str(),
+                release.hold.as_ref().map(|hold| hold.extent),
+            )
+        })
+        .collect();
+    assert_eq!(
+        held,
+        [
+            ("v2.0.0", None),
+            (
+                "test-2026-11-28-windows",
+                Some(crate::acquisition_restriction::DownloadHoldExtent::Releases)
+            ),
+            ("v1.6.0-beta.7", None),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn an_observed_window_of_held_releases_falls_back_to_the_live_read() {
+    let (_temporary, mut service, request) = fixture();
+    let github = GithubFixture::new(archive(), None, None);
+    let held = ["v4", "v3", "v2", "v1.5"];
+    {
+        let mut releases = github.releases.lock().unwrap();
+        for (index, tag) in held.iter().enumerate() {
+            releases.insert(
+                index,
+                json!({"id":11 - index as u64,"tag_name":tag,"draft":false,"prerelease":false,
+                    "published_at":null,"assets":[]}),
+            );
+        }
+    }
+    let mut document = service.catalog.listing_document().clone();
+    document.format_version = 15;
+    let listing = &mut document.listings[0];
+    listing.download_block_reason = Some(SCOPED_HOLD.into());
+    listing.restrictions = serde_json::from_value(json!([{
+        "id":"overlays","effect":"hold","operations":["download"],
+        "scope":{"releases":held},"reason":"no-useful-route","explanation":SCOPED_HOLD
+    }]))
+    .unwrap();
+    // The signed browse window holds only the four held releases.
+    shared_browse_observation(listing, "complete", 0);
+    let observation = listing.upstream_observation.as_mut().unwrap();
+    let template = observation.releases[0].clone();
+    observation.releases = held
+        .iter()
+        .enumerate()
+        .map(|(index, tag)| {
+            let mut release = template.clone();
+            release.id = (11 - index as u64).into();
+            release.version = (*tag).into();
+            release.release_url = format!("https://github.com/owner/game/releases/tag/{tag}");
+            release.assets[0].id = 20 + index as u64;
+            release.assets[0].url =
+                format!("https://github.com/owner/game/releases/download/{tag}/game.zip");
+            release
+        })
+        .collect();
+    service.catalog = service
+        .catalog
+        .clone()
+        .with_listing_document(document)
+        .unwrap();
+    let options = service
+        .catalog_download_options_with_provider(
+            &request.port_id,
+            None,
+            None,
+            Some(&github.provider),
+        )
+        .await
+        .unwrap();
+    assert!(options.allowed, "{:?}", options.reason);
+    assert_eq!(options.selected_release_id, Some(7.into()));
+    // The live read, not the observation, supplied the offer.
+    assert!(github.requests.load(Ordering::SeqCst) > 0);
+    let listed: Vec<_> = options
+        .releases
+        .iter()
+        .map(|release| (release.tag.as_str(), release.hold.is_some()))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            ("v4", true),
+            ("v3", true),
+            ("v2", true),
+            ("v1.5", true),
+            ("v1.0", false)
+        ]
     );
 }

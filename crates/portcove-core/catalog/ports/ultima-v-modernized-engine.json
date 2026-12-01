@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "ultima-v-modernized-engine",
+    "project_url": "https://github.com/synthwave-pixel/ultima5",
+    "name": "Ultima V / Modernized Engine",
+    "summary": "Modernized engine for Ultima V",
+    "issue_number": 5748,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "ultima-v",
+      "evidence_urls": ["https://github.com/synthwave-pixel/ultima5"],
+      "source_editions": []
+    },
+    "original_game_title": "Ultima V",
+    "artwork": {
+      "game_id": 12229,
+      "cover_id": 621395,
+      "image_id": "codbgz",
+      "image_sha256": "a9ca1eec13f14bcfaa6194fb06185063501cb4dbc4ed2af4afd4b7dbde4d66d6",
+      "game_slug": "ultima-v-warriors-of-destiny",
+      "match_kind": "underlying-game"
+    }
+  }
+}

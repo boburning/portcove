@@ -129,7 +129,24 @@
       "evidence_urls": [
         "https://github.com/DogParty/iPodClickWheelRecomps/blob/8a7afced6b30ff9dd3ef71aeebf620f34ced5317/Sims%20Bowling/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "the-sims-bowling-ipod-click-wheel-1500c",
+          "title": "The Sims Bowling (iPod Click Wheel, 1500C)",
+          "system": "ipod-click-wheel",
+          "evidence_urls": [
+            "https://github.com/DogParty/iPodClickWheelRecomps/blob/8a7afced6b30ff9dd3ef71aeebf620f34ced5317/Sims%20Bowling/README.md"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 72891,
+      "cover_id": 182695,
+      "image_id": "co3wyv",
+      "image_sha256": "f440d6cb8efdd6bd95dc79a95e23e97e1adaa2aa4de7b205f14f2f4d93d8d17a",
+      "game_slug": "the-sims-bowling",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

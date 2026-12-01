@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "bayonetta-3-macnativegames",
+    "name": "Bayonetta 3 (MacNativeGames)",
+    "project_url": "https://github.com/ly05010419/MacNativeGames",
+    "original_game_title": "Bayonetta 3",
+    "original_game": {
+      "format_version": 1,
+      "id": "bayonetta-3",
+      "evidence_urls": [
+        "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/by3/README.md#L1-L20"
+      ],
+      "source_editions": [
+        {
+          "id": "bayonetta-3-nintendo-switch-1-2-0",
+          "title": "Bayonetta 3 (Nintendo Switch, 1.2.0)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/by3/README.md#L1-L20"
+          ]
+        }
+      ]
+    },
+    "summary": "MacNativeGames documents an experimental Apple Silicon build using your own Nintendo Switch copy with update 1.2.0. Upstream reports story play with audio, picture, and saves.",
+    "issue_number": 9120,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/by3/README.md",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "upstream-owned-route",
+        "explanation": "Follow the upstream guide to prepare this title from your own Nintendo Switch copy. The shared launcher releases do not contain a prepared game package.",
+        "tracking_issue": 9120,
+        "reconsider_when": ["upstream-route-change", "reviewed-successor-release"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "bayonetta-3-macnativegames",
+    "origin": {
+      "project_url": "https://github.com/ly05010419/MacNativeGames",
+      "repository": {
+        "host": "github.com",
+        "id": "1423689866"
+      }
+    },
+    "decisions": []
+  }
+}

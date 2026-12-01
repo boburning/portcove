@@ -1,0 +1,69 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "albw-native-spacestate1-a-link-between-worlds",
+    "project_url": "https://github.com/spacestate1/albw-native",
+    "name": "The Legend of Zelda: A Link Between Worlds (3DS Europe) / albw-native (spacestate1)",
+    "summary": "Native Linux port of A Link Between Worlds built from decompiled code (bring your own ROM; no game data included)",
+    "issue_number": 8663,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-legend-of-zelda-a-link-between-worlds",
+      "evidence_urls": ["https://github.com/spacestate1/albw-native"],
+      "source_editions": [
+        {
+          "id": "a-link-between-worlds-3ds-europe-multilingual",
+          "title": "The Legend of Zelda: A Link Between Worlds (Nintendo 3DS Europe, En/Fr/De/Es/It)",
+          "system": "nintendo-3ds",
+          "evidence_urls": [
+            "https://github.com/spacestate1/albw-native/blob/a9e21e6b0ac7fbe4fe9632d9aeafa3462e029bb9/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "The Legend of Zelda: A Link Between Worlds",
+    "artwork": {
+      "game_id": 2909,
+      "cover_id": 172387,
+      "image_id": "co3p0j",
+      "image_sha256": "142ebac95c08a138e1fee97c43fed7bdbb86631248b7bab8db75bec84eec790b",
+      "game_slug": "the-legend-of-zelda-a-link-between-worlds",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-957562-1cca154e7ea21f95b5d80cc74e02a81a87cedf6cf6bd4e9a9d4e5e05887b9c44",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "the-legend-of-zelda-a-link-between-worlds",
+          "source_edition_id": "a-link-between-worlds-3ds-europe-multilingual"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sckiuy.png",
+        "sha256": "03107dba7889f4ad61629462c3a54bafafdd274b0151e742b5b391e918991910",
+        "width": 1179,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/the-legend-of-zelda-a-link-between-worlds",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 2909,
+          "record_id": 957562,
+          "kind": "screenshot",
+          "image_id": "sckiuy",
+          "game_slug": "the-legend-of-zelda-a-link-between-worlds",
+          "alpha_channel": false
+        }
+      }
+    ]
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["citra-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/spacestate1/albw-native/blob/a9e21e6b0ac7fbe4fe9632d9aeafa3462e029bb9/README.md#L144"
+    ]
+  }
+}

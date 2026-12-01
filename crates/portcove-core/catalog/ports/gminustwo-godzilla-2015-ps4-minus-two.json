@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "gminustwo-godzilla-2015-ps4-minus-two",
+    "project_url": "https://github.com/gminustwo/minustwo",
+    "name": "GODZILLA (PS4 2015) / Minus Two (gminustwo)",
+    "summary": "Native PC port of Godzilla (PS4 2015) for Windows and Linux.",
+    "issue_number": 8338,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "godzilla",
+      "evidence_urls": ["https://github.com/gminustwo/minustwo"],
+      "source_editions": [
+        {
+          "id": "godzilla-playstation-4",
+          "title": "GODZILLA (PlayStation 4)",
+          "system": "playstation-4",
+          "evidence_urls": ["https://github.com/gminustwo/minustwo"]
+        }
+      ]
+    },
+    "original_game_title": "GODZILLA",
+    "artwork": {
+      "game_id": 8731,
+      "cover_id": 134606,
+      "image_id": "co2vv2",
+      "image_sha256": "34f87fb136addc2e2d908f87acd4dc45f41cc910df1939ef0a480c3cd49abead",
+      "game_slug": "godzilla-the-game--1",
+      "match_kind": "underlying-game"
+    }
+  }
+}

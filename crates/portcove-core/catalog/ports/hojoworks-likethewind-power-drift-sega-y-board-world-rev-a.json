@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "hojoworks-likethewind-power-drift-sega-y-board-world-rev-a",
+    "project_url": "https://github.com/hojoworks/likethewind",
+    "name": "Power Drift (1988 arcade World Rev A) / LikeTheWind (hojoworks)",
+    "summary": "Native PC port of Power Drift (Sega, 1988)",
+    "issue_number": 4748,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "power-drift",
+      "evidence_urls": ["https://github.com/hojoworks/likethewind"],
+      "source_editions": [
+        {
+          "id": "power-drift-sega-y-board-world-rev-a-pdrift",
+          "title": "Power Drift (Sega Y Board, World Rev A, MAME pdrift)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/hojoworks/likethewind/blob/a4186db146d7d0d2cfff9424a796cb73035c8e56/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Power Drift",
+    "artwork": {
+      "game_id": 12719,
+      "cover_id": 396329,
+      "image_id": "co8ht5",
+      "image_sha256": "2800e7162b609c4572bbab75c661e2ff8ad3e0d793f098a54293eac1b2f53233",
+      "game_slug": "power-drift",
+      "match_kind": "underlying-game"
+    }
+  }
+}

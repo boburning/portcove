@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "midnight-club-los-angeles-complete-edition-mc-la-recompiled",
+    "project_url": "https://github.com/robertoaraujo77/MC_LA_Recompiled",
+    "name": "Midnight Club: Los Angeles - Complete Edition / Midnight Club: Los Angeles Recompiled (PT-BR) (robertoaraujo77)",
+    "summary": "Installer that builds a native PC version of Midnight Club: Los Angeles - Complete Edition from your own copy of the game.",
+    "issue_number": 7220,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "midnight-club-los-angeles-complete-edition",
+      "evidence_urls": ["https://github.com/robertoaraujo77/MC_LA_Recompiled"],
+      "source_editions": [
+        {
+          "id": "midnight-club-los-angeles-complete-edition-xbox-360",
+          "title": "Midnight Club: Los Angeles - Complete Edition (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/robertoaraujo77/MC_LA_Recompiled/blob/f55569bbc4a55cf079b81db06cc9fb4d0a2af20e/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Midnight Club: Los Angeles - Complete Edition"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "serious-sam-advance-zynchromatik",
+    "project_url": "https://github.com/ZynChroMaTiK/ss-advance-decomp",
+    "name": "Serious Sam Advance / ZynChroMaTiK",
+    "summary": "Decompilation-based port of Serious Sam Advance.",
+    "issue_number": 5926,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "serious-sam-advance",
+      "evidence_urls": ["https://github.com/ZynChroMaTiK/ss-advance-decomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Serious Sam Advance",
+    "artwork": {
+      "game_id": 6587,
+      "cover_id": 152939,
+      "image_id": "co3a0b",
+      "image_sha256": "a9e1349bd06de2b9d583017af77b860218b5b6205ed2614ce2fb114d18647b49",
+      "game_slug": "serious-sam-advance",
+      "match_kind": "underlying-game"
+    }
+  }
+}

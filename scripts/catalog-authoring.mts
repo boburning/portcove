@@ -1,3 +1,7 @@
+import {
+  isBoundLauncherModPortal,
+  observedLauncherModPortalPrefix,
+} from "./first-party-mod-portal.mts";
 import { checkImplementationMetadata } from "./implementation-metadata.mts";
 import type { ImplementationMetadata } from "./implementation-metadata.mts";
 import {
@@ -18,24 +22,28 @@ import type {
 } from "./settings-qualification.mts";
 import { projectPsxManagedWindows } from "./catalog-psx-managed-windows.mts";
 import { projectN64RecompPersistence } from "./catalog-n64-recomp-persistence.mts";
-import { projectRazeWindowsProfile } from "./catalog-raze-windows-profile.mts";
 import { checkRouteFacts, projectRouteFacts } from "./catalog-route-facts.mts";
+import {
+  enrollmentTableName,
+  factsTableName,
+  generateRegistrations,
+} from "./catalog-generated-registration.mts";
 import type { RouteFactsV1 } from "./catalog-route-facts.mts";
-import { projectNativeManagedProfile } from "./catalog-native-managed-profile.mts";
-import { projectAlephOnePinnedWindows } from "./catalog-alephone-pinned-windows.mts";
-import { projectReflectionHlePortablePaths } from "./catalog-portable-reflectionhle.mts";
-import { projectCrispyDoomWindowsPersistence } from "./catalog-crispy-doom-windows-persistence.mts";
-import { projectRsdkv4PortableData } from "./catalog-rsdkv4-portable-data.mts";
-import { projectGen2RecompWindowsPersistence } from "./catalog-gen2recomp-windows-persistence.mts";
-import { projectChocolateFamilyWindowsPersistence } from "./catalog-chocolate-family-windows-persistence.mts";
-import { projectOpenGoalSetup } from "./catalog-opengoal-setup.mts";
-import { projectOpenMohaaPortable } from "./catalog-openmohaa-portable.mts";
-import { projectOpenXPortable } from "./catalog-openx-portable.mts";
 import { platforms } from "../apps/desktop/src/catalog-values.generated.ts";
+import type { ModPortalSite } from "../apps/desktop/src/transport-types.generated.d.ts";
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { isRecord } from "./runtime-values.mts";
+import {
+  checkModEcosystemDeclaration,
+  checkModEcosystemRegistry,
+  committedModEcosystemRegistry,
+  modEcosystemRegistryName,
+  projectModEcosystemWebsites,
+  type ModEcosystemDeclaration,
+  type ModEcosystemRegistry,
+} from "./mod-ecosystems.mts";
 import {
   matchesIgdbRegionalCover,
   validArtworkCollection,
@@ -57,6 +65,20 @@ import type {
 } from "./catalog-acquisition-restrictions.mts";
 import { assessUpstreamLineage, checkLineageIdentities } from "./upstream-lineage.mts";
 import type { UpstreamLineage } from "./upstream-lineage.mts";
+import { usesScummvmEngine } from "./catalog-route-holds.mts";
+import {
+  directoryOnlyMedia,
+  landscapeCoverListingFormat,
+  landscapeCoverMedia,
+  sharedOriginalMedia,
+  typedIgdbScene,
+} from "./shared-original-media.mts";
+import {
+  checkReviewedOriginalMedia,
+  indexAuthoredOriginalMedia,
+} from "./reviewed-original-media.mts";
+import type { ReviewedOriginalMediaDecision } from "./reviewed-original-media.mts";
+export { typedIgdbScene } from "./shared-original-media.mts";
 
 // These are checked authoring projections, not a second catalog schema. Unknown
 // metadata is retained verbatim; the captured Core inspector owns admission.
@@ -91,7 +113,11 @@ export interface AuthoredListing extends NamedRecord {
       title: string;
       system?: string;
       evidence_urls: string[];
-      verified_sources?: { game_id: string; variant_id: string; representation_id: string }[];
+      verified_sources?: {
+        game_id: string;
+        variant_id: string;
+        representation_id: string;
+      }[];
     }[];
   };
   variant_label?: string;
@@ -100,6 +126,13 @@ export interface AuthoredListing extends NamedRecord {
   listed_at?: string;
   /** Reviewed upstream support pages. Descriptive only; requires listing format 10. */
   funding_urls?: string[];
+  mod_portals?: {
+    id: string;
+    site: ModPortalSite;
+    name: string;
+    url: string;
+    instructions: string;
+  }[];
   release_url?: string;
   setup_url?: string;
   manual_setup?: unknown;
@@ -110,16 +143,16 @@ export interface AuthoredListing extends NamedRecord {
 export interface AuthoredPort extends Record<string, unknown> {
   format_version: 1;
   listing: AuthoredListing;
-  /** Shared Portcove-owned profile directory and Windows path policy. */
-  native_managed_profile_v1?: true;
   route_facts_v1?: RouteFactsV1;
-  /** Reviewed bundled scenario launch and externally owned player profiles. */
-  alephone_pinned_windows_v1?: true;
-  /** Shared extractor, launcher and portable data for reviewed OpenGOAL discs. */
-  opengoal_setup_v1?: true;
-  /** Shared official Raze Windows package and portable-profile layout. */
-  raze_windows_profile_v1?: true;
   igdb_regional_cover?: IgdbRegionalCover;
+  /** Reviewed IGDB preparation decisions at the exact shared original edition scope. */
+  igdb_original_media_v1?: ReviewedOriginalMediaDecision[];
+  /** Keep this variant out of the exact same-edition shared cover policy. */
+  igdb_no_shared_cover?: true;
+  /** Suppress generated community browser links for this implementation. */
+  no_observed_mod_portals?: true;
+  /** Reviewed membership in shared mod ecosystems; see mod-ecosystems.mts. */
+  mod_ecosystem_v1?: ModEcosystemDeclaration;
   /** Ordered platforms with an independently reviewed flat, single-program archive. */
   reviewed_flat_package_layout_v1?: string[];
   /** Desktop review copy, outside signed and retained definition schemas. */
@@ -130,7 +163,6 @@ export interface AuthoredPort extends Record<string, unknown> {
     | true
     | "bundled-openbios"
     | "split-mods"
-    | "split-mods-diagnostics"
     | "split-mods-no-crash-log"
     | "split-mods-openbios"
     | "split-mods-overlay-directory"
@@ -138,22 +170,8 @@ export interface AuthoredPort extends Record<string, unknown> {
     | "technically-computers-input-files";
   /** Shared root-level persistence for reviewed N64Recomp packages. */
   n64_recomp_persistence_v1?: true | "config-directory" | "technical-settings";
-  /** Shared persistent paths for ReflectionHLE's reviewed portable root. */
-  reflectionhle_portable_paths_v1?: true;
-  /** Shared persistent files for the reviewed Crispy Doom Windows player. */
-  crispy_doom_windows_persistence_v1?: true;
   /** Registration-only user-selected runtime on the declared platforms. */
   external_registration_v1?: true;
-  /** Shared persistent and mutable paths for the reviewed Chocolate Windows players. */
-  chocolate_family_windows_persistence_v1?: true;
-  /** Shared Windows player data paths for the reviewed Gen2Recomped editions. */
-  gen2recomp_windows_persistence_v1?: true;
-  /** Reviewed portable data paths for the two distinct RSDKv4 game routes. */
-  rsdkv4_portable_data_v1?: true;
-  /** Shared official OpenMoHAA package and per-edition portable layout. */
-  openmohaa_portable_v1?: "base" | "spearhead" | "breakthrough";
-  /** Shared Windows ZIP, Linux TAR.XZ and local config.yaml for matching reviewed routes. */
-  openx_portable_v1?: true | string;
   package_observation_v1?: PackagePlayerObservationV1;
   settings_qualification_v1?: SettingsQualificationPolicy;
   settings_observation_v1?: SettingsQualificationObservation;
@@ -175,6 +193,8 @@ export const catalogSourceNames = {
   ports: "ports",
   embedded: "catalog.json",
   listings: "listings.json",
+  listingPackageFacts: factsTableName,
+  generatedRegistration: enrollmentTableName,
 } as const;
 const listingPresentationFields = [
   "implementation",
@@ -187,13 +207,6 @@ const listingPresentationFields = [
   "media",
 ] as const;
 
-export function typedIgdbScene(asset: unknown) {
-  return (
-    isRecord(asset) &&
-    (asset.role === "header" || asset.role === "screenshot") &&
-    asset.igdb != null
-  );
-}
 const sharedPortFields = ["id", "name", "summary", "project_url"] as const;
 const listingFields = new Set([
   "compatibility",
@@ -209,6 +222,7 @@ const listingFields = new Set([
   "issue_number",
   "listed_at",
   "funding_urls",
+  "mod_portals",
   "release_url",
   "setup_url",
 ]);
@@ -243,6 +257,12 @@ function boundedText(value: unknown, maximum: number): value is string {
   return true;
 }
 
+export function admittedGithubRepositoryId(id: string): number | undefined {
+  if (!/^github-[1-9][0-9]*$/u.test(id)) return undefined;
+  const repositoryId = Number(id.slice(7));
+  return Number.isSafeInteger(repositoryId) ? repositoryId : undefined;
+}
+
 function publicUrl(value: unknown, field: string) {
   if (!boundedText(value, 4096))
     throw new Error(`Listing ${field} requires a bounded public HTTPS URL.`);
@@ -254,6 +274,126 @@ function publicUrl(value: unknown, field: string) {
   }
   if (url.protocol !== "https:" || url.username || url.password)
     throw new Error(`Listing ${field} requires a credential-free HTTPS URL.`);
+  return value;
+}
+
+export const observedModPortalPrefix = "obs-ts-";
+/** Mod sources the upstream README designates; see readme-mod-sources.mts. */
+export const readmeModPortalPrefix = "obs-rd-";
+/** GameBanana sections that exactly identify a port; see gamebanana-port-sections.mts. */
+export const gameBananaPortalPrefix = "obs-gb-";
+
+function projectReviewedProviderWebsites(record: AuthoredPort): AuthoredListing {
+  const { integration, listing } = record;
+  const bindings: unknown = integration?.mod_provider_bindings;
+  if (
+    !Array.isArray(bindings) ||
+    integration?.legacy_mod_provider_held === true ||
+    record.no_observed_mod_portals ||
+    usesScummvmEngine(record)
+  )
+    return listing;
+
+  const authored = listing.mod_portals ?? [];
+  const portals = [...authored];
+  const reviewed = (bindings as unknown[]).filter(isRecord);
+  for (const provider of ["gamebanana", "thunderstore"] as const) {
+    const matches = reviewed.filter((binding) => binding.provider === provider);
+    const binding = matches[0];
+    if (matches.length !== 1 || !binding || Object.keys(binding).length !== 2) continue;
+    const id = `reviewed-${provider}`;
+    const host = provider === "gamebanana" ? "gamebanana.com" : "thunderstore.io";
+    if (
+      portals.length >= 8 ||
+      authored.some(
+        (portal) =>
+          portal.id === id || new URL(portal.url).hostname.replace(/^www\./u, "") === host,
+      )
+    )
+      continue;
+    let url: string;
+    if (provider === "gamebanana") {
+      const game = binding.game_id;
+      if (typeof game !== "number" || !Number.isSafeInteger(game) || game < 1) continue;
+      url = `https://${host}/games/${game}`;
+    } else {
+      const community = binding.community;
+      if (!boundedText(community, 80) || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/u.test(community))
+        continue;
+      url = `https://${host}/c/${community}/`;
+    }
+    portals.push({
+      id,
+      site: "community_site",
+      name: provider === "gamebanana" ? "GameBanana" : "Thunderstore",
+      url,
+      instructions: "Open the community to browse its mods.",
+    });
+  }
+  if (portals.length === authored.length) return listing;
+  checkListingModPortals(portals, listing.id);
+  return { ...listing, mod_portals: portals };
+}
+
+/** Derived links pass the same checks as authored ones. */
+function withCheckedPortals(listing: AuthoredListing): AuthoredListing {
+  if (listing.mod_portals !== undefined) checkListingModPortals(listing.mod_portals, listing.id);
+  return listing;
+}
+
+function checkListingModPortals(value: unknown, listingId: string) {
+  const repositoryId = admittedGithubRepositoryId(listingId);
+  const hosts = new Map<string, string | null>([
+    ["community_site", null],
+    ["mod_db", "www.moddb.com"],
+    ["mod_io", "mod.io"],
+    ["nexus_mods", "www.nexusmods.com"],
+  ]);
+  const ids = new Set<string>();
+  if (!Array.isArray(value) || value.length === 0 || value.length > 8)
+    throw new Error("Listing mod_portals requires one to eight reviewed community links.");
+  for (const portal of value as unknown[]) {
+    if (
+      !isRecord(portal) ||
+      Object.keys(portal).length !== 5 ||
+      !boundedText(portal.id, 64) ||
+      !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/u.test(portal.id) ||
+      portal.id.startsWith(observedModPortalPrefix) ||
+      portal.id.startsWith(readmeModPortalPrefix) ||
+      portal.id.startsWith(gameBananaPortalPrefix) ||
+      (portal.id.startsWith(observedLauncherModPortalPrefix) &&
+        (repositoryId === undefined || !isBoundLauncherModPortal(portal, repositoryId))) ||
+      ids.has(portal.id) ||
+      typeof portal.site !== "string" ||
+      !hosts.has(portal.site) ||
+      !boundedText(portal.name, 80) ||
+      !boundedText(portal.instructions, 400) ||
+      /[<>]/u.test(portal.name + portal.instructions) ||
+      !boundedText(portal.url, 256)
+    )
+      throw new Error("Invalid listing mod portal declaration.");
+    publicUrl(portal.url, "mod_portals");
+    const url = new URL(portal.url);
+    const host = hosts.get(portal.site);
+    if (
+      url.href !== portal.url ||
+      url.port ||
+      url.search ||
+      url.hash ||
+      portal.url.includes("?") ||
+      portal.url.includes("#") ||
+      /[\\%]/u.test(portal.url) ||
+      !url.hostname.includes(".") ||
+      /(?:\.localhost|\.local|\.internal)$/u.test(url.hostname) ||
+      /^\d+(?:\.\d+){3}$/u.test(url.hostname) ||
+      !url.hostname
+        .split(".")
+        .every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u.test(label)) ||
+      (host && url.hostname !== host)
+    )
+      throw new Error("Invalid listing mod portal URL.");
+    ids.add(portal.id);
+  }
 }
 
 function checkPlayerCopy(id: string, field: string, text: unknown) {
@@ -462,7 +602,7 @@ export function listingDownloadAssetHints(record: AuthoredPort) {
   const inherit = record.listing_inherit_asset_hints;
   if (inherit === undefined) return authored;
   const listing = record.listing;
-  const integration = projectOpenXPortable(projectOpenMohaaPortable(record)).integration;
+  const integration = record.integration;
   const release = integration?.release;
   const invalid = () =>
     new Error(
@@ -560,12 +700,65 @@ function projectExternalRegistration(record: AuthoredPort): AuthoredPort {
       },
     ]),
   );
-  return { ...record, integration: { ...integration, release: { ...release, user_prepared } } };
+  return {
+    ...record,
+    integration: { ...integration, release: { ...release, user_prepared } },
+  };
+}
+
+/**
+ * Retired authoring shorthands. Each carried one upstream's facts, so its
+ * fields are now authored explicitly in the integration. Refuse them rather
+ * than retaining them as unknown metadata, which would silently drop the
+ * fields they used to supply.
+ */
+const retiredShorthands = [
+  "alephone_pinned_windows_v1",
+  "chocolate_family_windows_persistence_v1",
+  "crispy_doom_windows_persistence_v1",
+  "gen2recomp_windows_persistence_v1",
+  "native_managed_profile_v1",
+  "opengoal_setup_v1",
+  "openmohaa_portable_v1",
+  "openx_portable_v1",
+  "raze_windows_profile_v1",
+  "reflectionhle_portable_paths_v1",
+  "rsdkv4_portable_data_v1",
+];
+
+/**
+ * A Direct pin hosted on GitHub must be a canonical release download of the
+ * record's own project: `<project_url>/releases/download/<tag>/<file>`, with
+ * literal unreserved segments and no query or fragment.
+ */
+function checkGithubDirectPins(projectUrl: unknown, release: unknown) {
+  if (!isRecord(release) || !isRecord(release.direct)) return;
+  for (const [platform, pin] of Object.entries(release.direct)) {
+    const value = isRecord(pin) ? pin.url : undefined;
+    const url = typeof value === "string" ? URL.parse(value) : null;
+    if (url?.hostname !== "github.com") continue;
+    const project = typeof projectUrl === "string" ? URL.parse(projectUrl) : null;
+    const prefix = `${project?.pathname.replace(/\/$/u, "")}/releases/download/`;
+    const segments = url.pathname.slice(prefix.length).split("/");
+    if (
+      project?.origin !== url.origin ||
+      value !== `${url.origin}${url.pathname}` ||
+      !url.pathname.startsWith(prefix) ||
+      segments.length !== 2 ||
+      !segments.every((segment) => /^[A-Za-z0-9._-]+$/u.test(segment))
+    )
+      throw new Error(
+        `A GitHub Direct pin for ${platform} must be a canonical release download of the listing project_url.`,
+      );
+  }
 }
 
 export function checkedAuthoredPort(value: unknown, expectedId?: string): AuthoredPort {
   if (!isRecord(value) || value.format_version !== 1 || !isRecord(value.listing))
     throw new Error("An authored port requires format_version 1 and a listing.");
+  const retired = retiredShorthands.find((field) => Object.hasOwn(value, field));
+  if (retired !== undefined)
+    throw new Error(`${retired} is retired; author the integration fields it supplied explicitly.`);
   if (value.original_game_review !== undefined) checkOriginalGameReview(value.original_game_review);
   const listing = value.listing;
   if (
@@ -581,6 +774,19 @@ export function checkedAuthoredPort(value: unknown, expectedId?: string): Author
     (!validArtworkCollection(listing.collection_covers) || listing.artwork != null)
   )
     throw new Error("Invalid authored cover collection.");
+  const covers = [
+    listing.artwork,
+    ...(Array.isArray(listing.collection_covers) ? listing.collection_covers : []),
+  ];
+  if (
+    covers.some((cover) => isRecord(cover) && Object.hasOwn(cover, "observed_github_repository_id"))
+  )
+    throw new Error("Authored artwork cannot attest a scheduled repository observation.");
+  if (value.igdb_no_shared_cover !== undefined && value.igdb_no_shared_cover !== true)
+    throw new Error("An authored shared cover exclusion must be true.");
+  if (value.no_observed_mod_portals !== undefined && value.no_observed_mod_portals !== true)
+    throw new Error("An authored generated mod portal exclusion must be true.");
+  if (value.mod_ecosystem_v1 !== undefined) checkModEcosystemDeclaration(value.mod_ecosystem_v1);
   const regional = value.igdb_regional_cover;
   if (regional !== undefined) {
     if (listing.collection_covers !== undefined)
@@ -621,9 +827,29 @@ export function checkedAuthoredPort(value: unknown, expectedId?: string): Author
     listing.manual_setup,
     value.route_facts_v1 !== undefined,
   );
-  publicUrl(listing.project_url, "project_url");
-  for (const field of ["release_url", "setup_url"] as const)
-    if (listing[field] !== undefined) publicUrl(listing[field], field);
+  const projectUrl = publicUrl(listing.project_url, "project_url");
+  const releaseUrl =
+    listing.release_url === undefined ? undefined : publicUrl(listing.release_url, "release_url");
+  if (listing.setup_url !== undefined) publicUrl(listing.setup_url, "setup_url");
+  if (admittedGithubRepositoryId(listing.id) !== undefined) {
+    const project = projectUrl.replace(/\/$/u, "");
+    const release = releaseUrl?.replace(/\/$/u, "");
+    const canonicalProject =
+      /^https:\/\/github\.com\/[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/u;
+    const canonicalRelease =
+      /^https:\/\/github\.com\/[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_.-]{1,100}(?:\/releases)?$/u;
+    const scope = project.toLowerCase();
+    if (
+      !canonicalProject.test(project) ||
+      scope.endsWith("/.") ||
+      scope.endsWith("/..") ||
+      scope.endsWith(".git") ||
+      (release !== undefined &&
+        (!canonicalRelease.test(release) ||
+          ![scope, `${scope}/releases`].includes(release.toLowerCase())))
+    )
+      throw new Error("A repository-bound listing needs one GitHub project and its release scope.");
+  }
   if (
     listing.availability !== undefined &&
     (typeof listing.availability !== "string" ||
@@ -702,6 +928,7 @@ export function checkedAuthoredPort(value: unknown, expectedId?: string): Author
     throw new Error("Listing issue_number must be a positive integer.");
   if (listing.listed_at !== undefined && !isCalendarDate(listing.listed_at))
     throw new Error("Listing listed_at must be a real calendar date written YYYY-MM-DD.");
+  if (listing.mod_portals !== undefined) checkListingModPortals(listing.mod_portals, listing.id);
   if (listing.funding_urls !== undefined) {
     const urls: unknown = listing.funding_urls;
     // Core treats an empty list as absent; authored files omit the field instead.
@@ -782,6 +1009,7 @@ export function checkedAuthoredPort(value: unknown, expectedId?: string): Author
       }
     }
   }
+  checkReviewedOriginalMedia(value.igdb_original_media_v1, listing.original_game);
   for (const field of ["original_game_title", "variant_label"] as const)
     if (listing[field] !== undefined && !boundedText(listing[field], 512))
       throw new Error(`Listing ${field} requires bounded nonempty text.`);
@@ -793,12 +1021,16 @@ export function checkedAuthoredPort(value: unknown, expectedId?: string): Author
     );
   if (value.integration !== undefined && !isRecord(value.integration))
     throw new Error("Integration must be a strict object.");
-  const integration = projectExternalRegistration(
-    projectOpenXPortable(
-      projectOpenMohaaPortable(projectAlephOnePinnedWindows(value as AuthoredPort)),
-    ),
-  ).integration;
+  const integration = projectExternalRegistration(value as AuthoredPort).integration;
   if (integration !== undefined) {
+    const reviewedLayouts = integration.reviewed_package_layouts;
+    if (
+      integration.adapter !== "native-portable" &&
+      isRecord(reviewedLayouts) &&
+      Object.keys(reviewedLayouts).length > 0
+    ) {
+      throw new Error(`${listing.id} reviewed package layouts require native-portable.`);
+    }
     if (
       integration.upstream_active_reviewed !== undefined &&
       (typeof integration.upstream_active_reviewed !== "boolean" ||
@@ -809,6 +1041,7 @@ export function checkedAuthoredPort(value: unknown, expectedId?: string): Author
       throw new Error("Invalid reviewed active upstream status.");
     }
 
+    checkGithubDirectPins(listing.project_url, integration.release);
     if (Object.hasOwn(integration, "managed_acquisition_hold"))
       throw new Error(
         `${listing.id} integration.managed_acquisition_hold is derived; author integration.acquisition_restrictions instead.`,
@@ -866,18 +1099,10 @@ export function checkedAuthoredPort(value: unknown, expectedId?: string): Author
       throw new Error("Shared presentation fields belong to the listing.");
   }
   const record = value as AuthoredPort;
-  projectNativeManagedProfile(record);
   projectReviewedFlatPackageLayout(record);
-  projectOpenGoalSetup(record);
-  projectRazeWindowsProfile(record);
   projectGbaArchive(record);
   projectPsxManagedWindows(record);
   projectN64RecompPersistence(record);
-  projectReflectionHlePortablePaths(record);
-  projectCrispyDoomWindowsPersistence(record);
-  projectChocolateFamilyWindowsPersistence(record);
-  projectGen2RecompWindowsPersistence(record);
-  projectRsdkv4PortableData(record);
   if (record.route_facts_v1 !== undefined)
     checkRouteFacts(record.route_facts_v1, record.integration);
   if (record.package_observation_v1 !== undefined) {
@@ -924,14 +1149,17 @@ export function authoringRecordFromPort(port: CatalogPort, order?: number): Auth
   });
 }
 
+export function projectEmbeddedOriginalGame(
+  originalGame: NonNullable<AuthoredListing["original_game"]>,
+) {
+  const original = structuredClone(originalGame);
+  // Verified source bindings belong to the versioned listing directory.
+  for (const edition of original.source_editions) delete edition.verified_sources;
+  return original;
+}
+
 export function projectAuthoredPort(input: AuthoredPort): CatalogPort | undefined {
-  const declared = projectReviewedFlatPackageLayout(
-    projectRazeWindowsProfile(
-      projectOpenGoalSetup(
-        projectNativeManagedProfile(projectAlephOnePinnedWindows(projectOpenXPortable(input))),
-      ),
-    ),
-  );
+  const declared = projectReviewedFlatPackageLayout(input);
   const record = projectSettingsQualification(
     projectPackagePlayerFacts(
       projectRouteFacts(
@@ -939,14 +1167,7 @@ export function projectAuthoredPort(input: AuthoredPort): CatalogPort | undefine
       ),
     ),
   );
-  const portable = projectChocolateFamilyWindowsPersistence(
-    projectCrispyDoomWindowsPersistence(projectReflectionHlePortablePaths(record)),
-  );
-  const operational = projectExternalRegistration(
-    projectGen2RecompWindowsPersistence(
-      projectOpenMohaaPortable(projectRsdkv4PortableData(portable)),
-    ),
-  ).integration;
+  const operational = projectExternalRegistration(record).integration;
   if (!operational) return undefined;
   const integration = projectManagedRestrictions(record.listing.id, structuredClone(operational));
   const presentation = isRecord(integration.presentation) ? integration.presentation : {};
@@ -959,14 +1180,12 @@ export function projectAuthoredPort(input: AuthoredPort): CatalogPort | undefine
       presentation[field] = managedGuide;
       integration.presentation = presentation;
     } else if (field === "original_game" && record.listing.original_game) {
-      const original = structuredClone(record.listing.original_game);
-      for (const edition of original.source_editions) delete edition.verified_sources;
-      presentation[field] = original;
+      presentation[field] = projectEmbeddedOriginalGame(record.listing.original_game);
       integration.presentation = presentation;
     } else if (Object.hasOwn(record.listing, field)) {
       const value = record.listing[field];
-      if (field === "media" && Array.isArray(value) && value.some(typedIgdbScene)) {
-        const legacy = value.filter((asset) => !typedIgdbScene(asset));
+      if (field === "media" && Array.isArray(value) && value.some(directoryOnlyMedia)) {
+        const legacy = value.filter((asset) => !directoryOnlyMedia(asset));
         // An absent legacy array allows directory media. An authored empty
         // array continues to clear directory media on the strict route.
         if (legacy.length === 0) continue;
@@ -980,13 +1199,41 @@ export function projectAuthoredPort(input: AuthoredPort): CatalogPort | undefine
   return { ...common, ...integration, id: record.listing.id };
 }
 
-export function assembleCatalogRecords(shared: unknown, inputs: readonly unknown[]) {
+export function assembleCatalogRecords(
+  shared: unknown,
+  inputs: readonly unknown[],
+  listingPackageFacts?: unknown,
+  /** Defaults to the committed registry; "validation-only" callers never use listings. */
+  modEcosystems?: ModEcosystemRegistry | "validation-only",
+) {
   if (!isRecord(shared) || Object.hasOwn(shared, "ports") || Object.hasOwn(shared, "listings"))
     throw new Error("Shared catalog source must not contain a second port/listing authority.");
   if (inputs.length > 10000) throw new Error("Catalog source exceeds its bounded record count.");
-  const records = inputs.map((record) => checkedAuthoredPort(record));
-  if (new Set(records.map((record) => record.listing.id)).size !== records.length)
+  const authored = inputs.map((record) => checkedAuthoredPort(record));
+  // Every listing-producing path derives the same family links from one registry.
+  const ecosystems =
+    modEcosystems === "validation-only"
+      ? undefined
+      : (modEcosystems ?? committedModEcosystemRegistry());
+  if (ecosystems) {
+    const known = new Set(ecosystems.families.map(({ id }) => id));
+    const formats = new Set((ecosystems.formats ?? []).map(({ id }) => id));
+    for (const record of authored) {
+      for (const family of record.mod_ecosystem_v1?.families ?? [])
+        if (!known.has(family))
+          throw new Error(`${record.listing.id} mod_ecosystem_v1 names unknown family ${family}.`);
+      for (const format of record.mod_ecosystem_v1?.formats ?? [])
+        if (!formats.has(format))
+          throw new Error(`${record.listing.id} mod_ecosystem_v1 names unknown format ${format}.`);
+    }
+  }
+  if (new Set(authored.map((record) => record.listing.id)).size !== authored.length)
     throw new Error("Catalog source has duplicate stable listing IDs.");
+  const reviewedOriginalMedia = indexAuthoredOriginalMedia(authored);
+  // Data-derived user-selected registration routes. Each generated record then
+  // passes exactly the validation a hand-authored record does.
+  const generation = generateRegistrations(authored, listingPackageFacts);
+  const records = generation.records.map((record) => checkedAuthoredPort(record));
   checkLineageIdentities(records);
   checkOriginalGameConsistency(records);
   records.sort(
@@ -994,9 +1241,16 @@ export function assembleCatalogRecords(shared: unknown, inputs: readonly unknown
       (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) ||
       a.listing.id.localeCompare(b.listing.id, "en"),
   );
+  const generatedIds = new Set(generation.enrollments.map(({ port_id }) => port_id));
   const ports = records.flatMap((record) => {
     const port = projectAuthoredPort(record);
-    return port ? [port] : [];
+    if (!port) return [];
+    // Generated operational copy describes the verified route. Directory copy
+    // remains authored and stays bound to the original release-text evidence.
+    if (generatedIds.has(port.id)) {
+      port.summary = "Register a copy you prepared from the upstream project.";
+    }
+    return [port];
   });
   const hasReferences = ports.some((port) => {
     const presentation = port.presentation;
@@ -1012,15 +1266,23 @@ export function assembleCatalogRecords(shared: unknown, inputs: readonly unknown
     ...(hasReferences ? { schema_version: 3 } : {}),
     ports,
   });
-  const listings = records
+  const listed = records
     .map(projectRouteFacts)
-    .map(projectOpenMohaaPortable)
-    .map(projectOpenXPortable)
     .map(projectPackagePlayerFacts)
     .map((record) => {
       const hints = listingDownloadAssetHints(record);
       return {
-        ...projectListingRestrictions(structuredClone(record.listing)),
+        ...projectListingRestrictions(
+          structuredClone(
+            withCheckedPortals(
+              projectModEcosystemWebsites(
+                projectReviewedProviderWebsites(record),
+                record,
+                ecosystems,
+              ),
+            ),
+          ),
+        ),
         ...(hints === undefined ? {} : { download_asset_hints: hints }),
         platforms: [
           ...(Array.isArray(record.integration?.platforms)
@@ -1048,6 +1310,11 @@ export function assembleCatalogRecords(shared: unknown, inputs: readonly unknown
           : {}),
       };
     });
+  const listings = sharedOriginalMedia(
+    listed,
+    new Set(records.filter(usesScummvmEngine).map(({ listing }) => listing.id)),
+    reviewedOriginalMedia,
+  );
   const extendedMedia = listings.some(
     (listing) =>
       Array.isArray(listing.media) &&
@@ -1080,7 +1347,7 @@ export function assembleCatalogRecords(shared: unknown, inputs: readonly unknown
   const hasVerifiedEditions = listings.some((listing) =>
     listing.original_game?.source_editions.some((edition) => edition.verified_sources?.length),
   );
-  const format_version = typedRestrictions
+  const precedingFormat = typedRestrictions
     ? 15
     : hasVerifiedEditions
       ? 14
@@ -1120,7 +1387,26 @@ export function assembleCatalogRecords(shared: unknown, inputs: readonly unknown
                                 )
                               ? 2
                               : 1;
-  return { records, catalog, directory: { format_version, listings } };
+  const format_version = listings.some(
+    ({ media }) => Array.isArray(media) && media.some(landscapeCoverMedia),
+  )
+    ? landscapeCoverListingFormat
+    : listings.some((listing) => admittedGithubRepositoryId(listing.id) !== undefined)
+      ? 17
+      : listings.some((listing) => listing.mod_portals?.length)
+        ? 16
+        : precedingFormat;
+  return {
+    records,
+    /** The checked authored records before generated registration routes were added. */
+    authored,
+    reviewedOriginalMedia,
+    catalog,
+    directory: { format_version, listings },
+    generation,
+    /** The registry these listings were derived with, for later reassembly. */
+    mod_ecosystems: ecosystems,
+  };
 }
 
 function readRegularJson(file: string, maximum: number) {
@@ -1173,9 +1459,16 @@ export function readCatalogSource(catalogRoot: string) {
       file.slice(0, -5),
     );
   });
+  const factsPath = join(catalogRoot, catalogSourceNames.listingPackageFacts);
+  const ecosystemsPath = join(catalogRoot, modEcosystemRegistryName);
+  const modEcosystems = existsSync(ecosystemsPath)
+    ? checkModEcosystemRegistry(readRegularJson(ecosystemsPath, 1024 * 1024))
+    : undefined;
   return assembleCatalogRecords(
     readRegularJson(join(catalogRoot, catalogSourceNames.shared), 8 * 1024 * 1024),
     records,
+    existsSync(factsPath) ? readRegularJson(factsPath, 32 * 1024 * 1024) : undefined,
+    modEcosystems,
   );
 }
 export interface CurrentCatalog extends Record<string, unknown> {
@@ -1231,7 +1524,11 @@ export function reviewCompatibilityFixture(
   const legacyPorts = namedRecords(legacy.ports, "legacy.ports");
   const collections: Record<
     string,
-    { expected_count: number; unreviewed_ids: string[]; missing_expected_ids: string[] }
+    {
+      expected_count: number;
+      unreviewed_ids: string[];
+      missing_expected_ids: string[];
+    }
   > = {};
   for (const [name, baseline, actual] of [
     [

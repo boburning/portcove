@@ -4,6 +4,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isRecord } from "./runtime-values.mts";
+import {
+  assertScheduledAuditCaller,
+  hostedIntakeMaxPasses,
+  scheduledAuditRequests,
+  type AuditContinuation,
+} from "./hosted-discovery-intake-audits.mts";
 
 interface Outcome {
   request: number;
@@ -12,7 +18,6 @@ interface Outcome {
   continuation: "inventory_changed" | "budget_exhausted" | null;
   progress: string | null;
 }
-export const hostedIntakeMaxPasses = 12;
 const hostedIntakeDeadlineMs = 90 * 60000;
 export function readHostedOutcomes(raw: unknown): Outcome[] {
   if (
@@ -205,43 +210,6 @@ export function auditDispatchRequest(mode: string | undefined, id: string | unde
   return Number(id);
 }
 
-export interface AuditContinuation {
-  request: number;
-  binding: string;
-}
-
-function assertScheduledAuditCaller(environment: NodeJS.ProcessEnv) {
-  if (
-    environment.GITHUB_EVENT_NAME !== "schedule" ||
-    environment.GITHUB_REPOSITORY !== "boburning/portcove" ||
-    environment.GITHUB_REF !== "refs/heads/main" ||
-    environment.GITHUB_WORKFLOW_REF !==
-      "boburning/portcove/.github/workflows/maintenance-inventory.yml@refs/heads/main"
-  )
-    throw new Error("Only the protected maintenance schedule may resume owner-authorized audits");
-}
-
-export function scheduledAuditRequests(environment: NodeJS.ProcessEnv): AuditContinuation[] {
-  if (environment.HOSTED_INTAKE_MODE !== "resume-audits") return [];
-  assertScheduledAuditCaller(environment);
-  const parsed: unknown = JSON.parse(environment.HOSTED_INTAKE_AUDIT_CONTINUATIONS ?? "null");
-  if (
-    !Array.isArray(parsed) ||
-    !parsed.length ||
-    parsed.some(
-      (value) =>
-        !isRecord(value) ||
-        !Number.isSafeInteger(value.request) ||
-        Number(value.request) < 1 ||
-        typeof value.binding !== "string" ||
-        !/^[0-9a-f]{64}$/u.test(value.binding),
-    ) ||
-    new Set(parsed.map((value: AuditContinuation) => value.request)).size !== parsed.length
-  )
-    throw new Error("Invalid bound audit continuation selection");
-  return parsed as AuditContinuation[];
-}
-
 export function scheduledReceiptRequestKey(
   phase: "before-audits" | "after-audits",
   { GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: attempt, GITHUB_SHA: head }: NodeJS.ProcessEnv,
@@ -306,16 +274,26 @@ export async function scheduledIntakeReceipts(
   }
 }
 
-type ScheduledReceiptPass = Awaited<ReturnType<typeof scheduledIntakeReceipts>>;
+interface ScheduledReceiptPass {
+  tickets: readonly AuditContinuation[];
+  revision: string | undefined;
+  receipts: Awaited<ReturnType<typeof scheduledIntakeReceipts>>["receipts"];
+}
 
 export function scheduledReceiptOutcome(pass: ScheduledReceiptPass) {
   const revision = pass.revision;
   const succeeded = pass.receipts.status === "passed" && !!revision && !/[\r\n]/u.test(revision);
+  const deferred =
+    pass.receipts.status === "unavailable" &&
+    "reason" in pass.receipts &&
+    pass.receipts.reason === "resource-deferred";
+  const outcome = succeeded ? "verified" : deferred ? "deferred" : "failed";
   return {
     output:
-      `audit_continuations=${JSON.stringify(pass.tickets)}\n` +
-      `receipt_revision=${succeeded ? revision : ""}\n`,
-    succeeded,
+      `audit_continuations=${JSON.stringify(deferred ? [] : pass.tickets)}\n` +
+      `receipt_revision=${succeeded ? revision : ""}\n` +
+      `receipt_outcome=${outcome}\n`,
+    outcome,
   };
 }
 
@@ -335,17 +313,22 @@ async function main() {
       requests,
     );
   const scheduledMode = process.env.HOSTED_INTAKE_MODE;
+  // Tests redirect the receipt away from the checkout; workflows use the default.
+  const receiptDirectory = process.env.HOSTED_INTAKE_RECEIPT_DIRECTORY
+    ? path.resolve(root, process.env.HOSTED_INTAKE_RECEIPT_DIRECTORY)
+    : directory;
+  mkdirSync(receiptDirectory, { recursive: true });
   const recordReceipts = (outcome: ScheduledReceiptPass) =>
     writeFileSync(
-      path.join(directory, "scheduled-receipts.json"),
+      path.join(receiptDirectory, "scheduled-receipts.json"),
       JSON.stringify({ ...outcome.receipts, eligible_audits: outcome.tickets.length }),
     );
   if (scheduledMode === "scheduled-receipts") {
     const before = await scheduledIntakeReceipts("before-audits", process.env);
     recordReceipts(before);
-    const { output, succeeded } = scheduledReceiptOutcome(before);
+    const { output, outcome } = scheduledReceiptOutcome(before);
     if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, output, { flag: "a" });
-    if (!succeeded) process.exitCode = 1;
+    if (outcome === "failed") process.exitCode = 1;
     return;
   }
   const scheduled = scheduledAuditRequests(process.env);

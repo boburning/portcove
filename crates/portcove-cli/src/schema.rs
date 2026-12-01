@@ -274,6 +274,12 @@ pub(crate) fn document(contract: SchemaContract) -> serde_json::Value {
                 )),
             ),
             (
+                "successor_evidence_preparation",
+                serde_json::json!(schema_for_contract::<
+                    portcove_core::SuccessorEvidencePreparation,
+                >(contract)),
+            ),
+            (
                 "definition_authority_review",
                 serde_json::json!(schema_for_contract::<
                     portcove_core::DefinitionAuthorityReview,
@@ -820,6 +826,30 @@ pub(crate) fn document(contract: SchemaContract) -> serde_json::Value {
                 >(contract)),
             ),
             (
+                "installation_generation_inventory",
+                serde_json::json!(schema_for_contract::<
+                    portcove_core::InstallationGenerationInventory,
+                >(contract)),
+            ),
+            (
+                "installation_reclamation_plan",
+                serde_json::json!(schema_for_contract::<
+                    portcove_core::InstallationReclamationPlan,
+                >(contract)),
+            ),
+            (
+                "installation_reclamation_result",
+                serde_json::json!(schema_for_contract::<
+                    portcove_core::InstallationReclamationResult,
+                >(contract)),
+            ),
+            (
+                "installation_reclamation_abandonment",
+                serde_json::json!(schema_for_contract::<
+                    portcove_core::InstallationReclamationAbandonment,
+                >(contract)),
+            ),
+            (
                 "profile_original_instance",
                 serde_json::json!(
                     schema_for_contract::<portcove_core::ProfileOriginalInstance>(contract)
@@ -918,6 +948,12 @@ pub(crate) fn document(contract: SchemaContract) -> serde_json::Value {
             (
                 "live_mods",
                 serde_json::json!(schema_for_contract::<portcove_core::LiveMods>(contract)),
+            ),
+            (
+                "mod_portals_view",
+                serde_json::json!(schema_for_contract::<portcove_core::ModPortalsView>(
+                    contract
+                )),
             ),
             (
                 "mod_setups_view",

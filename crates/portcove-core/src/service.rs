@@ -66,8 +66,10 @@ pub use adoption_batch::{
 };
 pub use catalog_download::{
     CatalogDownloadCandidate, CatalogDownloadCandidates, CatalogDownloadCoverage,
-    CatalogDownloadPreview, CatalogDownloadRefusal, CatalogDownloadRequest, PendingSetupRecord,
-    PendingSetupState,
+    CatalogDownloadPreview, CatalogDownloadRefusal, CatalogDownloadRequest, PendingSetupBinding,
+    PendingSetupInvalidation, PendingSetupMessage, PendingSetupProgress, PendingSetupRecord,
+    PendingSetupStage, PendingSetupStageKind, PendingSetupState, RetainedSetupBytes,
+    SelectedSetupResult, UpstreamSetupHandoff, pending_setup_message,
 };
 pub use launcher_library::{
     GITHUB_LAUNCHER_FORMAT_REVISION, LauncherAppsRootOrigin, LauncherEntryHints,
@@ -79,6 +81,7 @@ pub use setup_discovery::{SetupLaunchTarget, SetupLaunchTargets};
 mod external_relink;
 mod installation_route_change;
 pub use installation_route_change::{ManagedRouteChangePreview, ManagedRouteChangeResult};
+mod external_upstream;
 #[cfg(test)]
 mod generated_cache_tests;
 mod ghostship_compatibility;
@@ -88,9 +91,14 @@ mod ghostship_recovery;
 mod ghostship_recovery_execution;
 mod ghostship_safety;
 #[cfg(test)]
+mod referenced_disc_mechanism_tests;
+#[cfg(test)]
 mod shipwright_persistence_tests;
+#[cfg(test)]
+mod upstream_managed_setup_mechanism_tests;
 mod user_selected;
 pub(crate) use backups::{BackupDeletionPhase, RestorePhase};
+pub use external_upstream::{ExternalUpstreamBasis, ExternalUpstreamRelease};
 mod advisories;
 mod archive_data_transition;
 mod capabilities;
@@ -123,6 +131,46 @@ pub(crate) const PSX_DATA_RECEIPT: &str = ".portcove-psx-data-restored.json";
 pub(crate) const PSX_DATA_WRITE_PREFIX: &str = ".portcove-psx-data-write-";
 const BULK_PROVIDER_CONCURRENCY: usize = 4;
 
+/// The provider allowance one game's update check draws from.
+enum UpdateCheckAllowance {
+    /// Ordinary GitHub acquisition of this repository, under the player's sign-in.
+    GithubOrdinary(String),
+    /// Managed scoped GitHub acquisition: always anonymous and unconditional.
+    GithubScoped,
+    Other(ReleaseSource),
+}
+
+/// One provider allowance: the provider and, where it distinguishes them, the
+/// credential (`anonymous` or `authenticated`). An exhausted allowance defers only
+/// the games whose own checks draw from it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+struct UpdateCheckAllowanceKey {
+    provider: ReleaseSource,
+    credential: Option<&'static str>,
+}
+
+impl UpdateCheckAllowanceKey {
+    /// The allowance a rate-limit failure names: its provider, and the credential
+    /// GitHub failures record. A runtime lookup inside one game's check can hit a
+    /// different allowance from the game's own; this keys on the one that failed.
+    fn of_failure(error: &PortcoveError) -> Option<Self> {
+        let provider = crate::failure::rate_limited_provider(error)?;
+        let credential = match error
+            .details
+            .get("rate_limit_credential")
+            .map(String::as_str)
+        {
+            Some("anonymous") => Some("anonymous"),
+            Some("authenticated") => Some("authenticated"),
+            _ => None,
+        };
+        Some(Self {
+            provider,
+            credential,
+        })
+    }
+}
+
 struct RollbackTargetFailure {
     reason: PortActionReason,
     error: PortcoveError,
@@ -151,6 +199,8 @@ mod install_batch;
 mod port_intent;
 #[path = "root_setup.rs"]
 mod root_setup;
+#[path = "unattended_setup.rs"]
+mod unattended_setup;
 pub use install_batch::{
     INSTALL_BATCH_FORMAT_VERSION, InstallBatchCapacity, InstallBatchItem, InstallBatchItemState,
     InstallBatchRecord, InstallBatchRequestItem, InstallBatchReview, InstallBatchReviewItem,
@@ -166,6 +216,7 @@ pub use root_setup::{
     MAX_ROOT_SETUP_BASELINE, MAX_ROOT_SETUPS_PER_PASS, ROOT_SETUP_FORMAT_VERSION, RootSetupConsent,
     RootSetupEnrollment, RootSetupFailure, RootSetupImplementation, RootSetupWaiting,
 };
+pub(crate) use unattended_setup::player_cancelled_activity as unattended_player_cancelled_activity;
 mod game_settings;
 #[path = "game_update_acquisition.rs"]
 pub(crate) mod game_update_acquisition;
@@ -330,6 +381,7 @@ pub struct PortcoveService {
     catalog: Catalog,
     catalog_provenance: crate::CatalogProvenance,
     artwork_snapshot_reads: bool,
+    personal_registration: bool,
     pub(crate) remote_artwork: crate::artwork::RemoteArtworkRead,
     pub(crate) library: Library,
     releases: Arc<dyn ReleaseProvider>,
@@ -430,6 +482,7 @@ impl PortcoveService {
             catalog,
             catalog_provenance,
             artwork_snapshot_reads: false,
+            personal_registration: false,
             remote_artwork: Default::default(),
             library,
             releases,
@@ -508,6 +561,7 @@ impl PortcoveService {
             catalog,
             catalog_provenance,
             artwork_snapshot_reads: false,
+            personal_registration: false,
             remote_artwork: Default::default(),
             library,
             releases,
@@ -533,6 +587,7 @@ impl PortcoveService {
         self.recover_catalog_downloads()?;
         self.recover_cancellations()?;
         self.recover_lifecycle_operations()?;
+        self.retry_personal_aliases_after_operation(None);
         Ok(())
     }
 
@@ -549,6 +604,7 @@ impl PortcoveService {
             catalog,
             catalog_provenance,
             artwork_snapshot_reads: false,
+            personal_registration: false,
             remote_artwork: Default::default(),
             library,
             releases,
@@ -570,6 +626,7 @@ impl PortcoveService {
             catalog,
             catalog_provenance,
             artwork_snapshot_reads: false,
+            personal_registration: false,
             remote_artwork: Default::default(),
             library,
             releases,
@@ -685,6 +742,44 @@ impl PortcoveService {
             .collect::<Vec<_>>();
         for install in &installs {
             if !install.path.is_dir() {
+                // A planned version an interrupted cleanup moved aside is not
+                // stale metadata: finishing or cancelling the cleanup owns it.
+                let cleanup = crate::installation_reclamation::pending_reclamation(
+                    &self.library,
+                    &install.port_id,
+                )
+                .ok()
+                .flatten()
+                .filter(|pending| {
+                    pending.problem.is_some()
+                        || pending
+                            .generations
+                            .iter()
+                            .any(|generation| generation.install_id == install.id)
+                });
+                if let Some(pending) = cleanup {
+                    items.push(RepairItem {
+                        kind: RepairItemKind::CleanupPending,
+                        operation_id: None,
+                        port_id: Some(install.port_id.clone()),
+                        path: Some(install.path.clone()),
+                        message: format!(
+                            "an interrupted cleanup of old versions moved installed version {} aside",
+                            install.id
+                        ),
+                        proposed_action: match pending.plan_sha256 {
+                            Some(plan) => format!(
+                                "finish it with `installation reclaim {} --expected-plan {plan}`, or cancel it with `installation reclaim-abandon {}` to move the folder back",
+                                install.port_id, install.port_id
+                            ),
+                            None => format!(
+                                "cancel it with `installation reclaim-abandon {}`",
+                                install.port_id
+                            ),
+                        },
+                    });
+                    continue;
+                }
                 items.push(RepairItem {
                     kind: RepairItemKind::MissingRegisteredPath,
                     operation_id: None,
@@ -1103,6 +1198,12 @@ impl PortcoveService {
         let recorded =
             self.library
                 .finish_activity_report(&activity.id, status, message, failure.as_ref());
+        if recorded.is_ok()
+            && activity.target_kind == ActivityTargetKind::Port
+            && let Some(port_id) = activity.target_id.as_deref()
+        {
+            self.retry_personal_aliases_after_operation(Some(port_id));
+        }
         crate::runtime_diagnostics::observe_activity(
             &activity,
             status,
@@ -1172,7 +1273,7 @@ impl PortcoveService {
 
     // Execution retains the original status checks, then verifies its rollback
     // target once under the operation lock instead of discarding that assessment.
-    fn status_without_rollback_assessment(&self, port_id: &str) -> Result<PortStatus> {
+    pub(crate) fn status_without_rollback_assessment(&self, port_id: &str) -> Result<PortStatus> {
         let status_catalog = match self.catalog_for_installed_fallback(port_id) {
             Ok(catalog) => catalog,
             Err(error) if error.code == crate::ErrorCode::NotFound => {
@@ -1277,7 +1378,9 @@ impl PortcoveService {
             update_snapshot_row_count = metrics.update_snapshot_row_count,
             "loaded status read model"
         );
-        self.hydrate_statuses(&self.catalog, statuses, sources)
+        let pending_downloads =
+            Self::pending_download_port_ids_from(&self.library.connection()?, None)?;
+        self.hydrate_statuses(&self.catalog, statuses, sources, &pending_downloads)
     }
 
     fn apply_fresh_native_channel_recommendations(
@@ -1423,6 +1526,7 @@ impl PortcoveService {
         catalog: &Catalog,
         statuses: Vec<PortStatus>,
         sources: &[SourceRecord],
+        pending_downloads: &HashSet<String>,
     ) -> Result<Vec<PortStatus>> {
         let mut checked_sources = HashMap::new();
         let registered_sources = sources
@@ -1465,8 +1569,13 @@ impl PortcoveService {
                     status,
                     retained_catalog.as_ref().ok().and_then(Option::as_ref),
                 )?;
-                self.with_port_actions(port, status, &registered_sources)
-                    .map(|status| self.with_rollback_assessment(status))
+                self.with_port_actions_observed(
+                    port,
+                    status,
+                    &registered_sources,
+                    pending_downloads,
+                )
+                .map(|status| self.with_rollback_assessment(status))
             })
             .collect()
     }
@@ -1536,6 +1645,7 @@ impl PortcoveService {
             )?;
             let mut activities = Library::activity_feed_from(&transaction, activity_limit)?;
             let pending_setups = Self::pending_setups_from(&transaction)?;
+            let pending_downloads = Self::pending_download_port_ids_from(&transaction, None)?;
             transaction.commit()?;
             self.library
                 .observe_activity_liveness(&mut activities.records);
@@ -1563,6 +1673,7 @@ impl PortcoveService {
                     })
                     .collect(),
                 &sources,
+                &pending_downloads,
             )?;
             let listing_statuses =
                 self.listing_statuses_from(&catalog, &statuses, listing_raw, &pending_setups)?;
@@ -1625,6 +1736,10 @@ impl PortcoveService {
     ) -> Result<(InstallPlan, crate::ScopedResolvedRelease)> {
         let port = self.catalog.port(port_id)?;
         let status = self.status(port_id)?;
+        if first_managed_install(&status) {
+            let connection = self.library.connection()?;
+            Library::require_no_associated_personal_runtime(&connection, &self.catalog, port_id)?;
+        }
         self.require_definition_operation(
             &self.catalog,
             port,
@@ -2874,8 +2989,25 @@ impl PortcoveService {
     fn with_port_actions(
         &self,
         current_port: &PortDefinition,
+        status: PortStatus,
+        registered_sources: &HashMap<String, SourceRecord>,
+    ) -> Result<PortStatus> {
+        let pending = Self::pending_download_port_ids_from(
+            &self.library.connection()?,
+            Some(&status.port_id),
+        )?;
+        self.with_port_actions_observed(current_port, status, registered_sources, &pending)
+    }
+
+    /// Assess actions against one pending-setup observation shared by the
+    /// whole read, instead of opening a connection per port. Mutations keep
+    /// their own transactional pending-setup checks.
+    fn with_port_actions_observed(
+        &self,
+        current_port: &PortDefinition,
         mut status: PortStatus,
         registered_sources: &HashMap<String, SourceRecord>,
+        pending_downloads: &HashSet<String>,
     ) -> Result<PortStatus> {
         use PortAction as Action;
         use PortActionAvailability as Availability;
@@ -3112,12 +3244,8 @@ impl PortcoveService {
             update,
         ];
         crate::acquisition_restriction::assess_port_actions(&self.catalog, &mut status);
-        let pending: bool = self.library.connection()?.query_row(
-            "SELECT EXISTS(SELECT 1 FROM catalog_downloads WHERE port_id=?1)",
-            [&status.port_id],
-            |row| row.get(0),
-        )?;
-        if pending {
+        status.external_upstream_release = self.external_upstream_release(&status);
+        if pending_downloads.contains(&status.port_id) {
             for assessment in &mut status.port_actions {
                 if matches!(
                     assessment.action,
@@ -3183,7 +3311,7 @@ impl PortcoveService {
             .await
     }
 
-    fn saved_package_variant(
+    pub(crate) fn saved_package_variant(
         port: &PortDefinition,
         channel: ReleaseChannel,
         platform: Platform,
@@ -3215,6 +3343,45 @@ impl PortcoveService {
             variant.require_contract(port, channel, platform)?;
         }
         Ok(if permits_saved { retained } else { None })
+    }
+
+    /// Collect exact authenticated operands for offline successor review.
+    /// The predecessor service must use a separately retained, replay-checked
+    /// admission. Warming or failing resolution does not create a support claim.
+    pub async fn prepare_successor_support_evidence(
+        &self,
+        predecessor: &Self,
+        port_id: &str,
+    ) -> Result<crate::SuccessorEvidencePreparation> {
+        let platform = Platform::current()?;
+        let port = self.catalog.port(port_id)?;
+        let status = self.library.status(port_id, default_channel(port))?;
+        if status.external_runtime.is_some() {
+            return Err(PortcoveError::unsupported(
+                "external runtime is outside managed successor review",
+            ));
+        }
+        if Self::saved_package_variant(port, status.channel, platform, &status)?.is_some() {
+            return Err(PortcoveError::unsupported(
+                "saved package choices are outside ordinary successor review",
+            ));
+        }
+        let (preparation, scope) = crate::successor_support::preflight(
+            (&predecessor.library, &predecessor.catalog),
+            (&self.library, &self.catalog),
+            port_id,
+            platform,
+            status.channel,
+        )?;
+        // A required scope bypasses GitHub's ordinary token and HTTP cache.
+        // Preflight requires both platform pins before the provider is called.
+        let resolved = self
+            .releases
+            .resolve_scoped(port, status.channel, platform, Some(&scope))
+            .await?;
+        Installer::new(self.library.clone())?
+            .require_github_resolution_identity(port_id, &resolved)?;
+        crate::successor_support::bind_live_selection(preparation, &scope, port, &resolved)
     }
 
     async fn resolve_release_for_status(
@@ -3559,10 +3726,15 @@ impl PortcoveService {
                         let ordinary = self
                             .resolve_release(port, status.channel, Platform::current()?)
                             .await;
-                        Ok(ordinary
-                            .ok()
-                            .filter(|latest| latest.release.version != release.release.version)
-                            .map(|latest| latest.release.version))
+                        // A rate-limited lookup is unknown, never "no newer release":
+                        // the check is not recorded and stays first for the next one.
+                        match ordinary {
+                            Err(error) if crate::failure::is_rate_limited(&error) => Err(error),
+                            result => Ok(result
+                                .ok()
+                                .filter(|latest| latest.release.version != release.release.version)
+                                .map(|latest| latest.release.version)),
+                        }
                     })
                     .await?
             } else {
@@ -3579,6 +3751,19 @@ impl PortcoveService {
         self.finish_activity(activity, result)
     }
 
+    /// Check several games against their release providers.
+    ///
+    /// Results come back in the caller's order, but work starts with the game whose
+    /// durable last check (`update_snapshots.checked_at` in the library database,
+    /// which survives restart) is oldest, never-checked games first. When a provider
+    /// reports its allowance exhausted or throttles, games of the same provider
+    /// allowance that have not started are not sent: each returns a rate-limit
+    /// failure marked `update_check_deferred`, keeps its previous snapshot and stays
+    /// unknown. Because they keep the oldest snapshots, the next bulk check after
+    /// the reset starts with them, so a large library completes over several
+    /// windows instead of re-checking its first entries. Nothing is retried within
+    /// one call. Ordinary GitHub metadata of a repository several of these games
+    /// name is read once and shared; managed scoped acquisition never shares.
     pub async fn check_updates(
         &self,
         port_ids: impl IntoIterator<Item = String>,
@@ -3592,22 +3777,147 @@ impl PortcoveService {
             .into_iter()
             .map(|port_id| {
                 let status = statuses.get(&port_id).cloned();
-                (port_id, status)
+                let allowance = self.update_check_allowance(&port_id);
+                let key = allowance
+                    .as_ref()
+                    .and_then(|allowance| self.update_check_allowance_key(&port_id, allowance));
+                (port_id, status, allowance, key)
             })
             .collect::<Vec<_>>();
-        Ok(stream::iter(jobs)
-            .map(|(port_id, status)| async move {
-                let result = self.check_update_with_status(&port_id, status).await;
-                (port_id, result)
-            })
-            .buffered(BULK_PROVIDER_CONCURRENCY)
-            .collect()
-            .await)
+        // Read raw durable times: a status may hide a snapshot that no longer
+        // describes its current channel, but that game was still checked then. A
+        // check that failed for another reason also counts as an attempt, so games
+        // that always fail cannot take every window from the rest; a rate-limited
+        // or deferred check does not, so it stays first.
+        let checked_at = self.library.update_checked_at()?;
+        let attempted_at = self.library.update_check_attempted_at()?;
+        let mut order = (0..jobs.len()).collect::<Vec<_>>();
+        order.sort_by_key(|&index| {
+            let port_id = &jobs[index].0;
+            let latest = checked_at
+                .get(port_id)
+                .copied()
+                .max(attempted_at.get(port_id).copied());
+            (latest, index)
+        });
+        let mut repository_games = std::collections::HashMap::<String, usize>::new();
+        for (_, _, allowance, _) in &jobs {
+            if let Some(UpdateCheckAllowance::GithubOrdinary(repository)) = allowance {
+                *repository_games
+                    .entry(repository.to_ascii_lowercase())
+                    .or_default() += 1;
+            }
+        }
+        let shared = crate::github_request_budget::SharedObservations::new(
+            repository_games
+                .into_iter()
+                .filter(|(_, games)| *games > 1)
+                .map(|(repository, _)| repository),
+        );
+        let exhausted = std::sync::Mutex::new(std::collections::HashMap::<
+            UpdateCheckAllowanceKey,
+            PortcoveError,
+        >::new());
+        let exhausted = &exhausted;
+        let jobs = &jobs;
+        let mut results = shared
+            .scope(
+                stream::iter(order)
+                    .map(|index| async move {
+                        let (port_id, status, _, key) = &jobs[index];
+                        let deferred = key.as_ref().and_then(|key| {
+                            exhausted
+                                .lock()
+                                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                                .get(key)
+                                .and_then(crate::failure::deferred_after)
+                        });
+                        let result = match deferred {
+                            Some(error) => Err(error.detail("update_check_deferred", "true")),
+                            None => {
+                                let result =
+                                    self.check_update_with_status(port_id, status.clone()).await;
+                                if let Err(error) = &result
+                                    && let Some(key) = UpdateCheckAllowanceKey::of_failure(error)
+                                    && let Some(deferral) = crate::failure::deferred_after(error)
+                                {
+                                    exhausted
+                                        .lock()
+                                        .unwrap_or_else(|poisoned| poisoned.into_inner())
+                                        .entry(key)
+                                        .or_insert(deferral);
+                                }
+                                result
+                            }
+                        };
+                        (index, port_id.clone(), result)
+                    })
+                    .buffered(BULK_PROVIDER_CONCURRENCY)
+                    .collect::<Vec<_>>(),
+            )
+            .await;
+        results.sort_by_key(|(index, _, _)| *index);
+        Ok(results
+            .into_iter()
+            .map(|(_, port_id, result)| (port_id, result))
+            .collect())
+    }
+
+    /// The provider allowance one game's update check draws from, from local state.
+    /// `None` when it cannot be determined; such a check is never deferred.
+    fn update_check_allowance(&self, port_id: &str) -> Option<UpdateCheckAllowance> {
+        let port = self.catalog.port(port_id).ok()?;
+        // An admitted publisher scope sends no credential; a scope that cannot be
+        // established here fails the real check, so it is treated as ordinary.
+        let scoped = crate::definition_repository::publisher_policy::acquisition_scope(
+            &self.library,
+            &self.catalog,
+            &port.id,
+        )
+        .ok()
+        .flatten()
+        .is_some();
+        Some(match (port.release.provider, scoped) {
+            (ReleaseSource::Github, true) => UpdateCheckAllowance::GithubScoped,
+            (ReleaseSource::Github, false) => {
+                UpdateCheckAllowance::GithubOrdinary(port.release.repository.clone())
+            }
+            (provider, _) => UpdateCheckAllowance::Other(provider),
+        })
+    }
+
+    /// The allowance key of one game's own check; see `UpdateCheckAllowanceKey`.
+    fn update_check_allowance_key(
+        &self,
+        port_id: &str,
+        allowance: &UpdateCheckAllowance,
+    ) -> Option<UpdateCheckAllowanceKey> {
+        Some(match allowance {
+            UpdateCheckAllowance::GithubScoped => UpdateCheckAllowanceKey {
+                provider: ReleaseSource::Github,
+                credential: Some("anonymous"),
+            },
+            UpdateCheckAllowance::GithubOrdinary(_) => UpdateCheckAllowanceKey {
+                provider: ReleaseSource::Github,
+                credential: self
+                    .releases
+                    .ordinary_allowance(self.catalog.port(port_id).ok()?),
+            },
+            UpdateCheckAllowance::Other(provider) => UpdateCheckAllowanceKey {
+                provider: *provider,
+                credential: None,
+            },
+        })
     }
 
     /// The expected provider cost of checking these games, from local state only (no
     /// network). A caller can compare it with the allowance it knows is left and offer
-    /// sign-in before a check that would not fit; see `UpdateCheckForecast`.
+    /// sign-in before a check that would not fit; see `UpdateCheckForecast`. Counts
+    /// follow the current GitHub sign-in: anonymous conditional reads count, an
+    /// authenticated read with a cached validator is expected to cost nothing. Games
+    /// sharing one repository share its ordinary reads in a bulk check, so the
+    /// repository is counted once (at its costliest game); managed scoped reads are
+    /// never shared and always count.
     pub async fn forecast_update_checks(
         &self,
         port_ids: impl IntoIterator<Item = String>,
@@ -3622,50 +3932,74 @@ impl PortcoveService {
             .collect::<Result<Vec<_>>>()?;
         let (statuses, _) = self.status_rows_with_recommendations(&self.catalog, &ports, false)?;
         let mut forecast = crate::UpdateCheckForecast::default();
-        for status in statuses {
-            let port = self.catalog.port(&status.port_id)?;
-            // An admitted publisher scope sends no credential; a scope that cannot be
-            // established here fails the real check, so it is treated as ordinary.
-            let scoped = crate::definition_repository::publisher_policy::acquisition_scope(
-                &self.library,
-                &self.catalog,
-                &port.id,
-            )
-            .ok()
-            .flatten()
-            .is_some();
-            // The individual check reports an invalid retained manifest. That
-            // failure should not prevent estimating other games in the batch.
-            if status.exact_release.is_some()
-                && !scoped
-                && port.release.provider == ReleaseSource::Github
-            {
-                let exact = self.releases.forecast_explicit_variant_request_cost();
-                forecast.counted_requests = forecast
-                    .counted_requests
-                    .saturating_add(exact.counted_requests);
-                forecast.sign_in_relief_requests = forecast
-                    .sign_in_relief_requests
-                    .saturating_add(exact.sign_in_relief_requests);
-            }
-            let cost = match Self::saved_package_variant(port, status.channel, platform, &status) {
-                Ok(Some(variant)) if variant.explicit_id().is_some() && !scoped => {
-                    self.releases.forecast_explicit_variant_request_cost()
-                }
-                Ok(Some(_)) => self.releases.forecast_saved_variant_request_cost(scoped),
-                _ => {
-                    self.releases
-                        .forecast_request_cost(port, platform, scoped)
-                        .await?
-                }
-            };
-            forecast.games = forecast.games.saturating_add(1);
+        let mut shared_repositories =
+            std::collections::HashMap::<String, crate::RequestCostForecast>::new();
+        let add = |forecast: &mut crate::UpdateCheckForecast, cost: crate::RequestCostForecast| {
             forecast.counted_requests = forecast
                 .counted_requests
                 .saturating_add(cost.counted_requests);
             forecast.sign_in_relief_requests = forecast
                 .sign_in_relief_requests
                 .saturating_add(cost.sign_in_relief_requests);
+        };
+        for status in statuses {
+            let port = self.catalog.port(&status.port_id)?;
+            let scoped = matches!(
+                self.update_check_allowance(&port.id),
+                Some(UpdateCheckAllowance::GithubScoped)
+            );
+            let github = port.release.provider == ReleaseSource::Github;
+            let mut separate = crate::RequestCostForecast::default();
+            let mut add_separate = |cost: crate::RequestCostForecast| {
+                separate.counted_requests = separate
+                    .counted_requests
+                    .saturating_add(cost.counted_requests);
+                separate.sign_in_relief_requests = separate
+                    .sign_in_relief_requests
+                    .saturating_add(cost.sign_in_relief_requests);
+            };
+            // The individual check reports an invalid retained manifest. That
+            // failure should not prevent estimating other games in the batch.
+            if status.exact_release.is_some() && !scoped && github {
+                add_separate(self.releases.forecast_explicit_variant_request_cost());
+            }
+            // Saved and explicit package choices read game-specific tag and asset
+            // pages, so they are counted per game; only the ordinary path (the
+            // repository document and its release pages) is shared by repository.
+            let mut ordinary = None;
+            match Self::saved_package_variant(port, status.channel, platform, &status) {
+                Ok(Some(variant)) if github && variant.explicit_id().is_some() && !scoped => {
+                    add_separate(self.releases.forecast_explicit_variant_request_cost());
+                }
+                Ok(Some(_)) if github => {
+                    add_separate(self.releases.forecast_saved_variant_request_cost(scoped));
+                }
+                _ => {
+                    let cost = self
+                        .releases
+                        .forecast_request_cost(port, platform, scoped)
+                        .await?;
+                    if github && !scoped {
+                        ordinary = Some(cost);
+                    } else {
+                        add_separate(cost);
+                    }
+                }
+            }
+            forecast.games = forecast.games.saturating_add(1);
+            add(&mut forecast, separate);
+            if let Some(cost) = ordinary {
+                let shared = shared_repositories
+                    .entry(port.release.repository.to_ascii_lowercase())
+                    .or_default();
+                shared.counted_requests = shared.counted_requests.max(cost.counted_requests);
+                shared.sign_in_relief_requests = shared
+                    .sign_in_relief_requests
+                    .max(cost.sign_in_relief_requests);
+            }
+        }
+        for cost in shared_repositories.into_values() {
+            add(&mut forecast, cost);
         }
         Ok(forecast)
     }
@@ -4164,6 +4498,12 @@ impl PortcoveService {
     where
         F: FnMut(OperationEvent),
     {
+        if first_managed_install(&status) {
+            let connection = self.library.connection()?;
+            let snapshot = connection.unchecked_transaction()?;
+            Library::require_no_associated_personal_runtime_from_current(&snapshot, &port.id)?;
+            snapshot.commit()?;
+        }
         crate::managed_runtime_policy::require_acquisition_available(&self.catalog, &port.id)?;
         if let Some(expected) = intent.explicit_package_proof_sha256.as_deref()
             && resolution.explicit_package_proof_sha256()?.as_deref() != Some(expected)
@@ -4430,14 +4770,7 @@ impl PortcoveService {
             .with_cartridge_build_source(source.as_ref())?
             .with_runtime_source(source.as_ref())?;
         let managed = self
-            .managed_preparation(
-                port,
-                source,
-                bios,
-                platform,
-                reporter.operation,
-                &mut *reporter.emit,
-            )
+            .managed_preparation(port, &qualification, source, bios, platform, reporter)
             .await?;
         let staged_activation = settings_activation
             || port.adapter == AdapterKind::NativePortable
@@ -4827,11 +5160,11 @@ impl PortcoveService {
     async fn managed_preparation<F>(
         &self,
         port: &PortDefinition,
+        qualification: &crate::install::InstallQualification,
         source: Option<SourceRecord>,
         bios: Option<SourceRecord>,
         platform: Platform,
-        operation: &OperationCoordinator,
-        emit: &mut F,
+        reporter: &mut OperationReporter<'_, F>,
     ) -> Result<Option<crate::PsxManagedPreparation>>
     where
         F: FnMut(OperationEvent),
@@ -4873,8 +5206,14 @@ impl PortcoveService {
             .or_else(|| hint.strip_suffix(".EXE"))
             .unwrap_or(hint)
             .to_string();
-        let toolchain_root =
-            crate::psx::ensure_toolchain(&self.library, platform, operation, emit).await?;
+        let toolchain = qualification.psx_toolchain(&port.id)?;
+        let toolchain_root = crate::psx::ensure_toolchain(
+            &self.library,
+            &toolchain,
+            reporter.operation,
+            &mut *reporter.emit,
+        )
+        .await?;
         let runtime_source_directory = (port.runtime_source_materialization
             == Some(crate::RuntimeSourceMaterialization::PsxRawSet))
         .then(|| port.runtime_source_filename.as_ref().map(PathBuf::from))
@@ -5146,7 +5485,8 @@ impl PortcoveService {
         self.managed_install_root(port_id, &staged.path)?;
         crate::install::check_retained_launch_destination(&staged, &staged.path)?;
         Installer::new(self.library.clone())?.verify_critical(&staged, &qualification)?;
-        crate::profile::require_default_recovery_capacity(
+        crate::profile::require_default_retention_ready(
+            &self.library,
             &self.library.connection()?,
             port_id,
             &staged.id,
@@ -5597,6 +5937,7 @@ impl PortcoveService {
         self.catalog.port(port_id)?;
         self.preflight_dfu_runtime_ownership(port_id)?;
         crate::retained_build::require_no_references(&self.library.connection()?, port_id)?;
+        crate::installation_reclamation::require_no_pending_reclamation(&self.library, port_id)?;
         let mut installs = self
             .library
             .all_installs()?
@@ -5839,6 +6180,8 @@ impl PortcoveService {
                 true,
             ),
         )?;
+        let connection = self.library.connection()?;
+        Library::require_no_associated_personal_runtime(&connection, &self.catalog, port_id)?;
         self.inspect_external_runtime_preview(port, spec, requested_root, checkpoint)
     }
 
@@ -6039,13 +6382,14 @@ impl PortcoveService {
         port_id: &str,
         authorization_token: &str,
     ) -> Result<ExternalRuntimeRecord> {
-        let activity = self.library.begin_activity(
+        let (activity, operation) = self.begin_cancellable_activity(
             ActivityOperation::RemoveExternal,
             ActivityTargetKind::Port,
             Some(port_id),
         )?;
         let result = (|| {
             let _lock = self.library.try_lock_port(port_id, "remove-external")?;
+            operation.checkpoint()?;
             let (record, _) = self
                 .library
                 .external_runtime_with_port(port_id)?
@@ -6059,6 +6403,7 @@ impl PortcoveService {
                 port_id,
                 &fingerprint,
             )?;
+            operation.begin_publication()?;
             self.library.remove_external_runtime(&record)?;
             Ok(record)
         })();
@@ -8728,6 +9073,7 @@ mod tests {
     mod channel_recommendations;
     #[cfg(windows)]
     mod dynamic_policy;
+    mod pending_setup_actions;
 
     use std::{
         sync::{
@@ -9151,7 +9497,7 @@ mod tests {
                 vec![ReleaseChannel::Stable, ReleaseChannel::Rolling],
             ),
             (
-                "g-diffuser",
+                "blizz127-brave-fencer-musashi-decomp-port",
                 vec![ReleaseChannel::Stable, ReleaseChannel::Beta],
             ),
         ];
@@ -9222,24 +9568,39 @@ mod tests {
             crate::ErrorCode::Unsupported
         );
         service
-            .set_channel("g-diffuser", ReleaseChannel::Stable)
+            .set_channel(
+                "blizz127-brave-fencer-musashi-decomp-port",
+                ReleaseChannel::Stable,
+            )
             .unwrap();
         let guard = library
-            .try_lock_port("g-diffuser", "fixture-operation")
+            .try_lock_port(
+                "blizz127-brave-fencer-musashi-decomp-port",
+                "fixture-operation",
+            )
             .unwrap();
         assert!(
             service
-                .set_channel("g-diffuser", ReleaseChannel::Beta)
+                .set_channel(
+                    "blizz127-brave-fencer-musashi-decomp-port",
+                    ReleaseChannel::Beta
+                )
                 .is_err()
         );
         assert_eq!(
-            service.status("g-diffuser").unwrap().channel,
+            service
+                .status("blizz127-brave-fencer-musashi-decomp-port")
+                .unwrap()
+                .channel,
             ReleaseChannel::Stable
         );
         drop(guard);
         assert_eq!(
             service
-                .set_channel("g-diffuser", ReleaseChannel::Beta)
+                .set_channel(
+                    "blizz127-brave-fencer-musashi-decomp-port",
+                    ReleaseChannel::Beta
+                )
                 .unwrap()
                 .channel,
             ReleaseChannel::Beta
@@ -9959,6 +10320,700 @@ mod tests {
                 .iter()
                 .all(|port_id| calls.iter().filter(|called| *called == port_id).count() == 1)
         );
+    }
+
+    /// A provider whose allowance admits `allowance` resolutions and then answers
+    /// like an exhausted GitHub primary limit until it is reset.
+    struct ExhaustibleReleaseProvider {
+        allowance: AtomicUsize,
+        calls: Mutex<Vec<String>>,
+        /// A game whose check always fails with an ordinary (not rate-limit) error.
+        broken: Option<String>,
+    }
+
+    #[async_trait::async_trait]
+    impl ReleaseProvider for ExhaustibleReleaseProvider {
+        async fn resolve(
+            &self,
+            port: &PortDefinition,
+            channel: ReleaseChannel,
+            _platform: Platform,
+        ) -> Result<ResolvedRelease> {
+            // Admit in request order, like a provider counting requests as they arrive.
+            let admitted = {
+                let mut calls = self.calls.lock().unwrap();
+                calls.push(port.id.clone());
+                self.allowance
+                    .try_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
+                        left.checked_sub(1)
+                    })
+                    .is_ok()
+            };
+            tokio::task::yield_now().await;
+            if self.broken.as_deref() == Some(port.id.as_str()) {
+                return Err(PortcoveError::network("the fixture repository is gone"));
+            }
+            if !admitted {
+                return Err(PortcoveError::network("GitHub API returned 403 Forbidden")
+                    .with_known_cause(crate::failure::KnownFailureCause::ProviderRequest {
+                        provider: crate::failure::FailureProvider::Github,
+                        status: 403,
+                        rate_limited: true,
+                        resets_at: Some(4_000_000_000),
+                    })
+                    .detail("rate_remaining", "0")
+                    .detail("rate_reset", "4000000000"));
+            }
+            Ok(ResolvedRelease {
+                version: "2.0.0".into(),
+                channel,
+                published_at: None,
+                asset: crate::ReleaseAsset {
+                    name: format!("{}-2.0.0.zip", port.id),
+                    url: "https://invalid.example/exhaustible.zip".into(),
+                    size: 4,
+                    sha256: hex::encode(Sha256::digest(format!("{}:2.0.0", port.id))),
+                },
+                uploader_continuity: None,
+            })
+        }
+    }
+
+    /// GitHub games whose check asks the provider about that game alone: a runtime
+    /// family game also resolves its shared runtime, which would spend allowance
+    /// on another game's behalf and blur what a windowed test counts.
+    async fn single_request_github_ports(
+        catalog: &Catalog,
+        provider: &Arc<ExhaustibleReleaseProvider>,
+        probe_library: &std::path::Path,
+        count: usize,
+    ) -> Vec<String> {
+        let probe =
+            PortcoveService::with_provider(Library::open(probe_library).unwrap(), provider.clone())
+                .unwrap();
+        let mut port_ids = Vec::new();
+        for port in catalog.ports() {
+            if port_ids.len() == count {
+                break;
+            }
+            if port.release.provider != ReleaseSource::Github {
+                continue;
+            }
+            provider.calls.lock().unwrap().clear();
+            if probe.check_update(&port.id).await.is_ok()
+                && *provider.calls.lock().unwrap() == [port.id.clone()]
+            {
+                port_ids.push(port.id.clone());
+            }
+        }
+        provider.calls.lock().unwrap().clear();
+        port_ids
+    }
+
+    /// Scheduled checks run only for installed games that are due, share one
+    /// in-flight check with the player's own, leave a throttled game waiting for
+    /// its reset and never run while the player turned them off.
+    #[tokio::test]
+    async fn scheduled_checks_ask_only_for_due_installed_games() {
+        use crate::{
+            AutomaticUpdateCheckOutcome as Outcome, AutomaticUpdateCheckTrigger as Trigger,
+        };
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        let catalog = Catalog::embedded().unwrap();
+        let provider = Arc::new(ExhaustibleReleaseProvider {
+            allowance: AtomicUsize::new(usize::MAX),
+            calls: Mutex::new(Vec::new()),
+            broken: None,
+        });
+        let port_ids =
+            single_request_github_ports(&catalog, &provider, &temporary.path().join("probe"), 3)
+                .await;
+        assert_eq!(port_ids.len(), 3);
+        let install = |port_id: &str| InstallRecord {
+            id: format!("{port_id}-install"),
+            port_id: port_id.into(),
+            version: "1.0.0".into(),
+            path: library
+                .versions_dir()
+                .join(port_id)
+                .join(format!("{port_id}-install")),
+            channel: ReleaseChannel::Stable,
+            installed_at: 1,
+            verified: true,
+            staged: false,
+            artifact: ArtifactIdentity {
+                asset_name: format!("{port_id}-1.0.0.zip"),
+                sha256: hex::encode(Sha256::digest(format!("{port_id}:1.0.0"))),
+                size: 4,
+            },
+            manifest_sha256: String::new(),
+            selected_executable: PathBuf::new(),
+            runtime: None,
+        };
+        // Two installed games; the third is only in the catalog and is never checked.
+        let (first, second) = (port_ids[0].clone(), port_ids[1].clone());
+        library.register_install(&install(&first), true).unwrap();
+        library.register_install(&install(&second), true).unwrap();
+        let preferences =
+            crate::HostPreferenceStore::new(temporary.path().join("preferences.json")).unwrap();
+        let service = PortcoveService::with_provider(library.clone(), provider.clone()).unwrap();
+
+        preferences
+            .set_automatic_installed_update_checks(false)
+            .unwrap();
+        let off = service
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, || async {
+                None
+            })
+            .await
+            .unwrap();
+        assert_eq!(off.outcome, Outcome::TurnedOff);
+        assert!(provider.calls.lock().unwrap().is_empty());
+        preferences
+            .set_automatic_installed_update_checks(true)
+            .unwrap();
+
+        // A check already in flight (the player's own) is never overlapped.
+        {
+            let _running = crate::automatic_update_checks::CHECK_GUARD.lock().await;
+            let skipped = service
+                .check_installed_updates_automatically(&preferences, Trigger::Startup, || async {
+                    None
+                })
+                .await
+                .unwrap();
+            assert_eq!(skipped.outcome, Outcome::AlreadyRunning);
+            assert!(provider.calls.lock().unwrap().is_empty());
+        }
+
+        let checked = service
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, || async {
+                None
+            })
+            .await
+            .unwrap();
+        assert_eq!(checked.outcome, Outcome::Checked);
+        let mut reached = provider.calls.lock().unwrap().clone();
+        reached.sort();
+        let mut installed = vec![first.clone(), second.clone()];
+        installed.sort();
+        assert_eq!(reached, installed);
+        assert!(
+            checked
+                .results
+                .iter()
+                .all(|(_, result)| result.as_ref().is_ok_and(|check| check.update_available))
+        );
+        let checked_at = library.update_checked_at().unwrap();
+        let earliest = installed.iter().map(|id| checked_at[id]).min().unwrap();
+        assert_eq!(
+            checked.next_due_at,
+            Some(earliest + crate::AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS)
+        );
+        // The result is the durable snapshot a later status read presents.
+        assert!(service.status(&first).unwrap().last_update_check.is_some());
+
+        // Fresh results are not asked for again, even after a reconnect.
+        provider.calls.lock().unwrap().clear();
+        for trigger in [Trigger::Periodic, Trigger::Reconnected] {
+            let fresh = service
+                .check_installed_updates_automatically(&preferences, trigger, || async {
+                    panic!("the allowance is read only when a GitHub game is due")
+                })
+                .await
+                .unwrap();
+            assert_eq!(fresh.outcome, Outcome::NothingDue);
+            assert_eq!(fresh.next_due_at, checked.next_due_at);
+        }
+        assert!(provider.calls.lock().unwrap().is_empty());
+
+        // The player's check uses the same path and still checks everything.
+        let manual = service.check_installed_updates().await.unwrap();
+        assert_eq!(manual.len(), 2);
+        assert_eq!(provider.calls.lock().unwrap().len(), 2);
+        let manually_checked_at = library.update_checked_at().unwrap();
+        let earliest_manual_check = installed
+            .iter()
+            .map(|id| manually_checked_at[id])
+            .min()
+            .unwrap();
+        let next_due_after_manual =
+            earliest_manual_check + crate::AUTOMATIC_UPDATE_CHECK_INTERVAL_SECONDS;
+
+        // A throttled game keeps its previous snapshot and waits for the stated reset.
+        let third = port_ids[2].clone();
+        library.register_install(&install(&third), true).unwrap();
+        provider.allowance.store(0, Ordering::SeqCst);
+        provider.calls.lock().unwrap().clear();
+        let throttled = service
+            .check_installed_updates_automatically(&preferences, Trigger::Startup, || async {
+                None
+            })
+            .await
+            .unwrap();
+        assert_eq!(throttled.outcome, Outcome::Checked);
+        assert_eq!(
+            provider.calls.lock().unwrap().as_slice(),
+            std::slice::from_ref(&third)
+        );
+        assert!(
+            throttled.results[0]
+                .1
+                .as_ref()
+                .is_err_and(|error| error.update_check_deferral().is_some())
+        );
+        assert!(service.status(&third).unwrap().last_update_check.is_none());
+        provider.allowance.store(usize::MAX, Ordering::SeqCst);
+        provider.calls.lock().unwrap().clear();
+        let waiting = service
+            .check_installed_updates_automatically(&preferences, Trigger::Reconnected, || async {
+                None
+            })
+            .await
+            .unwrap();
+        assert_eq!(waiting.outcome, Outcome::NothingDue);
+        assert!(provider.calls.lock().unwrap().is_empty());
+        assert_eq!(
+            waiting.next_due_at,
+            Some(next_due_after_manual.min(4_000_000_000))
+        );
+    }
+
+    /// One game always fails for a lasting reason (its repository is gone). Its
+    /// failed check reached a verdict, so with five requests per window it does
+    /// not hold the front of every window: the second window goes to games the
+    /// first never reached.
+    #[tokio::test]
+    async fn an_always_failing_game_yields_the_next_window_to_unreached_games() {
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        let catalog = Catalog::embedded().unwrap();
+        let provider = Arc::new(ExhaustibleReleaseProvider {
+            allowance: AtomicUsize::new(usize::MAX),
+            calls: Mutex::new(Vec::new()),
+            broken: None,
+        });
+        let port_ids =
+            single_request_github_ports(&catalog, &provider, &temporary.path().join("probe"), 20)
+                .await;
+        assert_eq!(port_ids.len(), 20);
+        let broken = port_ids[0].clone();
+        let provider = Arc::new(ExhaustibleReleaseProvider {
+            allowance: AtomicUsize::new(5),
+            calls: Mutex::new(Vec::new()),
+            broken: Some(broken.clone()),
+        });
+        let service = PortcoveService::with_provider(library.clone(), provider.clone()).unwrap();
+
+        // Window 1: nothing was ever attempted, so the caller's order decides and
+        // the failing game goes first.
+        let first = service.check_updates(port_ids.clone()).await.unwrap();
+        assert_eq!(provider.calls.lock().unwrap().first(), Some(&broken));
+        let unreached = first
+            .iter()
+            .filter(|(_, result)| result.as_ref().is_err_and(crate::failure::is_rate_limited))
+            .map(|(id, _)| id.clone())
+            .collect::<std::collections::HashSet<_>>();
+        assert!(!unreached.contains(&broken));
+        assert_eq!(unreached.len(), 20 - 5, "five requests reached a verdict");
+
+        // Window 2: the whole allowance (and anything already in flight when it
+        // ran out) goes to games window 1 never reached.
+        provider.calls.lock().unwrap().clear();
+        provider.allowance.store(5, Ordering::SeqCst);
+        let second = service.check_updates(port_ids.clone()).await.unwrap();
+        let calls = provider.calls.lock().unwrap().clone();
+        assert!(calls.len() >= 5, "{calls:?}");
+        assert!(
+            calls.iter().all(|id| unreached.contains(id)),
+            "window 2 asked about {calls:?}"
+        );
+        assert!(!calls.contains(&broken));
+        let newly_checked = second.iter().filter(|(_, result)| result.is_ok()).count();
+        assert_eq!(newly_checked, 5);
+    }
+
+    /// Fails `walked` the way a release-history walk does when page 2 answers
+    /// 429: an incomplete listing wrapping the rate limit.
+    struct RateLimitedWalkProvider {
+        walked: String,
+        calls: Mutex<Vec<String>>,
+    }
+
+    #[async_trait::async_trait]
+    impl ReleaseProvider for RateLimitedWalkProvider {
+        async fn resolve(
+            &self,
+            port: &PortDefinition,
+            channel: ReleaseChannel,
+            _platform: Platform,
+        ) -> Result<ResolvedRelease> {
+            self.calls.lock().unwrap().push(port.id.clone());
+            tokio::task::yield_now().await;
+            if port.id == self.walked {
+                let page_two = PortcoveError::network("GitHub API returned 429 Too Many Requests")
+                    .with_upstream(Some(crate::failure::UpstreamObservation::Status(429)))
+                    .with_known_cause(crate::failure::KnownFailureCause::ProviderRequest {
+                        provider: crate::failure::FailureProvider::Github,
+                        status: 429,
+                        rate_limited: true,
+                        resets_at: None,
+                    })
+                    // A test provider reports no credential for its games, so the
+                    // failure names none either (a real provider names the same one).
+                    .detail("retry_after", "60");
+                return Err(crate::failure::inventory_incomplete_after(
+                    crate::failure::FailureProvider::Github,
+                    "release history",
+                    1,
+                    None,
+                    page_two,
+                ));
+            }
+            Ok(ResolvedRelease {
+                version: "2.0.0".into(),
+                channel,
+                published_at: None,
+                asset: crate::ReleaseAsset {
+                    name: format!("{}-2.0.0.zip", port.id),
+                    url: "https://invalid.example/walk.zip".into(),
+                    size: 4,
+                    sha256: hex::encode(Sha256::digest(format!("{}:2.0.0", port.id))),
+                },
+                uploader_continuity: None,
+            })
+        }
+    }
+
+    /// A 429 on page 2 of one game's release walk ends that game as an incomplete
+    /// listing. It is still a rate limit: the games not yet started are deferred,
+    /// not failed, and none of them counts as a verdict for the fair order.
+    #[tokio::test]
+    async fn a_rate_limited_listing_defers_the_rest_of_the_bulk_check() {
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        let catalog = Catalog::embedded().unwrap();
+        let probe = Arc::new(ExhaustibleReleaseProvider {
+            allowance: AtomicUsize::new(usize::MAX),
+            calls: Mutex::new(Vec::new()),
+            broken: None,
+        });
+        let port_ids =
+            single_request_github_ports(&catalog, &probe, &temporary.path().join("probe"), 12)
+                .await;
+        assert_eq!(port_ids.len(), 12);
+        // Never attempted, so the caller's order decides: the walk fails first.
+        let walked = port_ids[0].clone();
+        let provider = Arc::new(RateLimitedWalkProvider {
+            walked: walked.clone(),
+            calls: Mutex::new(Vec::new()),
+        });
+        let service = PortcoveService::with_provider(library.clone(), provider.clone()).unwrap();
+        let outcomes = service.check_updates(port_ids.clone()).await.unwrap();
+        let calls = provider.calls.lock().unwrap().clone();
+        // The cut-short game plus at most the three already in flight were sent.
+        assert!(calls.contains(&walked) && calls.len() <= 4, "{calls:?}");
+        let mut deferred = 0;
+        for (port_id, result) in &outcomes {
+            let Err(error) = result else { continue };
+            // Never "Check failed": every unchecked game is a typed deferral.
+            assert!(
+                crate::failure::is_rate_limited(error),
+                "{port_id}: {error:?}"
+            );
+            assert!(error.update_check_deferral().is_some(), "{port_id}");
+            if *port_id == walked {
+                assert!(error.is_inventory_incomplete());
+            } else {
+                assert_eq!(
+                    error
+                        .details
+                        .get("update_check_deferred")
+                        .map(String::as_str),
+                    Some("true"),
+                    "{port_id}"
+                );
+                deferred += 1;
+            }
+        }
+        assert_eq!(deferred, 12 - calls.len());
+        assert!(deferred >= 8);
+        // Nothing unchecked reached a verdict, so all of it keeps its place.
+        let attempted = library.update_check_attempted_at().unwrap();
+        assert!(
+            outcomes
+                .iter()
+                .filter(|(_, result)| result.is_err())
+                .all(|(port_id, _)| !attempted.contains_key(port_id)),
+            "{attempted:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn bulk_update_checks_retain_unfinished_games_and_resume_them_first() {
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        let catalog = Catalog::embedded().unwrap();
+        let provider = Arc::new(ExhaustibleReleaseProvider {
+            allowance: AtomicUsize::new(usize::MAX),
+            calls: Mutex::new(Vec::new()),
+            broken: None,
+        });
+        let port_ids =
+            single_request_github_ports(&catalog, &provider, &temporary.path().join("probe"), 12)
+                .await;
+        assert_eq!(port_ids.len(), 12);
+        provider.allowance.store(5, Ordering::SeqCst);
+        provider.calls.lock().unwrap().clear();
+        let service = PortcoveService::with_provider(library.clone(), provider.clone()).unwrap();
+
+        let outcomes = service.check_updates(port_ids.clone()).await.unwrap();
+        assert_eq!(
+            outcomes.iter().map(|(id, _)| id).collect::<Vec<_>>(),
+            port_ids.iter().collect::<Vec<_>>(),
+            "results keep the caller's order"
+        );
+        let mut checked = Vec::new();
+        let mut deferred = 0;
+        for (port_id, result) in &outcomes {
+            match result {
+                Ok(_) => checked.push(port_id.clone()),
+                Err(error) => {
+                    // Unknown stays unknown: a rate-limit failure, never "checked".
+                    assert!(crate::failure::is_rate_limited(error), "{error:?}");
+                    assert_eq!(
+                        error.presentation().presentation_key,
+                        "provider_rate_limited"
+                    );
+                    assert!(
+                        service.status(port_id).unwrap().last_update_check.is_none(),
+                        "{port_id} must not be recorded as checked"
+                    );
+                    if error
+                        .details
+                        .get("update_check_deferred")
+                        .map(String::as_str)
+                        == Some("true")
+                    {
+                        deferred += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(checked.len(), 5);
+        // After the first refusal, at most the three checks already in flight were
+        // sent; the rest of the library was retained without asking the provider.
+        let first_calls = provider.calls.lock().unwrap().len();
+        assert!(first_calls <= 5 + 1 + 3, "{first_calls} provider calls");
+        assert_eq!(deferred, 12 - first_calls);
+        assert!(deferred >= 3);
+        // A rate-limited or deferred check learned nothing: it is not an attempt.
+        let attempted = library.update_check_attempted_at().unwrap();
+        assert!(
+            outcomes
+                .iter()
+                .filter(|(_, result)| result.is_err())
+                .all(|(port_id, _)| !attempted.contains_key(port_id)),
+            "{attempted:?}"
+        );
+
+        // A restart keeps the durable order: reopen the library and service.
+        drop(service);
+        provider.allowance.store(5, Ordering::SeqCst);
+        provider.calls.lock().unwrap().clear();
+        let service = PortcoveService::with_provider(
+            Library::open(temporary.path().join("library")).unwrap(),
+            provider.clone(),
+        )
+        .unwrap();
+        let outcomes = service.check_updates(port_ids.clone()).await.unwrap();
+        let resumed = outcomes
+            .iter()
+            .filter(|(_, result)| result.is_ok())
+            .map(|(id, _)| id.clone())
+            .collect::<Vec<_>>();
+        assert_eq!(resumed.len(), 5);
+        // The second window starts with games that were never checked, so it does
+        // not spend the allowance on the five checked in the first window.
+        assert!(
+            resumed.iter().all(|id| !checked.contains(id)),
+            "{resumed:?} repeats {checked:?}"
+        );
+        let calls = provider.calls.lock().unwrap().clone();
+        assert!(
+            calls.iter().take(5).all(|id| !checked.contains(id)),
+            "{calls:?}"
+        );
+
+        // A third window completes the library: every game has now been checked once.
+        provider.allowance.store(12, Ordering::SeqCst);
+        let outcomes = service.check_updates(port_ids.clone()).await.unwrap();
+        let mut ever_checked = checked;
+        ever_checked.extend(resumed);
+        for (port_id, result) in &outcomes {
+            assert!(result.is_ok(), "{port_id}");
+            ever_checked.push(port_id.clone());
+        }
+        ever_checked.sort();
+        ever_checked.dedup();
+        assert_eq!(ever_checked.len(), 12);
+    }
+
+    /// Records, for every resolution, whether it ran inside a bulk check's shared
+    /// observations and whether its repository is one they share.
+    struct SharingProbe {
+        seen: Mutex<Vec<(String, Option<bool>)>>,
+    }
+
+    #[async_trait::async_trait]
+    impl ReleaseProvider for SharingProbe {
+        async fn resolve(
+            &self,
+            port: &PortDefinition,
+            channel: ReleaseChannel,
+            _platform: Platform,
+        ) -> Result<ResolvedRelease> {
+            let shared = crate::github_request_budget::SharedObservations::current()
+                .map(|shared| shared.shares(&port.release.repository));
+            self.seen.lock().unwrap().push((port.id.clone(), shared));
+            tokio::task::yield_now().await;
+            Ok(ResolvedRelease {
+                version: "2.0.0".into(),
+                channel,
+                published_at: None,
+                asset: crate::ReleaseAsset {
+                    name: format!("{}-2.0.0.zip", port.id),
+                    url: "https://invalid.example/probe.zip".into(),
+                    size: 4,
+                    sha256: hex::encode(Sha256::digest(format!("{}:2.0.0", port.id))),
+                },
+                uploader_continuity: None,
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn a_large_bulk_check_shares_only_repositories_several_games_name() {
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        let catalog = Catalog::embedded().unwrap();
+        // Everything comes from the catalog as this platform sees it, so the test
+        // holds on Windows, Linux and macOS alike.
+        let platform = Platform::current().unwrap();
+        let candidates = catalog
+            .ports()
+            .iter()
+            .filter(|port| {
+                port.release.provider == ReleaseSource::Github && port.platforms.contains(&platform)
+            })
+            .collect::<Vec<_>>();
+        let mut games_per_repository = std::collections::BTreeMap::<String, usize>::new();
+        for port in &candidates {
+            *games_per_repository
+                .entry(port.release.repository.to_ascii_lowercase())
+                .or_default() += 1;
+        }
+        // Prefer the repository this test was written against; any repository the
+        // platform's catalog names for several games exercises the same rule.
+        let shared_repository = ["openmoh/openmohaa".to_owned()]
+            .into_iter()
+            .chain(games_per_repository.keys().cloned())
+            .find(|repository| {
+                games_per_repository
+                    .get(repository)
+                    .is_some_and(|games| *games >= 2)
+            })
+            .expect("the catalog names one repository for several games on this platform");
+        let shared_repository = shared_repository.as_str();
+        let mut port_ids = candidates
+            .iter()
+            .filter(|port| {
+                port.release
+                    .repository
+                    .eq_ignore_ascii_case(shared_repository)
+            })
+            .map(|port| port.id.clone())
+            .collect::<Vec<_>>();
+        let mut seen_repositories = std::collections::HashSet::new();
+        for port in &candidates {
+            if port_ids.len() >= 24 {
+                break;
+            }
+            if !port
+                .release
+                .repository
+                .eq_ignore_ascii_case(shared_repository)
+                && seen_repositories.insert(port.release.repository.to_ascii_lowercase())
+            {
+                port_ids.push(port.id.clone());
+            }
+        }
+        assert_eq!(port_ids.len(), 24);
+        let provider = Arc::new(SharingProbe {
+            seen: Mutex::new(Vec::new()),
+        });
+        let service = PortcoveService::with_provider(library, provider.clone()).unwrap();
+        // Outside a bulk check nothing is shared.
+        service.check_update(&port_ids[0]).await.unwrap();
+        assert_eq!(provider.seen.lock().unwrap().pop().unwrap().1, None);
+
+        let outcomes = service.check_updates(port_ids.clone()).await.unwrap();
+        assert_eq!(outcomes.len(), 24);
+        let seen = provider.seen.lock().unwrap().clone();
+        for port_id in &port_ids {
+            let repository = &catalog.port(port_id).unwrap().release.repository;
+            let expected = repository.eq_ignore_ascii_case(shared_repository);
+            // A runtime family member may also be resolved; every resolution of
+            // this game ran inside the check with the right sharing decision.
+            let decisions = seen
+                .iter()
+                .filter(|(id, _)| id == port_id)
+                .map(|(_, shared)| *shared)
+                .collect::<Vec<_>>();
+            assert!(!decisions.is_empty(), "{port_id} was not checked");
+            assert!(
+                decisions.iter().all(|shared| *shared == Some(expected)),
+                "{port_id}: {decisions:?}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_game_that_always_fails_does_not_take_every_window() {
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        let catalog = Catalog::embedded().unwrap();
+        let mut ports = catalog
+            .ports()
+            .iter()
+            .filter(|port| port.release.provider == ReleaseSource::Github)
+            .map(|port| port.id.clone());
+        let (broken, fresh) = (ports.next().unwrap(), ports.next().unwrap());
+        let provider = Arc::new(ExhaustibleReleaseProvider {
+            allowance: AtomicUsize::new(usize::MAX),
+            calls: Mutex::new(Vec::new()),
+            broken: Some(broken.clone()),
+        });
+        let service = PortcoveService::with_provider(library.clone(), provider.clone()).unwrap();
+        let first = service.check_updates([broken.clone()]).await.unwrap();
+        assert!(first[0].1.is_err());
+        assert!(!library.update_checked_at().unwrap().contains_key(&broken));
+        assert!(
+            library
+                .update_check_attempted_at()
+                .unwrap()
+                .contains_key(&broken)
+        );
+        // The failed attempt is durable, so a never-attempted game goes first even
+        // though the caller lists the failing game first.
+        provider.calls.lock().unwrap().clear();
+        let second = service
+            .check_updates([broken.clone(), fresh.clone()])
+            .await
+            .unwrap();
+        assert_eq!(second[0].0, broken, "results keep the caller's order");
+        assert_eq!(provider.calls.lock().unwrap().first(), Some(&fresh));
     }
 
     fn backup_authorization(
@@ -15945,6 +17000,7 @@ fn main() {
         port.id = "external-source-probe".into();
         port.mod_loader = None;
         port.mod_provider_bindings = None;
+        port.mod_sources.clear();
         port.platforms = vec![platform];
         port.automated_tested_platforms.clear();
         port.manually_validated_platforms.clear();
@@ -16511,6 +17567,7 @@ fn main() {
         port.id = "external-probe".into();
         port.mod_loader = None;
         port.mod_provider_bindings = None;
+        port.mod_sources.clear();
         port.name = "External probe".into();
         port.platforms = vec![platform];
         port.automated_tested_platforms.clear();
@@ -18085,7 +19142,7 @@ fn main() {
         let library = Library::open(temporary.path().join("library")).unwrap();
         let source_root = temporary.path().join("owned-source-set");
         fs::create_dir(&source_root).unwrap();
-        let mut document = Catalog::embedded().unwrap().authoritative_document();
+        let mut document = crate::catalog::managed_route_fixture_document();
         let host = Platform::current().unwrap();
         let executable_name = if host == Platform::WindowsX86_64 {
             "owned-game.exe"
@@ -19270,7 +20327,14 @@ fn main() {
                 DefinitionEligibilityOutcome::Eligible
             );
         }
-        let original = service.catalog.port("zelda64-recomp").unwrap().clone();
+        // The installed versions retain their creating definition, which for
+        // an indexed fixture predates mod source data.
+        let original = indexed
+            .as_ref()
+            .unwrap_or(&service.catalog)
+            .port("zelda64-recomp")
+            .unwrap()
+            .clone();
         let mut document = service.catalog.authoritative_document();
         let changed = document
             .ports
@@ -23139,7 +24203,7 @@ fn main() {
         let platform = Platform::current().unwrap();
         if !Catalog::embedded()
             .unwrap()
-            .port("g-diffuser")
+            .port("blizz127-brave-fencer-musashi-decomp-port")
             .unwrap()
             .platforms
             .contains(&platform)
@@ -23150,14 +24214,20 @@ fn main() {
         let library = Library::open(temporary.path().join("library")).unwrap();
         let path = library
             .versions_dir()
-            .join("g-diffuser")
+            .join("blizz127-brave-fencer-musashi-decomp-port")
             .join("a".repeat(64));
         fs::create_dir_all(&path).unwrap();
-        write_host_test_executable(&path, "g-diffuser");
-        register_existing_test_install(&library, "g-diffuser", "v1", &path, true);
+        write_host_test_executable(&path, "blizz127-brave-fencer-musashi-decomp-port");
+        register_existing_test_install(
+            &library,
+            "blizz127-brave-fencer-musashi-decomp-port",
+            "v1",
+            &path,
+            true,
+        );
         let blocker = release_blocker("v2");
         let service = PortcoveService::with_provider(library.clone(), blocker.provider).unwrap();
-        let reconcile = service.reconcile("g-diffuser", |_| {});
+        let reconcile = service.reconcile("blizz127-brave-fencer-musashi-decomp-port", |_| {});
         tokio::pin!(reconcile);
         let deadline = tokio::time::sleep(RELEASE_START_TIMEOUT);
         let channel = tokio::select! {
@@ -23169,7 +24239,10 @@ fn main() {
         assert_eq!(channel, ReleaseChannel::Stable);
 
         library
-            .set_channel("g-diffuser", ReleaseChannel::Beta)
+            .set_channel(
+                "blizz127-brave-fencer-musashi-decomp-port",
+                ReleaseChannel::Beta,
+            )
             .unwrap();
         blocker.resume.send(()).unwrap();
 

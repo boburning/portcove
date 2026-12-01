@@ -9,6 +9,9 @@ type BrowserState = {
   readiness?: string;
   sort?: CatalogSort;
 };
+
+/** Library opens on recently played games when no sort preference is saved. */
+const defaultLibrarySort: CatalogSort = "recent";
 export type BrowsingInputs = {
   sections: Record<View, BrowserState>;
   catalogSort: CatalogSort;
@@ -136,12 +139,13 @@ export function useAppShellState(
         ...current,
         library: {
           ...current.library,
-          sort: typeof sort === "function" ? sort(current.library.sort ?? "name") : sort,
+          sort:
+            typeof sort === "function" ? sort(current.library.sort ?? defaultLibrarySort) : sort,
         },
       })),
     [],
   );
-  const librarySort = browserState.library.sort ?? "name";
+  const librarySort = browserState.library.sort ?? defaultLibrarySort;
   const libraryReadiness = browserState.library.readiness ?? "all";
   const { filter, query } = browserState[view];
   return {

@@ -52,7 +52,25 @@
       "evidence_urls": [
         "https://github.com/Cytlan/openbgi/blob/40b144a03e15f159cadc957387e6f94bce8de65f/README.md#running"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "nursery-rhyme-windows",
+          "title": "Nursery Rhyme (Windows PC)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://www.lumpofsugar.co.jp/product/nursery_rhyme/system.html",
+            "https://github.com/Cytlan/openbgi/blob/40b144a03e15f159cadc957387e6f94bce8de65f/README.md#running"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 69306,
+      "cover_id": 291752,
+      "image_id": "co6948",
+      "image_sha256": "a60a78400665e19a02e7ee7fa70034d31a716e9555d66c61b08929c41b4b20ef",
+      "game_slug": "nursery-rhyme",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

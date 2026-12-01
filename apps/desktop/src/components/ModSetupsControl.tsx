@@ -1,13 +1,18 @@
 import type { OutputLocalModPackagePlan } from "../transport-types.generated";
+import { ModReviewDockContext } from "./ModReviewDock";
 import type { TFunction } from "i18next";
 import {
   useCallback,
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
+  type Dispatch,
+  type SetStateAction,
 } from "react";
 import { Trans } from "react-i18next";
 import { desktopApi } from "../api";
@@ -18,10 +23,11 @@ import {
 import { readModSetupInventory } from "../features/mod-setups/read-mod-setup-inventory";
 import { pickModPackagePath } from "../file-picker";
 import { useAppTranslation } from "../localization";
-import type { LiveMods, ModSetupView, ModSetupsView } from "../types";
-import { errorText } from "../view-model";
+import type { LiveMods, ModSetupRevision, ModSetupView, ModSetupsView } from "../types";
+import { formatBytes, errorText } from "../view-model";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
+import { Switch } from "./ui/switch";
 import { Input } from "./ui/input";
 import { ModSetupOriginalControl } from "./ModSetupOriginalControl";
 import { ModFilePreservationControl } from "./ModFilePreservationControl";
@@ -29,13 +35,15 @@ import { ChoiceSelect } from "./ChoiceSelect";
 import { ExternalLink } from "./ExternalLink";
 import {
   changeModEdit,
+  draftHasRoom,
   draftSize,
   emptyModDraft,
+  MOD_SETUP_CAPACITY,
   useModDraft,
   type LocalModSelection,
   type ModDraft,
 } from "../features/mod-setups/mod-draft";
-import { ModProviderBrowser, providerName } from "./ModProviderBrowser";
+import { ModProviderBrowser, providerName, type ModDraftReviewState } from "./ModProviderBrowser";
 import { ModRecipeControl } from "./ModRecipeControl";
 import { CreateCleanModSetup } from "./CreateCleanModSetup";
 import { ModSetupRecovery } from "./ModSetupRecovery";
@@ -48,6 +56,7 @@ export type ModPlayState = {
   name: string;
   pending: number;
   busy: boolean;
+  review: ModDraftReviewState | undefined;
 };
 
 type Props = {
@@ -111,19 +120,51 @@ function nativeListMessage(
   }
 }
 
+function confirmsAppliedSetup(view: ModSetupsView, receipt: ModSetupRevision) {
+  const inventory = view.inventory;
+  if (!view.supported || !inventory || inventory.port_id !== view.port_id) return false;
+
+  const applied = inventory.profiles.find(({ profile }) => profile.id === receipt.profile_id);
+  if (
+    !applied ||
+    applied.profile.port_id !== view.port_id ||
+    applied.revision.profile_id !== receipt.profile_id ||
+    applied.profile.current_revision !== applied.revision.revision ||
+    applied.revision.revision < receipt.revision ||
+    (applied.revision.revision === receipt.revision && applied.revision.digest !== receipt.digest)
+  )
+    return false;
+
+  // Core appends revisions to the same profile, so a coherent later head can
+  // confirm the setup without requiring the committed revision to still be live.
+  const selected = inventory.profiles.find(({ profile }) => profile.id === view.live?.profile_id);
+  return (
+    selected !== undefined &&
+    selected.profile.port_id === view.port_id &&
+    selected.revision.profile_id === selected.profile.id &&
+    selected.profile.current_revision === selected.revision.revision &&
+    view.live?.revision === selected.revision.revision &&
+    view.applied_package_count === (selected.revision.packages?.length ?? 0)
+  );
+}
+
 function useModSetupInventory(portId: string, generation: number, busy: boolean) {
   const { t } = useAppTranslation("gameSettings");
   const [view, setView] = useState<ModSetupsView>();
   // The app-owned mismatch is a code translated at render; Core failure text stays verbatim.
   const [failure, setFailure] = useState<
-    "gameChanged" | { text: string; cleanSetupKey?: string | undefined }
+    "gameChanged" | "applyReadback" | { text: string; cleanSetupKey?: string | undefined }
   >();
   const error =
-    failure === "gameChanged" ? t("mods.gameChanged") : failure ? failure.text : undefined;
+    typeof failure === "string"
+      ? t(failure === "gameChanged" ? "mods.gameChanged" : "mods.workspace.applyReadback")
+      : failure?.text;
   const [outcome, setOutcome] = useState<string>();
   const [working, setWorking] = useState(false);
   const [request, setRequest] = useState(0);
   const applyingProviderDraft = useRef(false);
+  const appliedReceipt = useRef<ModSetupRevision>(undefined);
+  const [waitingForAppliedSetup, setWaitingForAppliedSetup] = useState(false);
   // False from a change until the view is read again, so no control acts on a
   // revision the change has replaced.
   const [fresh, setFresh] = useState(true);
@@ -136,6 +177,15 @@ function useModSetupInventory(portId: string, generation: number, busy: boolean)
         if (next.port_id !== portId) {
           setFailure("gameChanged");
           return;
+        }
+        if (appliedReceipt.current) {
+          if (!confirmsAppliedSetup(next, appliedReceipt.current)) {
+            setFailure("applyReadback");
+            return;
+          }
+          appliedReceipt.current = undefined;
+          setWaitingForAppliedSetup(false);
+          setFailure(undefined);
         }
         setView(next);
         setFresh(true);
@@ -191,6 +241,12 @@ function useModSetupInventory(portId: string, generation: number, busy: boolean)
     requestStandingSetup();
     setRequest((value) => value + 1);
   };
+  const refreshAfterDraftApply = (receipt: ModSetupRevision) => {
+    appliedReceipt.current = receipt;
+    setWaitingForAppliedSetup(true);
+    setFailure(undefined);
+    refreshAfterProviderInstall(t("mods.workspace.applied"));
+  };
   const setProviderDraftApplying = useCallback((applying: boolean) => {
     applyingProviderDraft.current = applying;
   }, []);
@@ -207,47 +263,41 @@ function useModSetupInventory(portId: string, generation: number, busy: boolean)
     setOutcome,
     setFailure,
     refreshAfterProviderInstall,
+    refreshAfterDraftApply,
+    waitingForAppliedSetup,
     setProviderDraftApplying,
   };
 }
 
-function BoundModSetupsControl({
+function useBoundModSetup({
   portId,
   generation,
   libraryRoot,
   active = true,
   busy,
-  openGameFiles,
   onPlayState,
-  reviewFromPlay,
-  onAppliedFromPlay,
 }: Props) {
-  const { t } = useAppTranslation("gameSettings");
-  const {
-    view,
-    error,
-    failedCleanSetupKey,
-    outcome,
-    working,
-    fresh,
-    reread,
-    perform,
-    setWorking,
-    setOutcome,
-    setFailure,
-    refreshAfterProviderInstall,
-    setProviderDraftApplying,
-  } = useModSetupInventory(portId, generation, busy);
+  const inventory = useModSetupInventory(portId, generation, busy);
+  const { view, waitingForAppliedSetup, working } = inventory;
   const [browseSelected, selectBrowse] = useState<boolean>();
   const [browserBusy, setBrowserBusy] = useState(false);
+  const [draftReview, setDraftReview] = useState<ModDraftReviewState>();
   const [recipeBusy, setRecipeBusy] = useState(false);
   const [copyName, setCopyName] = useState("");
   const [historyEpoch, setHistoryEpoch] = useState(0);
-  const [localReview, setLocalReview] = useState<{
-    path: string;
-    review: OutputLocalModPackagePlan;
-  }>();
+  const [localReview, setLocalReview] = useState<LocalReview>();
   const setupHeading = useRef<HTMLHeadingElement>(null);
+  const inventoryArea = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (
+      waitingForAppliedSetup &&
+      active &&
+      (focused === document.body || inventoryArea.current?.contains(focused))
+    ) {
+      setupHeading.current?.focus();
+    }
+  }, [active, waitingForAppliedSetup]);
   const focusDisplacedCleanSetupError = useCallback((notice: HTMLElement | null) => {
     if (notice && document.activeElement === document.body) notice.focus();
   }, []);
@@ -270,7 +320,7 @@ function BoundModSetupsControl({
   }, []);
   const sources = view?.providers?.length ? view.providers : view?.provider ? [view.provider] : [];
   const setup = view ? currentModSetup(view) : undefined;
-  const [draft, setDraft, olderDraft, updateOlder] = useModDraft({
+  const draftStorage = useModDraft({
     library: libraryRoot,
     port: portId,
     setup: setup?.selected?.profile.id,
@@ -282,6 +332,7 @@ function BoundModSetupsControl({
         ? { revision: setup.selected.revision.revision, digest: setup.selected.revision.digest }
         : undefined,
   });
+  const [draft, setDraft, olderDraft] = draftStorage;
   const localFiles = (draft.localFiles ?? []).filter(
     ({ review }) =>
       review.profile_id === setup?.selected?.profile.id &&
@@ -306,7 +357,7 @@ function BoundModSetupsControl({
           (other) => entry.provider === other.provider && entry.project === other.project,
         ),
     ) ?? [];
-  const appliedName = setup?.selected?.profile.display_name;
+  const appliedName = waitingForAppliedSetup ? undefined : setup?.selected?.profile.display_name;
   const pendingCount = draftSize(draft);
   useEffect(() => {
     onPlayState?.(
@@ -317,10 +368,76 @@ function BoundModSetupsControl({
             name: appliedName,
             pending: pendingCount,
             busy: browserBusy || working,
+            review: draftReview,
           }
         : undefined,
     );
-  }, [appliedName, pendingCount, browserBusy, working, onPlayState, portId, generation]);
+  }, [
+    appliedName,
+    pendingCount,
+    browserBusy,
+    working,
+    draftReview,
+    onPlayState,
+    portId,
+    generation,
+  ]);
+  const cancelLocalReview = () => {
+    restoreAddFileFocus.current = true;
+    setLocalReview(undefined);
+  };
+  return {
+    inventory,
+    setup,
+    sources,
+    draftStorage,
+    localFiles,
+    undoLocal,
+    recoverable,
+    pendingCount,
+    browse: {
+      browseSelected,
+      selectBrowse,
+      browserBusy,
+      setBrowserBusy,
+      setDraftReview,
+      recipeBusy,
+      setRecipeBusy,
+    },
+    local: { localReview, setLocalReview, addFile, alive, cancelLocalReview },
+    focus: { setupHeading, inventoryArea, focusDisplacedCleanSetupError, headingId },
+    copies: { copyId, copyName, setCopyName },
+    history: { historyEpoch, setHistoryEpoch },
+  };
+}
+
+function BoundModSetupsControl(props: Props) {
+  const { t } = useAppTranslation("gameSettings");
+  const {
+    portId,
+    generation,
+    active = true,
+    busy,
+    openGameFiles,
+    reviewFromPlay,
+    onAppliedFromPlay,
+  } = props;
+  const state = useBoundModSetup(props);
+  const [reviewDock, setReviewDock] = useState<HTMLElement | null>(null);
+  const dockContext = useMemo(() => ({ slot: reviewDock }), [reviewDock]);
+  const { focus, inventory: inventoryState, draftStorage } = state;
+  const { setupHeading, inventoryArea, headingId } = focus;
+  const {
+    view,
+    error,
+    failedCleanSetupKey,
+    outcome,
+    working,
+    fresh,
+    reread,
+    waitingForAppliedSetup,
+  } = inventoryState;
+  const [draft, , , , draftSaveFailed] = draftStorage;
   if (!view && error)
     return (
       <section aria-labelledby={headingId}>
@@ -335,24 +452,128 @@ function BoundModSetupsControl({
     );
   const upstreamMods = view?.github_release_url && <GithubModHandoff view={view} />;
   if (!view?.supported) return upstreamMods || null;
+  const { localReview, setLocalReview } = state.local;
+  const applicableReview = modPackageReviewForSetup(state.setup?.selected, localReview);
+  if (localReview && !applicableReview) setLocalReview(undefined);
+  const warnAboutUnsavedDraft = draftSaveFailed && !waitingForAppliedSetup && !draft.receipt;
+
+  return (
+    <ModReviewDockContext.Provider value={dockContext}>
+      <section
+        aria-labelledby={headingId}
+        className="mod-workspace grid min-w-0 gap-3"
+        inert={busy}
+      >
+        <h3
+          ref={setupHeading}
+          id={headingId}
+          tabIndex={-1}
+          className="mod-workspace-title scroll-mt-2"
+        >
+          {t("mods.heading")}
+        </h3>
+        <p className="mod-workspace-intro text-sm text-pc-muted-foreground">{t("mods.intro")}</p>
+        {upstreamMods}
+        <ModSetupFeedback
+          error={failedCleanSetupKey ? undefined : error}
+          fresh={fresh}
+          working={working}
+          outcome={outcome}
+          reread={() => {
+            if (waitingForAppliedSetup) setupHeading.current?.focus();
+            reread();
+          }}
+        />
+        {waitingForAppliedSetup && !error && <p>{t("mods.workspace.readingAppliedSetup")}</p>}
+        <Notice intent="warning" className={warnAboutUnsavedDraft ? "mb-0" : "sr-only"}>
+          <p role="status">{warnAboutUnsavedDraft ? t("mods.workspace.draftSaveFailed") : ""}</p>
+        </Notice>
+        <div
+          ref={inventoryArea}
+          hidden={waitingForAppliedSetup}
+          className={waitingForAppliedSetup ? "hidden" : "contents"}
+        >
+          <ModSetupInventoryContents
+            state={state}
+            applicableReview={applicableReview}
+            view={view}
+            portId={portId}
+            generation={generation}
+            active={active}
+            busy={busy}
+            openGameFiles={openGameFiles}
+            reviewFromPlay={reviewFromPlay}
+            onAppliedFromPlay={onAppliedFromPlay}
+          />
+        </div>
+        {/* Like the inventory, staged changes wait for the applied setup to be read. */}
+        <div ref={setReviewDock} hidden={waitingForAppliedSetup} className="mod-review-dock-slot" />
+      </section>
+    </ModReviewDockContext.Provider>
+  );
+}
+
+function modPackageReviewForSetup(
+  selected: ModSetupView | undefined,
+  localReview: LocalReview | undefined,
+) {
+  return selected &&
+    localReview?.review.profile_id === selected.profile.id &&
+    localReview.review.expected_revision === selected.profile.current_revision
+    ? localReview
+    : undefined;
+}
+
+function describeModSetupInventory({
+  view,
+  setup,
+  busy,
+  working,
+  fresh,
+  browserBusy,
+  recipeBusy,
+  sources,
+  browseSelected,
+  applicableReview,
+}: {
+  view: ModSetupsView;
+  setup: ReturnType<typeof currentModSetup>;
+  busy: boolean;
+  working: boolean;
+  fresh: boolean;
+  browserBusy: boolean;
+  recipeBusy: boolean;
+  sources: readonly string[];
+  browseSelected: boolean | undefined;
+  applicableReview: LocalReview | undefined;
+}) {
   // The provider browser's work or open review locks every other change, so a
   // review always lands on the setup and revision it was made for.
-  const locked = busy || working || !fresh || browserBusy || recipeBusy;
-  const { setups, selected, heldUpdates, onOtherBuild, blocked } = setup!;
+  const changingBase = busy || working || !fresh || recipeBusy;
+  const locked = changingBase || browserBusy;
+  const { selected } = setup;
   const materializing = Boolean(
     selected &&
     view.live?.revision != null &&
     view.live.revision < selected.profile.current_revision,
   );
   const browsing = Boolean(sources.length && (browseSelected ?? true));
-  const applicableReview =
-    selected &&
-    localReview?.review.profile_id === selected.profile.id &&
-    localReview.review.expected_revision === selected.profile.current_revision
-      ? localReview
-      : undefined;
-  if (localReview && !applicableReview) setLocalReview(undefined);
   const changing = locked || Boolean(applicableReview);
+  const providerLocked =
+    changingBase || setup.blocked || materializing || Boolean(applicableReview);
+  return {
+    locked,
+    materializing,
+    browsing,
+    changing,
+    providerLocked,
+  };
+}
+
+function modSetupBuildStatus(
+  view: ModSetupsView,
+  { setups, selected }: ReturnType<typeof currentModSetup>,
+) {
   const hasAvailableCleanSetup = setups.some(
     (entry) =>
       setupRuntimeAvailable(entry) &&
@@ -362,32 +583,96 @@ function BoundModSetupsControl({
     !hasAvailableCleanSetup && selected && setupRuntimeAvailable(selected)
       ? JSON.stringify(["clean", selected.profile.id, selected.profile.current_revision])
       : undefined;
-  const nativeMessage = nativeListMessage(t, view.live);
   const defaultInstallId = setups.find((entry) => entry.profile.is_default)?.revision.build
     ?.install_id;
   const staleDefault = Boolean(
     defaultInstallId && view.current_install_id && defaultInstallId !== view.current_install_id,
   );
 
+  return { cleanSetupKey, staleDefault };
+}
+
+function ModSetupInventoryContents({
+  state,
+  applicableReview,
+  view,
+  portId,
+  generation,
+  active,
+  busy,
+  openGameFiles,
+  reviewFromPlay,
+  onAppliedFromPlay,
+}: Pick<Props, "portId" | "generation" | "busy"> & {
+  state: ReturnType<typeof useBoundModSetup>;
+  applicableReview: LocalReview | undefined;
+  view: ModSetupsView;
+  active: boolean;
+  openGameFiles: Props["openGameFiles"];
+  reviewFromPlay: Props["reviewFromPlay"];
+  onAppliedFromPlay: Props["onAppliedFromPlay"];
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  const {
+    inventory: inventoryState,
+    setup,
+    sources,
+    draftStorage,
+    localFiles,
+    undoLocal,
+    recoverable,
+    pendingCount,
+    browse,
+    local,
+    focus,
+    copies,
+    history,
+  } = state;
+  const {
+    error,
+    failedCleanSetupKey,
+    working,
+    fresh,
+    reread,
+    perform,
+    setWorking,
+    setOutcome,
+    setFailure,
+    refreshAfterProviderInstall,
+    refreshAfterDraftApply,
+    setProviderDraftApplying,
+  } = inventoryState;
+  const [draft, setDraft, olderDraft, updateOlder] = draftStorage;
+  const {
+    browseSelected,
+    selectBrowse,
+    browserBusy,
+    setBrowserBusy,
+    setDraftReview,
+    recipeBusy,
+    setRecipeBusy,
+  } = browse;
+  const { setLocalReview, addFile, alive, cancelLocalReview } = local;
+  const { setupHeading, focusDisplacedCleanSetupError } = focus;
+  const { copyId, copyName, setCopyName } = copies;
+  const { historyEpoch, setHistoryEpoch } = history;
+  const { setups, selected, heldUpdates, onOtherBuild, blocked } = setup!;
+  const { locked, materializing, browsing, changing, providerLocked } = describeModSetupInventory({
+    view,
+    setup: setup!,
+    busy,
+    working,
+    fresh,
+    browserBusy,
+    recipeBusy,
+    sources,
+    browseSelected,
+    applicableReview,
+  });
+  const { cleanSetupKey, staleDefault } = modSetupBuildStatus(view, setup!);
+  const nativeMessage = nativeListMessage(t, view.live);
   return (
-    <section aria-labelledby={headingId} className="mod-workspace grid min-w-0 gap-3" inert={busy}>
-      <h3
-        ref={setupHeading}
-        id={headingId}
-        tabIndex={-1}
-        className="scroll-mt-2 text-base font-semibold"
-      >
-        {t("mods.heading")}
-      </h3>
-      <p className="text-sm text-pc-muted-foreground">{t("mods.intro")}</p>
-      {upstreamMods}
-      <ModSetupFeedback
-        error={failedCleanSetupKey ? undefined : error}
-        fresh={fresh}
-        working={working}
-        outcome={outcome}
-        reread={reread}
-      />
+    <>
       {failedCleanSetupKey && failedCleanSetupKey !== cleanSetupKey && (
         <Notice
           ref={focusDisplacedCleanSetupError}
@@ -453,149 +738,49 @@ function BoundModSetupsControl({
               </div>
             </Notice>
           )}
-          {selected &&
-            view.live?.revision != null &&
-            view.live.revision < selected.profile.current_revision && (
-              <Notice intent="warning">
-                <div data-slot="notice-body">
-                  <p>{t("mods.recovery.pending")}</p>
-                  <Button
-                    variant="outline"
-                    disabled={changing}
-                    onClick={() =>
-                      void perform(
-                        () => desktopApi.useModSetup(portId, selected.profile.id, generation),
-                        t("mods.recovery.finished"),
-                      )
-                    }
-                  >
-                    {t("mods.recovery.finish", { name: selected.profile.display_name })}
-                  </Button>
-                </div>
-              </Notice>
-            )}
-          {selected && (
-            <div className="mod-workspace-bar flex flex-wrap items-center gap-2">
-              <div role="group" aria-label={t("mods.heading")} className="mod-workspace-views">
-                {sources.length > 0 && (
-                  <Button
-                    variant={browsing ? "selected" : "ghost"}
-                    aria-pressed={browsing}
-                    onClick={() => selectBrowse(true)}
-                  >
-                    {t("mods.workspace.browse")}
-                  </Button>
-                )}
+          {selected && materializing && (
+            <Notice intent="warning">
+              <div data-slot="notice-body">
+                <p>{t("mods.recovery.pending")}</p>
                 <Button
-                  variant={!browsing ? "selected" : "ghost"}
-                  aria-pressed={!browsing}
-                  onClick={() => selectBrowse(false)}
-                >
-                  {t("mods.workspace.installedCount", {
-                    count: view.applied_package_count ?? selected.revision.packages?.length ?? 0,
-                  })}
-                </Button>
-              </div>
-              <div className="mod-setup-select max-w-full min-w-0">
-                <ChoiceSelect
-                  inline
-                  label={t("mods.workspace.setup")}
-                  value={selected.profile.id}
-                  disabled={changing || blocked}
-                  options={setups
-                    .filter(
-                      (entry) =>
-                        setupRuntimeAvailable(entry) || entry.profile.id === selected.profile.id,
-                    )
-                    .map((entry) => ({
-                      value: entry.profile.id,
-                      label: entry.profile.display_name,
-                    }))}
-                  onChange={(next) => {
-                    const entry = setups.find(({ profile }) => profile.id === next);
-                    if (!entry) return;
+                  variant="outline"
+                  disabled={changing}
+                  onClick={() =>
                     void perform(
-                      () => desktopApi.useModSetup(portId, next, generation),
-                      t("mods.outcome.using", { name: entry.profile.display_name }),
-                    );
-                  }}
-                />
-              </div>
-            </div>
-          )}
-          <details hidden={browsing || browserBusy}>
-            <summary className="cursor-pointer text-sm">{t("mods.setups")}</summary>
-            <ul aria-label={t("mods.setups")} className="mt-2 grid list-none gap-2 p-0">
-              {setups.map((entry) => (
-                <SetupRow
-                  key={entry.profile.id}
-                  entry={entry}
-                  inUse={entry.profile.id === selected?.profile.id}
-                  disabled={changing || blocked}
-                  onUse={() =>
-                    void perform(
-                      () => desktopApi.useModSetup(portId, entry.profile.id, generation),
-                      t("mods.outcome.using", { name: entry.profile.display_name }),
+                      () => desktopApi.useModSetup(portId, selected.profile.id, generation),
+                      t("mods.recovery.finished"),
                     )
                   }
-                />
-              ))}
-            </ul>
-          </details>
-          {selected && olderDraft && (
-            <Notice intent="warning">
-              <div data-slot="notice-body" className="grid gap-2">
-                <p>{t("mods.workspace.olderDraft", { revision: olderDraft.base })}</p>
-                <ul className="list-disc ps-5">
-                  {olderDraft.selections.additions.map((item) => (
-                    <li key={JSON.stringify([item.provider, item.project])}>
-                      <bdi>{item.name}</bdi>
-                    </li>
-                  ))}
-                  {olderDraft.selections.packages.map((item) => (
-                    <li key={item.native_id}>
-                      <bdi>{item.native_id}</bdi>
-                    </li>
-                  ))}
-                  {olderDraft.selections.localFiles?.map(({ review }) => (
-                    <li key={review.plan_sha256}>
-                      <bdi>{review.native_id}</bdi>
-                    </li>
-                  ))}
-                  {olderDraft.selections.order && <li>{t("mods.workspace.pendingOrder")}</li>}
-                </ul>
-                <ActionRow>
-                  {recoverable.length > 0 && (
-                    <Button
-                      variant="outline"
-                      disabled={
-                        changing ||
-                        draft.additions.length + recoverable.length + localFiles.length > 16
-                      }
-                      onClick={() => {
-                        const saved = setDraft((current) => ({
-                          ...current,
-                          additions: [...current.additions, ...recoverable],
-                        }));
-                        if (!saved) return;
-                        updateOlder({
-                          ...olderDraft.selections,
-                          additions: olderDraft.selections.additions.filter(
-                            (entry) => !recoverable.includes(entry),
-                          ),
-                        });
-                      }}
-                    >
-                      {t("mods.workspace.recoverAdditions")}
-                    </Button>
-                  )}
-                  <Button variant="ghost" disabled={changing} onClick={() => updateOlder()}>
-                    {t("mods.workspace.discardOlder")}
-                  </Button>
-                </ActionRow>
+                >
+                  {t("mods.recovery.finish", { name: selected.profile.display_name })}
+                </Button>
               </div>
             </Notice>
           )}
+          <ModSetupChooser
+            selected={selected}
+            setups={setups}
+            sources={sources}
+            browsing={browsing}
+            browserBusy={browserBusy}
+            view={view}
+            changing={changing}
+            blocked={blocked}
+            selectBrowse={selectBrowse}
+            perform={perform}
+            portId={portId}
+            generation={generation}
+          />
+          <OlderModDraftNotice
+            selected={selected}
+            olderDraft={olderDraft}
+            recoverable={recoverable}
+            changing={changing}
+            draft={draft}
+            localFiles={localFiles}
+            setDraft={setDraft}
+            updateOlder={updateOlder}
+          />
           {selected && (
             <ModProviderBrowser
               portId={portId}
@@ -605,25 +790,30 @@ function BoundModSetupsControl({
               active={active && !busy}
               browsing={browsing}
               onBrowse={() => selectBrowse(true)}
+              onShowInstalled={() => selectBrowse(false)}
+              // A receipt means these changes are already committed and awaiting
+              // readback, so "nothing has been applied" would not be true.
+              onDiscard={
+                draft.receipt
+                  ? undefined
+                  : () => {
+                      setDraft(emptyModDraft);
+                      setupHeading.current?.focus();
+                    }
+              }
               onBusyChange={setBrowserBusy}
+              onReviewChange={setDraftReview}
               draft={draft}
               localFiles={localFiles}
               undoLocal={undoLocal}
               setDraft={setDraft}
-              disabled={
-                busy ||
-                working ||
-                !fresh ||
-                blocked ||
-                materializing ||
-                recipeBusy ||
-                Boolean(applicableReview)
-              }
+              disabled={providerLocked}
               updates={{
                 policy: selected.profile.intent?.update_policy ?? "review_updates",
                 automaticChecks: (view.last_automatic_checks ?? []).filter(
                   (check) => check.profile_id === selected.profile.id,
                 ),
+                automaticChecksIncomplete: view.last_automatic_checks_incomplete ?? false,
                 setPolicy: (policy) =>
                   void perform(
                     () =>
@@ -636,7 +826,7 @@ function BoundModSetupsControl({
                     t("mods.updates.policySaved"),
                   ),
               }}
-              onInstalled={refreshAfterProviderInstall}
+              onInstalled={refreshAfterDraftApply}
               onRefresh={reread}
               onApplying={setProviderDraftApplying}
               reviewFromPlay={reviewFromPlay}
@@ -644,234 +834,41 @@ function BoundModSetupsControl({
             />
           )}
           {selected && (
-            <section
-              aria-label={t("mods.modsIn", { name: selected.profile.display_name })}
-              className={browsing || browserBusy ? "hidden" : "grid gap-2"}
-            >
-              <h4 className="text-sm font-semibold">
-                <Trans
-                  t={t}
-                  i18nKey="mods.modsInHeading"
-                  components={{ name: <bdi>{selected.profile.display_name}</bdi> }}
-                />
-              </h4>
-              {!selected.profile.is_default &&
-                selected.originals.map((original) => (
-                  <ModSetupOriginalControl
-                    key={JSON.stringify([
-                      selected.profile.id,
-                      selected.profile.current_revision,
-                      original.binding.requirement_id,
-                    ])}
-                    target={{
-                      portId,
-                      generation,
-                      profileId: selected.profile.id,
-                      expectedRevision: selected.profile.current_revision,
-                      requirementId: original.binding.requirement_id,
-                    }}
-                    original={original}
-                    disabled={changing}
-                    perform={perform}
-                    setWorking={setWorking}
-                    focusReturn={setupHeading}
-                  />
-                ))}
-              <ModSetupPackages
-                key={selected.profile.id}
-                selected={selected}
-                draft={draft}
-                localFiles={localFiles}
-                orderSupported={
-                  view.later_mods_take_priority ||
-                  Boolean(
-                    selected.revision.loader &&
-                    selected.revision.orderings?.some((item) => item.domain === "asset-override"),
-                  )
-                }
-                disabled={changing || blocked}
-                queueEdit={(native_id, enabled) =>
-                  setDraft((current) => changeModEdit(current, [native_id], enabled))
-                }
-                setOrder={(order) => setDraft((current) => ({ ...current, order }))}
-              />
-              {selected.profile.current_revision > 1 && (
-                <ModSetupRecovery
-                  key={JSON.stringify([
-                    "recovery",
-                    selected.profile.id,
-                    selected.profile.current_revision,
-                    historyEpoch,
-                  ])}
-                  portId={portId}
-                  profileId={selected.profile.id}
-                  currentRevision={selected.profile.current_revision}
-                  generation={generation}
-                  locked={changing}
-                  blocked={blocked}
-                  perform={perform}
-                  pendingCount={pendingCount}
-                  onRestored={() => {
-                    setDraft(emptyModDraft);
-                  }}
-                />
-              )}
-              {selected.profile.current_revision > 1 && (
-                <ModSetupRuntimeRetirement
-                  key={JSON.stringify([selected.profile.id, selected.profile.current_revision])}
-                  portId={portId}
-                  profileId={selected.profile.id}
-                  generation={generation}
-                  locked={changing}
-                  onRetired={() => setHistoryEpoch((epoch) => epoch + 1)}
-                />
-              )}
-              <p className="text-sm text-pc-muted-foreground">
-                {view.later_mods_take_priority ? t("mods.laterPriority") : t("mods.loadOrder")}
-              </p>
-              <ActionRow>
-                <Button
-                  ref={addFile}
-                  variant="outline"
-                  disabled={changing || blocked}
-                  onClick={() =>
-                    void reviewSelectedModPackage({
-                      portId,
-                      generation,
-                      packageTypes: view.package_types,
-                      selected,
-                      alive,
-                      setWorking,
-                      setFailure,
-                      setOutcome,
-                      setLocalReview,
-                    })
-                  }
-                >
-                  {t("mods.add")}
-                </Button>
-              </ActionRow>
-              {applicableReview && (
-                <LocalModPackageReview
-                  review={applicableReview.review}
-                  locked={locked || blocked}
-                  add={() => {
-                    if (localFiles.length + draft.additions.length >= 16) {
-                      setFailure({ text: t("mods.workspace.draftLimit") });
-                      return;
-                    }
-                    const { path, review } = applicableReview;
-                    const {
-                      native_id,
-                      profile_id,
-                      expected_revision,
-                      plan_sha256,
-                      sha256,
-                      needs_code_permission,
-                    } = review;
-                    setDraft((current) => ({
-                      ...current,
-                      localFiles: [
-                        ...(current.localFiles ?? []).filter(
-                          (entry) => entry.review.native_id !== native_id,
-                        ),
-                        {
-                          path,
-                          review: {
-                            native_id,
-                            profile_id,
-                            expected_revision,
-                            plan_sha256,
-                            sha256,
-                            needs_code_permission,
-                          },
-                        },
-                      ],
-                    }));
-                    setLocalReview(undefined);
-                    setupHeading.current?.focus();
-                  }}
-                  cancel={() => {
-                    restoreAddFileFocus.current = true;
-                    setLocalReview(undefined);
-                  }}
-                />
-              )}
-              {onOtherBuild && (
-                <Notice intent="info">
-                  <div data-slot="notice-body">
-                    <p>{t("mods.otherBuild")}</p>
-                  </div>
-                </Notice>
-              )}
-              {cleanSetupKey && (
-                <CreateCleanModSetup
-                  key={cleanSetupKey}
-                  runtime={selected.revision.build.artifact.asset_name}
-                  locked={locked}
-                  working={working}
-                  error={failedCleanSetupKey === cleanSetupKey ? error : undefined}
-                  onDismiss={() => {
-                    if (failedCleanSetupKey === cleanSetupKey) setFailure(undefined);
-                  }}
-                  create={(name) =>
-                    perform(
-                      () =>
-                        desktopApi.createCleanModSetup(
-                          portId,
-                          selected.profile.id,
-                          name,
-                          selected.profile.current_revision,
-                          generation,
-                        ),
-                      t("mods.clean.created", { name }),
-                      cleanSetupKey,
-                    )
-                  }
-                  onCreated={() => setupHeading.current?.focus()}
-                />
-              )}
-              <CopyModSetup
-                key={selected.revision.digest}
-                copyId={copyId}
-                copyName={copyName}
-                setCopyName={setCopyName}
-                locked={locked}
-                onOtherBuild={onOtherBuild}
-                canCopyProgress={view.progress_copy_supported ?? false}
-                copy={(name, currentBuild, copyProgress) => {
-                  const targetInstallId = currentBuild
-                    ? view.current_install_id
-                    : selected.revision.build.install_id;
-                  if (!targetInstallId) return Promise.resolve(false);
-                  const targetRevision = currentBuild
-                    ? view.inventory?.profiles.find((entry) => entry.profile.is_default)?.revision
-                    : selected.revision;
-                  return perform(
-                    () =>
-                      desktopApi.copyModSetup(
-                        portId,
-                        selected.profile.id,
-                        name,
-                        generation,
-                        currentBuild,
-                        copyProgress
-                          ? {
-                              source_revision_sha256: selected.revision.digest,
-                              target_install_id: targetInstallId,
-                              target_revision_sha256: targetRevision?.digest ?? "",
-                            }
-                          : undefined,
-                      ),
-                    copyProgress
-                      ? t("mods.outcome.copiedProgress", { name })
-                      : currentBuild
-                        ? t("mods.outcome.copiedCurrent", { name })
-                        : t("mods.outcome.copied", { name }),
-                  );
-                }}
-              />
-            </section>
+            <InstalledModSetup
+              view={view}
+              portId={portId}
+              generation={generation}
+              selected={selected}
+              browsing={browsing}
+              browserBusy={browserBusy}
+              changing={changing}
+              blocked={blocked}
+              perform={perform}
+              setWorking={setWorking}
+              setupHeading={setupHeading}
+              draft={draft}
+              localFiles={localFiles}
+              setDraft={setDraft}
+              pendingCount={pendingCount}
+              historyEpoch={historyEpoch}
+              setHistoryEpoch={setHistoryEpoch}
+              addFile={addFile}
+              alive={alive}
+              setFailure={setFailure}
+              setOutcome={setOutcome}
+              setLocalReview={setLocalReview}
+              applicableReview={applicableReview}
+              locked={locked}
+              cancelLocalReview={cancelLocalReview}
+              onOtherBuild={onOtherBuild}
+              cleanSetupKey={cleanSetupKey}
+              working={working}
+              failedCleanSetupKey={failedCleanSetupKey}
+              error={error}
+              copyId={copyId}
+              copyName={copyName}
+              setCopyName={setCopyName}
+            />
           )}
         </>
       )}
@@ -886,7 +883,633 @@ function BoundModSetupsControl({
           onImported={refreshAfterProviderInstall}
         />
       </div>
+    </>
+  );
+}
+
+type LocalReview = { path: string; review: OutputLocalModPackagePlan };
+type ModSetupInventory = ReturnType<typeof useModSetupInventory>;
+
+function ModSetupChooser({
+  selected,
+  setups,
+  sources,
+  browsing,
+  browserBusy,
+  view,
+  changing,
+  blocked,
+  selectBrowse,
+  perform,
+  portId,
+  generation,
+}: {
+  selected: ModSetupView | undefined;
+  setups: ModSetupView[];
+  sources: readonly string[];
+  browsing: boolean;
+  browserBusy: boolean;
+  view: ModSetupsView;
+  changing: boolean;
+  blocked: boolean;
+  selectBrowse: (browsing: boolean) => void;
+  perform: ModSetupInventory["perform"];
+  portId: string;
+  generation: number;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      {selected && (
+        <div className="mod-workspace-bar flex flex-wrap items-center gap-2">
+          <div role="group" aria-label={t("mods.heading")} className="mod-workspace-views">
+            {sources.length > 0 && (
+              <Button
+                variant={browsing ? "selected" : "ghost"}
+                aria-pressed={browsing}
+                onClick={() => selectBrowse(true)}
+              >
+                {t("mods.workspace.browse")}
+              </Button>
+            )}
+            <Button
+              variant={!browsing ? "selected" : "ghost"}
+              aria-pressed={!browsing}
+              onClick={() => selectBrowse(false)}
+            >
+              {t("mods.workspace.installedCount", {
+                count: view.applied_package_count ?? selected.revision.packages?.length ?? 0,
+              })}
+            </Button>
+          </div>
+          <div className="mod-setup-select max-w-full min-w-0">
+            <ChoiceSelect
+              inline
+              label={t("mods.workspace.setup")}
+              value={selected.profile.id}
+              disabled={changing || blocked}
+              options={setups
+                .filter(
+                  (entry) =>
+                    setupRuntimeAvailable(entry) || entry.profile.id === selected.profile.id,
+                )
+                .map((entry) => ({
+                  value: entry.profile.id,
+                  label: entry.profile.display_name,
+                }))}
+              onChange={(next) => {
+                const entry = setups.find(({ profile }) => profile.id === next);
+                if (!entry) return;
+                void perform(
+                  () => desktopApi.useModSetup(portId, next, generation),
+                  t("mods.outcome.using", { name: entry.profile.display_name }),
+                );
+              }}
+            />
+          </div>
+        </div>
+      )}
+      <details hidden={browsing || browserBusy}>
+        <summary className="cursor-pointer text-sm">{t("mods.setups")}</summary>
+        <ul aria-label={t("mods.setups")} className="mt-2 grid list-none gap-2 p-0">
+          {setups.map((entry) => (
+            <SetupRow
+              key={entry.profile.id}
+              entry={entry}
+              inUse={entry.profile.id === selected?.profile.id}
+              disabled={changing || blocked}
+              onUse={() =>
+                void perform(
+                  () => desktopApi.useModSetup(portId, entry.profile.id, generation),
+                  t("mods.outcome.using", { name: entry.profile.display_name }),
+                )
+              }
+            />
+          ))}
+        </ul>
+      </details>
+    </>
+  );
+}
+
+function OlderModDraftNotice({
+  selected,
+  olderDraft,
+  recoverable,
+  changing,
+  draft,
+  localFiles,
+  setDraft,
+  updateOlder,
+}: {
+  selected: ModSetupView | undefined;
+  olderDraft: ReturnType<typeof useModDraft>[2];
+  recoverable: ModDraft["additions"];
+  changing: boolean;
+  draft: ModDraft;
+  localFiles: LocalModSelection[];
+  setDraft: ReturnType<typeof useModDraft>[1];
+  updateOlder: ReturnType<typeof useModDraft>[3];
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      {selected && olderDraft && (
+        <Notice intent="warning">
+          <div data-slot="notice-body" className="grid gap-2">
+            <p>{t("mods.workspace.olderDraft", { revision: olderDraft.base })}</p>
+            <ul className="list-disc ps-5">
+              {olderDraft.selections.additions.map((item) => (
+                <li key={JSON.stringify([item.provider, item.project])}>
+                  <bdi>{item.name}</bdi>
+                </li>
+              ))}
+              {olderDraft.selections.packages.map((item) => (
+                <li key={item.native_id}>
+                  <bdi>{item.native_id}</bdi>
+                </li>
+              ))}
+              {olderDraft.selections.localFiles?.map(({ review }) => (
+                <li key={review.plan_sha256}>
+                  <bdi>{review.native_id}</bdi>
+                </li>
+              ))}
+              {olderDraft.selections.order && <li>{t("mods.workspace.pendingOrder")}</li>}
+            </ul>
+            <ActionRow>
+              {recoverable.length > 0 && (
+                <Button
+                  variant="outline"
+                  disabled={
+                    changing ||
+                    !draftHasRoom(draft.additions.length + localFiles.length, recoverable.length)
+                  }
+                  onClick={() => {
+                    const saved = setDraft((current) => ({
+                      ...current,
+                      additions: [...current.additions, ...recoverable],
+                    }));
+                    if (!saved) return;
+                    updateOlder({
+                      ...olderDraft.selections,
+                      additions: olderDraft.selections.additions.filter(
+                        (entry) => !recoverable.includes(entry),
+                      ),
+                    });
+                  }}
+                >
+                  {t("mods.workspace.recoverAdditions")}
+                </Button>
+              )}
+              <Button variant="ghost" disabled={changing} onClick={() => updateOlder()}>
+                {t("mods.workspace.discardOlder")}
+              </Button>
+            </ActionRow>
+          </div>
+        </Notice>
+      )}
+    </>
+  );
+}
+
+type InstalledModSetupProps = Pick<
+  ModSetupInventory,
+  | "perform"
+  | "setWorking"
+  | "setFailure"
+  | "setOutcome"
+  | "working"
+  | "failedCleanSetupKey"
+  | "error"
+> & {
+  portId: string;
+  generation: number;
+  view: ModSetupsView;
+  selected: ModSetupView;
+  browsing: boolean;
+  browserBusy: boolean;
+  changing: boolean;
+  blocked: boolean;
+  setupHeading: RefObject<HTMLHeadingElement | null>;
+  draft: ModDraft;
+  localFiles: LocalModSelection[];
+  setDraft: ReturnType<typeof useModDraft>[1];
+  pendingCount: number;
+  historyEpoch: number;
+  setHistoryEpoch: Dispatch<SetStateAction<number>>;
+  addFile: RefObject<HTMLButtonElement | null>;
+  alive: RefObject<boolean>;
+  setLocalReview: Dispatch<SetStateAction<LocalReview | undefined>>;
+  applicableReview: LocalReview | undefined;
+  locked: boolean;
+  cancelLocalReview: () => void;
+  onOtherBuild: boolean;
+  cleanSetupKey: string | undefined;
+  copyId: string;
+  copyName: string;
+  setCopyName: (name: string) => void;
+};
+
+function InstalledModSetup(props: InstalledModSetupProps) {
+  const { browsing, browserBusy, selected, onOtherBuild } = props;
+  const { t } = useAppTranslation("gameSettings");
+  const toolsHeading = useId();
+  return (
+    <section
+      aria-label={t("mods.modsIn", { name: selected.profile.display_name })}
+      className={browsing || browserBusy ? "hidden" : "grid gap-2"}
+    >
+      <h4 className="text-sm font-semibold">
+        <Trans
+          t={t}
+          i18nKey="mods.modsInHeading"
+          components={{ name: <bdi>{selected.profile.display_name}</bdi> }}
+        />
+      </h4>
+      <InstalledModRevisionControls {...props} />
+      {onOtherBuild && (
+        <Notice intent="info">
+          <div data-slot="notice-body">
+            <p>{t("mods.otherBuild")}</p>
+          </div>
+        </Notice>
+      )}
+      {/* Maintenance for this setup, grouped below the mods it changes. */}
+      <section aria-labelledby={toolsHeading} className="mod-setup-tools">
+        <h5 id={toolsHeading} className="mod-setup-tools-title">
+          {t("mods.workspace.setupTools")}
+        </h5>
+        <InstalledModPackagePicker {...props} />
+        <InstalledModHistoryControls {...props} />
+        <InstalledModSetupCopies {...props} />
+      </section>
     </section>
+  );
+}
+
+function InstalledModRevisionControls({
+  selected,
+  portId,
+  generation,
+  changing,
+  perform,
+  setWorking,
+  setupHeading,
+  draft,
+  localFiles,
+  view,
+  blocked,
+  setDraft,
+}: Pick<
+  InstalledModSetupProps,
+  | "selected"
+  | "portId"
+  | "generation"
+  | "changing"
+  | "perform"
+  | "setWorking"
+  | "setupHeading"
+  | "draft"
+  | "localFiles"
+  | "view"
+  | "blocked"
+  | "setDraft"
+>) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      {!selected.profile.is_default &&
+        selected.originals.map((original) => (
+          <ModSetupOriginalControl
+            key={JSON.stringify([
+              selected.profile.id,
+              selected.profile.current_revision,
+              original.binding.requirement_id,
+            ])}
+            target={{
+              portId,
+              generation,
+              profileId: selected.profile.id,
+              expectedRevision: selected.profile.current_revision,
+              requirementId: original.binding.requirement_id,
+            }}
+            original={original}
+            disabled={changing}
+            perform={perform}
+            setWorking={setWorking}
+            focusReturn={setupHeading}
+          />
+        ))}
+      <ModSetupPackages
+        key={selected.profile.id}
+        selected={selected}
+        draft={draft}
+        localFiles={localFiles}
+        orderSupported={
+          view.later_mods_take_priority ||
+          Boolean(
+            selected.revision.loader &&
+            selected.revision.orderings?.some((item) => item.domain === "asset-override"),
+          )
+        }
+        disabled={changing || blocked}
+        queueEdit={(native_id, enabled) =>
+          setDraft((current) => changeModEdit(current, [native_id], enabled))
+        }
+        setOrder={(order) => setDraft((current) => ({ ...current, order }))}
+      />
+      <p className="text-sm text-pc-muted-foreground">
+        {view.later_mods_take_priority ? t("mods.laterPriority") : t("mods.loadOrder")}
+      </p>
+    </>
+  );
+}
+
+/** Setup history and retained game versions for the selected setup. */
+function InstalledModHistoryControls({
+  selected,
+  portId,
+  generation,
+  changing,
+  perform,
+  blocked,
+  setDraft,
+  pendingCount,
+  historyEpoch,
+  setHistoryEpoch,
+}: Pick<
+  InstalledModSetupProps,
+  | "selected"
+  | "portId"
+  | "generation"
+  | "changing"
+  | "perform"
+  | "blocked"
+  | "setDraft"
+  | "pendingCount"
+  | "historyEpoch"
+  | "setHistoryEpoch"
+>) {
+  return (
+    <>
+      {selected.profile.current_revision > 1 && (
+        <ModSetupRecovery
+          key={JSON.stringify([
+            "recovery",
+            selected.profile.id,
+            selected.profile.current_revision,
+            historyEpoch,
+          ])}
+          portId={portId}
+          profileId={selected.profile.id}
+          currentRevision={selected.profile.current_revision}
+          generation={generation}
+          locked={changing}
+          blocked={blocked}
+          perform={perform}
+          pendingCount={pendingCount}
+          onRestored={() => {
+            setDraft(emptyModDraft);
+          }}
+        />
+      )}
+      {selected.profile.current_revision > 1 && (
+        <ModSetupRuntimeRetirement
+          key={JSON.stringify([selected.profile.id, selected.profile.current_revision])}
+          portId={portId}
+          profileId={selected.profile.id}
+          generation={generation}
+          locked={changing}
+          onRetired={() => setHistoryEpoch((epoch) => epoch + 1)}
+        />
+      )}
+    </>
+  );
+}
+
+function InstalledModPackagePicker({
+  addFile,
+  changing,
+  blocked,
+  portId,
+  generation,
+  view,
+  selected,
+  alive,
+  setWorking,
+  setFailure,
+  setOutcome,
+  setLocalReview,
+  applicableReview,
+  locked,
+  localFiles,
+  draft,
+  setDraft,
+  setupHeading,
+  cancelLocalReview,
+}: Pick<
+  InstalledModSetupProps,
+  | "addFile"
+  | "changing"
+  | "blocked"
+  | "portId"
+  | "generation"
+  | "view"
+  | "selected"
+  | "alive"
+  | "setWorking"
+  | "setFailure"
+  | "setOutcome"
+  | "setLocalReview"
+  | "applicableReview"
+  | "locked"
+  | "localFiles"
+  | "draft"
+  | "setDraft"
+  | "setupHeading"
+  | "cancelLocalReview"
+>) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      <ActionRow>
+        <Button
+          ref={addFile}
+          variant="outline"
+          disabled={changing || blocked}
+          onClick={() =>
+            void reviewSelectedModPackage({
+              portId,
+              generation,
+              packageTypes: view.package_types,
+              selected,
+              alive,
+              setWorking,
+              setFailure,
+              setOutcome,
+              setLocalReview,
+            })
+          }
+        >
+          {t("mods.add")}
+        </Button>
+      </ActionRow>
+      {applicableReview && (
+        <LocalModPackageReview
+          review={applicableReview.review}
+          locked={locked || blocked}
+          add={() => {
+            if (!draftHasRoom(localFiles.length + draft.additions.length)) {
+              setFailure({
+                text: t("mods.workspace.draftLimit", { limit: MOD_SETUP_CAPACITY }),
+              });
+              return;
+            }
+            const { path, review } = applicableReview;
+            const {
+              native_id,
+              profile_id,
+              expected_revision,
+              plan_sha256,
+              sha256,
+              needs_code_permission,
+            } = review;
+            setDraft((current) => ({
+              ...current,
+              localFiles: [
+                ...(current.localFiles ?? []).filter(
+                  (entry) => entry.review.native_id !== native_id,
+                ),
+                {
+                  path,
+                  review: {
+                    native_id,
+                    profile_id,
+                    expected_revision,
+                    plan_sha256,
+                    sha256,
+                    needs_code_permission,
+                  },
+                },
+              ],
+            }));
+            setLocalReview(undefined);
+            setupHeading.current?.focus();
+          }}
+          cancel={cancelLocalReview}
+        />
+      )}
+    </>
+  );
+}
+
+function InstalledModSetupCopies({
+  cleanSetupKey,
+  selected,
+  locked,
+  working,
+  failedCleanSetupKey,
+  error,
+  setFailure,
+  perform,
+  portId,
+  generation,
+  setupHeading,
+  copyId,
+  copyName,
+  setCopyName,
+  onOtherBuild,
+  view,
+}: Pick<
+  InstalledModSetupProps,
+  | "cleanSetupKey"
+  | "selected"
+  | "locked"
+  | "working"
+  | "failedCleanSetupKey"
+  | "error"
+  | "setFailure"
+  | "perform"
+  | "portId"
+  | "generation"
+  | "setupHeading"
+  | "copyId"
+  | "copyName"
+  | "setCopyName"
+  | "onOtherBuild"
+  | "view"
+>) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      {cleanSetupKey && (
+        <CreateCleanModSetup
+          key={cleanSetupKey}
+          runtime={selected.revision.build.artifact.asset_name}
+          locked={locked}
+          working={working}
+          error={failedCleanSetupKey === cleanSetupKey ? error : undefined}
+          onDismiss={() => {
+            if (failedCleanSetupKey === cleanSetupKey) setFailure(undefined);
+          }}
+          create={(name) =>
+            perform(
+              () =>
+                desktopApi.createCleanModSetup(
+                  portId,
+                  selected.profile.id,
+                  name,
+                  selected.profile.current_revision,
+                  generation,
+                ),
+              t("mods.clean.created", { name }),
+              cleanSetupKey,
+            )
+          }
+          onCreated={() => setupHeading.current?.focus()}
+        />
+      )}
+      <CopyModSetup
+        key={selected.revision.digest}
+        copyId={copyId}
+        copyName={copyName}
+        setCopyName={setCopyName}
+        locked={locked}
+        onOtherBuild={onOtherBuild}
+        canCopyProgress={view.progress_copy_supported ?? false}
+        copy={(name, currentBuild, copyProgress) => {
+          const targetInstallId = currentBuild
+            ? view.current_install_id
+            : selected.revision.build.install_id;
+          if (!targetInstallId) return Promise.resolve(false);
+          const targetRevision = currentBuild
+            ? view.inventory?.profiles.find((entry) => entry.profile.is_default)?.revision
+            : selected.revision;
+          return perform(
+            () =>
+              desktopApi.copyModSetup(
+                portId,
+                selected.profile.id,
+                name,
+                generation,
+                currentBuild,
+                copyProgress
+                  ? {
+                      source_revision_sha256: selected.revision.digest,
+                      target_install_id: targetInstallId,
+                      target_revision_sha256: targetRevision?.digest ?? "",
+                    }
+                  : undefined,
+              ),
+            copyProgress
+              ? t("mods.outcome.copiedProgress", { name })
+              : currentBuild
+                ? t("mods.outcome.copiedCurrent", { name })
+                : t("mods.outcome.copied", { name }),
+          );
+        }}
+      />
+    </>
   );
 }
 
@@ -1187,28 +1810,16 @@ function currentModSetup(view: ModSetupsView) {
 }
 
 /** Packages in the setup's priority order: the last one wins when two overlap. */
-function ModSetupPackages({
-  selected,
-  disabled,
-  draft,
-  localFiles,
-  queueEdit,
-  setOrder,
-  orderSupported,
-}: {
-  selected: ModSetupView;
-  disabled: boolean;
-  draft: ModDraft;
-  localFiles: LocalModSelection[];
-  queueEdit: (nativeId: string, value: boolean | null | undefined) => void;
-  setOrder: (order: string[] | null) => void;
-  orderSupported: boolean;
-}) {
-  const { t } = useAppTranslation("gameSettings");
-  const [choice, setChoice] = useState<{ nativeId: string; revision: number }>();
-  const [editOrder, setEditOrder] = useState(false);
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | "on" | "off" | "pending">("all");
+type ModPackageFilter = "all" | "on" | "off" | "pending";
+
+function browseModSetupPackages(
+  selected: ModSetupView,
+  draft: ModDraft,
+  localFiles: LocalModSelection[],
+  query: string,
+  filter: ModPackageFilter,
+  editOrder: boolean,
+) {
   const applied = inOverrideOrder(selected);
   const ordered = draft.order ? inOverrideOrder(selected, draft.order) : applied;
   const rank = new Map(applied.map((item, index) => [item.native_id, index]));
@@ -1237,6 +1848,52 @@ function ModSetupPackages({
         }
         return true;
       });
+  return {
+    applied,
+    ordered,
+    rank,
+    term,
+    providerAdditions,
+    localAdditions,
+    hasAdditions,
+    visibleAdditions,
+    visible,
+  };
+}
+
+function ModSetupPackages({
+  selected,
+  disabled,
+  draft,
+  localFiles,
+  queueEdit,
+  setOrder,
+  orderSupported,
+}: {
+  selected: ModSetupView;
+  disabled: boolean;
+  draft: ModDraft;
+  localFiles: LocalModSelection[];
+  queueEdit: (nativeId: string, value: boolean | null | undefined) => void;
+  setOrder: (order: string[] | null) => void;
+  orderSupported: boolean;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  const [choice, setChoice] = useState<{ nativeId: string; revision: number }>();
+  const [editOrder, setEditOrder] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<ModPackageFilter>("all");
+  const {
+    applied,
+    ordered,
+    rank,
+    term,
+    providerAdditions,
+    localAdditions,
+    hasAdditions,
+    visibleAdditions,
+    visible,
+  } = browseModSetupPackages(selected, draft, localFiles, query, filter, editOrder);
   const move = (index: number, step: number) => {
     const ids = ordered.map((item) => item.native_id);
     const target = index + step;
@@ -1249,7 +1906,7 @@ function ModSetupPackages({
   const removeButton = useRef<HTMLButtonElement>(null);
   return (
     <div ref={packageArea} tabIndex={-1}>
-      <ActionRow>
+      <ActionRow className="mod-package-tools">
         {!editOrder && (
           <Input
             type="search"
@@ -1279,15 +1936,20 @@ function ModSetupPackages({
           </Button>
         )}
       </ActionRow>
+      {editOrder && (
+        <p className="mod-package-hint" role="status">
+          {t("mods.workspace.editOrderHint")}
+        </p>
+      )}
       {visibleAdditions && (
-        <ul className="m-0 grid list-none gap-1 p-0">
+        <ul className="mod-package-list mod-package-additions m-0 grid list-none p-0 text-sm">
           {providerAdditions.map((item) => (
-            <li key={JSON.stringify([item.provider, item.project])}>
+            <li key={JSON.stringify([item.provider, item.project])} className="mod-package-row">
               <bdi>{item.name}</bdi> · {t("mods.workspace.pendingAddition")}
             </li>
           ))}
           {localAdditions.map(({ review }) => (
-            <li key={review.plan_sha256}>
+            <li key={review.plan_sha256} className="mod-package-row">
               <bdi>{review.native_id}</bdi> · {t("mods.workspace.pendingAddition")}
             </li>
           ))}
@@ -1301,36 +1963,92 @@ function ModSetupPackages({
         </p>
       ) : null}
       {visible.length > 0 && (
-        <ul className="m-0 grid list-none gap-1 p-0">
+        <ul className="mod-package-list m-0 grid list-none p-0">
           {visible.map((item, index) => {
             const pending = draft.packages.find((edit) => edit.native_id === item.native_id);
-            const moved = ordered.indexOf(item) !== rank.get(item.native_id);
+            const position = ordered.indexOf(item);
+            const moved = position !== rank.get(item.native_id);
             return (
-              <li key={item.native_id} className="grid gap-1">
+              <li key={item.native_id} className="mod-package-row grid gap-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="flex items-center gap-2 text-sm [overflow-wrap:anywhere]">
-                    <Checkbox
-                      checked={pending?.enabled ?? item.enabled}
-                      disabled={disabled || pending?.enabled === null || editOrder}
-                      onCheckedChange={(value) =>
-                        queueEdit(item.native_id, value === item.enabled ? undefined : value)
-                      }
-                    />
-                    {item.provider ? (
-                      <span>
-                        <Trans
-                          t={t}
-                          i18nKey="mods.fromProvider"
-                          components={{
-                            name: <bdi>{item.native_id}</bdi>,
-                            provider: <bdi>{item.provider.provider}</bdi>,
-                          }}
-                        />
-                      </span>
-                    ) : (
-                      <bdi>{item.native_id}</bdi>
-                    )}
-                  </label>
+                  {orderSupported && (
+                    <span className="mod-package-order" aria-hidden="true">
+                      {String(position + 1).padStart(2, "0")}
+                    </span>
+                  )}
+                  <div className="mod-package-main">
+                    <label className="mod-package-name flex items-center gap-3 text-sm [overflow-wrap:anywhere]">
+                      <Switch
+                        checked={pending?.enabled ?? item.enabled}
+                        disabled={disabled || pending?.enabled === null || editOrder}
+                        onCheckedChange={(value) =>
+                          queueEdit(item.native_id, value === item.enabled ? undefined : value)
+                        }
+                      />
+                      {item.provider ? (
+                        <span>
+                          <Trans
+                            t={t}
+                            i18nKey="mods.fromProvider"
+                            components={{
+                              name: <bdi>{item.native_id}</bdi>,
+                              provider: <bdi>{item.provider.provider}</bdi>,
+                            }}
+                          />
+                        </span>
+                      ) : (
+                        <bdi>{item.native_id}</bdi>
+                      )}
+                    </label>
+                    <span className="mod-package-facts">
+                      {item.native_version && <bdi>{item.native_version}</bdi>}
+                      {item.native_version && " · "}
+                      {formatBytes(item.size)}
+                    </span>
+                    <details className="mod-package-details">
+                      <summary data-focusable>
+                        {t("mods.packageDetails.summary", { name: item.native_id })}
+                      </summary>
+                      <dl>
+                        {orderSupported && (
+                          <div>
+                            <dt>{t("mods.packageDetails.position")}</dt>
+                            <dd>
+                              {t("mods.packageDetails.positionValue", {
+                                position: position + 1,
+                                total: ordered.length,
+                              })}
+                            </dd>
+                          </div>
+                        )}
+                        <div>
+                          <dt>{t("mods.packageDetails.source")}</dt>
+                          <dd>
+                            {item.provider ? (
+                              <Trans
+                                t={t}
+                                i18nKey="mods.packageDetails.sourceProvider"
+                                components={{
+                                  provider: <bdi>{item.provider.provider}</bdi>,
+                                  project: <bdi>{item.provider.project}</bdi>,
+                                }}
+                              />
+                            ) : (
+                              t("mods.packageDetails.sourceLocal")
+                            )}
+                          </dd>
+                        </div>
+                        {(item.requires?.length ?? 0) > 0 && (
+                          <div>
+                            <dt>{t("mods.packageDetails.requires")}</dt>
+                            <dd>
+                              <bdi>{item.requires!.join(", ")}</bdi>
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </details>
+                  </div>
                   {pending && (
                     <span role="status">
                       {t(

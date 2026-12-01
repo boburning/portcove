@@ -52,7 +52,25 @@
       "evidence_urls": [
         "https://github.com/Cytlan/openbgi/blob/40b144a03e15f159cadc957387e6f94bce8de65f/README.md#running"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "diamic-days-windows",
+          "title": "Diamic Days (Windows PC)",
+          "system": "windows",
+          "evidence_urls": [
+            "https://www.lumpofsugar.co.jp/product/dd/",
+            "https://github.com/Cytlan/openbgi/blob/40b144a03e15f159cadc957387e6f94bce8de65f/README.md#running"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 413854,
+      "cover_id": 592710,
+      "image_id": "cocpc6",
+      "image_sha256": "06a27693260fca871fd342327d3bb1fd6d459e826c94258a555a961e58deb34f",
+      "game_slug": "diamic-days",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

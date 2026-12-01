@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "warcraft-ii-battle-net-edition-tidewater",
+    "project_url": "https://github.com/nlwstein/tidewater",
+    "name": "Warcraft II: Battle.net Edition / Tidewater",
+    "summary": "A from-scratch Rust reimplementation of the Warcraft II: Battle.net Edition engine (with Beyond the Dark Portal) that runs on your own copy of the game. Campaigns, custom games and LAN play on Windows, macOS, Linux, iOS and Android. No game data included.",
+    "issue_number": 5589,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "warcraft-ii-battle-net-edition",
+      "evidence_urls": [
+        "https://github.com/nlwstein/tidewater",
+        "https://github.com/nlwstein/tidewater/blob/d759f5586e87f07aa13b7b18b1d42649786dc030/README.md#L3-L9"
+      ],
+      "source_editions": [
+        {
+          "id": "warcraft-ii-battle-net-edition-pc",
+          "title": "Warcraft II: Battle.net Edition (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/nlwstein/tidewater/blob/d759f5586e87f07aa13b7b18b1d42649786dc030/README.md#L3-L9"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Warcraft II: Battle.net Edition"
+  }
+}

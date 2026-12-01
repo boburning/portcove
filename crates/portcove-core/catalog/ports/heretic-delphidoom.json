@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "heretic-delphidoom",
+    "project_url": "https://github.com/jval1972/DelphiDoom",
+    "name": "Heretic / DelphiDoom (jval1972)",
+    "summary": "Source port of Doom, Heretic, Hexen and Strife developed in Delphi",
+    "issue_number": 7332,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "heretic",
+      "evidence_urls": ["https://github.com/jval1972/DelphiDoom"],
+      "source_editions": []
+    },
+    "original_game_title": "Heretic",
+    "artwork": {
+      "game_id": 6362,
+      "cover_id": 76355,
+      "image_id": "co1mwz",
+      "image_sha256": "2e4af7089e82b680fb16c4f894c8c3ac09ccb469d296fd7322c2b0d67921fc04",
+      "game_slug": "heretic",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/readme.txt#L3"
+    ]
+  }
+}

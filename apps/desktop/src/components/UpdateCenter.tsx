@@ -50,10 +50,16 @@ import type {
   UpdateCheck,
   UpdateCheckOutcome,
 } from "../types";
+import { useAppTranslation } from "../localization";
 import { EmptyState, Icon } from "./ui";
 import { Button } from "./ui/button";
 import { useEffect, useId, useRef, useState } from "react";
-import type { SignInOffer, UpdateBatchRead } from "../features/port-updates/use-update-center";
+import type {
+  AutomaticUpdateRead,
+  SignInOffer,
+  UpdateBatchRead,
+} from "../features/port-updates/use-update-center";
+import { Checkbox } from "./ui/checkbox";
 import type { ActivitySettingsTarget } from "../features/app-shell/focus-settings-target";
 import {
   presentPortAction,
@@ -82,11 +88,12 @@ const activityTones: Record<string, { indicator: string; status: string }> = {
     status: "text-pc-warning-foreground",
   },
 };
-type UpdateTone = "available" | "current" | "failed" | "muted" | "staged";
+type UpdateTone = "available" | "current" | "failed" | "info" | "muted" | "staged";
 const updateStateTones: Record<UpdateTone, string> = {
   available: "bg-pc-warning-subtle text-pc-warning-foreground",
   current: "bg-pc-success-subtle text-pc-success-foreground",
   failed: "bg-pc-danger-subtle text-pc-danger-foreground",
+  info: "bg-[var(--color-interactive-subtle)] text-pc-interactive-foreground",
   muted: "bg-[var(--color-bg-subtle-hover)] text-[var(--color-text-secondary)]",
   staged: "bg-[var(--color-interactive-subtle)] text-pc-interactive-foreground",
 };
@@ -118,6 +125,8 @@ function useUpdateCenter({
   activityFeed,
   outcomes,
   batchRead,
+  automaticRead,
+  onAutomaticChecksChange,
   busy,
   checkAll,
   signInOffer,
@@ -169,6 +178,8 @@ function useUpdateCenter({
   activityFeed?: ActivityFeed | undefined;
   outcomes: UpdateCheckOutcome[];
   batchRead?: UpdateBatchRead;
+  automaticRead?: AutomaticUpdateRead | undefined;
+  onAutomaticChecksChange?: ((enabled: boolean) => Promise<unknown>) | undefined;
   busy?: string | undefined;
   checkAll: () => void | Promise<void>;
   signInOffer?: SignInOffer | undefined;
@@ -260,8 +271,20 @@ function useUpdateCenter({
     0,
     ...installed.map((port) => savedByPort.get(port.id)?.checked_at ?? 0),
   );
-  const failed = outcomes.filter((outcome) => !outcome.ok).length;
-  const failedInstalled = installed.filter((port) => byPort.get(port.id)?.ok === false).length;
+  // A deferred outcome was not checked: a provider request limit stopped it. Its update
+  // state is unknown, not failed, and Core resumes it first on the next check.
+  const failed = outcomes.filter((outcome) => !outcome.ok && !outcome.deferred).length;
+  const failedInstalled = installed.filter((port) => {
+    const outcome = byPort.get(port.id);
+    return outcome?.ok === false && !outcome.deferred;
+  }).length;
+  const deferredInstalled = installed
+    .map((port) => byPort.get(port.id))
+    .filter((outcome) => outcome?.ok === false && outcome.deferred);
+  const deferredResets = deferredInstalled
+    .map((outcome) => outcome?.deferred)
+    .filter((deferral) => typeof deferral?.resets_at === "number")
+    .sort((left, right) => (right?.resets_at ?? 0) - (left?.resets_at ?? 0))[0];
   const staged = installed.filter((port) => statuses.get(port.id)?.staged).length;
   const renderStatistics = () => (
     <div className="update-stats grid grid-cols-4">
@@ -297,6 +320,8 @@ function useUpdateCenter({
     activities,
     activityFeed,
     batchRead,
+    automaticRead,
+    onAutomaticChecksChange,
     busy,
     checkAll,
     signInOffer,
@@ -340,6 +365,8 @@ function useUpdateCenter({
     complete,
     failed,
     failedInstalled,
+    deferredInstalled: deferredInstalled.length,
+    deferredResets,
     latestSavedCheck,
     renderStatistics,
   };
@@ -380,6 +407,12 @@ function renderUpdateCheckToolbar(model: ReturnType<typeof useUpdateCenter>) {
             {model.checked.length} of {model.installed.length} installed{" "}
             {model.installed.length === 1 ? "port" : "ports"}.
             {!model.complete && " Unchecked or failed ports may still have updates."}
+            {model.deferredInstalled > 0 && (
+              <>
+                {" "}
+                <DeferralSummary count={model.deferredInstalled} deferral={model.deferredResets} />
+              </>
+            )}
             {model.latestSavedCheck > 0 &&
               ` Latest saved check: ${formatActivityTime(model.latestSavedCheck)}.`}
           </p>
@@ -404,6 +437,79 @@ function renderUpdateCheckToolbar(model: ReturnType<typeof useUpdateCenter>) {
         onDismissSignInOffer={model.onDismissSignInOffer}
         onReviewGithub={model.onReviewGithub}
       />
+      {model.automaticRead && model.installed.length > 0 && (
+        <AutomaticCheckSetting
+          read={model.automaticRead}
+          latestSavedCheck={model.latestSavedCheck}
+          nowSeconds={model.nowSeconds}
+          onChange={model.onAutomaticChecksChange}
+        />
+      )}
+    </div>
+  );
+}
+
+/** A saved check older than this is shown as out of date. */
+const staleCheckSeconds = 24 * 60 * 60;
+
+function AutomaticCheckSetting({
+  read,
+  latestSavedCheck,
+  nowSeconds,
+  onChange,
+}: {
+  read: AutomaticUpdateRead;
+  latestSavedCheck: number;
+  nowSeconds: number;
+  onChange?: ((enabled: boolean) => Promise<unknown>) | undefined;
+}) {
+  const id = useId();
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const stale = latestSavedCheck > 0 && nowSeconds - latestSavedCheck > staleCheckSeconds;
+  const explanation =
+    read.enabled === undefined && read.choiceUnavailable
+      ? "Portcove couldn’t read this setting. Your installed ports can still be checked with the button above."
+      : read.enabled === false
+        ? "Portcove checks only when you choose. Nothing is downloaded or installed automatically."
+        : read.checking
+          ? "Checking installed ports in the background…"
+          : read.failed
+            ? "The last background check could not run. Earlier results stay shown, and Portcove tries again later."
+            : read.unfinished > 0
+              ? "Some installed ports were not checked in the background. Earlier results stay shown, and Portcove tries again later."
+              : stale
+                ? "Saved results are more than a day old. Portcove checks again in the background while it is open and online."
+                : "Portcove checks installed ports in the background while it is open. It never downloads or installs an update without you.";
+  return (
+    <div className="basis-full text-xs leading-[var(--leading-comfortable)] text-pc-muted-foreground">
+      <label htmlFor={id} className="flex items-start gap-2">
+        <Checkbox
+          data-focusable
+          className="mt-0.5"
+          id={id}
+          aria-labelledby={`${id}-label`}
+          aria-describedby={`${id}-description`}
+          checked={read.enabled ?? false}
+          disabled={read.enabled === undefined || saving || !onChange}
+          onCheckedChange={(checked) => {
+            if (!onChange) return;
+            setSaving(true);
+            setFailed(false);
+            void onChange(checked)
+              .catch(() => setFailed(true))
+              .finally(() => setSaving(false));
+          }}
+        />
+        <span className="grid gap-0.5">
+          <span id={`${id}-label`} className="font-bold text-pc-foreground">
+            Check installed ports for updates automatically
+          </span>
+          <span id={`${id}-description`} role="status">
+            {failed ? "Your choice could not be saved. Try again." : explanation}
+          </span>
+        </span>
+      </label>
     </div>
   );
 }
@@ -553,7 +659,67 @@ function renderInstalledUpdateDetails({ model, port, status, outcome }: Installe
   );
 }
 
+/** The reset sentence for a deferral: reported, estimated by Portcove, or unknown. */
+type UpdateCheckDeferral = NonNullable<UpdateCheckOutcome["deferred"]>;
+
+function DeferralReset({ deferral }: { deferral?: UpdateCheckDeferral | null | undefined }) {
+  const { t } = useAppTranslation("gameUpdates");
+  if (typeof deferral?.resets_at !== "number") return t("deferral.resetUnknown");
+  const time = formatActivityTime(deferral.resets_at);
+  return deferral.reset_reported
+    ? t("deferral.resets", { time })
+    : t("deferral.resetsEstimated", { time });
+}
+
+function DeferralSummary({
+  count,
+  deferral,
+}: {
+  count: number;
+  deferral?: UpdateCheckDeferral | null | undefined;
+}) {
+  const { t } = useAppTranslation("gameUpdates");
+  return (
+    <>
+      {t("deferral.summary", { count })} <DeferralReset deferral={deferral} />
+    </>
+  );
+}
+
+/**
+ * A deferred check is unknown, never a failure: a muted note, with the provider's
+ * refusal kept only inside the technical details.
+ */
+function DeferredRowNote({
+  port,
+  outcome,
+  failure,
+}: Pick<InstalledUpdateRowContext, "port" | "outcome" | "failure">) {
+  const { t } = useAppTranslation("gameUpdates");
+  return (
+    <section
+      aria-label={t("deferral.rowLabel", { port: port.name })}
+      data-update-check-deferred={port.id}
+      className="col-span-full min-w-0 rounded-pc-md border border-pc-border px-3 py-2 text-xs break-words text-pc-muted-foreground"
+    >
+      <p>
+        {t("deferral.rowNote")} <DeferralReset deferral={outcome?.deferred} />
+      </p>
+      {failure && outcome?.error && (
+        <FailureDetails
+          key={JSON.stringify({ code: outcome.error.code, presentation: failure })}
+          presentation={failure}
+          code={outcome.error.code}
+          showMutationSummary={false}
+        />
+      )}
+    </section>
+  );
+}
+
 function renderInstalledUpdateFailure({ port, outcome, failure }: InstalledUpdateRowContext) {
+  if (outcome && !outcome.ok && outcome.deferred)
+    return <DeferredRowNote port={port} outcome={outcome} failure={failure} />;
   return (
     outcome?.error && (
       <section
@@ -577,6 +743,39 @@ function renderInstalledUpdateFailure({ port, outcome, failure }: InstalledUpdat
 
 type UpdateCenterModel = ReturnType<typeof useUpdateCenter>;
 
+/**
+ * An update check a provider request limit stopped (including a list a limit cut
+ * short) learned nothing about the game: it is not checked, never a failure that
+ * needs attention. Core leaves it out of the attention ids for the same reason.
+ */
+function uncheckedReason(activity: ActivityRecord) {
+  return activity.operation === "check_update" &&
+    activity.status === "failed" &&
+    activity.failure?.presentation.presentation_key === "provider_rate_limited"
+    ? "Not checked: request limit"
+    : undefined;
+}
+
+/**
+ * A check whose provider list stopped for another reason stays a visible problem
+ * (it may keep happening), named the same in its row and in the activity history.
+ */
+const checkIncompleteLabel = "Check incomplete";
+
+function isIncompleteCheck(presentationKey: string | undefined) {
+  return presentationKey === "inventory_incomplete";
+}
+
+/** A failed activity that needs attention, or one with a recorded failure. */
+function needsActivityAttention(activity: ActivityRecord, nowSeconds: number) {
+  if (uncheckedReason(activity)) return false;
+  return (
+    ["running", "unfinished", "failed", "unknown"].includes(
+      activityPresentationState(activity, nowSeconds),
+    ) || Boolean(activity.failure)
+  );
+}
+
 function countActivityTasks(model: UpdateCenterModel) {
   const feed = model.activityFeed;
   return new Set([
@@ -584,12 +783,7 @@ function countActivityTasks(model: UpdateCenterModel) {
     ...(feed?.attention_required_activity_ids ?? []),
     ...(feed?.recovery_required_activity_ids ?? []),
     ...model.activities
-      .filter(
-        (activity) =>
-          ["running", "unfinished", "failed", "unknown"].includes(
-            activityPresentationState(activity, model.nowSeconds),
-          ) || Boolean(activity.failure),
-      )
+      .filter((activity) => needsActivityAttention(activity, model.nowSeconds))
       .map((activity) => activity.id),
   ]).size;
 }
@@ -728,6 +922,9 @@ function GameUpdatesContent({ model }: { model: UpdateCenterModel }) {
                     <small className="mt-1 block text-xs text-[var(--color-text-secondary)]">
                       Registered user-prepared runtime
                     </small>
+                    <ExternalUpstreamNotice
+                      release={model.statuses.get(port.id)?.external_upstream_release}
+                    />
                   </div>
                   <div className="update-versions grid min-w-0 grid-cols-2 gap-3.5 max-[65rem]:grid-cols-1 max-[65rem]:gap-2">
                     <div className="update-version min-w-0">
@@ -740,9 +937,15 @@ function GameUpdatesContent({ model }: { model: UpdateCenterModel }) {
                     </div>
                   </div>
                   <span className="external-update-action grid justify-items-end gap-3">
-                    <span className={`${updateStateClass} ${updateStateTones.muted}`}>
-                      Updated externally
-                    </span>
+                    {model.statuses.get(port.id)?.external_upstream_release ? (
+                      <span className={`${updateStateClass} ${updateStateTones.info}`}>
+                        Newer upstream release
+                      </span>
+                    ) : (
+                      <span className={`${updateStateClass} ${updateStateTones.muted}`}>
+                        Updated externally
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-2 text-xs font-medium text-pc-interactive-foreground">
                       View game <Icon glyph={ArrowRight} size="sm" />
                     </span>
@@ -757,9 +960,52 @@ function GameUpdatesContent({ model }: { model: UpdateCenterModel }) {
   );
 }
 
+/**
+ * What the signed shared observation shows upstream published after an
+ * externally owned copy. Informational: Portcove never replaces that copy.
+ */
+function ExternalUpstreamNotice({
+  release,
+}: {
+  release?: PortStatus["external_upstream_release"] | undefined;
+}) {
+  if (!release) return null;
+  const published = formatReleaseDate(Date.parse(release.published_at));
+  // Portcove can't see updates made outside it, so both forms stay conditional.
+  const text =
+    release.basis.kind === "set_up_release"
+      ? `${release.version} was released upstream on ${published}, after the ${release.basis.tag} you set up. If you haven't updated this copy yet, update it yourself; Portcove doesn't replace it.`
+      : `${release.version} was released upstream on ${published}, after you added this copy on ${formatReleaseDate(release.basis.registered_at * 1000)}. If you haven't updated it yet, update it yourself; Portcove doesn't replace it.`;
+  return (
+    <small className="mt-1 block text-xs [overflow-wrap:anywhere] text-[var(--color-text-secondary)]">
+      {text}
+    </small>
+  );
+}
+
 function UpdateCenterView(model: UpdateCenterModel) {
   const countId = useId();
+  const tabList = useRef<HTMLDivElement>(null);
   const counts = activitySectionCounts(model);
+  useEffect(() => {
+    const list = tabList.current;
+    if (!list) return;
+    const observer = new ResizeObserver(() => {
+      if (list.scrollWidth <= list.clientWidth) return;
+      const selected = list.querySelector('[role="tab"][aria-selected="true"]');
+      if (!selected) return;
+      const visible = list.getBoundingClientRect();
+      const tab = selected.getBoundingClientRect();
+      const clearance = Number.parseFloat(getComputedStyle(list).paddingInlineStart);
+      if (tab.left < visible.left + clearance) {
+        list.scrollBy(tab.left - visible.left - clearance, 0);
+      } else if (tab.right > visible.right - clearance) {
+        list.scrollBy(tab.right - visible.right + clearance, 0);
+      }
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [model.selectedSection]);
   return (
     <Tabs.Root
       render={<section className="update-center" data-activity-section={model.selectedSection} />}
@@ -770,7 +1016,7 @@ function UpdateCenterView(model: UpdateCenterModel) {
         model.onSectionChange?.(value);
       }}
     >
-      <Tabs.List aria-label="Activity sections" className="activity-tabs">
+      <Tabs.List ref={tabList} aria-label="Activity sections" className="activity-tabs">
         {(
           [
             ["tasks", "Tasks"],
@@ -785,7 +1031,7 @@ function UpdateCenterView(model: UpdateCenterModel) {
             aria-describedby={`${countId}-${value}`}
             render={<Button variant="ghost" className="activity-tab" />}
           >
-            {label}
+            <span className="activity-tab-label">{label}</span>
             <span
               className="activity-tab-count"
               aria-hidden="true"
@@ -981,7 +1227,16 @@ function UpdateBatchNotice({ read }: { read?: UpdateBatchRead | undefined }) {
 }
 
 function releaseLabel(check?: UpdateCheck | null, outcome?: UpdateCheckOutcome) {
-  if (!check) return outcome ? (outcome.ok ? "Unavailable" : "Check failed") : "Not checked";
+  if (!check)
+    return outcome
+      ? outcome.ok
+        ? "Unavailable"
+        : outcome.deferred
+          ? "Not checked"
+          : isIncompleteCheck(outcome.error?.presentation.presentation_key)
+            ? checkIncompleteLabel
+            : "Check failed"
+      : "Not checked";
   const runtimeOnly =
     check.update_available &&
     check.installed_artifact?.sha256 === check.release.asset.sha256 &&
@@ -1041,10 +1296,7 @@ function ActivityHistory({
   ]);
   const inTasks = (activity: ActivityRecord) =>
     protectedIds.has(activity.id) ||
-    ["running", "unfinished", "failed", "unknown"].includes(
-      activityPresentationState(activity, nowSeconds),
-    ) ||
-    Boolean(activity.failure) ||
+    needsActivityAttention(activity, nowSeconds) ||
     activity.id === reviewedActivityId ||
     activity.id === focusedActivityId;
   const visibleInMode = (activity: ActivityRecord) =>
@@ -1475,6 +1727,10 @@ function operationLabel(operation: ActivityOperation) {
   return Object.hasOwn(labels, operation) ? labels[operation] : "Activity";
 }
 
+function formatReleaseDate(milliseconds: number) {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(milliseconds);
+}
+
 function formatActivityTime(timestamp: number) {
   return new Date(timestamp * 1000).toLocaleString(undefined, {
     month: "short",
@@ -1494,7 +1750,26 @@ const terminalActivityPresentations: ReadonlyMap<
 ]);
 
 function activityPresentation(activity: ActivityRecord, nowSeconds: number) {
+  const unchecked = uncheckedReason(activity);
+  if (unchecked)
+    return {
+      state: "not-checked",
+      label: unchecked,
+      icon: CircleMinus,
+      time: `Started ${formatActivityTime(activity.started_at)}`,
+    };
   const state = activityPresentationState(activity, nowSeconds);
+  if (
+    state === "failed" &&
+    activity.operation === "check_update" &&
+    isIncompleteCheck(activity.failure?.presentation.presentation_key)
+  )
+    return {
+      state: "failed",
+      label: checkIncompleteLabel,
+      icon: AlertTriangle,
+      time: `Started ${formatActivityTime(activity.started_at)}`,
+    };
   if (state !== "running" && state !== "unfinished") {
     const presentation = terminalActivityPresentations.get(state) ?? {
       state: "unknown",
@@ -1569,37 +1844,50 @@ function updateState(
   savedCheck?: UpdateCheck,
   earlier = false,
 ): { label: string; tone: UpdateTone } {
-  if (!outcome) {
-    if (status.staged) return { label: "Update saved for later", tone: "staged" };
-    if (status.acquisition)
+  if (outcome && !outcome.ok) {
+    if (outcome.deferred)
       return {
-        label: gameUpdateAcquisitionLabel(status.acquisition.phase),
-        tone: status.acquisition.phase === "attention_required" ? "failed" : "muted",
+        label: earlier ? "Not checked at last check: request limit" : "Not checked: request limit",
+        tone: "muted",
       };
-    if (savedCheck?.update_available)
-      return { label: "Update available at last check", tone: "available" };
-    if (savedCheck) return { label: "No update found at last check", tone: "current" };
-    return { label: "Not checked", tone: "muted" };
-  }
-  if (!outcome.ok)
+    if (isIncompleteCheck(outcome.error?.presentation.presentation_key))
+      return {
+        label: earlier ? `Earlier: ${checkIncompleteLabel.toLowerCase()}` : checkIncompleteLabel,
+        tone: "failed",
+      };
     return { label: earlier ? "Earlier check failed" : "Check failed", tone: "failed" };
+  }
   if (status.staged) return { label: "Update saved for later", tone: "staged" };
   if (status.acquisition)
     return {
       label: gameUpdateAcquisitionLabel(status.acquisition.phase),
       tone: status.acquisition.phase === "attention_required" ? "failed" : "muted",
     };
-  if (!outcome.result)
-    return {
-      label: earlier ? "Earlier check result unavailable" : "Check result unavailable",
-      tone: "muted",
-    };
-  if (outcome.result.update_available)
-    return {
-      label: earlier ? "Update available at last check" : "Update available",
-      tone: "available",
-    };
-  return { label: "No update found at last check", tone: "current" };
+  return updateCheckResultState(outcome, savedCheck, earlier);
+}
+
+function updateCheckResultState(
+  outcome: UpdateCheckOutcome | undefined,
+  savedCheck: UpdateCheck | undefined,
+  earlier: boolean,
+): { label: string; tone: UpdateTone } {
+  if (outcome) {
+    if (!outcome.result)
+      return {
+        label: earlier ? "Earlier check result unavailable" : "Check result unavailable",
+        tone: "muted",
+      };
+    if (outcome.result.update_available)
+      return {
+        label: earlier ? "Update available at last check" : "Update available",
+        tone: "available",
+      };
+    return { label: "No update found at last check", tone: "current" };
+  }
+  if (savedCheck?.update_available)
+    return { label: "Update available at last check", tone: "available" };
+  if (savedCheck) return { label: "No update found at last check", tone: "current" };
+  return { label: "Not checked", tone: "muted" };
 }
 
 function focusActivityRow(id: string, claim: () => boolean = () => true) {

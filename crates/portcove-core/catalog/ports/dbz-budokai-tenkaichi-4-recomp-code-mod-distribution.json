@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dbz-budokai-tenkaichi-4-recomp-code-mod-distribution",
+    "project_url": "https://github.com/recomp-code/dbz-bt4-recomp",
+    "name": "Dragon Ball Z: Budokai Tenkaichi 4 (Team BT4 mod) / recomp-code maintained distribution",
+    "summary": "DBZ Budokai Tenkaichi 4 (BT3 mod) static recompilation with PS2Recomp: native macOS (PCSX2 GS) and browser. No game files: bring your own disc.",
+    "issue_number": 4391,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "dragon-ball-z-budokai-tenkaichi-4",
+      "evidence_urls": [
+        "https://github.com/recomp-code/dbz-bt4-recomp",
+        "https://github.com/recomp-code/dbz-bt4-recomp/blob/67cb8a1450e390b0ac8429185a3e0b38dc3a4e1c/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "dragon-ball-z-budokai-tenkaichi-4-playstation-2-team-bt4-beta-14-rev-2-slus-219-78",
+          "title": "Dragon Ball Z: Budokai Tenkaichi 4 (Team BT4 mod Beta 14 Rev. 2, PlayStation 2, SLUS-219.78)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/recomp-code/dbz-bt4-recomp/blob/67cb8a1450e390b0ac8429185a3e0b38dc3a4e1c/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Dragon Ball Z: Budokai Tenkaichi 4",
+    "artwork": {
+      "game_id": 191296,
+      "cover_id": 241513,
+      "image_id": "co56cp",
+      "image_sha256": "b4db97da4412b9aa34e084132c2b6a010e4d61ad972412f3aaa37a8b655cc8e9",
+      "game_slug": "dragon-ball-z-budokai-tenkaichi-4",
+      "match_kind": "underlying-game"
+    }
+  }
+}

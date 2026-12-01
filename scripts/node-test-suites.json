@@ -250,6 +250,14 @@
       ]
     },
     {
+      "file": "scripts/catalog-literal-launch-publication.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3507],
+        ["release-check", 4307]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
       "file": "scripts/n64-original-publication.test.mts",
       "memberships": [
         ["catalog-full-2", 3550],
@@ -266,10 +274,90 @@
       "ordinary_families": ["release-contract-tests"]
     },
     {
+      "file": "scripts/listing-compact-activation-rehearsal.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3504],
+        ["release-check", 4304]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-released-reader.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3505],
+        ["release-check", 4305]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/github-release-attestation.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3506],
+        ["release-check", 4306]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
       "file": "scripts/catalog-publish.test.mts",
       "memberships": [
         ["catalog-full-2", 3502],
         ["release-check", 4302]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-definition-requirements.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3510],
+        ["release-check", 4310]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/listing-artwork-checkpoint.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3511],
+        ["release-check", 4311]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-cover-replacement-review.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3512],
+        ["release-check", 4312]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-body-window.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3508],
+        ["release-check", 4308]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/pages-site.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3513],
+        ["release-check", 4313]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/pages-publishing-pause.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3514],
+        ["release-check", 4314]
+      ],
+      "ordinary_families": ["release-contract-tests"]
+    },
+    {
+      "file": "scripts/catalog-readback-depth.test.mts",
+      "memberships": [
+        ["catalog-full-2", 3509],
+        ["release-check", 4309]
       ],
       "ordinary_families": ["release-contract-tests"]
     },
@@ -290,14 +378,6 @@
       "ordinary_families": ["application-release-contract-tests"]
     },
     {
-      "file": "scripts/application-release-budget.test.mts",
-      "memberships": [
-        ["catalog-full-3", 400],
-        ["release-check", 50200]
-      ],
-      "ordinary_families": ["application-release-contract-tests"]
-    },
-    {
       "file": "scripts/application-release-context.test.mts",
       "memberships": [
         ["catalog-full-3", 500],
@@ -310,14 +390,6 @@
       "memberships": [
         ["catalog-full-3", 600],
         ["release-check", 50400]
-      ],
-      "ordinary_families": ["application-release-contract-tests"]
-    },
-    {
-      "file": "scripts/application-release-native.test.mts",
-      "memberships": [
-        ["catalog-full-3", 700],
-        ["release-check", 50500]
       ],
       "ordinary_families": ["application-release-contract-tests"]
     },
@@ -511,10 +583,38 @@
       ]
     },
     {
+      "file": "scripts/catalog-generated-registration.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8926],
+        ["repository-tools-2", 3926]
+      ]
+    },
+    {
+      "file": "scripts/listing-facts-batch.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8927],
+        ["repository-tools-2", 3927]
+      ]
+    },
+    {
       "file": "scripts/maintenance-program-view.test.mts",
       "memberships": [
         ["catalog-full-2", 8924],
         ["repository-tools-2", 3924]
+      ]
+    },
+    {
+      "file": "scripts/restriction-recheck.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8925],
+        ["repository-tools-2", 3925]
+      ]
+    },
+    {
+      "file": "scripts/held-release-review.test.mts",
+      "memberships": [
+        ["catalog-full-2", 8928],
+        ["repository-tools-2", 3928]
       ]
     },
     {
@@ -583,6 +683,62 @@
       "ordinary_families": ["upstream-health-contract-tests"]
     },
     {
+      "file": "scripts/mod-ecosystems.test.mts",
+      "memberships": [
+        ["catalog-full", 1208],
+        ["repository-tools", 422]
+      ],
+      "ordinary_families": ["catalog-authoring-contract-tests"]
+    },
+    {
+      "file": "scripts/mod-support-statements.test.mts",
+      "memberships": [
+        ["catalog-full", 1484],
+        ["repository-tools", 553]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/quiver-mod-sources.test.mts",
+      "memberships": [
+        ["catalog-full", 1207],
+        ["repository-tools", 421]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/gamebanana-port-sections.test.mts",
+      "memberships": [
+        ["catalog-full", 1206],
+        ["repository-tools", 420]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/requalification-targets.test.mts",
+      "memberships": [
+        ["catalog-full", 1485],
+        ["repository-tools", 554]
+      ],
+      "ordinary_families": ["catalog-contract-tests"]
+    },
+    {
+      "file": "scripts/repository-popularity.test.mts",
+      "memberships": [
+        ["catalog-full", 1483],
+        ["repository-tools", 552]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
+      "file": "scripts/readme-mod-sources.test.mts",
+      "memberships": [
+        ["catalog-full", 1205],
+        ["repository-tools", 419]
+      ],
+      "ordinary_families": ["upstream-health-contract-tests"]
+    },
+    {
       "file": "scripts/public-catalog.test.mts",
       "memberships": [
         ["catalog-full", 550],
@@ -632,7 +788,8 @@
       "memberships": [
         ["catalog-full-2", 5200],
         ["repository-tools-2", 800]
-      ]
+      ],
+      "ordinary_families": ["restriction-register-tests"]
     },
     {
       "file": "scripts/check-fallow-report.test.mts",
@@ -1344,6 +1501,20 @@
       ]
     },
     {
+      "file": "scripts/discovery-source-parsers.test.mts",
+      "memberships": [
+        ["catalog-full", 1001],
+        ["roadmap-check", 1001]
+      ]
+    },
+    {
+      "file": "scripts/discovery-distribution-parsers.test.mts",
+      "memberships": [
+        ["catalog-full", 1002],
+        ["roadmap-check", 1002]
+      ]
+    },
+    {
       "file": "scripts/fallow-scope.test.mts",
       "memberships": [
         ["catalog-full-2", 8700],
@@ -1549,6 +1720,13 @@
       ]
     },
     {
+      "file": "scripts/maintenance-digest-delivery.test.mts",
+      "memberships": [
+        ["catalog-full", 60],
+        ["repository-tools", 60]
+      ]
+    },
+    {
       "file": "scripts/maintenance-inventory.test.mts",
       "memberships": [
         ["catalog-full", 1271],
@@ -1576,6 +1754,7 @@
             "a finding on a port with deferred targets is visible from the latest scan's gap",
             "published maintenance report reads retained pending-to-eligible history once per candidate",
             "partial CDN windows leave prior good observations intact in the maintenance store",
+            "scheduled media health retains current facts through a provider outage and unchanged replay",
             "upstream observations record coverage, quiet recurrence, attention and failed reads",
             "hosted intake records requests, quiet recurrence, attention, gaps and failed reads",
             "handoffs plan once, stay quiet, clear and abandon only after complete runs, and refuse stale fences",
@@ -1583,7 +1762,8 @@
             "migration 0003 binds existing state and handoff plans follow the applicable assessment",
             "Core per-target route offering is stored per port, reported and fails alone",
             "typed reconsiderations follow complete owner reads, stay quiet and keep episodes",
-            "a selective run reuses unchanged Core results without re-verifying them"
+            "a selective run reuses unchanged Core results without re-verifying them",
+            "in dep-info mode a selective run reuses by scoped key, an unchanged read leaves its binding alone, and an older run cannot rebind"
           ],
           "skip_reason_prefix": "PostgreSQL server prerequisite unavailable"
         }
@@ -1632,6 +1812,13 @@
       ]
     },
     {
+      "file": "scripts/maintenance-assessment-scope.test.mts",
+      "memberships": [
+        ["catalog-full", 1482],
+        ["repository-tools", 551]
+      ]
+    },
+    {
       "file": "scripts/maintenance-universe.test.mts",
       "memberships": [
         ["catalog-full", 1276],
@@ -1656,10 +1843,54 @@
             "ordinary maintenance report and history page preserve the full restored timeline",
             "maintenance store guards history and survives an independent PostgreSQL restore",
             "a receipt-only login can verify migrations and reserve handoffs through its explicit SQL role",
+            "revision-fenced discovery admission fits where its conservative default does not",
             "an interrupted maintenance migration leaves no partial schema and resumes cleanly",
+            "a completed charge leaves the ledger once the provider counter has settled past it",
             "shared admissions fence concurrent callers and retain crash charges",
+            "retains captured transfer evidence when the admission ledger update fails",
+            "recovery retries reserve and settle real ledger attempts without retrying uncertain transfers",
+            "recovery caps row-delta metadata against measured remaining response bytes",
+            "a pre-0011 portable backup restores and migrates normalized discovery hints",
             "recovery reconstruction reuses history and restores current state and sequences",
             "cutover admissions share their finite allowance across purposes"
+          ],
+          "skip_reason_prefix": "PostgreSQL server prerequisite unavailable"
+        }
+      ]
+    },
+    {
+      "file": "scripts/discovery-admission-receipt.test.mts",
+      "memberships": [
+        ["catalog-full", 1282],
+        ["repository-tools", 418]
+      ]
+    },
+    {
+      "file": "scripts/discovery-worker.test.mts",
+      "memberships": [
+        ["catalog-full", 1279],
+        ["repository-tools", 414]
+      ],
+      "platform_skips": [
+        {
+          "platform": ["linux", "darwin"],
+          "owner": "catalog-full",
+          "category": "prerequisite",
+          "prerequisite": "Non-root PostgreSQL 16+ server binaries (initdb, pg_ctl) for disposable clusters",
+          "reason": "The integration proof needs real PostgreSQL clusters; a skipped observation is not execution.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full on ubuntu-latest",
+          "cases": [
+            "fenced discovery leases refuse stale writers, resume committed state and deduplicate replays",
+            "watch evidence changes open new episodes and unchanged evidence stays quiet",
+            "a restored store starts discovery collection inactive and refuses pre-restore leases",
+            "local lead state imports once with its recorded strength",
+            "a local runner reads the shared store's leads without a lease and keeps its research",
+            "stored collector state is not capped at a fixed size",
+            "stored lead records round-trip through PostgreSQL and unchanged rows are not rewritten",
+            "local seed hydration continues beyond its index page and reconciles the tail",
+            "the status export reports an unmigrated store instead of failing",
+            "the store omits state only for the exact revision, generation and definition a caller holds",
+            "status reconciliation distinguishes retained repository evidence from research signals"
           ],
           "skip_reason_prefix": "PostgreSQL server prerequisite unavailable"
         }
@@ -1946,6 +2177,13 @@
       "memberships": [
         ["catalog-full-2", 6351],
         ["repository-tools-2", 2351]
+      ]
+    },
+    {
+      "file": "scripts/entry-module-cycles.test.mts",
+      "memberships": [
+        ["catalog-full-2", 4901],
+        ["repository-tools-2", 501]
       ]
     },
     {
@@ -4189,10 +4427,38 @@
       ]
     },
     {
+      "file": "scripts/hosted-discovery-intake-entry.test.mts",
+      "memberships": [
+        ["catalog-full-2", 9692],
+        ["roadmap-check", 192]
+      ],
+      "platform_skips": [
+        {
+          "platform": ["linux", "darwin"],
+          "owner": "catalog-full-2",
+          "category": "prerequisite",
+          "prerequisite": "Non-root PostgreSQL 16+ server binaries (initdb, pg_ctl) for disposable clusters",
+          "reason": "The scheduled receipt pass needs a real migrated PostgreSQL store; a skipped observation is not execution.",
+          "intended_route": ".github/workflows/ci.yml; complete Node suite catalog-full-2 on ubuntu-latest",
+          "cases": [
+            "scheduled receipt CLI records a passed receipt against a migrated local store where admission is bypassed"
+          ],
+          "skip_reason_prefix": "PostgreSQL server prerequisite unavailable"
+        }
+      ]
+    },
+    {
       "file": "scripts/hosted-discovery-intake.test.mts",
       "memberships": [
         ["catalog-full-2", 9690],
         ["roadmap-check", 190]
+      ]
+    },
+    {
+      "file": "scripts/hosted-discovery-receipt-wire.test.mts",
+      "memberships": [
+        ["catalog-full-2", 9693],
+        ["roadmap-check", 193]
       ]
     },
     {
@@ -4906,6 +5172,7 @@
           "reason": "The original platform guard is retained; execute every declared case on its maintained platform route.",
           "intended_route": ".github/workflows/ci.yml; complete Node suite native-tools",
           "cases": [
+            "Windows acquisition fixture waits for the marker in its assigned library",
             "Windows owned probe explicit mode works in empty isolated cwd and preserves the legacy mode route"
           ],
           "suite": "owned Windows probe fixture"

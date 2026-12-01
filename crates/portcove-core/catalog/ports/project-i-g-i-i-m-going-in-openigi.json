@@ -47,7 +47,25 @@
       "format_version": 1,
       "id": "project-i-g-i-im-going-in",
       "evidence_urls": ["https://github.com/OpenIGI/OpenIGI/blob/v0.6.9-beta.4/README.md#playing"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "project-i-g-i-im-going-in-pc-retail",
+          "title": "Project I.G.I. (PC retail installation)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L5-L13",
+            "https://github.com/OpenIGI/OpenIGI/blob/32d08e9985a86dd5987e6f58fc3ee8507a769276/README.md#L83-L94"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 3201,
+      "cover_id": 122638,
+      "image_id": "co2mmm",
+      "image_sha256": "29bb65c01352c52184a550825d608b43bfe030693aea28afdd738401d11485f4",
+      "game_slug": "project-i-dot-g-i-dot-im-going-in",
+      "match_kind": "underlying-game"
     }
   }
 }

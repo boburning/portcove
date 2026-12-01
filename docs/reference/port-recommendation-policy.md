@@ -19,12 +19,32 @@ capability requirements and optional catalog source-profile IDs. Without an
 explicit source context, Core uses this library's registrations. A supplied source
 context is labelled hypothetical, not newly verified. Source matching, current
 library readiness, operation eligibility and gameplay evidence remain separate.
-The default `unqualified-host` environment cannot inherit another device's
-observations. Selecting an environment explicitly is not hardware qualification.
+Selecting an environment explicitly is not hardware qualification.
+
+Applicability follows the kind of fact (policy `balanced-v2`). Performance is
+device-specific: it applies only when the request names the environment it was
+observed in, so the default `unqualified-host` environment never inherits another
+device's performance. Gameplay, stability, controls, setup, maintenance and
+capability facts describe the exact release, artifact, source and route on their
+platform, so an observation recorded on one device of that platform applies on
+any device, including the default. Every other identity must still match; a
+different release, artifact, platform, source profile or route stays historical.
+Ratings from several devices are not summed: the strongest applies, and
+disagreeing ratings remain conflicting. Stability is deliberately platform-level:
+a crash or save failure recorded on one device is a regression for every device
+of that platform until an applicable observed gameplay fix resolves it, and that
+fix, from any device, resolves it everywhere. Capabilities (including controller
+and display features) are also platform-level; contradictory capability reports
+from different devices are unknown, never satisfied. A failure or regression without a stated
+dimension applies platform-wide, so failures reach at least as far as the
+successes they would cancel. `balanced-v1` required an exact environment match for
+every fact; a report labelled with the old version is refused as unsupported.
 
 Optional `presentation.recommendation` format 1 holds attributable observations,
 not a per-port numeric ranking. Each record binds game, edition, independent port,
-offered release, exact artifact, platform, environment, source profile and route.
+offered release, exact artifact, platform, environment, source profile and route;
+the environment names where it was observed, and applicability follows the rules
+above.
 Named outcomes map to the six rubrics below; the same accepted facts generate
 scores and explanations. Unknown/not-applicable are explicit outcomes. Provenance
 must use bounded public HTTPS URLs without credentials or query strings. No
@@ -65,7 +85,10 @@ percentage, popularity metric or automatic gameplay inference is involved.
 These are bounded rubrics, not claims of universal completeness. A rating of five
 covers only its recorded scope. An old, quiet but working project receives no
 blanket activity or age penalty. Stars, download totals, commit counts, repository
-size, language and recompilation technique are not inputs.
+size, language and recompilation technique are not inputs. Delivered GitHub
+stars (`project_popularity`) are a separately labeled project-interest fact
+([project popularity](../UPSTREAM-OBSERVATIONS.md#project-popularity-github-stars))
+and never reach this assessment.
 
 ## Evidence strength
 
@@ -89,8 +112,9 @@ ratings use the strongest applicable evidence, never a report-count bonus.
 Contradictory ratings, or a rating versus not-applicable, remain conflicting and
 cannot support a default. Duplicate IDs carrying different facts are invalid.
 
-A correction must explicitly name the superseded IDs, match their exact scope and
-dimension, be strictly later, and have at least their evidence strength. Strict
+A correction must explicitly name the superseded IDs, match their scope (the
+environment too for performance) and dimension, be strictly later, and have at
+least their evidence strength. Strict
 time ordering rules out cycles. A new timestamp alone does not resolve a conflict;
 a release-note claim cannot supersede an observed gameplay failure.
 
@@ -103,12 +127,31 @@ by its unchanged weight. Unknown, conflicting and not-applicable dimensions keep
 their neutral contribution with zero strength. An entirely unknown result exposes
 no score, rather than displaying the neutral internal 50/100.
 
-A default additionally requires allowed existing Core operation eligibility,
-matching context/source, every explicit capability requirement satisfied, no
+A default additionally requires allowed existing Core operation eligibility
+(or a wait whose only cause is missing original files, below), matching context, every explicit capability requirement satisfied, no
 invalid/conflicting current evidence, no unresolved accepted critical regression,
-at least 650/1000 weighted coverage, and exact-scope observed gameplay and stability
+at least 650/1000 weighted coverage, and applicable observed gameplay and stability
 each rated at least three. Unknown requirements remain different from unsupported
-ones. Quality never overrides an integrity, permission, source or operation hold.
+ones. Missing original files condition advice rather than erase it.
+When Core's install check for a not-yet-installed port waits only for
+`missing_source`/`missing_bios`, its operation eligibility is
+`awaiting-original-files` and lists every declared, still-unregistered game and
+BIOS profile, so registering the first never hides a second requirement. Optional
+game sources are never listed. The candidate's assessment carries matching
+`requires-original-files` conditions and a recommended starting point reports
+`recommended_conditions`: "Suggested for this platform and edition; requires
+these original files." The report's `source_profile_labels` names each listed
+profile. Conditions never satisfy evidence, platform, environment, requirement
+or regression gates, and they never change Setup, Install, Update or Play: those
+keep their own waiting state and guards. Update and Play waits, a real hold, an
+unknown operation, an unreadable source inventory, or a wait with no declared
+unregistered profile still withhold a default. An explicit source context remains
+hypothetical: selected profiles are not listed as conditions, and a wait they
+would only hypothetically satisfy stays unknown rather than allowed. The
+`source-not-selected` reason remains readable for compatibility but is no longer
+produced; a candidate that previously had only that reason now reports its
+evidence gates instead, so `no-suitable-candidate` may become
+`insufficient-evidence`. Quality never overrides an integrity, permission, source or operation hold.
 
 Among otherwise eligible options, a two-level gameplay or stability advantage
 with no disadvantage in the other playing dimension excludes the materially worse
@@ -136,7 +179,8 @@ observation time. Correction ambiguity uses the same evaluation-time cutoff.
 The shared query retains that union in a bounded extension of the existing host
 preference store; the pure engine performs no IO. A failure persists across omission from the latest
 collection, elapsed time and a new release/artifact for the same game, edition,
-implementation, platform, environment, source profile and route. This means an
+implementation, platform, source profile and route, and for the same environment
+only when the regression is a performance one. This means an
 unresolved regression prevents a default; it does not assert that every later
 artifact is proven broken or create an executable hold.
 
@@ -172,12 +216,27 @@ Historical queries cannot overwrite newer release memory. Compare-and-swap slot
 updates and committed readback prevent concurrent refreshes from replacing an
 unseen newer observation.
 
-The existing atomic host-preference writer retains at most 64 release slots and
-128 accepted failures/corrections per library, within its existing aggregate size
-limit. Capacity, unknown versions or corrupt history withhold recommendations;
-they never evict critical failures into apparent success or block game operations.
-Old host-preference readers preserve unknown extension fields. This changes no
-Library database, installed contract or executable-trust authority.
+Release slots and accepted failures/corrections live in an indexed SQLite file
+(`<preferences file>.recommendations.sqlite3`) beside the host preferences, keyed by library,
+release slot, and accepted record digest with a per-game index. There is no
+per-library count cap; each row is bounded at 256 KiB and refused, never
+truncated, above it. A comparison reads only its own (at most 64) release slots
+and its game's accepted failures/corrections, so the size of unrelated history,
+or a malformed row of another game, cannot withhold its guidance. Slot updates
+remain compare-and-swap inside one immediate transaction with committed readback.
+
+The legacy `recommendation_observations_by_library` JSON extension is imported
+by union whenever its content differs from the last imported digest, so a
+failure an older app accepted after an upgrade and downgrade is not lost; the
+extension is left unchanged for older readers. An unreadable or future legacy record is not
+marked imported and withholds history rather than being reset. A future store
+version also withholds history. Critical failures are never evicted to make
+room, and unavailable history never blocks game operations. This changes no
+Library database, installed contract or executable-trust authority. A
+comparison that carries metadata regressions or corrections opens one write
+transaction (and creates the store on first use). The evidence snapshot ID now
+covers only this game's accepted history, so it changes once on upgrade for
+unchanged inputs and no longer moves with other games' history.
 
 ## Followed projects and comparison interaction
 
@@ -197,6 +256,31 @@ remain in developer/CLI diagnostics, not universal best-port badges. Existing
 keyboard, focus and controller-navigation behavior remains the interaction path.
 Late responses from another project/context/library cannot replace the current
 comparison. Unsupported optional responses retain the ordinary comparison.
+
+## Portcove setup qualification
+
+Portcove's own reviewed lifecycle qualification is setup evidence without
+authored recommendation metadata. For each candidate, Core combines the
+`setup_coverage` of passed `automated_lifecycle` records on the same port,
+platform and artifact digest into one `setup-observed` Setup observation. Its
+source is the record's reviewed `portcove_qualification` immutable evidence URL.
+Install, verify and launch rate 3 (repeatable setup with limitations); with update
+and rollback, 4; with backup and restore, removal preservation and interrupted
+recovery as well, 5. Fewer steps supply nothing, and `method` prose never sets a
+level ([setup coverage](../CATALOG.md#qualification-setup-coverage)).
+
+This covers only Setup (15% weight), so it cannot by itself reach the coverage a
+default needs, and launch coverage never counts as gameplay or stability. A newer
+release or artifact inherits nothing: it needs its own qualification, and a
+candidate from another edition receives none. The cited source is the reviewed
+document of the record that supports the highest level on its own. Known failures
+recorded beside a passed lifecycle run are not setup evidence and do not lower
+this rating; they are not yet represented in recommendations at all.
+
+The derived observation's ID is `portcove-qualification:<port>:<artifact digest>`.
+Authored metadata must not use that prefix (a shared ID makes both records
+invalid); an authored setup rating that disagrees makes the dimension conflicting
+until it explicitly `supersedes` the derived ID.
 
 ## Bounded calibration and evidence scope
 

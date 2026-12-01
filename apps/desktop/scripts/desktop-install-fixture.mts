@@ -618,6 +618,99 @@ function createArtifactServer({
   return server;
 }
 
+function addGameSettingsFixture(ownedPortDefinition: FixturePort, revision: string | undefined) {
+  const release = ownedPortDefinition.release.direct["windows-x86-64"];
+  if (!release || !revision || !/^[a-f0-9]{40}$/.test(revision))
+    throw new Error("Game settings require a Windows fixture and an exact source revision");
+  ownedPortDefinition.persistent_paths = ["fixture-settings.json", "fixture-display.json"];
+  ownedPortDefinition.game_settings = {
+    format_version: 1,
+    releases: [
+      {
+        version: release.version,
+        platform: "windows-x86-64",
+        archive_sha256: release.sha256,
+        source_commit: revision,
+        evidence_urls: [`https://example.invalid/owned-settings-fixture/${revision}`],
+      },
+    ],
+    files: [
+      {
+        id: "audio",
+        path: "fixture-settings.json",
+        format: "json",
+        maximum_bytes: 4096,
+        settings: [
+          {
+            id: "master-volume",
+            label: "Master volume",
+            key: ["master"],
+            value: { kind: "integer", minimum: 0, maximum: 100, step: 1, default: 100 },
+          },
+          {
+            id: "music-volume",
+            label: "Music volume",
+            key: ["music"],
+            value: { kind: "integer", minimum: 0, maximum: 100, step: 1, default: 100 },
+          },
+        ],
+      },
+      {
+        id: "display",
+        path: "fixture-display.json",
+        format: "json",
+        maximum_bytes: 4096,
+        settings: [
+          {
+            id: "render-scale",
+            label: "Render scale",
+            key: ["scale"],
+            value: { kind: "integer", minimum: 50, maximum: 200, step: 5, default: 100 },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function preliminarySetupFixture(
+  baseCatalog: FixtureCatalog,
+  owned: FixturePort,
+  revision: string | undefined,
+) {
+  const original = baseCatalog.ports.find((item) => item.id === "opengoal-jak1");
+  const originalContract = baseCatalog.source_catalog.contracts.find(
+    (item) => item.port_id === original?.id && item.role === "game",
+  );
+  if (!original || !originalContract)
+    throw new Error("Preliminary setup requires the maintained pinned-validator contract");
+  const definition: PreliminaryPort = {
+    ...structuredClone(original),
+    id: owned.id,
+    name: owned.name,
+    summary: "Inert preliminary-selection review fixture; no validation or preparation execution.",
+    release: owned.release,
+    platforms: owned.platforms,
+    automated_platforms: owned.platforms,
+    manually_verified_platforms: [],
+    executable_hints: owned.executable_hints,
+  };
+  baseCatalog.source_catalog.contracts = baseCatalog.source_catalog.contracts.filter(
+    (item) => item.port_id !== owned.id,
+  );
+  baseCatalog.source_catalog.contracts.push({
+    ...structuredClone(originalContract),
+    id: `${owned.id}-game`,
+    port_id: owned.id,
+    evidence_ids: [],
+    authority_ref: revision,
+    reviewed_at: "2026-10-13",
+    immutable_review_url: `https://github.com/boburning/portcove/blob/${revision}/apps/desktop/scripts/desktop-install-fixture.mts`,
+    evidence_gap: "Owned inert selection; no upstream validation or preparation proof.",
+  });
+  return definition;
+}
+
 async function writeFixtureCatalog({
   root,
   output,
@@ -671,51 +764,11 @@ async function writeFixtureCatalog({
     artifact,
     adapter: "libultraship-portable",
   });
-  if (gameSettingsJourney) {
-    const release = ownedPortDefinition.release.direct["windows-x86-64"];
-    if (!release || !revision || !/^[a-f0-9]{40}$/.test(revision))
-      throw new Error("Game settings require a Windows fixture and an exact source revision");
-    ownedPortDefinition.persistent_paths = ["fixture-settings.json"];
-    ownedPortDefinition.game_settings = {
-      format_version: 1,
-      releases: [
-        {
-          version: release.version,
-          platform: "windows-x86-64",
-          archive_sha256: release.sha256,
-          source_commit: revision,
-          evidence_urls: [`https://example.invalid/owned-settings-fixture/${revision}`],
-        },
-      ],
-      files: [
-        {
-          id: "audio",
-          path: "fixture-settings.json",
-          format: "json",
-          maximum_bytes: 4096,
-          settings: [
-            {
-              id: "master-volume",
-              label: "Master volume",
-              key: ["master"],
-              value: { kind: "integer", minimum: 0, maximum: 100, step: 1, default: 100 },
-            },
-            {
-              id: "music-volume",
-              label: "Music volume",
-              key: ["music"],
-              value: { kind: "integer", minimum: 0, maximum: 100, step: 1, default: 100 },
-            },
-          ],
-        },
-      ],
-    };
-  }
+  if (gameSettingsJourney) addGameSettingsFixture(ownedPortDefinition, revision);
   if (acquisitionWaitPath) {
     refreshPortDefinition.launch_arguments = [
       "--game",
-      "--owned-wait",
-      acquisitionWaitPath,
+      "--wait-for-acquisition-release",
       "--owned-wait-seconds",
       "180",
     ];
@@ -767,39 +820,8 @@ async function writeFixtureCatalog({
     selectedSources.reviewPort = { id: alternative.id, name: alternative.name };
   }
   if (preliminarySetupJourney) {
-    const original = baseCatalog.ports.find((item) => item.id === "opengoal-jak1");
-    const originalContract = baseCatalog.source_catalog.contracts.find(
-      (item) => item.port_id === original?.id && item.role === "game",
-    );
-    if (!original || !originalContract)
-      throw new Error("Preliminary setup requires the maintained pinned-validator contract");
-    const owned = portDefinition;
-    portDefinition = {
-      ...structuredClone(original),
-      id: owned.id,
-      name: owned.name,
-      summary:
-        "Inert preliminary-selection review fixture; no validation or preparation execution.",
-      release: owned.release,
-      platforms: owned.platforms,
-      automated_platforms: owned.platforms,
-      manually_verified_platforms: [],
-      executable_hints: owned.executable_hints,
-    };
+    portDefinition = preliminarySetupFixture(baseCatalog, ownedPortDefinition, revision);
     portDefinitions[0] = portDefinition;
-    baseCatalog.source_catalog.contracts = baseCatalog.source_catalog.contracts.filter(
-      (item) => item.port_id !== owned.id,
-    );
-    baseCatalog.source_catalog.contracts.push({
-      ...structuredClone(originalContract),
-      id: `${owned.id}-game`,
-      port_id: owned.id,
-      evidence_ids: [],
-      authority_ref: revision,
-      reviewed_at: "2026-10-13",
-      immutable_review_url: `https://github.com/boburning/portcove/blob/${revision}/apps/desktop/scripts/desktop-install-fixture.mts`,
-      evidence_gap: "Owned inert selection; no upstream validation or preparation proof.",
-    });
   }
   if (updateReviewJourney) {
     // The game update review needs an offered release without live GitHub: its
@@ -875,7 +897,7 @@ export async function createInstallFixture({
   )
     throw new Error("Acquisition requires its own executable-upgrade fixture selection");
   const acquisitionWaitPath = acquisitionJourney
-    ? path.join(output, "acquisition-game-release.signal")
+    ? path.join(output, "library", "acquisition-game-release.signal")
     : undefined;
   if (sourceJourney && completionJourney)
     throw new Error("Discovery and completion fixtures require separate isolated selections");

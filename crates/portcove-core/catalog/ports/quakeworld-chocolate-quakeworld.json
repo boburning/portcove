@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "quakeworld-chocolate-quakeworld",
+    "project_url": "https://github.com/Henrique194/chocolate-quakeworld",
+    "name": "QuakeWorld / Chocolate QuakeWorld",
+    "summary": "Native PC port of QuakeWorld for Windows.",
+    "issue_number": 6054,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "quakeworld",
+      "evidence_urls": ["https://github.com/Henrique194/chocolate-quakeworld"],
+      "source_editions": []
+    },
+    "original_game_title": "QuakeWorld",
+    "artwork": {
+      "game_id": 300456,
+      "cover_id": 381432,
+      "image_id": "co86bc",
+      "image_sha256": "a00ba7ba69f46398a8e6349fcc883e24761e1289dd2849969003599ee59d30ce",
+      "game_slug": "quakeworld",
+      "match_kind": "underlying-game"
+    }
+  }
+}

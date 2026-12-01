@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "uniracers-baldosa",
+    "project_url": "https://github.com/baldosa/uniracers-recomp",
+    "name": "Uniracers / baldosa",
+    "summary": "Static recompilation of Uniracers (Super Nintendo).",
+    "issue_number": 5936,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "uniracers",
+      "evidence_urls": ["https://github.com/baldosa/uniracers-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Uniracers",
+    "artwork": {
+      "game_id": 16743,
+      "cover_id": 109891,
+      "image_id": "co2csj",
+      "image_sha256": "9d98fc461ca8354dcc9d155e292ceab5f2362f8c7a0d4af8ed9ac8fe9eec1e02",
+      "game_slug": "uniracers",
+      "match_kind": "underlying-game"
+    }
+  }
+}

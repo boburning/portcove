@@ -67,7 +67,34 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-109165-36a136e1d11b31d30dbdbd3f7db952a18ad83afa4cfc860cdde246d3d1dc0143",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "aerogauge",
+          "source_edition_id": "aerogauge-nintendo-64"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/heehhy7at6vbatfjpptp.png",
+        "sha256": "6e4291ce1473e23f875755739e7a5e6404f12cd7a92d30db825272f00b052696",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/aerogauge",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 3329,
+          "record_id": 109165,
+          "kind": "screenshot",
+          "image_id": "heehhy7at6vbatfjpptp",
+          "game_slug": "aerogauge"
+        }
+      }
+    ]
   },
   "integration": {
     "support_tier": "beta",

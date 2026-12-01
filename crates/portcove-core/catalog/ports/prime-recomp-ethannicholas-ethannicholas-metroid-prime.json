@@ -42,11 +42,12 @@
       "evidence_urls": ["https://github.com/ethannicholas/prime-recomp"],
       "source_editions": [
         {
-          "id": "metroid-prime-nintendo-gamecube",
-          "title": "Metroid Prime (GameCube)",
+          "id": "metroid-prime-gamecube-usa-gm8e01-rev2",
+          "title": "Metroid Prime (GameCube, USA GM8E01 revision 2)",
           "system": "nintendo-gamecube",
           "evidence_urls": [
-            "https://github.com/ethannicholas/prime-recomp/blob/aee55ab6d2e73bfd800ac60756c94d422acc74eb/README.md"
+            "https://github.com/ethannicholas/prime-recomp/blob/aee55ab6d2e73bfd800ac60756c94d422acc74eb/README.md",
+            "https://github.com/boburning/portcove/issues/3364"
           ]
         }
       ]

@@ -133,7 +133,7 @@
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
-  .continue-identity :is(h2, p:not(:first-child)) {
+  .continue-identity :is(h2, p:not(:first-child, .continue-last-played)) {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
@@ -161,6 +161,54 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-5);
+  }
+  .continue-last-played {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Wide, tall Library with landscape artwork: the recent game becomes the
+     room's centerpiece. Identity and actions stack on the masked, solid side;
+     the artwork keeps the open side. Shorter windows (including the 1280x800
+     reference) and art-less heroes keep the compact strip so covers stay in
+     the first view. */
+  @media (height >= 56.25rem) {
+    @container library-query (width > 43rem) {
+      .game-hero-continue:has(.game-hero-background) .game-hero-body {
+        align-items: flex-end;
+        min-block-size: clamp(15rem, 24cqi, 20rem);
+        padding: clamp(1.75rem, 3.5cqi, 2.75rem);
+      }
+      .game-hero-continue:has(.game-hero-background) .game-hero-foreground {
+        flex-basis: 6.5rem;
+        block-size: 9.75rem;
+      }
+      .game-hero-continue:has(.game-hero-background)[data-hero-identity="logo"]
+        .game-hero-foreground {
+        flex-basis: clamp(10rem, 22cqi, 18rem);
+      }
+      .game-hero-continue:has(.game-hero-background) .game-hero-content {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-end;
+        gap: var(--space-6);
+        max-inline-size: min(36rem, 60%);
+      }
+      .game-hero-continue:has(.game-hero-background) .continue-title {
+        font-size: clamp(var(--text-2xl), 3.6cqi, var(--text-display));
+        line-height: var(--leading-tight);
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+      }
+      .game-hero-continue:has(.game-hero-background) .continue-project {
+        margin-block-start: var(--space-2);
+        font-size: var(--text-sm);
+      }
+    }
   }
   .game-hero-detail[data-hero-identity="logo"] .game-hero-body {
     flex-direction: column;
@@ -236,6 +284,10 @@
     }
   }
   @container library-query (max-width: 25rem) {
+    /* Supplementary at phone widths; the first cover keeps the space. */
+    .continue-last-played {
+      display: none;
+    }
     .game-hero-continue .game-hero-body {
       flex-direction: row;
       gap: var(--space-3);
@@ -330,6 +382,24 @@
     min-block-size: 24px;
     padding: 0;
     font-weight: 400;
+  }
+  /* Continue puts these controls over the exposed end of the artwork mask. */
+  .game-hero-continue:has(.game-hero-background)
+    :is(.continue-details, .game-hero-credits > summary) {
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg-elevated);
+    color: var(--color-text);
+  }
+  .game-hero-continue:has(.game-hero-background) .continue-details {
+    transition-property: color, border-color, box-shadow, transform;
+  }
+  .game-hero-continue:has(.game-hero-background)
+    :is(.continue-details, .game-hero-credits > summary):hover {
+    background-color: var(--color-bg-hover);
+  }
+  .game-hero:has(.game-hero-background) .game-hero-credits[open] {
+    background-color: var(--color-bg-elevated);
   }
   @container library-query (max-width: 25rem) {
     .game-hero-continue .game-hero-body {

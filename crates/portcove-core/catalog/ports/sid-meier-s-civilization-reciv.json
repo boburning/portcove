@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sid-meier-s-civilization-reciv",
+    "project_url": "https://github.com/sjmelia/reciv",
+    "name": "Sid Meier's Civilization / reciv",
+    "summary": "Civilization 1, recompiled for modern machines",
+    "issue_number": 5785,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "sid-meiers-civilization",
+      "evidence_urls": ["https://github.com/sjmelia/reciv"],
+      "source_editions": []
+    },
+    "original_game_title": "Sid Meier's Civilization",
+    "artwork": {
+      "game_id": 902,
+      "cover_id": 91077,
+      "image_id": "co1y9x",
+      "image_sha256": "1ab177e3af8f5c011bd81b594c0033d152608ebf759bf4fa1952ff6cafa31b79",
+      "game_slug": "sid-meiers-civilization",
+      "match_kind": "underlying-game"
+    }
+  }
+}

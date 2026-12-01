@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useAppTranslation } from "../localization";
 import type {
   GameSettingChange,
@@ -21,7 +21,18 @@ const MAX_CHANGES_PER_REVIEW = 16;
 type FileView = GameSettingsView["files"][number];
 type DraftValue = { action: "set"; input: string } | { action: "reset" };
 type FieldError = "tooLarge" | "whole" | "number" | "choose" | "range";
+type InvalidField = { id: string; kind: FieldError };
 type Draft = { identity: string; values: Map<string, DraftValue> };
+type FileWriteFailure = { read: number; committed: boolean; refusal?: string };
+
+export type SettingsDraftSummary = {
+  formId: string;
+  path: string;
+  count: number;
+  canReview: boolean;
+};
+
+export type ReportSettingsDraft = (formId: string, summary?: SettingsDraftSummary) => void;
 
 export interface GameSettingsActions {
   review: (fileId: string, edits: GameSettingsEdit[]) => Promise<GameSettingsChangeSetReview>;
@@ -36,6 +47,7 @@ export function GameSettingsPanel({
   changed,
   disabled = false,
   fileReadRevisions,
+  reportDraft,
 }: {
   view: GameSettingsChangeSetView;
   generation: number;
@@ -43,6 +55,7 @@ export function GameSettingsPanel({
   changed: (view: GameSettingsView) => void;
   disabled?: boolean;
   fileReadRevisions?: ReadonlyMap<string, number>;
+  reportDraft?: ReportSettingsDraft | undefined;
 }) {
   const { t } = useAppTranslation("gameSettings");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -76,6 +89,7 @@ export function GameSettingsPanel({
           disabled={disabled || !settings.available}
           heading={heading}
           readRevision={fileReadRevisions?.get(file.id) ?? 0}
+          reportDraft={reportDraft}
         />
       ))}
     </section>
@@ -103,6 +117,7 @@ function SettingsFileDraft({
   disabled,
   heading,
   readRevision,
+  reportDraft,
 }: {
   file: FileView;
   identity: string;
@@ -112,122 +127,74 @@ function SettingsFileDraft({
   disabled: boolean;
   heading: RefObject<HTMLHeadingElement | null>;
   readRevision: number;
+  reportDraft: ReportSettingsDraft | undefined;
 }) {
-  const { t } = useAppTranslation("gameSettings");
-  const [draft, setDraft] = useState<Draft>();
   const [selected, setSelected] = useState<{ identity: string; edits: GameSettingsEdit[] }>();
-  const [error, setError] = useState<{ id: string; kind: FieldError }>();
-  const [savedAtRead, setSavedAtRead] = useState<number>();
-  // A refusal Core reports as not started keeps its own explanation; an
-  // unconfirmed save keeps the generic readback guidance.
-  const [failed, setFailed] = useState<{ read: number; committed: boolean; refusal?: string }>();
-  const needsRead = failed?.read === readRevision;
   const reviewButton = useRef<HTMLButtonElement>(null);
-  const held = draft !== undefined && draft.identity !== identity;
+  const { form, held, values, error, edit, discard, validate } = useSettingsFileDraft(identity);
+  const { failure, saved, clearSaved, applied, applyFailed } = useSettingsFileWriteOutcome(
+    readRevision,
+    discard,
+    changed,
+  );
+  const needsRead = failure !== undefined;
   const available = file.available && Boolean(file.configuration_sha256);
   const activeReview = selected?.identity === identity && available ? selected : undefined;
   if (selected && selected.identity !== identity) setSelected(undefined);
-  const values = draft?.values;
   const count = values?.size ?? 0;
+  const formId = useId();
+  const controls = settingsFileControls({ available, disabled, held, needsRead, count });
+  const { canReview } = controls;
+  useEffect(() => {
+    if (!count || !reportDraft) return;
+    reportDraft(formId, { formId, path: file.path, count, canReview });
+    return () => reportDraft(formId);
+  }, [canReview, count, file.path, formId, reportDraft]);
   const update = (id: string, value?: DraftValue) => {
-    setError(undefined);
-    setSavedAtRead(undefined);
-    setDraft((previous) => {
-      const next = new Map(previous?.values);
-      if (value) next.set(id, value);
-      else next.delete(id);
-      return next.size ? { identity, values: next } : undefined;
-    });
+    clearSaved();
+    edit(id, value);
   };
-  const submit = (form: HTMLFormElement) => {
-    if (disabled || needsRead || held || !available || !count || count > MAX_CHANGES_PER_REVIEW)
-      return;
-    const edits: GameSettingsEdit[] = [];
-    for (const setting of file.settings) {
-      const value = values?.get(setting.id);
-      if (!value) continue;
-      const result = parseChange(setting, value);
-      if (typeof result === "string") {
-        setError({ id: setting.id, kind: result });
-        const element = form.elements.namedItem(setting.id);
-        if (element instanceof HTMLElement) element.focus();
-        return;
-      }
-      edits.push({ setting_id: setting.id, change: result });
-    }
-    setError(undefined);
-    setSelected({ identity, edits });
+  const submit = () => {
+    if (!canReview) return;
+    const edits = validate(file.settings);
+    if (edits) setSelected({ identity, edits });
   };
   return (
     <form
+      ref={form}
+      id={formId}
+      aria-labelledby={`${formId}-heading`}
+      tabIndex={-1}
       noValidate
       className="grid gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        submit(event.currentTarget);
+        submit();
       }}
     >
-      <h4 className="m-0 text-sm font-medium wrap-anywhere">{file.path}</h4>
-      {!available && <p role="status">{file.reason ?? t("panel.fileUnavailable")}</p>}
-      {held && (
-        <div>
-          <p role="status">{t("panel.held")}</p>
-          <Button
-            variant="outline"
-            type="button"
-            onClick={() => {
-              setDraft(undefined);
-              setError(undefined);
-            }}
-          >
-            {t("panel.discard")}
-          </Button>
-        </div>
-      )}
-      {needsRead && !activeReview && (
-        <p role="status">
-          {failed?.refusal ?? t(failed?.committed ? "review.savedReadback" : "review.failure")}
-        </p>
-      )}
-      {savedAtRead === readRevision && <p role="status">{t("review.saved")}</p>}
-      {(available || held) && (
-        <fieldset
-          disabled={disabled || held || needsRead}
-          className="m-0 grid min-w-0 gap-3 border-0 p-0"
-        >
-          {file.settings.map((setting) => (
-            <SettingEditor
-              key={setting.id}
-              setting={setting}
-              draft={values?.get(setting.id)}
-              error={error?.id === setting.id ? error.kind : undefined}
-              edit={(value) => update(setting.id, value)}
-            />
-          ))}
-          {count > MAX_CHANGES_PER_REVIEW && <p role="status">{t("panel.limit")}</p>}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              ref={reviewButton}
-              type="submit"
-              variant="primary"
-              disabled={needsRead || !count || count > MAX_CHANGES_PER_REVIEW}
-            >
-              {t("editor.review")}
-            </Button>
-            {count > 0 && !held && (
-              <Button
-                variant="outline"
-                type="button"
-                onClick={() => {
-                  setDraft(undefined);
-                  setError(undefined);
-                }}
-              >
-                {t("panel.discard")}
-              </Button>
-            )}
-          </div>
-        </fieldset>
+      <h4 id={`${formId}-heading`} className="m-0 text-sm font-medium wrap-anywhere">
+        {file.path}
+      </h4>
+      <SettingsFileStatus
+        available={available}
+        unavailableReason={file.reason}
+        held={held}
+        failure={activeReview ? undefined : failure}
+        saved={saved}
+        discard={discard}
+      />
+      {controls.showFields && (
+        <SettingsFileFields
+          file={file}
+          values={values}
+          error={error}
+          disabled={controls.fieldsDisabled}
+          canReview={canReview}
+          canDiscard={controls.canDiscard}
+          reviewButton={reviewButton}
+          update={update}
+          discard={discard}
+        />
       )}
       {activeReview && (
         <SettingReview
@@ -237,22 +204,9 @@ function SettingsFileDraft({
           identity={identity}
           edits={activeReview.edits}
           actions={actions}
-          changed={(next) => {
-            setDraft(undefined);
-            setSavedAtRead(readRevision);
-            changed(next);
-          }}
-          failed={(failure) => {
-            const state = failurePresentation(failure)?.mutation_state;
-            const committed = state === "committed";
-            setFailed({
-              read: readRevision,
-              committed,
-              ...(state === "not_started" ? { refusal: errorText(failure) } : {}),
-            });
-            if (committed) setDraft(undefined);
-          }}
-          disabled={disabled || needsRead}
+          changed={applied}
+          failed={applyFailed}
+          disabled={controls.reviewDisabled}
           close={() => setSelected(undefined)}
           returnFocus={reviewButton}
           heading={heading}
@@ -260,6 +214,216 @@ function SettingsFileDraft({
       )}
     </form>
   );
+}
+
+function settingsFileControls({
+  available,
+  disabled,
+  held,
+  needsRead,
+  count,
+}: {
+  available: boolean;
+  disabled: boolean;
+  held: boolean;
+  needsRead: boolean;
+  count: number;
+}) {
+  const reviewDisabled = disabled || needsRead;
+  const fieldsDisabled = reviewDisabled || held;
+  return {
+    reviewDisabled,
+    fieldsDisabled,
+    showFields: available || held,
+    canReview: available && !fieldsDisabled && count > 0 && count <= MAX_CHANGES_PER_REVIEW,
+    canDiscard: !held && count > 0,
+  };
+}
+
+/** Keep each write outcome tied to the file read it followed. */
+function useSettingsFileWriteOutcome(
+  readRevision: number,
+  discard: () => void,
+  changed: (view: GameSettingsView) => void,
+) {
+  const [savedAtRead, setSavedAtRead] = useState<number>();
+  const [failed, setFailed] = useState<FileWriteFailure>();
+  const failure = failed?.read === readRevision ? failed : undefined;
+
+  function applied(view: GameSettingsView) {
+    discard();
+    setSavedAtRead(readRevision);
+    changed(view);
+  }
+
+  function applyFailed(error: unknown) {
+    const state = failurePresentation(error)?.mutation_state;
+    const committed = state === "committed";
+    // Core's confirmed refusal retains its explanation. A save with an unknown
+    // outcome needs a read before another review.
+    setFailed({
+      read: readRevision,
+      committed,
+      ...(state === "not_started" ? { refusal: errorText(error) } : {}),
+    });
+    if (committed) discard();
+  }
+
+  return {
+    failure,
+    saved: savedAtRead === readRevision,
+    clearSaved: () => setSavedAtRead(undefined),
+    applied,
+    applyFailed,
+  };
+}
+
+/** Own the editable values and local validation for one exact file. */
+function useSettingsFileDraft(identity: string) {
+  const [draft, setDraft] = useState<Draft>();
+  const [error, setError] = useState<InvalidField>();
+  const form = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    if (!error) return;
+    // The focused field must already expose its rendered error to assistive technology.
+    const element = form.current?.elements.namedItem(error.id);
+    if (element instanceof HTMLElement) element.focus();
+  }, [error]);
+
+  function edit(id: string, value?: DraftValue) {
+    setError(undefined);
+    setDraft((previous) => {
+      const next = new Map(previous?.values);
+      if (value) next.set(id, value);
+      else next.delete(id);
+      return next.size ? { identity, values: next } : undefined;
+    });
+  }
+
+  function discard() {
+    setDraft(undefined);
+    setError(undefined);
+  }
+
+  function validate(settings: readonly GameSettingView[]) {
+    const result = parseSettingsEdits(settings, draft?.values);
+    if ("error" in result) {
+      setError(result.error);
+      return;
+    }
+    setError(undefined);
+    return result.edits;
+  }
+
+  const held = draft !== undefined && draft.identity !== identity;
+  return { form, values: draft?.values, error, held, edit, discard, validate };
+}
+
+function SettingsFileStatus({
+  available,
+  unavailableReason,
+  held,
+  failure,
+  saved,
+  discard,
+}: {
+  available: boolean;
+  unavailableReason: FileView["reason"];
+  held: boolean;
+  failure: FileWriteFailure | undefined;
+  saved: boolean;
+  discard: () => void;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      {!available && <p role="status">{unavailableReason ?? t("panel.fileUnavailable")}</p>}
+      {held && (
+        <div>
+          <p role="status">{t(available ? "panel.held" : "panel.heldUnavailable")}</p>
+          <Button variant="outline" type="button" onClick={discard}>
+            {t("panel.discard")}
+          </Button>
+        </div>
+      )}
+      {failure && (
+        <p role="status">
+          {failure.refusal ?? t(failure.committed ? "review.savedReadback" : "review.failure")}
+        </p>
+      )}
+      {saved && <p role="status">{t("review.saved")}</p>}
+    </>
+  );
+}
+
+function SettingsFileFields({
+  file,
+  values,
+  error,
+  disabled,
+  canReview,
+  canDiscard,
+  reviewButton,
+  update,
+  discard,
+}: {
+  file: FileView;
+  values: ReadonlyMap<string, DraftValue> | undefined;
+  error: InvalidField | undefined;
+  disabled: boolean;
+  canReview: boolean;
+  canDiscard: boolean;
+  reviewButton: RefObject<HTMLButtonElement | null>;
+  update: (id: string, value?: DraftValue) => void;
+  discard: () => void;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <fieldset disabled={disabled} className="m-0 grid min-w-0 gap-3 border-0 p-0">
+      <legend className="sr-only">{file.path}</legend>
+      {file.settings.map((setting) => (
+        <SettingEditor
+          key={setting.id}
+          setting={setting}
+          draft={values?.get(setting.id)}
+          error={error?.id === setting.id ? error.kind : undefined}
+          edit={(value) => update(setting.id, value)}
+        />
+      ))}
+      {(values?.size ?? 0) > MAX_CHANGES_PER_REVIEW && <p role="status">{t("panel.limit")}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          ref={reviewButton}
+          type="submit"
+          data-settings-file-review
+          variant="primary"
+          disabled={!canReview}
+        >
+          {t("editor.review")}
+        </Button>
+        {canDiscard && (
+          <Button variant="outline" type="button" onClick={discard}>
+            {t("panel.discard")}
+          </Button>
+        )}
+      </div>
+    </fieldset>
+  );
+}
+
+function parseSettingsEdits(
+  settings: readonly GameSettingView[],
+  values?: ReadonlyMap<string, DraftValue>,
+): { edits: GameSettingsEdit[] } | { error: InvalidField } {
+  const edits: GameSettingsEdit[] = [];
+  for (const setting of settings) {
+    const value = values?.get(setting.id);
+    if (!value) continue;
+    const change = parseChange(setting, value);
+    if (typeof change === "string") return { error: { id: setting.id, kind: change } };
+    edits.push({ setting_id: setting.id, change });
+  }
+  return { edits };
 }
 
 function currentInput(setting: GameSettingView, reset = false): string {
@@ -288,6 +452,21 @@ function parseChange(setting: GameSettingView, draft: DraftValue): GameSettingCh
   return { action: "set", value };
 }
 
+function fieldErrorLabel(t: TFunction<"gameSettings">, error: FieldError) {
+  switch (error) {
+    case "tooLarge":
+      return t("editor.error.tooLarge");
+    case "whole":
+      return t("editor.error.whole");
+    case "number":
+      return t("editor.error.number");
+    case "range":
+      return t("editor.error.range");
+    case "choose":
+      return t("editor.error.choose");
+  }
+}
+
 function SettingEditor({
   setting,
   draft,
@@ -302,6 +481,10 @@ function SettingEditor({
   const { t } = useAppTranslation("gameSettings");
   const id = useId();
   const type = setting.value_type;
+  const range = type.kind === "number" || type.kind === "integer" ? type : undefined;
+  const descriptionIds: string[] = [];
+  if (error) descriptionIds.push(`${id}-error`);
+  if (range) descriptionIds.push(`${id}-range`);
   const input =
     draft?.action === "set" ? draft.input : currentInput(setting, draft?.action === "reset");
   const update = (input: string) =>
@@ -310,7 +493,7 @@ function SettingEditor({
     id,
     name: setting.id,
     "aria-invalid": error !== undefined,
-    "aria-describedby": error ? `${id}-error` : undefined,
+    "aria-describedby": descriptionIds.join(" ") || undefined,
   };
   return (
     <div className="grid gap-2">
@@ -352,26 +535,18 @@ function SettingEditor({
       {setting.value == null && !draft && (
         <p className="m-0 text-xs text-pc-muted-foreground">{t("editor.defaultShown")}</p>
       )}
-      {(type.kind === "number" || type.kind === "integer") && (
-        <p className="m-0 text-xs text-pc-muted-foreground">
-          {t(type.kind === "integer" ? "editor.rangeWhole" : "editor.rangeNumber", {
-            minimum: type.minimum,
-            maximum: type.maximum,
-            step: type.step,
+      {range && (
+        <p id={`${id}-range`} className="m-0 text-xs text-pc-muted-foreground">
+          {t(range.kind === "integer" ? "editor.rangeWhole" : "editor.rangeNumber", {
+            minimum: range.minimum,
+            maximum: range.maximum,
+            step: range.step,
           })}
         </p>
       )}
       {error && (
         <p id={`${id}-error`} role="alert">
-          {error === "tooLarge"
-            ? t("editor.error.tooLarge")
-            : error === "whole"
-              ? t("editor.error.whole")
-              : error === "number"
-                ? t("editor.error.number")
-                : error === "range"
-                  ? t("editor.error.range")
-                  : t("editor.error.choose")}
+          {fieldErrorLabel(t, error)}
         </p>
       )}
       <div className="flex flex-wrap gap-2">

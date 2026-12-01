@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mstan-pokemon-blue-gameboy-static-recomp",
+    "project_url": "https://github.com/mstan/PokemonRedAndBlueRecomp",
+    "name": "Pokémon Blue (Game Boy) / mstan PokemonRedAndBlueRecomp",
+    "summary": "Pokémon Red & Blue recompiled for the Game Boy using a fork of gb-recompiled · Part of the R.A.I.D. community",
+    "issue_number": 6281,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-blue",
+      "evidence_urls": ["https://github.com/mstan/PokemonRedAndBlueRecomp"],
+      "source_editions": [
+        {
+          "id": "pokemon-blue-game-boy",
+          "title": "Pokémon Blue (Game Boy)",
+          "system": "game-boy",
+          "evidence_urls": ["https://github.com/mstan/PokemonRedAndBlueRecomp"]
+        }
+      ]
+    },
+    "original_game_title": "Pokémon Blue",
+    "artwork": {
+      "game_id": 1511,
+      "cover_id": 266335,
+      "image_id": "co5pi7",
+      "image_sha256": "da39e547225cadcd7350c01316cfcd15215e5209e848fe6c044dc2a386f4ed59",
+      "game_slug": "pokemon-blue-version",
+      "match_kind": "underlying-game"
+    }
+  }
+}

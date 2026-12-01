@@ -92,7 +92,17 @@
       "evidence_urls": [
         "https://github.com/coop-deluxe/sm64coopdx/blob/8cd6e5977d9f920d51ca71f2c61801d019ed79c6/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "super-mario-64-n64-usa",
+          "title": "Super Mario 64 (Nintendo 64, USA)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/coop-deluxe/sm64coopdx/blob/8cd6e5977d9f920d51ca71f2c61801d019ed79c6/src/pc/rom_checker.cpp#L25-L37",
+            "https://github.com/coop-deluxe/sm64coopdx/blob/8cd6e5977d9f920d51ca71f2c61801d019ed79c6/sm64.us.sha1#L1"
+          ]
+        }
+      ]
     },
     "release_url": "https://github.com/coop-deluxe/sm64coopdx/releases/tag/v1.5.1",
     "manual_setup": {
@@ -147,6 +157,20 @@
   },
   "external_registration_v1": true,
   "integration": {
+    "mod_sources": [
+      {
+        "id": "coop-dx",
+        "authority": "link_out",
+        "platforms": ["windows-x86-64", "linux-x86-64", "macos-x86-64", "macos-aarch64"],
+        "name": "CoopDX Mods",
+        "instructions": "Download the compatible ZIP or Lua file. Open SM64 Co-op DX and drag the file onto the game window to import it.",
+        "source": {
+          "kind": "external_portal",
+          "site": "community_site",
+          "url": "https://mods.sm64coopdx.com/mods/"
+        }
+      }
+    ],
     "support_tier": "beta",
     "channels": ["stable"],
     "platforms": ["windows-x86-64"],

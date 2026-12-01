@@ -153,6 +153,15 @@ bounded native launch suggestions without executing files. Registration remains
 explicit and may select an executable outside the download folder after upstream
 setup; retain its working directory and literal arguments.
 
+With no maintained executable hints, an extracted package can suggest a program
+through its root `recomplauncher.json`. Core reads format 1 and takes the first
+exact `start.program` path that matches an inspected native candidate. If the
+manifest declares `repo`, it must agree with the selected GitHub project. For a
+listing bound to a numeric repository ID, the verified release route can identify
+the same project after a rename. If the declaration is unavailable or has no usable
+match, ordinary suggestions remain available. The choice still needs confirmation. Portcove does not use its
+arguments, environment, setup commands, or loader declarations.
+
 GitLab listings use the same candidates, preview, download and pending workflow.
 Use the exact provider-qualified references returned by candidates:
 
@@ -192,10 +201,37 @@ download provenance does not certify the resulting executable or game data.
 An interrupted handoff is reconciled from the recorded attempt and publication
 receipt. An unresolved attempt remains visible as requiring attention.
 
+`setup pending` reports each finished download's setup stage in `progress`.
+A new download is `artifact-obtained`. Desktop's **Open folder** and setup
+guide record `upstream-setup-opened`. `external select-preview` checks the
+chosen program and records `final-selected`. `external select` records
+`registration-reviewed` before it registers the game. Human output adds Core's
+explanation, any notice and the next step. The stage survives a restart.
+Registration rechecks the kept package against its SHA-256 and does not
+download it again. If the listed source, the catalog definition for this
+setup, a download restriction, the package's role or the kept package
+changes, the stage becomes `invalidated` with a typed `kind` and a next step.
+Forget that setup to start again; your files stay in place. A newer upstream
+version is only a notice: you can still add the game you set up.
+
 `setup forget PORT_ID --pending-id RECORD_ID` forgets only that exact setup
 record. It does not remove handed-off files. Each port has one active managed
 installation or external registration. A separate downloaded setup may coexist
 with an external registration until a reviewed change replaces its launch target.
+
+If a public GitHub port is missing from Discover, use **Add games → Use an
+existing installation → Add a port missing from Discover**. Enter the project's
+main GitHub address and choose the executable you already set up. Review the
+start folder and confirm the registration. The equivalent CLI commands are
+`external select-project-preview PROJECT_URL EXECUTABLE --working-directory FOLDER`
+and `external select-project PROJECT_URL EXECUTABLE --working-directory FOLDER --expected-preview SHA256 --yes`.
+Pass one `--arg` per launch option to both commands when needed.
+
+Portcove sends just the project address to GitHub to verify its public
+repository ID. It keeps your launch details in this library. If the signed
+catalog later adds that exact repository identity, the existing library entry
+picks up its catalog details without moving files or changing its launch
+settings. If a catalog entry already names the project, select it in Discover.
 
 When an upstream update changes the executable or working directory, use
 `external select-relink-preview PORT_ID EXECUTABLE --working-directory DIRECTORY`
@@ -294,8 +330,11 @@ retain recovery evidence.
 In Desktop, open the managed game's **Game settings** tab and choose
 **Read game settings**. Edit the values or choose **Use default**. Choose
 **Review changes** for that file, then **Save changes** to confirm the full
-review. Each review covers one file and up to 16 declared settings. A
-materialized setup binds the review to its installed version and revision.
+review. Each review covers one file and up to 16 declared settings. The game
+workspace's **Review changes** disclosure shows pending settings files and Mods
+together. Choose a file or Mods to open its own review. Each confirmation
+applies only the scope it shows. A materialized setup binds the settings review
+to its installed version and revision.
 If the setup or file changes, read the settings again and check your draft
 before proceeding. Reading and reviewing leave the game files untouched.
 Persisted bytes and fixtures do not establish actual game consumption. The
@@ -315,7 +354,7 @@ normalize original game-file references.
 
 ## Release channels
 
-Game-port release channels display as **Stable / Preview / Rolling**. Current game-port CLI inputs prefer `stable` / `preview` / `rolling`; `beta` remains a compatibility alias for `preview`. Both Preview spellings select the same existing stream. Canonical JSON, catalog, installation and preference values remain `stable` / `beta` / `rolling`; no serialized `preview` value or saved-choice migration is introduced. Copied commands and integrations may retain `beta` when the intended CLI's Preview input support is unverified, preserving supported older consumers. Changing the spelling does not select a different release. Offered channels, the selected stream and the actual upstream release are separate facts. Preview prefers eligible prereleases and can fall back to an eligible stable release; that fallback does not acquire an upstream Beta/Alpha designation. Original upstream tags/names, application Public beta milestones, qualification evidence and compatibility limitations retain their own meaning.
+Game-port release channels display as **Stable / Preview / Rolling**. Current game-port CLI inputs prefer `stable` / `preview` / `rolling`; `beta` remains a compatibility alias for `preview`. Both Preview spellings select the same existing stream. Canonical JSON, catalog, installation and preference values remain `stable` / `beta` / `rolling`; no serialized `preview` value or saved-choice migration is introduced. Copied commands and integrations may retain `beta` when the intended CLI's Preview input support is unverified, preserving supported older consumers. Changing the spelling does not select a different release. Offered channels, the selected stream and the actual upstream release are separate facts. For installs and game updates, Preview prefers eligible prereleases and can fall back to an eligible stable release; a catalog download offer on Preview takes the newest eligible release of either kind, so a newer stable release is offered above an older prerelease. A stable release offered on Preview does not acquire an upstream Beta/Alpha designation. Original upstream tags/names, application Public beta milestones, qualification evidence and compatibility limitations retain their own meaning.
 
 Use `portcove plan PORT_ID --channel preview`, `portcove install PORT_ID --channel preview`,
 `portcove ensure PORT_ID --channel preview`, or `portcove channel set PORT_ID preview`.
@@ -427,10 +466,21 @@ legacy/unknown-value handling; this planning contract adds no command or field.
 The CLI API schema version is independent of the Portcove release version.
 
 `port-capabilities PORT_ID` returns a format-1 read-only feature report for a
-current or retained listing. `capabilities` advertises `port_capability_schema`
+current or retained listing. `port-capabilities-batch --port PORT_ID ...`
+reads several in one process: format 1 with `reports[]` in argument order, each
+`{port_id, ok, report}` or `{port_id, ok: false, error: {code, message}}`. Each
+report, or refusal code and message, is what the single-port command returns
+for that port (the refusal's `details` and `presentation` are omitted); one
+port's refusal never fails the others. Maintenance collection uses it to load the
+catalog once per batch instead of once per port. `capabilities` advertises `port_capability_schema`
 and `listing_formats` independently from the API and event schemas.
 `listing_delivery_carriers` identifies the independently versioned signed
-directory carriers a client consumes. The `gzip-base64-json-v1` carrier
+directory carriers a client consumes. `listing_delivery_limits` states the
+target, decoded-directory, per-record and definition-index byte bounds the
+client applies, and the working-memory element budget with its per-listing and
+per-withdrawal charges that replace the released 10,000-entry count. Older clients omit
+it and enforce the released bounds in
+[Reader generations](SIGNED-CATALOG.md#reader-generations). The `gzip-base64-json-v1` carrier
 authenticates the compressed envelope under the existing delegated policy role.
 The client checks the bounded decoded length and digest and applies the same
 directory revision and replay rules as `json-v1`. It reads the legacy carrier
@@ -442,6 +492,10 @@ reports the independently authenticated carrier digest. The optional compact dir
 legacy record share one transaction and authority floor. Older releases with a
 compatible library schema can continue to read and renew their genuine legacy
 record. The higher admitted directory revision governs a capable reader.
+`definition_features` lists the named definition-delivery features this client
+implements, including `catalog.policy-decision-v2` for
+[entry-bound policy decisions](DEFINITION-DELIVERY.md#decision-binding-schemas).
+A publisher's released-reader gate reads it.
 Clients may ignore these additive descriptive fields; missing reports never
 override operation assessments. Cheap reports on workspace `PortListingStatus` use
 already loaded status/action facts. The focused command additionally reads the
@@ -473,7 +527,12 @@ Listing format 11 adds optional inert `collection_covers`: one to four distinct,
 reviewed IGDB cover mappings for a multi-game project. It is exclusive with an
 individual `artwork` mapping. The field grants display only. Local artwork choices
 keep precedence. Exports to formats 5 through 10 omit the collection while retaining
-setup, restrictions and identity. `capabilities.listing_formats` advertises 5 through 14. An export without an explicit format carries the current directory format.
+setup, restrictions and identity. \`capabilities.listing_formats\` advertises 5 through 19.
+An export without an explicit format carries the current directory format.
+Repository-bound GitHub listings require format 17 or later. Explicit links to a
+separate official setup require format 18 or later and are omitted from earlier
+exports. Format 19 assigns each listing's automatic cover. A signed row without
+a cover uses the normal fallback. Player artwork choices still take precedence.
 Retained user-selected listings with collections use envelope version 4. Earlier
 retained envelopes remain readable; a collection in an earlier envelope is refused.
 
@@ -497,15 +556,23 @@ through format 14 omit them and keep the derived `download_block_reason`, which
 always equals the explanation of the first download hold. See
 [acquisition restrictions](CATALOG.md#acquisition-restrictions).
 
-The catalog listing document has its own format version. Readers accept formats
-1–15 with independent field gates: format 7 adds advice, format 8 adds GitLab
+Listing format 16 adds reviewed mod website links that the Mods view can
+show for a listing-only port. Exports through format 15 omit the links.
+Pending setups and retained launch records use their existing formats.
+The current directory supplies links and withdrawals.
+
+The catalog listing document has its own format version with independent field
+gates. Format 7 adds advice, format 8 adds GitLab
 descriptive observations using provider-qualified project/tag identities, format 9
 adds the first-listed date, format 10 adds funding links, format 11 adds cover collections
 format 12 adds implementation descriptions, format 13 adds IGDB backgrounds and
 screenshots, format 14 adds verified source-edition bindings and format 15 adds
-typed acquisition restrictions. `catalog listings --format-version 8` preserves advice and
-GitLab observations and omits the date. Exports to 5/6 omit only
-inert advice; any GitLab-bearing export below 8 refuses. A reader that understands
+typed acquisition restrictions. Format 16 adds mod website links. Format 17
+adds immutable GitHub repository identities. A full directory containing these
+identities requires at least format 17. For an eligible historical directory,
+`catalog inspect-listings --path listings.json --format-version 8` preserves
+advice and GitLab observations and omits the date. A GitLab-bearing directory
+requires at least format 8. A reader that understands
 only format 6 cannot consume 7 or 8; failed refresh retains its previous accepted
 directory. CLI, Tauri and independent refresh share the same Core validation.
 Command capabilities and document-format negotiation remain separate.
@@ -677,6 +744,12 @@ selection.
   absent), `unreachable` (including HTTP 403), `expired`, `verification_failed`
   or `not_configured` (this build appoints no location; an invalid compiled
   location is `verification_failed`), with a `reason` when it did not verify.
+  Automatic listing refresh shares these states and adds
+  `requires_newer_portcove`. That state means the authenticated listings need a
+  newer Portcove: a newer listing format, or a chunked manifest this release
+  refuses as `update_required`. It is reported even when known definitions
+  refresh in the same check (`outcome` `refreshed`). Definition inspection never
+  reports it.
 - Only a `verified` report carries `provenance` (the authenticated metadata
   versions, digests, earliest expiration and index digest) and `definitions`:
   each indexed definition's namespace, stable ID, revision, target, and the
@@ -696,6 +769,19 @@ Unix host to preserve executable modes. The Unix ZIP and TAR.GZ path uses the
 managed profile for a declared executable, which unwraps a lone inner archive.
 The command runs before opening a library and does not execute the package or
 establish release authority.
+
+### Prepare successor evidence
+
+```powershell
+portcove --library CURRENT --json catalog prepare-successor-evidence PORT --predecessor-library PREVIOUS
+```
+
+Use two existing, independently admitted libraries. The command checks both
+admissions before contacting GitHub. Its bounded, credential-free metadata
+requests must confirm the exact current release and asset. It does not download
+game archives or write support claims. The machine command is
+`catalog.prepare-successor-evidence`. The schema export key is
+`successor_evidence_preparation`.
 
 ### Package shape inspection
 
@@ -717,6 +803,39 @@ against the embedded generated table or explicit fingerprint
 `status` is `compatible`, `drifted` (with `changes`) or `unknown` (with a
 `reason`). It runs before opening a library, executes nothing and establishes
 no review; `scripts/package-shape-baselines.mts --record` uses it.
+
+### Listing artifact inspection
+
+Run `portcove --json catalog inspect-listing-artifact ARCHIVE --platform PLATFORM --size BYTES --sha256 SHA256`
+for a listing's release archive. It needs no catalog route. It verifies and
+extracts the bytes with the same readers; `--platform` selects only the reader
+rules. It returns `catalog.inspect-listing-artifact` data: `sha256`,
+`shape_version`, the number of regular `files`, the `player_candidates` and
+the archive's listing as `names`: every distinct lowercase path component
+(directory and file name) of its regular files, sorted, and `leaves`: every
+distinct lowercase file name (the last component of each regular file, never
+a directory), sorted.
+A candidate is a regular file outside any tool, installer or server location
+whose header is a native executable. It has its lowercase comparison `path`,
+its `display_path` in the archive's own letter case, its platform-true machine
+and SHA-256. The machine names the system the header is built for when it is
+not the format's desktop host, such as `macho-ios-arm64`,
+`elf64-android-arm64`, `elf64-unknown-x86-64` or `pe-xbox-x86-64`
+([platform-true machines](CATALOG.md#platform-true-player-machines)).
+It runs before opening a library, executes nothing and grants no release or
+launch authority. `scripts/listing-package-facts.mts` uses it
+([CATALOG](CATALOG.md#generated-user-selected-registration)).
+
+Run `portcove --json catalog classify-listing-names INPUT` with a JSON file of
+`releases` (`tag`, `provider_prerelease`), asset names in `assets` and player
+program file names in `programs`. It returns `catalog.classify-listing-names`
+data: `filename_rule_version`, each release with Core's reviewed `prerelease`
+verdict, each asset name with the `role`, `os` and `arch` its filename suggests
+and its listing-only `tool_token` and `system_token`, and each program name
+with its `tool_token` ([tool veto](CATALOG.md#listing-only-tool-veto)). A filename suggestion never
+authorizes a runtime; the facts worker uses it only to veto one. The input is
+at most 8 MiB, 50,000 names and 1,024 bytes per name; a larger request is
+refused whole. It runs before opening a library and reads nothing else.
 
 `portcove --library PATH --json installation package-shape PORT_ID` lists each
 registered installation of the port with `install_id`, `version`, `active`,
@@ -822,7 +941,8 @@ product version. Later gaps need their own demonstrated owner and migration.
 query as Desktop. Optional `--edition`, `--platform`, `--environment`, repeatable
 `--require` and repeatable `--source-profile` describe the comparison context.
 An explicit source context is hypothetical; an explicit environment is not a
-claim that this device was tested. `--refresh` reuses the configured release
+claim that this device was tested. A suggestion that still needs original files
+lists them as `Requires these original files before setup: Label (id)`. `--refresh` reuses the configured release
 provider and its normal cache/network policy; `--evaluated-at` pins the Unix-seconds
 replay clock. The default query does not create a new polling or discovery service.
 
@@ -1062,6 +1182,41 @@ uninstalling, choose a mode again before the game can be set up or reported.
 
 Portcove retries a failed setup on a later pass while the game is ready, up to
 three failed attempts for the same plan. A changed plan becomes eligible again.
+Only lasting failures count, such as a rejected download or an unsupported file.
+A temporary failure never counts: a network problem, a download site's rate
+limit or server error, too little free space, another task or program holding
+the game or a needed file, an incomplete list from the download site, or an
+interrupted run. Portcove records it with a next-attempt time and runs the same
+plan again after that time. The output shows it as `Next attempt:` with a UTC
+time. The wait starts at five minutes and doubles up to six hours while the
+same cause repeats. A rate limit waits at least until the reset the site stated,
+up to one day. No new upstream version is needed. Folder setup follows the same
+rules.
+
+Closing or restarting Portcove, or interrupting `games setup-ready` with
+Ctrl+C, stops the running setup cleanly: Portcove records the stop before it
+exits, and the game continues on the next pass. A clean stop never counts.
+When Portcove instead ends without settling the run (a crash, a forced end or a
+power loss), the next start retries it on the next pass, then backs off. Three
+such stops of the same setup in a row, with no download progress between them,
+make the failure lasting, so a setup that keeps ending Portcove does not repeat
+forever. Received bytes of that setup's own downloads that grew since the last
+stop show the run was moving, and the count starts again; another game's
+download does not. Once Portcove starts closing, no further game's setup starts
+in that pass. An operating-system shutdown or sign-out that ends Portcove before
+it can record the stop may count as an unclean stop. That is harmless while the
+download keeps progressing; three in a row with no progress make the failure
+lasting.
+
+Each pass gives one game at most four hours, for set-up-when-ready games and
+folder setup alike. Then Portcove stops that game's setup at its next safe point,
+keeps the received bytes, and moves on. The game continues on the next pass
+without spending an attempt. A game with a pending retry goes after the games
+without one, oldest attempt first, so the same slow game never goes first every
+pass. Installs you start yourself are never under this limit. A choice that
+reached three failures in a Portcove version before this rule gets exactly one
+more attempt: a temporary failure then waits as usual, and a lasting one
+reaches the limit.
 If an earlier Portcove version spent all three attempts while your registered
 original was offline, reconnect it and repeat
 `games intent PORT_ID set-up-when-ready`. Then run `games setup-ready`. The renewed
@@ -1075,7 +1230,8 @@ recovering stays in progress and waits with that reason; nothing new starts for
 it and nothing is counted. Only batches whose in-progress games are all
 set-up-when-ready games are settled this way; other interrupted batches stay in
 progress for you to continue with `games batch-resume`. An interruption for a
-set-up-when-ready game counts as one failed attempt for that plan. Batches
+set-up-when-ready game is recorded as a temporary failure for that plan: a
+clean stop, or an unclean one counted as described above. Batches
 another process is still running, and games another operation holds, are left
 alone.
 The same pass also applies eligible mod updates for setups that allow them; see
@@ -1298,9 +1454,9 @@ and other launchers are not read.
 The list is a suggestion only: it never saves a folder, registers files,
 records setup intent or changes anything in a store's folder, and the store's
 title is a label, not an identity. Exact source checks decide whether any file
-matches. Store metadata files are read up to 1 MiB each, at most 64 Steam
-libraries and 4,096 games are listed, and these are skipped and counted in
-`skipped_entries`: an `installdir` that is not a single folder name, a library
+matches. Store metadata files are read up to 1 MiB each, at most 4,096 games are
+listed and 16,384 entries are read from each manifest folder, and these are
+skipped and counted in `skipped_entries`: an `installdir` that is not a single folder name, a library
 listed by Steam or a game location that is relative or missing, unreadable
 metadata, and a folder that is a filesystem root, your home folder or contains
 this Portcove library. `limited` reports a reached bound. A store that cannot be
@@ -1313,15 +1469,25 @@ PK4 set before registration. Use the file picker if the store provides no
 unambiguous compatible folder suggestion.
 
 Files inside a game a store installed can be copied into Portcove or used where
-they are, but not moved. A Move import is refused with a `conflict` error naming
-the store when its original is inside a listed game folder or a Steam library's
-`steamapps` folder, when it is a folder that contains one of those (a folder Move
-removes the whole folder at the end), or when any folder on its path is named
-`steamapps`, because the store's game would lose the files. Protection otherwise
-depends on the stores' metadata: a GOG or Epic game whose registry entry or
-manifest cannot be read, a Steam library beyond the 64-library bound outside a
-`steamapps` folder, or an unlisted folder that merely holds such a game, is not
-recognized, so choose Copy for files from a store's folder.
+they are, but not moved. Before a Move, Portcove reads every install record of
+each store this system can check, with no count limit: every Steam library and
+app manifest, every GOG registry entry and every Epic manifest. The suggestion
+list bounds above do not apply. A Move import is refused with a `conflict`
+error when its original is inside a recorded game folder or a Steam library's
+`steamapps` folder, when it is a folder that contains one of those (a folder
+Move removes the whole folder at the end), or when any folder on its path is
+named `steamapps`. These refusals carry `store_ownership: store_owned` and name
+the store, because the store's game would lose the files. An unfinished Epic
+install is protected too.
+
+If any record cannot be read, Portcove cannot confirm that the files are safe
+to move. The Move is then refused with `store_ownership: not_checked`,
+`unchecked_stores`, the first `unread_record` and the `unread_records` count.
+Unreadable records include a damaged or oversized `libraryfolders.vdf`, app
+manifest or Epic manifest, a relative or inaccessible recorded location, and a
+GOG registry entry that cannot be read. A record whose folder no longer exists
+is not a problem: nothing is installed there. Copy and Use current location
+remain available, and Move works again once the records can be read.
 
 ### Disc formats and optional tools
 
@@ -1720,6 +1886,11 @@ portcove --library <path> --json library export --output <new-file.json>
 Export reads one consistent SQLite snapshot. The metadata records source
 references, managed version identities, and which versions are active, previous,
 or staged. It also records per-port preferences and successful launches.
+Format 17 carries local mod website choices, hidden source IDs, and exact hidden
+Thunderstore communities. Metadata import and verified recovery restore those
+choices to the same port, including choices whose source is temporarily absent.
+The choices grant no permission to install mods. Earlier exports remain
+importable. To carry current mod source choices, create a new export or bundle.
 
 The metadata lists separate folders for application versions, user data, Source
 Inbox, backups, toolchains, and local artwork. The file contains none of those
@@ -1777,8 +1948,19 @@ Apply requires both flags, recomputes the plan, acquires exclusive library acces
 copies without replacing existing files, restores metadata transactionally, and
 verifies the copied manifests against current platform executable and persistence
 rules. Active, previous, and staged identity and source references survive the
-round trip. Import does not copy input SQLite, credentials, HTTP caches, or logs;
-metadata JSON is limited to 16 MiB and the recoverable inventory to 64 MiB. Source
+round trip. Import does not copy input SQLite, credentials, HTTP caches, or logs.
+Metadata JSON is written and read as a stream with no fixed size ceiling; each
+profile, revision and retained-build reference keeps its own byte bound. Because
+import still decodes the whole document at once, Portcove admits a document only
+up to 1/32 of the computer's physical memory and refuses a larger one before
+reading it (`unsupported`, no changes, with `document_bytes` and
+`admission_budget_bytes`). Export uses the same metadata admission limit as
+import on a computer with unchanged physical memory. A computer with less
+memory can refuse a document exported on another computer. A chunked format
+that removes this dependency on memory is a separate follow-up. The recovery
+journal that carries the reviewed plan and content inventory has no size
+ceiling either and is read as a stream, so import and move recovery work at any
+size the library reaches. Source
 references remain subject to normal validation and relinking. If interrupted,
 use the [destination-specific recovery route](#recover-an-interrupted-transfer).
 
@@ -1899,7 +2081,7 @@ include more than progress saves; it is separate from original game files,
 installed versions and a metadata export. These labels change neither command
 names nor the versioned JSON/JSONL fields.
 
-`ensure` returns the active installation when one exists and installs otherwise. `check` is read-only and resolves the latest checksum-qualified release for the selected channel. Stable selection excludes prereleases; beta selects an eligible prerelease when present and otherwise falls back only to an eligible stable release; rolling selects only its exact configured tag. GitHub and GitLab use this same core rule. `check --all` uses the core batch path, runs at most four provider resolutions concurrently, preserves catalog order in its outcomes, and does not retry a rate-limited item implicitly. `reconcile` applies the stored policy: `notify` reports an available release without mutation, `stage` prepares or keeps the eligible version for later without switching versions, downloading only when needed, and `automatic` installs and activates it. Repeated runs reuse the matching staged version, and an automatic run promotes it transactionally. `activate` explicitly promotes the one staged version and preserves the deactivated version as the rollback target.
+`ensure` returns the active installation when one exists and installs otherwise. `check` is read-only and resolves the latest checksum-qualified release for the selected channel. Stable selection excludes prereleases; beta selects an eligible prerelease when present and otherwise falls back only to an eligible stable release; rolling selects only its exact configured tag. GitHub and GitLab use this same core rule. `check --all` uses the core batch path, runs at most four provider resolutions concurrently, preserves catalog order in its outcomes, and does not retry a rate-limited item implicitly. It starts with the least recently checked or attempted ports. A port a provider request limit stopped is not checked: its outcome has `ok: false` and a `deferred` object (`resets_at` in Unix seconds when known, and `reset_reported`, false when Portcove estimated it), its update state stays unknown, and the next `check --all` starts with it. The human summary counts those ports separately. `reconcile` applies the stored policy: `notify` reports an available release without mutation, `stage` prepares or keeps the eligible version for later without switching versions, downloading only when needed, and `automatic` installs and activates it. Repeated runs reuse the matching staged version, and an automatic run promotes it transactionally. `activate` explicitly promotes the one staged version and preserves the deactivated version as the rollback target.
 
 Destructive or copying operations require `--yes` under `--non-interactive`; after confirmation, core issues a five-minute, one-use authorization bound to the action, target, and reviewed state and consumes it only under the operation lock. Adoption prints a content-hashed copy plan and every skipped symlink or special entry before confirmation.
 
@@ -2565,9 +2747,22 @@ database schema 62 requires Desktop and CLI versions that coordinate this
 change. Other profiles launch the exact build their revisions name, so a game
 update never changes a customized setup. `copy --current-build` makes an upgraded copy on the current
 build instead, leaving the source profile, its build and its progress unchanged.
-When Default reaches its recovery-build limit, `installation reference-retire`
-can retire a superseded offer after review. Retirement keeps the recorded setup
-revision and progress. A build still used by the selected setup must stay retained.
+Default keeps up to 16 superseded builds offered for recovery. An update past
+that retires Default's oldest offer in the same transaction, so updates never
+stop at the bound. The build the selected setup projects and the newest offer
+(the rollback target) are never retired by this policy, and an interrupted
+setup switch must finish first; the update then refuses before it publishes.
+Retirement keeps the recorded setup revision, its exact build identity and
+progress, and library schema 78 records it under `retired` in
+`installation reference`. These records are local history: they are removed
+with their setup reference or with the port, and library export and import do
+not carry them (the exported setup revisions still name every build they used).
+Retirement only ends the offer: the installation stays
+on disk and can be bound again. Once no setup offers it and it is neither
+active nor the rollback target, `installation reclaim-plan` and
+`installation reclaim` remove it on its own (see
+[Reclaim superseded installed versions](#reclaim-superseded-installed-versions)).
+A player can also retire a chosen offer earlier with `installation reference-retire`.
 Stale `--expected-revision` values fail as `conflict`.
 
 Clients can offer `profile create-clean` when `capabilities.commands` includes
@@ -2791,6 +2986,22 @@ to see the reviewed browser links for the current host. A game can offer these
 links before it has an installed runtime or a managed mod setup. You choose,
 install and update files outside Portcove.
 
+Use **Edit mod websites** in Mods to add a website or hide one of the
+automatic links. Portcove stores these choices for this game in the current
+library. Use **Use automatic websites** to clear your choices and show the
+latest accepted links. A generated Thunderstore website stays hidden when an
+updated catalog supplies the same community through a different source.
+
+To set the same choices from the CLI, get the current
+`mod_portal_preferences.preferences.revision` from `profile setups --json`.
+Pass the complete set of website choices to `profile set-mod-portals`.
+Omit the website and all hide options to reset the choices.
+
+```sh
+portcove --library PATH profile set-mod-portals PORT_ID --expected-revision 0 --name "My community" --url https://mods.example.net/game
+portcove --library PATH profile set-mod-portals PORT_ID --expected-revision 1
+```
+
 - Daggerfall Unity links to Nexus. Choose the matching game version and operating
   system. Follow the mod's instructions in a separate Daggerfall Unity copy.
   Place `.dfmod` files in `StreamingAssets/Mods`. [Daggerfall Workshop setup](https://www.dfworkshop.net/projects/daggerfall-unity/modding/)
@@ -2806,16 +3017,17 @@ install and update files outside Portcove.
 
 On supported Windows and Linux routes for vkQuake and Ironwail, use
 `portcove profile quaddicted PORT_ID` to see newest entries, or pass
-`--search SEARCH` and `--page 2` to narrow or continue the results. The
+`--search SEARCH` and `--page 2` to narrow or continue the results. Every page
+Quaddicted holds is reachable; "may have more results" appears only when Quaddicted
+returned a row beyond the current page. The
 vkQuake route also offers Arcane Dimensions file notices via
 `portcove profile mod-db-notices quake-vkquake`. These notices can include
 patches and documentation. Use the source page to see its instructions.
 
-The Core binding in `crates/portcove-core/catalog/external-mod-portals.json`
-specifies the exact port ID, original game ID, project URL and host platforms.
-Core also checks the current catalog when it returns a link or authorizes the
-desktop to open it. Browser routes supply no account, download, package trust
-or managed-import capability.
+Each port's `integration.mod_sources` catalog data declares its sources, their
+authority and host platforms. Core checks the current catalog when it returns a
+link or authorizes the desktop to open it. Browser routes supply no account,
+download, package trust or managed-import capability.
 
 ### Browsing JakMods in OpenGOAL
 
@@ -2856,7 +3068,7 @@ architecture scope. Routine CI uses deterministic provider fixtures.
 ### Installing from GameBanana and Thunderstore
 
 ```text
-portcove --library PATH --json profile provider-browse PORT_ID [--page N] [--provider PROVIDER]
+portcove --library PATH --json profile provider-browse PORT_ID [--page N] [--provider PROVIDER | --portal-source SOURCE_ID]
 portcove --library PATH --json profile provider-project PORT_ID PROJECT_ID [--provider PROVIDER]
 portcove --library PATH --json profile provider-plan PORT_ID PROFILE_ID PROJECT_ID FILE_ID [--provider PROVIDER] > plan.json
 portcove --library PATH --json profile provider-apply PORT_ID PROFILE_ID plan.json --expected-plan SHA256 [--allow-mod-code] --yes
@@ -2869,8 +3081,11 @@ a number and a file is a number. Zelda 64: Recompiled is bound to the Thundersto
 community `zelda-64-recompiled`, where a mod is `NAMESPACE-NAME` and a file is one
 of its versions (`1.2.0`); Thunderstore offers no digest, so the computed SHA-256 is
 the only byte identity, and a version Thunderstore no longer offers cannot be
-installed. Thunderstore listings are read once per community, conditionally and
-cached, and shown in Thunderstore's order. Desktop names the reviewed mods that run
+installed. Thunderstore listings are read per community from its chunked listing
+index, in Thunderstore's order. Verified chunks are kept and the parsed community is
+reused while its chunks are unchanged, so a community of any size is read completely;
+when a read stops early it fails as incomplete with the community link, and trying
+again continues from the chunks already kept. Desktop names the reviewed mods that run
 code and asks for permission to apply those exact files.
 
 Desktop's **Mods** workspace uses the same reviewed bindings and exact file identities.
@@ -2880,9 +3095,12 @@ as partial. **Installed mods** lists the applied packages in load order, includi
 disabled packages. Queued additions and edits stay separate until **Apply changes**.
 **Review changes** binds the preview to the selected setup and base revision and
 shows the combined order and overlaps. Applying publishes one successor, with
-explicit permission for reviewed files that run code. The draft keeps file choices
-and edits. Private download staging belongs to the review and is discarded when
-the review closes. Setup history restores the selected revision's mods and retains
+explicit permission for reviewed files that run code. A draft can queue as many
+files as one setup holds under the
+[supported setup contract](ARCHITECTURE.md#supported-setup-contract); the review
+admits the package-store copy against free space before anything changes. The
+draft keeps file choices and edits. Private download staging belongs to the
+review and is discarded when the review closes. Setup history restores the selected revision's mods and retains
 the setup's current save group.
 
 `provider-browse` and `provider-project` only read. `provider-browse` lists one page
@@ -2893,6 +3111,12 @@ browse URL. `provider-project` shows one mod's files or versions
 with the IDs `provider-plan` takes, refusing a mod from another game. Provider text is
 sanitized presentation data: names, popularity and version labels never establish
 compatibility, and a `stale` result is earlier data from an outage.
+
+Use `--portal-source SOURCE_ID` for an exact GameBanana game or Thunderstore
+community shown in the port's mod websites. Desktop offers the same browse action
+in Mods, including for listings without a setup. It opens projects in the provider's
+website after checking their game or community. The descriptive source does not
+grant package or installation permissions.
 
 `provider-plan` needs a reviewed binding and a current provider observation; cached
 data from an outage never produces a plan. Missing, null, or malformed eligibility
@@ -2918,8 +3142,11 @@ manifest must agree with the exact listing. The plan lists each wrapper's
 coordinate, computed digest and complete native member set. It refuses missing
 or ambiguous versions, incompatible version requests, cycles and wrappers with
 no supported packages. A native filename, installed label or bundled mod cannot
-stand in for an exact provider wrapper. The plan bounds the aggregate downloads
-and extraction, and the combined closure receives one confirmation. Any newly
+stand in for an exact provider wrapper. The closure is resolved completely; its
+only size bound is the 4,096-package
+[setup contract](ARCHITECTURE.md#supported-setup-contract). Each wrapper has its
+own download and extraction budget and is admitted against free space before
+download, and the combined closure receives one confirmation. Any newly
 reviewed mod code in that closure requires explicit permission.
 
 A Thunderstore `provider-plan` now includes the complete `wrappers` review,
@@ -2990,7 +3217,9 @@ keys and files, unrelated built-ins, and ordinary preferences stay in the
 profile’s mutable native data. For a supported option a malformed live value
 holds reconciliation and lists the affected setting for review.
 
-`recipe-inspect` is local: no provider account, no network, bounded to 256 KiB. It
+`recipe-inspect` is local: no provider account, no network, bounded to 32 MiB
+and to the [supported setup contract](ARCHITECTURE.md#supported-setup-contract)
+of 4,096 packages. It
 refuses unknown fields at any depth, duplicate keys, an unsupported future format, a
 forged identity digest, unsafe package names, missing dependencies and dependency
 cycles. Export applies the same rules, so a profile with, for example, an enabled
@@ -3004,8 +3233,19 @@ detail gives the exact project and file. Choose Check provider in Desktop or run
 The private review checks the exact downloaded package name, size, digest and
 loader identity. Supply the resulting JSON to `recipe-plan` and `recipe-apply` using
 a repeatable `--acquisition`. Earlier results can also be supplied to
-`recipe-acquire` to reuse a previously checked wrapper. Close the Desktop review
-or run `recipe-discard` to release private staging. For originals, register the
+`recipe-acquire` to reuse a previously checked wrapper. A recipe review has no
+count or combined-size limit of its own: each provider file is admitted against
+free space, and Desktop's Check the provider for every missing mod stages the
+missing packages in bounded steps until none remain. Each staged package is
+recorded beside its private staging, so `recipe-plan`, `recipe-apply` and
+Desktop's next review of the same recipe resume with the packages already
+checked, also after a restart. Each provider file's plan is recorded and held
+in the review once, however many recipe packages it supplies, and a review whose
+provider plans would exceed 64 MiB is refused with that reason. Using a review
+keeps its staging from the daily cleanup of abandoned staging; a review with
+recorded steps that nobody reopens is removed after 30 days. A staged package whose bytes changed is released when apply finds it
+and shows as missing again. Close the Desktop review or run `recipe-discard` to
+release private staging. For originals, register the
 lawful local input in the game's existing setup workflow and inspect again.
 The plan also holds for a different platform, an original requirement the game
 does not use, or an unregistered, unreadable or changed original. The plan
@@ -3126,6 +3366,9 @@ check that field before treating empty game work as a completed game assessment.
 Earlier clients returned an error for that queue failure before checking mods. The
 `profile setups` field `last_automatic_checks` may be absent when there is no
 receipt to show. It provides status for review and grants no update permission.
+When the stored results of the last automatic pass cannot be read in full,
+`last_automatic_checks_incomplete` is `true` and the text output says so; the
+next automatic pass records them again.
 
 In Desktop, use **Setups and mods** to choose the current setup's mod update
 policy or check for a newer file. An explicit check reads provider metadata and
@@ -3204,8 +3447,13 @@ The superseded build becomes an offered recovery revision in the reference's
 `history`, keeps its runtime bytes protected from cleanup, refresh and port
 removal, and is listed under `offered_by` in `installation.retained`. Binding an
 offered build again promotes it back to current instead of duplicating it. A
-setup offers at most 16 earlier builds; binding another refuses with a conflict
-until one is retired, so retention is never discarded silently.
+setup offers up to 16 earlier builds. Binding a further build retires the oldest
+offer that the selected setup does not use, as a deliberate retention policy:
+`installation.reference-plan` lists it under `retires`, the review fingerprint
+covers it, binding refuses if the retired set differs from the review, and the
+build stays registered and re-bindable. The retired build stays named by every
+setup revision that used it, and `installation.reference` lists each retirement
+under `retired` with its reason.
 
 ```text
 portcove --library PATH --json installation reference PORT_ID SETUP_ID
@@ -3256,6 +3504,133 @@ input and output directions. The retirement result has the same shape as the
 preview's `revision` member. Check the
 selected CLI's capabilities and schemas before using this maintained-source
 contract with a released binary.
+
+### Reclaim superseded installed versions
+
+```text
+portcove --library PATH --json installation generations PORT_ID
+portcove --library PATH --json installation reclaim-plan PORT_ID
+portcove --library PATH --json installation reclaim PORT_ID --expected-plan SHA256 --yes
+portcove --library PATH --json installation reclaim-abandon PORT_ID --expected-plan SHA256 --yes
+portcove --library PATH --json installation reclaim-abandon PORT_ID --expected-plan SHA256 --release-unrestored --yes
+```
+
+`installation.generations` returns `InstallationGenerationInventory`: every
+registered managed installation of the port, its regular-file bytes and file
+count on disk, whether it is reclaimable, and each `holds[]` reason that keeps
+it. `installation.reclaim-plan` returns `InstallationReclamationPlan`: the exact
+generations `reclaim` would remove (install record, resolved folder, bytes and
+file count), the full inventory and `plan_sha256`. Both only read.
+
+Core reuses the existing protections and adds no retention authority. A
+generation is kept (`hold`) when it is `active`, `previous` (the rollback
+target), `staged`, a setup's current build (`setup_reference`), a setup's
+offered recovery build (`recovery_offer`, which includes Default's offers), the
+selected setup's build (`selected_setup`), or the source of a pending carry
+(`carry_pending`). Every generation is kept while the port has unfinished
+lifecycle journals (`lifecycle_work_pending`), a running or collecting game
+(`launch_session`), an interrupted setup switch (`setup_switch_pending`), a
+pending mod-file preservation (`file_preservation_pending`) or an interrupted
+cleanup (`reclamation_pending`). A folder is also kept when it is outside the
+managed versions folder and every owned game output folder or overlaps another
+registered folder (`not_portcove_owned`), holds any file its verified manifest
+does not list, for every adapter and including the game's mutable and generated
+paths, such as saves and settings (`player_files_present`), holds preparation
+recovery data (`recovery_data_present`), contains changed shipped files, links
+or special files or cannot be verified (`unclassified_contents`), or is already
+`missing`. Only a generation no other protection keeps gets this full manifest
+check, so kept versions are measured but not hashed. Player data under the
+library's user folder, saves, backups, original game files and external
+registrations are never part of a plan.
+
+Retired recovery offers deliberately do not keep an installation. Only a setup's
+current build and the offers it still makes protect one; once the retention
+policy or the player retires an offer, that build is reclaimable when nothing
+else holds it. Earlier setup revisions that used it stay inspectable history, as
+retirement already describes, but recovering one of them after the cleanup needs
+that version installed again.
+
+`installation reclaim` issues Core's one-use consent for the reviewed
+`--expected-plan`, then applies exactly that plan under the port lock. Core
+recomputes the plan there and refuses with `conflict`, changing nothing, when
+any installation, selection, reference, journal, session or measured folder
+changed. `--yes` confirms without a prompt; `--non-interactive` refuses an
+unconfirmed cleanup. An empty plan is refused.
+
+Apply first records the plan in the library's recovery folder, moves each
+folder into the same quarantine area port removal uses, deletes the reviewed
+installation records in one transaction that rechecks every protection, then
+deletes the quarantine. If a protection appeared, it moves every folder back and
+drops the record. Any failure after the record is written reports
+`recovery_required`. After an interruption, `installation.generations` and the
+port's status report `pending_reclamation`: the plan SHA-256 and, for each
+planned installation, whether its folder is `quarantined` and whether its
+record is already removed (`record_removed`). `reclaim-plan` returns that same
+plan with `resumes_interrupted: true`. Until it finishes, Core refuses with
+`conflict` and `pending_plan_sha256` (changing nothing) to roll back, activate a
+staged version, stage or activate an install or update, publish a prepared
+copy, bind or advance a setup, switch setups, or remove the port, and refuses to
+launch an installation in that plan. Relocating the game's output folder,
+changing archive data and moving the library wait too. The active version stays
+playable. Run `installation reclaim` with that plan to finish the cleanup
+(`resumed: true`). Before it moves or deletes anything, a resume measures and
+re-verifies every planned folder still registered, wherever it is now, against
+the record. If any differs, for example because a game kept running from it and
+saved there, it moves every folder back, drops the record and refuses with
+`no_changes`; review again. Startup does not resume it automatically yet.
+
+If a resume cannot continue (a planned record changed, or a folder is missing or
+present twice), it reports `recovery_required` and keeps the record. Cancel the
+cleanup with `installation reclaim-abandon`
+(`installation.reclaim-abandon`, result `InstallationReclamationAbandonment`):
+under the port lock it moves each quarantined folder whose installation is still
+registered back, lists every installation it could not put back in
+`unrestored` with where its files are, removes empty quarantine folders and
+clears the record. It never deletes files. A version whose record the
+interrupted cleanup already removed is listed as unrestored with its quarantined
+location. Cancelling refuses with a conflict, and keeps the record, in two cases:
+
+- When every planned record is already removed, the remaining step only deletes
+  the moved folders, so finish with `installation reclaim`.
+- When a still-registered version could not be moved back and its files may
+  remain, the refusal is `recovery_required`, with an `unrestored` detail giving
+  the cause for each version. Examples are an offline drive or a folder that
+  exists at both the original and the moved location. Run the cancel again once
+  the cause is fixed. If the cause cannot be fixed, `--release-unrestored` with the exact
+  `--expected-plan` ends the cleanup anyway, including after the database step.
+  It deletes no files. Versions it moved back stay installed. Every other
+  reviewed version stops being listed: its row is removed in one transaction
+  that rechecks every protection, as apply does, and release refuses if one
+  appeared, naming every held version. A row that another client changed
+  after review stays listed and is reported as changed; its listed folder may
+  then not hold that version's files, which stay at the reported path. Each version is
+  reported with where its files are, or with no path when the location cannot
+  be resolved. Moved-aside files under the library's `recovery/` folder are
+  reported only in this result, so keep it until you have moved or deleted
+  them.
+
+A folder missing from both locations does not hold the record. The record's
+`operation_id` must be the canonical UUID Core wrote; any other value makes the
+record unreadable, so it never names a folder to delete. A cleanup record Portcove cannot read holds only that port: status and
+inventory report it under `pending_reclamation.problem`, and
+`reclaim-abandon` without `--expected-plan` moves it aside, reported as
+`preserved_record`. Doctor's repair plan lists a moved-aside version as a
+pending cleanup rather than stale metadata. Applying a plan that already completed
+returns its recorded `InstallationReclamationResult` with `replayed: true` and
+removes nothing else. The record keeps only the latest plan per port.
+
+JSON command names are `installation.generations`, `installation.reclaim-plan`,
+`installation.reclaim` and `installation.reclaim-abandon`. In human mode,
+`installation reclaim` shows the expected plan, including a recorded one it
+resumes or replays. `schema export` includes
+`installation_generation_inventory`, `installation_reclamation_plan`,
+`installation_reclamation_result` and `installation_reclamation_abandonment`,
+and `PortStatus` gains the optional
+`pending_reclamation` field. These are additive: the commands, schemas and field
+keep API schema 101, so check `capabilities` for `installation.reclaim` rather
+than the version. Desktop does not offer this cleanup yet, and
+Portcove applies no automatic retention policy to installed versions; both are
+follow-ups.
 
 ## Move from another launcher
 
@@ -3530,7 +3905,9 @@ The observation age defaults to 300 seconds and is bounded to 1–1800 seconds.
 `--max-file-bytes`, `--max-hash-bytes` and `--max-elapsed-ms` may reduce the
 respective 2 GiB, 32 GiB and 30-second caps; larger or zero limits are refused.
 The elapsed limit is cooperative and cannot interrupt an individual filesystem
-call. A game-file state does not grant setup or launch authority.
+call. The same deadline also bounds projecting and publishing the routes, so a
+query that runs out of time still fails and discards its result. A game-file state
+does not grant setup or launch authority.
 
 ### Qualified Ghostship recovery (API 69)
 

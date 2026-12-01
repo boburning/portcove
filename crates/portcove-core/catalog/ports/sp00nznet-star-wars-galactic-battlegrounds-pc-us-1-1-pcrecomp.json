@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sp00nznet-star-wars-galactic-battlegrounds-pc-us-1-1-pcrecomp",
+    "project_url": "https://github.com/sp00nznet/swgb-recomp",
+    "name": "Star Wars: Galactic Battlegrounds (2001 PC US v1.1) / sp00nznet pcrecomp",
+    "summary": "Static recompilation of Star Wars: Galactic Battlegrounds (2001, Genie engine) to native C on pcrecomp native32. Bring your own copy.",
+    "issue_number": 5871,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "star-wars-galactic-battlegrounds",
+      "evidence_urls": ["https://github.com/sp00nznet/swgb-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Star Wars: Galactic Battlegrounds",
+    "artwork": {
+      "game_id": 139,
+      "cover_id": 357173,
+      "image_id": "co7nlh",
+      "image_sha256": "84bf4f9ed9aac382b9ceb4bf2b75802e4b1c23eff4f1f0246337390bf10b51ae",
+      "game_slug": "star-wars-galactic-battlegrounds",
+      "match_kind": "underlying-game"
+    }
+  }
+}

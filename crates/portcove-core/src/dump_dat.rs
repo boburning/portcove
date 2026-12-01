@@ -749,7 +749,7 @@ pub(crate) fn identify_with_references(
             unavailable_references: unavailable,
         };
     }
-    matches.sort_by(|left, right| right.complete.cmp(&left.complete));
+    matches.sort_by_key(|candidate| std::cmp::Reverse(candidate.complete));
     let match_count = matches.len() as u32;
     matches.truncate(MAX_REPORTED_MATCHES);
     let (state_code, summary) = match matches.first() {

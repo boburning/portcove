@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tekrantgaming-trials-revolution-trials-fusion-xbla",
+    "project_url": "https://github.com/TekRantGaming/Trials-ReVolution-Collection",
+    "name": "Trials Fusion (Xbox 360 XBLA) / TekRantGaming ReVolution Collection",
+    "summary": "Trials HD, Trials Evolution and Trials Fusion on PC, recompiled from the Xbox 360 games, with their DLC, in one launcher",
+    "issue_number": 6781,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "trials-fusion",
+      "evidence_urls": ["https://github.com/TekRantGaming/Trials-ReVolution-Collection"],
+      "source_editions": [
+        {
+          "id": "trials-fusion-xbox-360",
+          "title": "Trials Fusion (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": ["https://github.com/TekRantGaming/Trials-ReVolution-Collection"]
+        }
+      ]
+    },
+    "original_game_title": "Trials Fusion",
+    "artwork": {
+      "game_id": 3191,
+      "cover_id": 107817,
+      "image_id": "co2b6x",
+      "image_sha256": "9538170e68c8864a5a876f8261410b7344ceb09981cdf655e065ce8a7a06ba40",
+      "game_slug": "trials-fusion",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "leomoon-tank-battles-recomp",
+    "project_url": "https://github.com/leomoon/tank-battles-recomp",
+    "name": "Tank Battles (PS3) / tank-battles-recomp (leomoon)",
+    "summary": "WIP Tank Battles (PS3) static recompilation project using ps3recomp. No game files included; requires your own purchased game decrypted dump.",
+    "issue_number": 8837,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "tank-battles",
+      "evidence_urls": [
+        "https://github.com/leomoon/tank-battles-recomp",
+        "https://github.com/leomoon/tank-battles-recomp/blob/bf2297e22c29d6deeffad7a7ff99b405b2e8e600/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "tank-battles-ps3-npub30154",
+          "title": "Tank Battles (PlayStation 3, NPUB30154)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/leomoon/tank-battles-recomp/blob/bf2297e22c29d6deeffad7a7ff99b405b2e8e600/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Tank Battles"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sicksartori-mc3port-xbox-xbe-win-wine",
+    "project_url": "https://github.com/SickSartori/mc3port",
+    "name": "Midnight Club 3: DUB Edition Remix / SickSartori mc3port original Xbox",
+    "summary": "Midnight Club 3: DUB Edition Remix PC port. Unofficial native Windows and Linux (Wine) port of the Xbox game, with 60 fps, true 16:9 and up to 5K resolution. Bring your own disc image: no game files included.",
+    "issue_number": 5182,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "midnight-club-3-dub-edition",
+      "evidence_urls": ["https://github.com/SickSartori/mc3port"],
+      "source_editions": [
+        {
+          "id": "midnight-club-3-dub-edition-remix-xbox-europe",
+          "title": "Midnight Club 3: DUB Edition Remix (Xbox Europe)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/SickSartori/MC3Port/blob/a2b5702b8fbb97a24e574cc854c2f7f551299be0/README.md"
+          ]
+        },
+        {
+          "id": "midnight-club-3-dub-edition-remix-xbox-usa",
+          "title": "Midnight Club 3: DUB Edition Remix (Xbox USA)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/SickSartori/MC3Port/blob/a2b5702b8fbb97a24e574cc854c2f7f551299be0/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Midnight Club 3: DUB Edition Remix",
+    "artwork": {
+      "game_id": 22583,
+      "cover_id": 69282,
+      "image_id": "co1hgi",
+      "image_sha256": "f2d6a9b9d849f756d7d21154b6cde9973806416ceb7e5a49ccf353658df95368",
+      "game_slug": "midnight-club-3-dub-edition-remix",
+      "match_kind": "underlying-game"
+    }
+  }
+}

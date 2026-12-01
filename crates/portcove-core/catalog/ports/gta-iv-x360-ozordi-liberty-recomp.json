@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "gta-iv-x360-ozordi-liberty-recomp",
+    "project_url": "https://github.com/OZORDI/LibertyRecomp",
+    "name": "Grand Theft Auto IV (Xbox 360) / Liberty Recompiled",
+    "summary": "An unofficial PC port of the Xbox 360 version of Grand Theft Auto IV created through the process of static recompilation",
+    "issue_number": 8766,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "grand-theft-auto-iv",
+      "evidence_urls": ["https://github.com/OZORDI/LibertyRecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Grand Theft Auto IV",
+    "artwork": {
+      "game_id": 731,
+      "cover_id": 120955,
+      "image_id": "co2lbv",
+      "image_sha256": "825900005ccd2fa5425ea4cd5bba013efafe50cc9bce8daf3a9c75b9acb2e7f3",
+      "game_slug": "grand-theft-auto-iv",
+      "match_kind": "underlying-game"
+    }
+  }
+}

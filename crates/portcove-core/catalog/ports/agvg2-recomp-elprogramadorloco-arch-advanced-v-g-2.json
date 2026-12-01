@@ -40,8 +40,45 @@
       "format_version": 1,
       "id": "advanced-v-g-2",
       "evidence_urls": ["https://github.com/elprogramadorloco-arch/agvg2-recomp"],
-      "source_editions": []
-    }
+      "source_editions": [
+        {
+          "id": "advanced-v-g-2-playstation-slpm-87226",
+          "title": "Advanced V.G. 2 (PlayStation Japan, SLPM-87226)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/elprogramadorloco-arch/agvg2-recomp/blob/8a063eb5253e8f714840179ecec6e49b26d0ddad/README.md"
+          ]
+        }
+      ]
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-681559-7633e6ce8e084307591c4ae4864947e67ef556044d57ff8c3f29cc822229da44",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "advanced-v-g-2",
+          "source_edition_id": "advanced-v-g-2-playstation-slpm-87226"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/scelw7.png",
+        "sha256": "ad34137fd7ab00700cbc5662be56b2c2fef5cd2a16d634253662fbb8f8e75a2d",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/advanced-vg-2",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 44799,
+          "record_id": 681559,
+          "kind": "screenshot",
+          "image_id": "scelw7",
+          "game_slug": "advanced-vg-2",
+          "alpha_channel": false
+        }
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,

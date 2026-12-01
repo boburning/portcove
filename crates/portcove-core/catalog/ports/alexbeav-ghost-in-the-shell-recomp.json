@@ -65,8 +65,8 @@
       ],
       "source_editions": [
         {
-          "id": "ghost-in-the-shell-playstation",
-          "title": "Ghost in the Shell (PlayStation)",
+          "id": "ghost-in-the-shell-playstation-sces-01050",
+          "title": "Ghost in the Shell (PlayStation Europe, SCES-01050)",
           "system": "playstation",
           "evidence_urls": [
             "https://github.com/alexbeavs-ps1-ports/ghost-in-the-shell-recomp/blob/f87a10922b1eeb537833961e6d37ec20cc445434/game.toml"

@@ -8,6 +8,7 @@ export const thunderstoreRegistryUrl =
   "https://thunderstore.io/api/experimental/schema/ecosystem-json-data/latest/";
 export const thunderstoreRegistrySubject = "source:thunderstore-ecosystem";
 const schema = "0.3.0";
+const registryProjectionVersion = 1;
 const maximumCommunities = 4096;
 const communityId = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/u;
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/u;
@@ -25,10 +26,44 @@ interface Community {
   game_uuid: string;
   listed: boolean | null;
   gamebanana_game: number | null;
+  github_document?: GithubCommunityDocument;
+}
+
+export interface GithubCommunityDocument {
+  repository: string;
+  /** Null means the repository's default README. */
+  path: string | null;
+  /** Null means the repository's current default branch. */
+  ref: string | null;
+}
+
+const githubRepositorySegment = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
+const githubDocumentSegment = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u;
+
+/** A registry wiki is a candidate document, not proof of a mod association. */
+function githubCommunityDocument(value: unknown): GithubCommunityDocument | undefined {
+  if (typeof value !== "string" || value.length > 1024) return;
+  const url = URL.parse(value);
+  if (!url || url.origin !== "https://github.com" || url.username || url.password) return;
+  const [owner, repo, route, ref, ...path] = url.pathname.slice(1).replace(/\/$/u, "").split("/");
+  const repository = `${owner}/${repo}`;
+  if (!repo || !githubRepositorySegment.test(repository)) return;
+  if (route === undefined) return { repository, path: null, ref: null };
+  if (
+    route !== "blob" ||
+    !ref ||
+    !githubDocumentSegment.test(ref) ||
+    !path.length ||
+    !path.every((part) => githubDocumentSegment.test(part)) ||
+    !path.at(-1)?.toLowerCase().endsWith(".md")
+  )
+    return;
+  return { repository, path: path.join("/"), ref };
 }
 
 interface RegistryFacts {
   format: 1;
+  projection_version?: typeof registryProjectionVersion;
   source: typeof thunderstoreRegistryUrl;
   schema: typeof schema;
   response_sha256: string;
@@ -40,9 +75,24 @@ export interface ModProviderRegistryProgress {
   last_complete: (RegistryFacts & { observed_at: string; expires_at: string }) | null;
   next_due_at: string;
   exception: FailureState | null;
+  /** Exact old slugs whose immutable identity no longer agrees. */
+  identity_conflicts?: string[] | "unknown";
 }
 
-function exactGameBananaId(link: unknown) {
+export function modProviderRegistryDue(
+  progress: ModProviderRegistryProgress | undefined,
+  now: number,
+) {
+  if (!progress || Date.parse(progress.next_due_at) <= now) return true;
+  // The prior projection did not guarantee that wiki documents were collected.
+  // Upgrade a healthy snapshot once without bypassing a failed read's backoff.
+  return (
+    progress.exception === null &&
+    progress.last_complete?.projection_version !== registryProjectionVersion
+  );
+}
+
+export function exactGameBananaId(link: unknown) {
   if (typeof link !== "string") return null;
   const match = /^https:\/\/gamebanana\.com\/games\/([1-9]\d*)\/?$/u.exec(link);
   const id = match ? Number(match[1]) : null;
@@ -87,11 +137,13 @@ function projectCommunities(input: unknown): Community[] {
     )
       throw new Error("Invalid or ambiguous Thunderstore community evidence");
     identities.add(game.uuid);
+    const githubDocument = githubCommunityDocument(entry.wikiUrl);
     return {
       community: id,
       game_uuid: game.uuid,
       listed: entry.listed ?? null,
       gamebanana_game: exactGameBananaId(entry.wikiUrl),
+      ...(githubDocument ? { github_document: githubDocument } : {}),
     };
   });
 }
@@ -105,11 +157,17 @@ export function validateModProviderRegistryProgress(value: unknown, now: number)
     (value.exception === null && value.last_complete === null)
   )
     throw new Error("Invalid mod provider registry checkpoint");
-  if (value.last_complete === null) return;
+  if (value.last_complete === null) {
+    if (value.identity_conflicts !== undefined)
+      throw new Error("Registry identity conflicts require a retained snapshot");
+    return;
+  }
   const complete = value.last_complete;
   if (
     !isRecord(complete) ||
     complete.format !== 1 ||
+    (complete.projection_version !== undefined &&
+      complete.projection_version !== registryProjectionVersion) ||
     complete.source !== thunderstoreRegistryUrl ||
     complete.schema !== schema ||
     typeof complete.response_sha256 !== "string" ||
@@ -142,12 +200,48 @@ export function validateModProviderRegistryProgress(value: unknown, now: number)
       !(
         entry.gamebanana_game === null ||
         (Number.isSafeInteger(entry.gamebanana_game) && Number(entry.gamebanana_game) > 0)
-      )
+      ) ||
+      (entry.github_document !== undefined &&
+        !validStoredGithubCommunityDocument(entry.github_document))
     )
       throw new Error("Invalid retained mod provider community");
     previous = entry.community;
     identities.add(entry.game_uuid);
   }
+  if (value.identity_conflicts !== undefined) {
+    const slugs = new Set((complete.communities as Community[]).map(({ community }) => community));
+    const conflicts = value.identity_conflicts;
+    if (
+      value.exception === null ||
+      (conflicts !== "unknown" &&
+        (!Array.isArray(conflicts) ||
+          !conflicts.length ||
+          conflicts.length > slugs.size ||
+          new Set(conflicts).size !== conflicts.length ||
+          !conflicts.every((slug) => typeof slug === "string" && slugs.has(slug))))
+    )
+      throw new Error("Invalid retained mod provider identity conflicts");
+  }
+}
+
+function validStoredGithubCommunityDocument(value: unknown): boolean {
+  if (
+    !isRecord(value) ||
+    Object.keys(value).length !== 3 ||
+    typeof value.repository !== "string" ||
+    value.repository.length > 1024 ||
+    !githubRepositorySegment.test(value.repository)
+  )
+    return false;
+  if (value.path === null) return value.ref === null;
+  return (
+    typeof value.path === "string" &&
+    typeof value.ref === "string" &&
+    value.repository.length + value.path.length + value.ref.length <= 1024 &&
+    githubDocumentSegment.test(value.ref) &&
+    value.path.toLowerCase().endsWith(".md") &&
+    value.path.split("/").every((part) => githubDocumentSegment.test(part))
+  );
 }
 
 export async function observeModProviderRegistry(
@@ -182,12 +276,15 @@ export async function observeModProviderRegistry(
   const failure = (
     exception: FailureState,
     retry_at = next,
+    conflicts = prior?.identity_conflicts ??
+      (prior?.exception === "identity-changed" ? "unknown" : undefined),
   ): { bytes: number; progress: ModProviderRegistryProgress } => ({
     bytes: response.bytes,
     progress: {
       last_complete: prior?.last_complete ?? null,
       next_due_at: retry_at,
       exception,
+      ...(conflicts ? { identity_conflicts: conflicts } : {}),
     },
   });
   const retry = response.headers["retry-after"];
@@ -215,15 +312,16 @@ export async function observeModProviderRegistry(
   // Permanent IDs make an omitted community or a changed UUID evidence of an
   // incomplete or novel registry. Retain the previous snapshot during review.
   const byId = new Map(communities.map((entry) => [entry.community, entry.game_uuid]));
-  if (
-    prior?.last_complete?.communities.some((entry) => byId.get(entry.community) !== entry.game_uuid)
-  )
-    return failure("identity-changed");
+  const conflicts = prior?.last_complete?.communities
+    .filter((entry) => byId.get(entry.community) !== entry.game_uuid)
+    .map(({ community }) => community);
+  if (conflicts?.length) return failure("identity-changed", next, conflicts);
   return {
     bytes: response.bytes,
     progress: {
       last_complete: {
         format: 1,
+        projection_version: registryProjectionVersion,
         source: thunderstoreRegistryUrl,
         schema,
         observed_at: new Date(now).toISOString(),

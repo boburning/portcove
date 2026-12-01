@@ -311,4 +311,78 @@ describe("update destination links", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("tells an external runtime about a newer upstream release without offering an update", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    const port = portDefinition();
+    const runtime = {
+      id: "external-1",
+      port_id: port.id,
+      path: "C:\\Player\\Runtime",
+      executable: "C:\\Player\\Runtime\\game.exe",
+      version: "user-managed",
+      platform: "windows-x86-64" as const,
+      archive_sha256: "",
+      immutable_tree_sha256: "",
+      registered_at: Date.parse("2026-10-15T00:00:00Z") / 1000,
+    };
+    const render = (
+      basis:
+        | { kind: "set_up_release"; tag: string }
+        | { kind: "registration"; registered_at: number },
+    ) =>
+      act(async () =>
+        root.render(
+          <UpdateCenter
+            section="updates"
+            generation={1}
+            ports={[port]}
+            statuses={
+              new Map([
+                [
+                  port.id,
+                  {
+                    ...portStatus(),
+                    port_id: port.id,
+                    external_runtime: runtime,
+                    external_upstream_release: {
+                      version: "v2.0.0",
+                      published_at: "2026-11-20T00:00:00Z",
+                      release_url: "https://github.com/example/game/releases/tag/v2.0.0",
+                      basis,
+                    },
+                  },
+                ],
+              ])
+            }
+            activities={[]}
+            outcomes={[]}
+            diagnosticsRefreshing={false}
+            diagnosticsStale={false}
+            refreshDiagnostics={vi.fn().mockResolvedValue(undefined)}
+            checkAll={vi.fn()}
+            onSelect={vi.fn()}
+            onOpenSettings={vi.fn()}
+          />,
+        ),
+      );
+    try {
+      await render({ kind: "set_up_release", tag: "v1.0.0" });
+      expect(host.textContent).toContain("Newer upstream release");
+      expect(host.textContent).toContain("v2.0.0 was released upstream");
+      expect(host.textContent).toContain("after the v1.0.0 you set up");
+      expect(host.textContent).toContain("Portcove doesn't replace it");
+      expect(host.textContent).not.toContain("Updated externally");
+      // No managed update control is offered for an externally owned copy.
+      expect(host.querySelector("[data-game-update-control]")).toBeNull();
+      await render({ kind: "registration", registered_at: runtime.registered_at });
+      expect(host.textContent).toContain("after you added this copy");
+      expect(host.textContent).toContain("If you haven't updated it yet");
+    } finally {
+      await act(async () => root.unmount());
+      vi.unstubAllGlobals();
+    }
+  });
 });

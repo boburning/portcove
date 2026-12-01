@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "star-wars-knights-of-the-old-republic-xoreos",
+    "project_url": "https://github.com/xoreos/xoreos",
+    "name": "Star Wars: Knights of the Old Republic / xoreos (xoreos)",
+    "summary": "A reimplementation of BioWare's Aurora engine (and derivatives). Pre-pre-alpha :P",
+    "issue_number": 7308,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "star-wars-knights-of-the-old-republic",
+      "evidence_urls": ["https://github.com/xoreos/xoreos"],
+      "source_editions": [
+        {
+          "id": "star-wars-knights-of-the-old-republic-pc",
+          "title": "Star Wars: Knights of the Old Republic (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/kotor/kotor.cpp"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Star Wars: Knights of the Old Republic",
+    "artwork": {
+      "game_id": 116,
+      "cover_id": 85067,
+      "image_id": "co1tmz",
+      "image_sha256": "df59fba0f46f63afbbf4495df07a93f39f2ae36aec851897b49b96080b3da9d5",
+      "game_slug": "star-wars-knights-of-the-old-republic",
+      "match_kind": "underlying-game"
+    }
+  }
+}

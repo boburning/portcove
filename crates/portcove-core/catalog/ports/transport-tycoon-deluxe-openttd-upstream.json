@@ -94,5 +94,12 @@
       }
     },
     "decisions": []
+  },
+  "mod_ecosystem_v1": {
+    "families": ["bananas"],
+    "evidence_urls": [
+      "https://github.com/OpenTTD/OpenTTD/blob/56d041a1d7cb32077dcdfae3454edb5669a23cf2/README.md#L111",
+      "https://github.com/OpenTTD/OpenTTD/blob/56d041a1d7cb32077dcdfae3454edb5669a23cf2/README.md#L113"
+    ]
   }
 }

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "halo-combat-evolved-chupathingyce",
+    "project_url": "https://github.com/ChupathingyCE/chupathingyce",
+    "name": "Halo: Combat Evolved / ChupathingyCE (ChupathingyCE)",
+    "summary": "Halo CE: Ported for Everyone. Windows, Mac, Linux, Steam Deck, Android and FreeBSD, with online play and stats. Bring your own copy of the game.",
+    "issue_number": 6981,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "halo-combat-evolved",
+      "evidence_urls": ["https://github.com/ChupathingyCE/chupathingyce"],
+      "source_editions": []
+    },
+    "original_game_title": "Halo: Combat Evolved",
+    "artwork": {
+      "game_id": 740,
+      "cover_id": 128403,
+      "image_id": "co2r2r",
+      "image_sha256": "8e10e22bd95498f7c0cddbcf8566ae173456a5ccb3c9e91ebec215b21f633d8f",
+      "game_slug": "halo-combat-evolved",
+      "match_kind": "underlying-game"
+    }
+  }
+}

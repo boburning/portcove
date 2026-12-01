@@ -74,7 +74,16 @@
         "https://github.com/andyvand/opentyrian2000#readme",
         "https://github.com/andyvand/opentyrian2000"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "tyrian-2000-pc",
+          "title": "Tyrian 2000 (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/andyvand/opentyrian2000/blob/49047938d80a6b5db791b9595e96f8737c8d13bf/README#L15-L19"
+          ]
+        }
+      ]
     },
     "original_game_title": "Tyrian"
   }

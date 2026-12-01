@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "juliocacko-re15pc",
+    "project_url": "https://github.com/JulioCacko/RE15pc",
+    "name": "Resident Evil 1.5 (PS1) / RE15pc (JulioCacko)",
+    "summary": "Native Windows x64 preservation port of the Biohazard 2 (Nov 6, 1996) prototype — Resident Evil 1.5 — built by statically recompiling the disc's MIPS executable and its seven overlays. Requires your own disc image.",
+    "issue_number": 9094,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "resident-evil-1-5",
+      "evidence_urls": [
+        "https://github.com/JulioCacko/RE15pc",
+        "https://github.com/JulioCacko/RE15pc/blob/0f372f8deb490b755aa4806bf3fa27d3d436fc0f/README.md#L39-L48"
+      ],
+      "source_editions": [
+        {
+          "id": "resident-evil-1-5-playstation-prototype-1996-11-06",
+          "title": "Resident Evil 1.5 (PlayStation prototype, November 6, 1996 build)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/JulioCacko/RE15pc/blob/0f372f8deb490b755aa4806bf3fa27d3d436fc0f/README.md#L39-L48"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Resident Evil 1.5"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "littlebigplanet-3-lbppc",
+    "project_url": "https://github.com/emurphy04/LBPPC",
+    "name": "LittleBigPlanet 3 / LBPPC",
+    "summary": "Little Big Planet 3 running natively on PC",
+    "issue_number": 6683,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "littlebigplanet-3",
+      "evidence_urls": [
+        "https://github.com/emurphy04/LBPPC",
+        "https://github.com/emurphy04/LBPPC/blob/cb4cbe7c24d5437e3b8e975b5f6e51c5d472dee1/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "littlebigplanet-3-playstation-4-cusa00473-update-v01-28",
+          "title": "LittleBigPlanet 3 (PlayStation 4 USA, CUSA00473, update 1.28)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/emurphy04/LBPPC/blob/cb4cbe7c24d5437e3b8e975b5f6e51c5d472dee1/README.md"
+          ]
+        },
+        {
+          "id": "littlebigplanet-3-playstation-4-cusa00063-update-v01-28",
+          "title": "LittleBigPlanet 3 (PlayStation 4 Europe, CUSA00063, update 1.28)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/emurphy04/LBPPC/blob/cb4cbe7c24d5437e3b8e975b5f6e51c5d472dee1/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "LittleBigPlanet 3",
+    "artwork": {
+      "game_id": 7330,
+      "cover_id": 177600,
+      "image_id": "co3t1c",
+      "image_sha256": "8eac08af983a66318e78c49bdd24cb80f4f19763ffa5cc5fe3f6404a4c15564a",
+      "game_slug": "littlebigplanet-3",
+      "match_kind": "underlying-game"
+    }
+  }
+}

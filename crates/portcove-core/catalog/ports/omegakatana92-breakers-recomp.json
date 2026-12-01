@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "omegakatana92-breakers-recomp",
+    "project_url": "https://github.com/omegakatana92/Breakers-Recomp",
+    "name": "Breakers (Neo Geo) / Breakers-Recomp (omegakatana92)",
+    "summary": "Native recompilation of Breakers (Neo Geo MVS, 1996) built with NeoGeoRecomp. The 68000 code is translated to C and runs natively: real BIOS boot, 100% measured native coverage, YM2610 audio, SDL2 gamepad/keyboard input, fullscreen. Windows x64 and Steam Deck AppImage. PolyForm Noncommercial; no ROMs or BIOS included. Boot and audio fully verified.",
+    "issue_number": 3855,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "breakers",
+      "evidence_urls": ["https://github.com/omegakatana92/Breakers-Recomp"],
+      "source_editions": [
+        {
+          "id": "breakers-neo-geo-breakers",
+          "title": "Breakers (Neo Geo, set breakers)",
+          "system": "neo-geo",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Breakers-Recomp/blob/7e8ab9cbaa19582601230bd2201de729275c72fe/README.md",
+            "https://github.com/mamedev/mame/blob/ca48656c92325c821b85984952e96241d60c7aef/src/mame/neogeo/neogeo.cpp#L7755-L7772"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Breakers",
+    "artwork": {
+      "game_id": 72533,
+      "cover_id": 237758,
+      "image_id": "co53ge",
+      "image_sha256": "599ecd4712b70fc8a6ee722a8ebd0eeeb2ad57e44bfe233aff79f243600a2368",
+      "game_slug": "breakers--1",
+      "match_kind": "underlying-game"
+    }
+  }
+}

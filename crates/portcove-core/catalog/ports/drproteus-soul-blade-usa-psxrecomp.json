@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "drproteus-soul-blade-usa-psxrecomp",
+    "project_url": "https://github.com/drproteus/soul-blade-recomp",
+    "name": "Soul Blade (PS1 USA) / drproteus PSXRecomp release",
+    "summary": "Soul Blade PSX Recomp",
+    "issue_number": 4434,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "soul-blade",
+      "evidence_urls": ["https://github.com/drproteus/soul-blade-recomp"],
+      "source_editions": [
+        {
+          "id": "soul-blade-playstation",
+          "title": "Soul Blade (PlayStation)",
+          "system": "playstation",
+          "evidence_urls": ["https://github.com/drproteus/soul-blade-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Soul Blade",
+    "artwork": {
+      "game_id": 305428,
+      "cover_id": 389154,
+      "image_id": "co8c9u",
+      "image_sha256": "c0f6ab97fd4585dd002bb254f8e29553ec8cf98f08de0f6d44d07a757055bf1d",
+      "game_slug": "soul-blade--2",
+      "match_kind": "underlying-game"
+    }
+  }
+}

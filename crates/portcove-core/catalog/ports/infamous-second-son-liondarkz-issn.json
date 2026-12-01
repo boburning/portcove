@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "infamous-second-son-liondarkz-issn",
+    "project_url": "https://github.com/Liondarkz/issn_pc",
+    "name": "inFAMOUS Second Son / Liondarkz issn_pc",
+    "summary": "Port nativo de inFAMOUS Second Son para PC (Windows, Vulkan), com FSR 4, DLSS, mouse 1:1 e suporte a controle. Não inclui arquivos do jogo: use seu próprio dump. / Native PC port of inFAMOUS Second Son (Windows, Vulkan). No game files included.",
+    "issue_number": 6725,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "infamous-second-son",
+      "evidence_urls": [
+        "https://github.com/Liondarkz/issn_pc",
+        "https://github.com/Liondarkz/issn_pc/blob/4c73f692f7ffba21e215dae0cec45aa67b52a12a/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "infamous-second-son-playstation-4-us-cusa00223-update0107",
+          "title": "inFAMOUS Second Son (PlayStation 4 USA, CUSA00223, update 01.07)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/Liondarkz/issn_pc/blob/4c73f692f7ffba21e215dae0cec45aa67b52a12a/README.md"
+          ]
+        },
+        {
+          "id": "infamous-second-son-playstation-4-eu-cusa00004-update0107",
+          "title": "inFAMOUS Second Son (PlayStation 4 Europe, CUSA00004, update 01.07)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/Liondarkz/issn_pc/blob/4c73f692f7ffba21e215dae0cec45aa67b52a12a/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "inFAMOUS Second Son"
+  }
+}

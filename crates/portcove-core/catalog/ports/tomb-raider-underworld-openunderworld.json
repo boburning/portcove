@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tomb-raider-underworld-openunderworld",
+    "project_url": "https://github.com/sergen213/openunderworld",
+    "name": "Tomb Raider: Underworld / OpenUnderworld",
+    "summary": "Native Linux reimplementation of Tomb Raider: Underworld (cdc engine) — requires a legally owned copy",
+    "issue_number": 6711,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "tomb-raider-underworld",
+      "evidence_urls": ["https://github.com/sergen213/openunderworld"],
+      "source_editions": []
+    },
+    "original_game_title": "Tomb Raider: Underworld",
+    "artwork": {
+      "game_id": 1163,
+      "cover_id": 87708,
+      "image_id": "co1voc",
+      "image_sha256": "4676ec94aa5c5de6736973df2c534adb72f16b258ae67ffca0d2a91d0f31a622",
+      "game_slug": "tomb-raider-underworld",
+      "match_kind": "underlying-game"
+    }
+  }
+}

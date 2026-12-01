@@ -20,6 +20,8 @@ use crate::{
 };
 
 pub const PROVIDER: &str = "gamebanana";
+/// The only host GameBanana listing artwork is admitted from and fetched from.
+pub(crate) const ARTWORK_HOST: &str = "images.gamebanana.com";
 const API_ROOT: &str = "https://gamebanana.com/apiv11";
 const MAX_PER_PAGE: u32 = 50;
 const FILE_PROPERTIES: &str =
@@ -32,9 +34,32 @@ pub struct GameBananaClient {
     web_root: String,
 }
 
+#[cfg(test)]
+thread_local! {
+    static TEST_ROOT: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
 impl GameBananaClient {
     pub fn for_library(library: &Library) -> Result<Self> {
+        #[cfg(test)]
+        if let Some(root) = TEST_ROOT.with(|root| root.borrow().clone()) {
+            return Self::with_roots(&root, Some(library.clone()));
+        }
         Self::build(Some(library.clone()), API_ROOT, "https://gamebanana.com")
+    }
+
+    /// Points clients Core builds for a library at a local test server on this
+    /// thread until the guard drops.
+    #[cfg(test)]
+    pub(crate) fn serve_library_clients_from(root: &str) -> impl Drop {
+        struct Restore;
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                TEST_ROOT.with(|root| root.borrow_mut().take());
+            }
+        }
+        TEST_ROOT.with(|cell| *cell.borrow_mut() = Some(root.to_owned()));
+        Restore
     }
 
     fn build(library: Option<Library>, api_root: &str, web_root: &str) -> Result<Self> {
@@ -175,7 +200,7 @@ fn parse_summary(value: &Value, web_root: &str) -> Option<ProviderProject> {
             {
                 return None;
             }
-            artwork_url(&format!("{base}/{file}"), "images.gamebanana.com")
+            artwork_url(&format!("{base}/{file}"), ARTWORK_HOST)
         });
     let obsolete = crate::mod_provider::provider_status_flag(value, "_bIsObsolete");
     Some(ProviderProject {

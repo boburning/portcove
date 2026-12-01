@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "astrohybrid-imnotsharingmyname-astro-bot",
+    "project_url": "https://github.com/imnotsharingmyname/pcportastrobot",
+    "name": "Astro Bot (PS5 PPSA21567 v01.019.000) / AstroHybrid (imnotsharingmyname)",
+    "summary": "Static recompilation of Astro Bot for Windows.",
+    "issue_number": 8656,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "astro-bot",
+      "evidence_urls": ["https://github.com/imnotsharingmyname/pcportastrobot"],
+      "source_editions": []
+    },
+    "original_game_title": "Astro Bot",
+    "artwork": {
+      "game_id": 303811,
+      "cover_id": 526304,
+      "image_id": "coba3k",
+      "image_sha256": "6b754bfffc9a7aa8393c0f930a6e62a3f75d7c09f05c3be8f22d034828c4447d",
+      "game_slug": "astro-bot",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pok-mon-blue-pokerecomp",
+    "project_url": "https://github.com/Decryptu/pokerecomp",
+    "name": "Pokémon Blue / PokeRecomp (Decryptu)",
+    "summary": "Play Pokémon Blue in the Godot 4 reimplementation of the Game Boy game. Use your own matching USA/Europe cartridge dump.",
+    "issue_number": 6987,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-blue",
+      "evidence_urls": [
+        "https://github.com/Decryptu/pokerecomp",
+        "https://github.com/Decryptu/pokerecomp/blob/452c2fb13f7f1b04a475540bb59e691b8b9c9f3e/game/rom/rom_registry.gd#L46-L50"
+      ],
+      "source_editions": [
+        {
+          "id": "pokemon-blue-game-boy",
+          "title": "Pokémon Blue (Game Boy)",
+          "system": "game-boy",
+          "evidence_urls": [
+            "https://github.com/Decryptu/pokerecomp/blob/452c2fb13f7f1b04a475540bb59e691b8b9c9f3e/game/rom/rom_registry.gd#L46-L50"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Pokémon Blue",
+    "artwork": {
+      "game_id": 1511,
+      "cover_id": 266335,
+      "image_id": "co5pi7",
+      "image_sha256": "da39e547225cadcd7350c01316cfcd15215e5209e848fe6c044dc2a386f4ed59",
+      "game_slug": "pokemon-blue-version",
+      "match_kind": "underlying-game"
+    }
+  }
+}

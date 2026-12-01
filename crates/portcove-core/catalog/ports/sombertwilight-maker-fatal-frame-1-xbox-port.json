@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "fatal-frame",
+    "origin": {
+      "project_url": "https://github.com/sombertwilight-maker/Fatal-Frame-1-Xbox-Port",
+      "repository": {
+        "host": "github.com",
+        "id": "1455213477"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "sombertwilight-maker-fatal-frame-1-xbox-port",
+    "project_url": "https://github.com/sombertwilight-maker/Fatal-Frame-1-Xbox-Port",
+    "name": "Fatal Frame (original Xbox) / Fatal-Frame-1-Xbox-Port (sombertwilight-maker)",
+    "summary": "Play Fatal Frame 1 XBOX Version on pc!",
+    "issue_number": 8942,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "fatal-frame",
+      "evidence_urls": ["https://github.com/sombertwilight-maker/Fatal-Frame-1-Xbox-Port"],
+      "source_editions": []
+    },
+    "original_game_title": "Fatal Frame"
+  }
+}

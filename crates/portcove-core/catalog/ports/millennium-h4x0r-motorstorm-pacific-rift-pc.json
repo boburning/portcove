@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "millennium-h4x0r-motorstorm-pacific-rift-pc",
+    "name": "MotorStorm: Pacific Rift / millennium-h4x0r",
+    "original_game_title": "MotorStorm: Pacific Rift",
+    "original_game": {
+      "format_version": 1,
+      "id": "motorstorm-pacific-rift",
+      "evidence_urls": [
+        "https://github.com/millennium-h4x0r/motorstorm-pacific-rift-pc/blob/f9990203905e11c44a290b592db4c4c7921aa98b/README.md#L15-L41"
+      ],
+      "source_editions": [
+        {
+          "id": "motorstorm-pacific-rift-ps3-bces-00129",
+          "title": "MotorStorm: Pacific Rift (PS3, BCES-00129 v01.00)",
+          "system": "playstation-3",
+          "evidence_urls": [
+            "https://github.com/millennium-h4x0r/motorstorm-pacific-rift-pc/blob/f9990203905e11c44a290b592db4c4c7921aa98b/README.md#L15-L41"
+          ]
+        }
+      ]
+    },
+    "summary": "Upstream documents a port for Linux and Apple Silicon Macs that uses your own PS3 copy. The v0.3.1 release supplies a Linux archive.",
+    "project_url": "https://github.com/millennium-h4x0r/motorstorm-pacific-rift-pc",
+    "issue_number": 8859,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/millennium-h4x0r/motorstorm-pacific-rift-pc/blob/f9990203905e11c44a290b592db4c4c7921aa98b/README.md#L15-L41",
+    "release_url": "https://github.com/millennium-h4x0r/motorstorm-pacific-rift-pc/releases/tag/v0.3.1",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Verify the exact published package and its preparation of the owned game files before Portcove offers downloads.",
+        "tracking_issue": 8859,
+        "reconsider_when": ["publisher-checksum", "reviewed-successor-release", "owner-review"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "millennium-h4x0r-motorstorm-pacific-rift-pc",
+    "origin": {
+      "project_url": "https://github.com/millennium-h4x0r/motorstorm-pacific-rift-pc",
+      "repository": {
+        "host": "github.com",
+        "id": "1454213547"
+      }
+    },
+    "decisions": []
+  }
+}

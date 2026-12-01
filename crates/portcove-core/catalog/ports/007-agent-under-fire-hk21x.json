@@ -1,0 +1,60 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "007-agent-under-fire-hk21x",
+    "project_url": "https://github.com/hk21x/007-agentunderfire-recomp",
+    "name": "007: Agent Under Fire / hk21x",
+    "summary": "007 Agent Under Fire recomp from Xbox to PC Port.",
+    "issue_number": 5630,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "007-agent-under-fire",
+      "evidence_urls": ["https://github.com/hk21x/007-agentunderfire-recomp"],
+      "source_editions": [
+        {
+          "id": "007-agent-under-fire-xbox",
+          "title": "007: Agent Under Fire (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/hk21x/007-agentunderfire-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "007: Agent Under Fire",
+    "artwork": {
+      "game_id": 1643,
+      "cover_id": 101583,
+      "image_id": "co26dr",
+      "image_sha256": "2f02db9e493fc74e311d8037edd9f0c353093875848798f33ae82ebd190ad09c",
+      "game_slug": "james-bond-007-agent-under-fire",
+      "match_kind": "underlying-game"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-21583-a40dd10ec7b882a2016ec2f3df360ac3e44bd8785916caea50465b71acf69fa1",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "007-agent-under-fire",
+          "source_edition_id": "007-agent-under-fire-xbox"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/fmqk6kmuxfeq1sq0pmje.png",
+        "sha256": "7d8ff985a160eee6941196b9900dd834baf17b4caa614bd14554c54070db6a99",
+        "width": 963,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/james-bond-007-agent-under-fire",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 1643,
+          "record_id": 21583,
+          "kind": "screenshot",
+          "image_id": "fmqk6kmuxfeq1sq0pmje",
+          "game_slug": "james-bond-007-agent-under-fire"
+        }
+      }
+    ]
+  }
+}

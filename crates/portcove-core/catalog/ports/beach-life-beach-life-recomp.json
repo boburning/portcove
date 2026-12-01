@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "beach-life-beach-life-recomp",
+    "project_url": "https://github.com/yannicksuter/beachlife-recomp",
+    "name": "Beach Life / Beach Life Recomp",
+    "summary": "Native Windows, Linux and macOS build of Beach Life / Virtual Resort: Spring Break, recompiled from the reconstructed source of beachlife-decomp. No emulator, no wrapper. No game assets included; an original copy of the game is required.",
+    "issue_number": 5753,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "beach-life",
+      "evidence_urls": [
+        "https://github.com/yannicksuter/beachlife-recomp",
+        "https://github.com/yannicksuter/beachlife-recomp/blob/c094182b3cc6d61957004b927739aee67f1e4709/README.md#L6-L18"
+      ],
+      "source_editions": [
+        {
+          "id": "beach-life-pc-uk-eu-retail",
+          "title": "Beach Life (PC, UK/European retail)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/yannicksuter/beachlife-recomp/blob/c094182b3cc6d61957004b927739aee67f1e4709/README.md#L6-L18"
+          ]
+        },
+        {
+          "id": "virtual-resort-spring-break-pc-us-retail",
+          "title": "Virtual Resort: Spring Break (PC, US retail)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/yannicksuter/beachlife-recomp/blob/c094182b3cc6d61957004b927739aee67f1e4709/README.md#L6-L18"
+          ]
+        },
+        {
+          "id": "beach-life-pc-play-cover-2006",
+          "title": "Beach Life (PC, 2006 PLAY cover disc)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/yannicksuter/beachlife-recomp/blob/c094182b3cc6d61957004b927739aee67f1e4709/README.md#L6-L18"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Beach Life",
+    "artwork": {
+      "game_id": 11822,
+      "cover_id": 133689,
+      "image_id": "co2v5l",
+      "image_sha256": "27e1e3efd26951dc44fe496b9ebe88f9b0d266f2ecb77208074ced5bd1ff1210",
+      "game_slug": "beach-life",
+      "match_kind": "underlying-game"
+    }
+  }
+}

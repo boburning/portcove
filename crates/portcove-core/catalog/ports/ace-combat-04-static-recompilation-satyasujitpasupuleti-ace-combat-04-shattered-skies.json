@@ -42,8 +42,44 @@
       "evidence_urls": [
         "https://github.com/SatyaSujitPasupuleti/Ace-Combat-04-Static-Recompilation"
       ],
-      "source_editions": []
-    }
+      "source_editions": [
+        {
+          "id": "ace-combat-04-ps2-usa-slus-20152",
+          "title": "Ace Combat 04: Shattered Skies (PlayStation 2 USA, SLUS-20152)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/SatyaSujitPasupuleti/Ace-Combat-04-Static-Recompilation/blob/e06ed3c509bf4300a52f726a4debc46a43551ac4/README.md"
+          ]
+        }
+      ]
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-10156-27a62e6b11f61be641168ea18313f5c9f89be5cecff4eb66f0c02adb4344d3ab",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "ace-combat-04-shattered-skies",
+          "source_edition_id": "ace-combat-04-ps2-usa-slus-20152"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/lsymgrlhgybtuogkqcdd.png",
+        "sha256": "3c800a510f31c4d96ccae6a41280453e34193017c3428ae6196fde9ec71f9d9c",
+        "width": 960,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/ace-combat-04-shattered-skies",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 9763,
+          "record_id": 10156,
+          "kind": "screenshot",
+          "image_id": "lsymgrlhgybtuogkqcdd",
+          "game_slug": "ace-combat-04-shattered-skies"
+        }
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,

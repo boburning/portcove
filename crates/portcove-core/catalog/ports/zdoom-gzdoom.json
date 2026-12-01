@@ -91,5 +91,11 @@
     "disposition": "multi-game",
     "reason": "The authored runtime/launcher accepts multiple Doom-family games and their distinct game data/mod choices. Preserve the broad engine scope rather than labeling it as one original.",
     "evidence_urls": ["https://github.com/ZDoom/gzdoom#readme", "https://github.com/ZDoom/gzdoom"]
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/ZDoom/gzdoom/blob/c26ce2e6ca2a0c770f140cb25dde0d30073ca8f7/README.md#L3"
+    ]
   }
 }

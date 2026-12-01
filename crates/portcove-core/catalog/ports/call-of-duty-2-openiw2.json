@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "call-of-duty-2-openiw2",
+    "project_url": "https://github.com/skowronmateusz/OpenIW2",
+    "name": "Call of Duty 2 / OpenIW2",
+    "summary": "Native macOS (Apple Silicon) reimplementation of the Call of Duty 2 engine",
+    "issue_number": 6717,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "call-of-duty-2",
+      "evidence_urls": ["https://github.com/skowronmateusz/OpenIW2"],
+      "source_editions": []
+    },
+    "original_game_title": "Call of Duty 2",
+    "artwork": {
+      "game_id": 622,
+      "cover_id": 153375,
+      "image_id": "co3acf",
+      "image_sha256": "8835cddf0cda7551131bc760540086be98b28ed8898252d6250c398082eb4bb3",
+      "game_slug": "call-of-duty-2",
+      "match_kind": "underlying-game"
+    }
+  }
+}

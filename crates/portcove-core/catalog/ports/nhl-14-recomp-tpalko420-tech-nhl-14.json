@@ -40,7 +40,17 @@
       "format_version": 1,
       "id": "nhl-14",
       "evidence_urls": ["https://github.com/tpalko420-tech/nhl14-recomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "nhl-14-xbox-360",
+          "system": "xbox-360",
+          "title": "NHL 14 (Xbox 360)",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/nhl-14-recomp-tpalko420-tech-nhl-14.json",
+            "https://github.com/tpalko420-tech/nhl14-recomp"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

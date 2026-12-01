@@ -55,11 +55,12 @@
       ],
       "source_editions": [
         {
-          "id": "conker-s-bad-fur-day-nintendo-64",
-          "title": "Conker's Bad Fur Day (Nintendo 64)",
+          "id": "conker-s-bad-fur-day-nintendo-64-usa",
+          "title": "Conker’s Bad Fur Day (Nintendo 64 USA ROM)",
           "system": "nintendo-64",
           "evidence_urls": [
-            "https://github.com/boburning/portcove/blob/ab20dc67f547382dbb924333c9c71186ffe2d5a4/crates/portcove-core/catalog/ports/v64recomp-conker-us-polaco1782-conker-s-bad-fur-day.json"
+            "https://github.com/boburning/portcove/blob/ab20dc67f547382dbb924333c9c71186ffe2d5a4/crates/portcove-core/catalog/ports/v64recomp-conker-us-polaco1782-conker-s-bad-fur-day.json",
+            "https://github.com/boburning/portcove/issues/3609"
           ]
         }
       ]

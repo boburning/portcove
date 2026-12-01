@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -23,8 +24,11 @@ import {
 } from "./maintenance-interventions.mts";
 import {
   clockWindowCrossed,
-  coreReuseKey,
+  coreCapabilitiesMany,
+  dueReasons,
+  reassessmentDue,
   deferralChanges,
+  holdEvidence,
   deliveryFacts,
   planReassessment,
   reassessmentTriggers,
@@ -41,9 +45,8 @@ import {
   targetSummary,
   assessmentSubject,
   readAssessmentPlatform,
-  isolationScope,
-  capabilityProjectionVersion,
   acknowledgeDigest,
+  acknowledgeRequest,
   buildDigest,
   renderDigestMarkdown,
   buildReport,
@@ -57,13 +60,19 @@ import {
   renderHtml,
   takeIssueCredential,
   writeReport,
+  issueFacts,
   type DefinitionDeliveryInspection,
   type SubjectReassessment,
   type InventoryReport,
 } from "./maintenance-inventory.mts";
 import { reconcileIntakeHandoffReceipts } from "./maintenance-intake-receipts.mts";
 import type { UpstreamInput } from "./maintenance-upstream.mts";
-import { issueReconsiderations, targetReconsiderations } from "./maintenance-reconsiderations.mts";
+import {
+  backlogLifecycleReview,
+  dependencyWake,
+  issueReconsiderations,
+  targetReconsiderations,
+} from "./maintenance-reconsiderations.mts";
 import { targetsDigest } from "./release-content-scan.mts";
 import { explicitBlockerFields } from "./roadmap-qualification.mts";
 import type { HostedRequestStatus, HostedStatusAll } from "./hosted-discovery-intake.mts";
@@ -273,7 +282,47 @@ void test("the issue collector reads only its own named credential and removes i
   }
 });
 
-void test("the hosted workflow runs daily on main with least privilege and a read-only Project credential", () => {
+void test("digest handoff entries name the agent route or the owner action", () => {
+  const entry = (subject_key: string) => ({
+    notification_key: `n:${subject_key}`,
+    subject_key,
+    sequence: 2,
+    previous_state: "ready",
+    state: "needs-attention",
+    returns_to_earlier_result: false,
+    recorded_at: "2026-11-29T00:00:00Z",
+    handoff_condition: null,
+  });
+  const markdown = renderDigestMarkdown({
+    format: "portcove-maintenance-digest",
+    format_version: 1,
+    entries: [
+      entry("handoff:release-health-condition:release-health"),
+      entry("handoff:hosted-intake-holds:hosted-intake"),
+      entry("handoff:release-content-finding:port:2ship2harkinian"),
+    ],
+  });
+  assert.match(markdown, /release-health-condition[^\n]*\(agent route: deliver\)/u);
+  assert.match(markdown, /hosted-intake-holds[^\n]*\(owner action; dispatch disabled\)/u);
+  assert.match(
+    markdown,
+    /release-content-finding[^\n]*confirmed false positive gets a reviewed \.github\/release-content-accounting\.json entry instead/u,
+  );
+  assert.match(
+    markdown,
+    /release-content-finding[^\n]*\(agent route: prepare — [^\n]*prepares the hold PR; a person confirms the finding before it merges\)/u,
+  );
+});
+
+void test("a hosted acknowledgement never shares the run's migration admission key", () => {
+  const environment = { GITHUB_RUN_ID: "42", GITHUB_SHA: "abc", GITHUB_RUN_ATTEMPT: "2" };
+  assert.equal(acknowledgeRequest(environment), "github:42:acknowledge:abc:2");
+  // The resource policy's default key for the same run's migrate (an inspect operation).
+  assert.notEqual(acknowledgeRequest(environment), "github:42:inspect:abc");
+  assert.equal(acknowledgeRequest({}), undefined);
+});
+
+void test("the hosted workflow runs daily on main with least privilege and a read-only Project credential", (context) => {
   const source = readFileSync(
     new URL("../.github/workflows/maintenance-inventory.yml", import.meta.url),
     "utf8",
@@ -285,12 +334,15 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     uses?: string;
     env?: Record<string, string>;
     with?: Record<string, unknown>;
+    "timeout-minutes"?: number;
+    "continue-on-error"?: boolean;
   };
   type Job = {
     uses?: string;
     if?: string;
     permissions?: unknown;
     secrets?: Record<string, string>;
+    outputs?: Record<string, string>;
     "timeout-minutes"?: number;
     steps: Step[];
   };
@@ -312,16 +364,181 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     "recover",
     "verify-recovery",
     "recovery-full",
+    "discover",
   ]);
   assert.equal(workflow.concurrency["cancel-in-progress"], false);
   assert.deepEqual(workflow.permissions, { contents: "read" });
   const { collect, "restore-proof": restoreProof } = workflow.jobs;
+  const media = collect!.steps.find((step) => step.run?.includes("--media-image-budget-mib"))!;
+  assert.match(media.if!, /github.event_name == 'schedule'/u);
+  assert.deepEqual(media.env, { IGDB_CREDENTIALS: "${{ secrets.PORTCOVE_IGDB_CREDENTIALS }}" });
+  // The workset bound comes from the one constant the publisher also enforces.
+  assert.match(media.run!, /--media-due-limit "\$limit" --media-image-budget-mib 32/u);
+  assert.match(media.run!, /scheduled-game-media-bound\.mts/u);
+  assert.match(media.run!, /queue\.selected > scheduledGameMediaDueLimit/u);
+  assert.doesNotMatch(media.run!, /\b48\b/u);
+  assert.match(media.run!, /provider-credentials-unavailable/u);
+  assert.match(media.run!, /env -i [^\n]*\n\s*node scripts\/generate-catalog\.mts/u);
+  const backup = collect!.steps.find(
+    (step) => step.name === "Back up protected state from one production snapshot",
+  )!;
+  assert.match(
+    backup.run!,
+    /if \[\[ -f "\$baseline\/manifest\.json" \]\]; then\s+args\+=\(--input "\$baseline"\)/u,
+  );
+  assert.match(
+    backup.run!,
+    /if \(\(age > 30 \* 3600\)\); then\s+args\+=\(--recovery-envelope catchup\)/u,
+  );
+  assert.doesNotMatch(backup.run!, /--recovery-envelope full/u);
+  const recoveryUpload = collect!.steps.find(
+    (step) => step.name === "Retain the backup for independent restore proof",
+  )!;
+  assert.ok(collect!.steps.indexOf(media) > collect!.steps.indexOf(recoveryUpload));
+  const clock = collect!.steps.find(
+    (step) => step.name === "Reserve time for maintenance job output delivery",
+  )!;
+  const window = collect!.steps.find(
+    (step) => step.name === "Admit the game media pass within the remaining job time",
+  )!;
+  assert.match(clock.run!, /PORTCOVE_GAME_MEDIA_LATEST_START=\$\(\(EPOCHSECONDS \+ 69 \* 60\)\)/u);
+  assert.match(window.run!, /EPOCHSECONDS < PORTCOVE_GAME_MEDIA_LATEST_START/u);
+  assert.match(window.run!, /deferred without attempts/u);
+  const mediaTail = collect!.steps.slice(collect!.steps.indexOf(window));
+  assert.ok(mediaTail.every((step) => step["timeout-minutes"]));
+  assert.ok(
+    69 + mediaTail.reduce((minutes, step) => minutes + step["timeout-minutes"]!, 0) <
+      collect!["timeout-minutes"]!,
+  );
+  assert.match(media.run!, /--media-provider-checkpoint/u);
+  const providerSave = collect!.steps.find(
+    (step) => step.name === "Retain the provider retry clock even if proposal preparation fails",
+  )!;
+  assert.match(providerSave.if!, /artwork-provider-admission\.json/u);
+  assert.doesNotMatch(providerSave.if!, /steps\.game-media\.(outcome|outputs)/u);
+  assert.doesNotMatch(String(providerSave.with?.path), /checkpoint|active\.lock|credentials/u);
+  const mediaArtifact = collect!.steps.find((step) =>
+    String(step.with?.name).startsWith("maintenance-game-media-"),
+  )!;
+  assert.match(mediaArtifact.if!, /steps\.game-media\.outcome == 'success'/u);
+  assert.doesNotMatch(
+    String(mediaArtifact.with?.path),
+    /credentials|maintenance-game-media-state/u,
+  );
+  const mediaSave = collect!.steps.find(
+    (step) => step.name === "Retain the due game media checkpoint for the next schedule",
+  )!;
+  assert.ok(collect!.steps.indexOf(mediaSave) > collect!.steps.indexOf(mediaArtifact));
+  assert.match(mediaSave.if!, /steps\.game-media-report\.outcome == 'success'/u);
   assert.deepEqual(Object.keys(workflow.jobs), [
     "reconcile-intake-receipts",
     "collect",
+    "discover",
+    "deliver-digest",
     "resume-intake-audits",
     "restore-proof",
   ]);
+  // Digest delivery is the only job that writes an issue comment. It holds no
+  // Project or intake credential, posts only a non-empty report-backed digest,
+  // reuses a comment whose content marker already exists, and acknowledges with
+  // the comment URL as the executor receipt.
+  const delivery = workflow.jobs["deliver-digest"]!;
+  assert.deepEqual(delivery.permissions, { contents: "read", issues: "write" });
+  assert.match(delivery.if!, /github\.event_name == 'schedule'/u);
+  assert.match(delivery.if!, /needs\.collect\.outputs\.digest_entries != '0'/u);
+  assert.equal(collect!.outputs?.digest_entries, "${{ steps.report.outputs.digest_entries }}");
+  assert.match(
+    collect!.steps.find((step) => step.name === "Render the report and digest on local PostgreSQL")!
+      .run!,
+    /digest_entries=\$\(jq -e '\.entries \| length'/u,
+  );
+  assert.doesNotMatch(JSON.stringify(delivery), /PORTCOVE_ROADMAP_TOKEN|PORTCOVE_IGDB/u);
+  const download = delivery.steps.find((step) =>
+    step.uses?.startsWith("actions/download-artifact"),
+  )!;
+  assert.equal(download.with?.name, "${{ needs.collect.outputs.report_artifact }}");
+  const upload = collect!.steps.find(
+    (step) => step.name === "Retain the report, digest and evidence",
+  )!;
+  assert.match(String(upload.with?.name), /'maintenance-report'/u);
+  assert.match(
+    collect!.outputs.report_artifact!,
+    /steps\.report\.outcome == 'success' && inputs\.purpose != 'verify-recovery' && format\('maintenance-report-\{0\}-\{1\}', github\.run_id, github\.run_attempt\)/u,
+  );
+  const post = delivery.steps.find((step) => step.name === "Post the digest once")!;
+  assert.match(
+    post.run!,
+    /node scripts\/maintenance-digest-delivery\.mts "\$DIGEST_DIR" "\$GITHUB_REPOSITORY" "\$DIGEST_ISSUE" "\$RUN_URL"/u,
+  );
+  assert.match(post.run!, /^receipt=\$\(jq -er \.receipt/mu);
+  const acknowledge = delivery.steps.find(
+    (step) => step.name === "Acknowledge the delivered notifications",
+  )!;
+  assert.match(acknowledge.run!, /acknowledge --digest "\$DIGEST_DIR\/digest\.json"/u);
+  assert.match(acknowledge.run!, /--receipt "\$RECEIPT"/u);
+  assert.equal(acknowledge.env?.RECEIPT, "${{ steps.post.outputs.receipt }}");
+  assert.equal(
+    acknowledge.env?.PORTCOVE_MAINTENANCE_DATABASE_URL,
+    "${{ secrets.PORTCOVE_DISCOVERY_DATABASE_URL }}",
+  );
+  assert.match(acknowledge.run!, /if \[\[ "\$rc" == 75 \]\]; then/u);
+  // Discovery collection is read-only toward GitHub, isolated on its own runner and
+  // holds no Roadmap or intake credential.
+  const discover = workflow.jobs.discover!;
+  assert.deepEqual(discover.permissions, { contents: "read", actions: "read" });
+  assert.match(discover.if!, /github.event_name == 'schedule' \|\| inputs.purpose == 'discover'/u);
+  assert.ok(discover["timeout-minutes"]! > 0);
+  assert.doesNotMatch(
+    JSON.stringify(discover),
+    /PORTCOVE_ROADMAP_TOKEN|PORTCOVE_DISCOVERY_DATABASE_URL/u,
+  );
+  for (const step of discover.steps) assert.doesNotMatch(step.run ?? "", /secrets\./u);
+  const discoveryStep = discover.steps.find((step) =>
+    step.run?.includes("discovery-worker.mts collect"),
+  )!;
+  const seed = discover.steps.find((step) => step.run?.includes("maintenance-recovery-artifact"))!;
+  // An earlier forecast cannot tell whether the seeded pass will fit later.
+  assert.equal(seed.if, undefined);
+  assert.ok(discover.steps.indexOf(seed) < discover.steps.indexOf(discoveryStep));
+  assert.equal(discoveryStep.env!.GH_TOKEN, "${{ github.token }}");
+  const previewStep = discover.steps.find((step) => step.run?.includes("--discovery-listings"))!;
+  assert.match(previewStep.if!, /github.event_name == 'schedule'/u);
+  assert.match(previewStep.if!, /steps.discover.outcome == 'success'/u);
+  assert.match(previewStep.if!, /steps.discover.outputs.listing_preview == 'true'/u);
+  assert.match(
+    discover.steps[0]?.run ?? "",
+    /PORTCOVE_DISCOVERY_JOB_STARTED_EPOCH=\$EPOCHSECONDS/u,
+  );
+  assert.match(discoveryStep.run!, /PORTCOVE_DISCOVERY_JOB_STARTED_EPOCH \+ 330 \* 60/u);
+  assert.match(discoveryStep.run!, /listing_preview_sha256/u);
+  assert.match(discoveryStep.run!, /createHash\("sha256"\)/u);
+  assert.match(previewStep.run!, /--discovery-deadline-epoch-ms/u);
+  assert.match(previewStep.run!, /--discovery-released-validator true/u);
+  assert.doesNotMatch(previewStep.run!, /--discovery-stage-source/u);
+  assert.deepEqual(previewStep.env, { GH_TOKEN: "${{ github.token }}" });
+  const previewGate = discoveryStep.run!.match(/node -e '([^']+)' >> "\$GITHUB_OUTPUT"/u)?.[1];
+  assert.ok(previewGate);
+  const root = mkdtempSync(path.join(os.tmpdir(), "portcove-scheduled-preview-"));
+  context.after(() => rmSync(root, { recursive: true, force: true }));
+  const workerOutput = path.join(root, "work", "discovery-worker");
+  mkdirSync(workerOutput, { recursive: true });
+  const handoff = JSON.stringify({ candidates: [{ id: "retained-candidate" }] });
+  const digest = createHash("sha256").update(handoff).digest("hex");
+  writeFileSync(path.join(workerOutput, "listing-preview-handoff.json"), handoff);
+  const gate = (outcome: string, expectedDigest = digest) => {
+    writeFileSync(
+      path.join(workerOutput, "result.json"),
+      JSON.stringify({ outcome, listing_preview_sha256: expectedDigest }),
+    );
+    return execFileSync(process.execPath, ["-e", previewGate], { cwd: root, encoding: "utf8" });
+  };
+  assert.equal(gate("deferred"), "");
+  assert.equal(gate("failed"), "");
+  assert.equal(gate("complete").trim(), "listing_preview=true");
+  assert.throws(
+    () => gate("complete", "0".repeat(64)),
+    /Current listing preview handoff differs from the collection result/u,
+  );
   const resume = workflow.jobs["resume-intake-audits"]!;
   assert.match(resume.if!, /github.event_name == 'schedule'/u);
   assert.match(resume.if!, /audit_continuations != '\[\]'/u);
@@ -343,6 +560,10 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     "read-only receipt job has no reusable permission floor",
   );
   assert.deepEqual(receiptWorker.permissions, { contents: "read", issues: "read" });
+  assert.equal(
+    receiptWorker.outputs?.receipt_outcome,
+    "${{ steps.execute.outputs.receipt_outcome }}",
+  );
   assert.equal(receiptWorker.secrets?.PORTCOVE_ROADMAP_TOKEN, undefined);
   assert.equal(resume.uses, "./.github/workflows/hosted-discovery-intake.yml");
   assert.deepEqual(resume.permissions, worker.jobs.intake.permissions);
@@ -414,13 +635,18 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     collection.run!,
     /--artwork-health work\/maintenance-report\/cover-artwork-health\.json/u,
   );
+  assert.match(
+    collection.run!,
+    /--media-artwork-health work\/maintenance-report\/media-artwork-health\.json/u,
+  );
   const coverHealth = collect!.steps.find(
-    (step) => step.name === "Verify a bounded window of accepted cover references",
+    (step) => step.name === "Verify a bounded window of accepted cover and media references",
   )!;
   assert.equal(coverHealth.if, "github.event_name == 'schedule'");
   assert.equal(coverHealth.env, undefined);
   assert.match(coverHealth.run!, /env -i PATH=/u);
   assert.match(coverHealth.run!, /maintenance-artwork-health\.mts target\/debug\/portcove/u);
+  assert.match(coverHealth.run!, /media-artwork-health\.json/u);
   for (const flag of [
     "--all",
     "--release-health",
@@ -440,11 +666,86 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.equal(render.env, undefined);
   assert.match(render.run!, /--database-env PORTCOVE_MAINTENANCE_LOCAL_URL/u);
 
-  assert.equal(
-    collect!.steps.at(-1)?.name,
-    "Check that collection kept the reconciled intake fence",
+  const fence = collect!.steps.find(
+    (step) => step.name === "Check that collection kept the reconciled intake fence",
+  )!;
+  assert.ok(collect!.steps.indexOf(fence) < collect!.steps.indexOf(media));
+  // A changed queue revision is an expected, recorded deferral; any other
+  // non-verified fence (failed, incomplete or missing) still fails the run.
+  assert.match(fence.run ?? "", /if \[\[ "\$fence" == verified \]\]; then\s+exit 0/u);
+  assert.match(
+    fence.run ?? "",
+    /elif \[\[ "\$fence" == deferred && "\$reason" == revision_mismatch \]\]; then/u,
   );
-  assert.match(collect!.steps.at(-1)?.run ?? "", /receipt_fence == "verified"/u);
+  assert.match(fence.run ?? "", /else\s+echo "::error title=Intake fence failed::[^"]*"\s+exit 1/u);
+  assert.match(
+    fence.if ?? "",
+    /needs\.reconcile-intake-receipts\.outputs\.receipt_outcome == 'verified'/u,
+  );
+  const evidence = collect!.steps.find((step) => step.name === "Record run evidence")!;
+  // Queue visibility reads only the Actions API, so a deferred store, backup or
+  // report must not suppress it, and a failed read leaves explicit evidence.
+  const throughput = collect!.steps.find(
+    (step) => step.name === "Sample hosted Actions throughput",
+  )!;
+  assert.ok(collect!.steps.indexOf(throughput) < collect!.steps.indexOf(evidence));
+  assert.doesNotMatch(throughput.if ?? "", /steps\.backup/u);
+  assert.equal(throughput.if, "${{ !cancelled() && github.event_name == 'schedule' }}");
+  assert.ok(throughput["timeout-minutes"]! * 60 > 200);
+  assert.match(throughput.run!, /timeout 200 node scripts\/ci-health\.mts --throughput/u);
+  assert.equal(throughput["continue-on-error"], true);
+  assert.match(throughput.run!, /unavailable: \{reason: "sampling-failed"\}/u);
+  assert.equal(evidence.env?.THROUGHPUT_OUTCOME, "${{ steps.throughput.outcome }}");
+  assert.match(
+    evidence.run!,
+    /"observed" if os\.environ\["THROUGHPUT_OUTCOME"\] == "success"\s+else "unavailable" if os\.environ\["THROUGHPUT_OUTCOME"\] == "failure"\s+else "not-run"/u,
+  );
+  const migration = collect!.steps.find(
+    (step) => step.name === "Prepare the production resource ledger",
+  )!;
+  assert.match(migration.run!, /if \[\[ "\$rc" == 75 \]\]; then echo 'deferred=true'/u);
+  assert.equal(
+    evidence.env?.MIGRATION_OUTCOME,
+    "${{ steps.migrate.outputs.deferred == 'true' && 'deferred' || steps.migrate.outcome }}",
+  );
+  assert.match(evidence.run!, /receipt = load\(evidence_dir \/ "migrate\.json"\)/u);
+  assert.match(evidence.run!, /"migration": migration/u);
+  assert.equal(
+    evidence.env?.INTAKE_RECEIPT_OUTCOME,
+    "${{ needs.reconcile-intake-receipts.outputs.receipt_outcome }}",
+  );
+  assert.match(
+    evidence.run ?? "",
+    /"status": os\.environ\["INTAKE_RECEIPT_OUTCOME"\] or "unavailable"/u,
+  );
+  assert.match(
+    evidence.run ?? "",
+    /if reason in \("observation_failed", "observation_incomplete", "revision_mismatch"\):\s+collection\["hosted_intake_fence_reason"\] = reason/u,
+  );
+  const collectorSource = readFileSync(
+    new URL("./maintenance-inventory.mts", import.meta.url),
+    "utf8",
+  );
+  const emittedSources = collectorSource.match(/failed_sources: \[([\s\S]*?)^    \],/mu)?.[1];
+  const retainedSources = evidence.run?.match(/source_names = \{([^}]+)\}/u)?.[1];
+  assert.ok(emittedSources);
+  assert.ok(retainedSources);
+  const sourceNames = (text: string) =>
+    (text.match(/"[a-z-]+"/gu) ?? []).sort((left, right) => left.localeCompare(right));
+  assert.deepEqual(sourceNames(retainedSources), sourceNames(emittedSources));
+  assert.match(
+    evidence.run ?? "",
+    /"failed_sources": \[name for name in failed_sources if name in source_names\]/u,
+  );
+  assert.match(
+    evidence.run ?? "",
+    /for key in \("artwork_health", "media_artwork_health"\):[\s\S]+?if coverage in \("complete", "partial", "failed"\):\s+collection\[key \+ "_coverage"\] = coverage/u,
+  );
+  const evidenceUpload = collect!.steps.find(
+    (step) => step.name === "Retain the report, digest and evidence",
+  )!;
+  assert.ok(collect!.steps.indexOf(evidence) < collect!.steps.indexOf(evidenceUpload));
+  assert.ok(collect!.steps.indexOf(evidenceUpload) < collect!.steps.indexOf(fence));
   assert.ok(
     collect!.steps.some((step) => step.name === "Retain the backup for independent restore proof"),
   );
@@ -459,7 +760,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   );
   assert.match(workerExecute.env!.HOSTED_INTAKE_MODE!, /inputs.mode/u);
   const uploads = steps.filter((step) => step.uses?.startsWith("actions/upload-artifact@"));
-  assert.equal(uploads.length, 3);
+  assert.equal(uploads.length, 4);
   for (const upload of uploads) assert.equal(upload.with!["retention-days"], 30);
 });
 
@@ -864,7 +1165,8 @@ void test(
       store.owner,
       `CREATE ROLE collector_login LOGIN IN ROLE portcove_maintenance_collector;
        CREATE ROLE report_login LOGIN IN ROLE portcove_maintenance_report;
-       CREATE ROLE executor_login LOGIN IN ROLE portcove_maintenance_executor;`,
+       CREATE ROLE executor_login LOGIN NOINHERIT;
+       GRANT portcove_maintenance_executor TO executor_login WITH INHERIT FALSE;`,
     );
     const { cli, responses } = stubCli(fixture.root);
     const sample = path.join(fixture.root, "sample.json");
@@ -933,7 +1235,12 @@ void test(
     );
     assert.match(renderDigestMarkdown(digest), /returns to an earlier result/u);
     assert.throws(() => acknowledgeDigest(collector, digest, "receipt"), /permission denied/u);
+    assert.throws(
+      () => acknowledgeDigest(store.as("report_login"), digest, "receipt"),
+      /permission denied/u,
+    );
     const executor = store.as("executor_login");
+    assert.throws(() => buildDigest(executor), /permission denied/u);
     const receipt = "https://github.com/boburning/portcove/issues/4129#issuecomment-1";
     assert.deepEqual(acknowledgeDigest(executor, digest, receipt), { delivered: 2 });
     assert.deepEqual(acknowledgeDigest(executor, digest, receipt), { delivered: 0 });
@@ -1212,7 +1519,7 @@ void test(
         issues: [
           {
             id: "I1",
-            number: 1,
+            number: 59,
             title: "Ship",
             state: shipState,
             body: "<!-- portcove-catalog-id: 2ship2harkinian -->",
@@ -1261,14 +1568,27 @@ void test(
     const shipWork = (
       withWork.subjects as {
         port_key: string;
-        work: { number: number; state: string; project: { fields: Record<string, string> }[] }[];
+        work: {
+          number: number;
+          state: string;
+          canonical: boolean;
+          project: { fields: Record<string, string> }[];
+        }[];
       }[]
     ).find(({ port_key }) => port_key === "port:2ship2harkinian")!.work;
     assert.deepEqual(
-      shipWork.map(({ number, state, project }) => [number, state, project[0]?.fields.Status]),
-      [[1, "CLOSED", "Ready"]],
+      shipWork.map(({ number, state, canonical, project }) => [
+        number,
+        state,
+        canonical,
+        project[0]?.fields.Status,
+      ]),
+      [[59, "CLOSED", true, "Ready"]],
     );
-    assert.match(renderHtml(withWork), /#1 CLOSED · Ready/u);
+    assert.match(renderHtml(withWork), /#59 \(canonical\) CLOSED · Ready/u);
+    const catalogEntry = withWork.universe?.find(({ key }) => key === "port:2ship2harkinian");
+    assert.equal(catalogEntry?.original_game_id, "the-legend-of-zelda-majoras-mask");
+    assert.deepEqual(catalogEntry?.relations, [{ type: "canonical-work", key: "issue:59" }]);
 
     // Full and incremental assessment agree on identical final inputs.
     await all(direct.owner, ["2ship2harkinian"]);
@@ -1307,6 +1627,22 @@ void test(
         ports,
         environment: store.owner,
         runner: "fixture",
+        releaseHealth: async () => ({
+          revision: "hosted-health:shared-by-port",
+          report: {
+            format_version: 1,
+            authority:
+              "upstream-monitoring-only; no acquisition, artifact, lineage or publication authority",
+            inventory: {
+              total_ports: 2,
+              fresh_complete_port_ids: ["2ship2harkinian"],
+              fresh_partial_port_ids: [],
+              stale_port_ids: ["not-a-catalog-port"],
+              unmonitored_port_ids: [],
+            },
+            known_conditions: [],
+          },
+        }),
       });
     };
     // Identical Core results on alternating hosts: no spurious transitions or notifications.
@@ -1334,6 +1670,22 @@ void test(
       ["port:not-a-catalog-port@linux-x86-64", "assessed"],
       ["port:not-a-catalog-port@windows-x86-64", "assessed"],
     ]);
+    const [shipLinux, shipWindows, otherLinux, otherWindows] = inventory.subjects as {
+      identity: unknown;
+      release_health: unknown;
+      latest_health_gap: string | null;
+      removed: boolean | null;
+    }[];
+    assert.deepEqual(shipLinux!.identity, shipWindows!.identity);
+    assert.ok(shipLinux!.release_health);
+    assert.deepEqual(shipLinux!.release_health, shipWindows!.release_health);
+    assert.equal(shipLinux!.latest_health_gap, null);
+    assert.equal(shipWindows!.latest_health_gap, null);
+    assert.equal(otherLinux!.release_health, null);
+    assert.equal(otherWindows!.release_health, null);
+    assert.equal(otherLinux!.latest_health_gap, "stale");
+    assert.equal(otherWindows!.latest_health_gap, otherLinux!.latest_health_gap);
+    assert.equal(otherLinux!.removed, otherWindows!.removed);
   },
 );
 
@@ -1592,6 +1944,11 @@ void test(
       renderHtml(afterHealthFailure),
       /latest read failed: unavailable; previous read: stale/u,
     );
+    await collectWith(health(5));
+    const resumedHealth = (
+      buildReport(store.owner).subjects as { port_key: string; latest_health_gap: string | null }[]
+    ).find(({ port_key }) => port_key === "port:2ship2harkinian");
+    assert.equal(resumedHealth?.latest_health_gap, null, "the latest complete run has no port gap");
 
     // A failed publication-bundle inspection is a failed run; the last facts stay current.
     const bundleFailure = await collect({
@@ -3031,12 +3388,35 @@ void test(
       "hosted-intake:older-queue",
     );
     assert.equal(changedQueue.hosted_intake?.receipt_fence, "deferred");
+    assert.equal(changedQueue.hosted_intake?.receipt_fence_reason, "revision_mismatch");
     assert.equal(changedQueue.hosted_intake?.coverage, "partial");
     assert.equal(
       operations().find(({ id }) => id === plan("hosted-intake-holds", 40, 2))?.state,
       "planned",
       "collector must preserve the original plan while the executor lacks the exact receipt",
     );
+    const incompleteQueue = await collectWith(
+      [
+        request(10),
+        {
+          request_comment: 40,
+          withdrawn: false,
+          superseded_by: [],
+          error: { code: "operation_failed", message: "invalid receipt fixture" },
+        },
+      ],
+      "linux-x86-64",
+      "hosted-intake:older-queue",
+    );
+    assert.equal(incompleteQueue.hosted_intake?.receipt_fence, "deferred");
+    assert.equal(incompleteQueue.hosted_intake?.receipt_fence_reason, "observation_incomplete");
+    const unavailableQueue = await collectWith(
+      new Error("credential unavailable"),
+      "linux-x86-64",
+      "hosted-intake:older-queue",
+    );
+    assert.equal(unavailableQueue.hosted_intake?.receipt_fence, "deferred");
+    assert.equal(unavailableQueue.hosted_intake?.receipt_fence_reason, "observation_failed");
     const legacy = { ...proof, checkpoint_required: false };
     assert.deepEqual(
       (
@@ -3794,6 +4174,410 @@ void test("holds and deferrals come only from their owners and episodes stay dis
   );
 });
 
+void test("technical hold evidence uses only linked, current retained facts without changing owners", () => {
+  const now = new Date("2026-11-14T11:30:00Z");
+  const created_at = "2026-11-10T00:00:00Z";
+  const changed_at = "2026-11-14T09:00:00.000Z";
+  const verified_at = "2026-11-14T10:00:00Z";
+  const upstreamRead = { coverage: "partial", completed_at: verified_at };
+  const entry = {
+    reconsideration_id: "r",
+    subject_key: "issue:7",
+    kind: "technical_hold",
+    status: "pending" as const,
+    revisit_authority: "Canonical Project owner",
+    condition: { source: "issues-project", project_status: "Blocked" },
+    created_at,
+    resolved_at: null,
+    resolution: null,
+  };
+  const heldPort = {
+    ...entry,
+    reconsideration_id: "port-hold",
+    subject_key: "port:a",
+    condition: { source: "core-target-routes", acquisition_hold: "Keep exact route held." },
+  };
+  const deferral = {
+    ...entry,
+    reconsideration_id: "deferral",
+    kind: "intentional_deferral",
+    condition: { source: "issues-project", project_status: "Deferred" },
+  };
+  const readable = {
+    port_key: "port:a",
+    platform: "linux-x86-64",
+    work: [{ number: 7, canonical: true, state: "OPEN" }],
+    latest_upstream_gap: null,
+    upstream: {
+      sources: [
+        {
+          provider: "github",
+          repository_id: 11,
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "a".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 12,
+          last_material_facts_change_at: "2026-11-09T09:00:00Z",
+          last_complete_facts_sha256: "b".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 13,
+          last_material_facts_change_at: "2026-11-14T12:00:00Z",
+          last_complete_facts_sha256: "c".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 14,
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "raw-upstream-message",
+        },
+        {
+          provider: "github",
+          repository_id: null,
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "e".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 15,
+          last_change_at: changed_at,
+          last_complete_facts_sha256: "e".repeat(64),
+        },
+        {
+          provider: "github",
+          repository_id: 16,
+          exception_key: "unsupported",
+          last_material_facts_change_at: changed_at,
+          last_complete_facts_sha256: "f".repeat(64),
+        },
+      ],
+    },
+    verified_at,
+    in_latest_core_run: true,
+    latest_core_gap: null,
+    observations: [
+      {
+        source: "core-port-capabilities-linux-x86-64",
+        observed_at: changed_at,
+        content_sha256: "d".repeat(64),
+        absent: false,
+        changes_only: true,
+      },
+      {
+        source: "catalog-records",
+        observed_at: changed_at,
+        content_sha256: "e".repeat(64),
+        absent: false,
+        changes_only: true,
+      },
+    ],
+  };
+  const other = [
+    { ...readable, port_key: "port:b", work: [{ number: 7, canonical: false, state: "OPEN" }] },
+    { ...readable, port_key: "port:c", removed: true },
+    { ...readable, port_key: "port:d", work: [{ number: 7, canonical: true, state: "CLOSED" }] },
+  ];
+  const held = [entry, heldPort, deferral, { ...entry, status: "satisfied" as const }];
+  const observed = holdEvidence(held, [readable, readable, ...other], {
+    completeIssueRead: true,
+    upstreamMembershipVerified: true,
+    upstreamRead,
+    now,
+  });
+  const evidence = [
+    {
+      port_key: "port:a",
+      source: "core-capabilities",
+      platform: "linux-x86-64",
+      changed_at,
+      content_sha256: "d".repeat(64),
+    },
+    {
+      port_key: "port:a",
+      source: "upstream-observations",
+      provider: "github",
+      repository_id: 11,
+      changed_at,
+      content_sha256: "a".repeat(64),
+    },
+  ];
+  assert.deepEqual(observed, [
+    { ...entry, material_evidence: evidence },
+    { ...heldPort, material_evidence: evidence },
+    held[2],
+    held[3],
+  ]);
+  assert.deepEqual(
+    holdEvidence(held, [readable], {
+      completeIssueRead: false,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
+    [entry, { ...heldPort, material_evidence: evidence }, held[2], held[3]],
+  );
+  const sample = {
+    ...readable,
+    observations: readable.observations.map((observation) => ({
+      ...observation,
+      changes_only: false,
+    })),
+  };
+  assert.deepEqual(
+    holdEvidence(held, [sample], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
+    [
+      { ...entry, material_evidence: [evidence[1]] },
+      { ...heldPort, material_evidence: [evidence[1]] },
+      held[2],
+      held[3],
+    ],
+  );
+  assert.deepEqual(
+    holdEvidence(held, [readable], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: false,
+      upstreamRead,
+      now,
+    }),
+    [
+      { ...entry, material_evidence: [evidence[0]] },
+      { ...heldPort, material_evidence: [evidence[0]] },
+      held[2],
+      held[3],
+    ],
+  );
+  const gaps = {
+    ...readable,
+    latest_upstream_gap: { code: "incomplete" },
+    latest_core_gap: { code: "unavailable" },
+  };
+  assert.deepEqual(
+    holdEvidence(held, [gaps], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now,
+    }),
+    held,
+  );
+  const omitted = { ...readable, in_latest_core_run: false };
+  assert.deepEqual(
+    holdEvidence(held, [omitted], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead: { ...upstreamRead, coverage: "failed" },
+      now,
+    }),
+    held,
+  );
+  assert.deepEqual(
+    holdEvidence(held, [readable], {
+      completeIssueRead: true,
+      upstreamMembershipVerified: true,
+      upstreamRead,
+      now: new Date("2026-11-16T00:00:00Z"),
+    }),
+    held,
+  );
+});
+
+void test("dependency wake requires matching complete owner facts and never changes planning", () => {
+  const project = (Status: string, fields: Record<string, string> = {}) => [
+    { project_id: "P1", archived: false, fields: { Status, ...fields } },
+  ];
+  const ref = {
+    number: 2,
+    node_id: "I2",
+    url: "https://github.com/boburning/portcove/issues/2",
+  };
+  const subject = {
+    number: 1,
+    node_id: "I1",
+    url: "https://github.com/boburning/portcove/issues/1",
+    state: "OPEN",
+    project: project("Blocked"),
+  };
+  const issue = (state: string, edgeState: string) =>
+    new Map<string, unknown>([
+      [
+        "issue:1",
+        {
+          ...subject,
+          blocked_by: [{ ...ref, state: edgeState }],
+        },
+      ],
+      ["issue:2", { ...ref, state, project: project("Done") }],
+      [
+        "issue:3",
+        {
+          number: 3,
+          state: "OPEN",
+          project: project("Deferred"),
+          blocked_by: [{ ...ref, state: edgeState }],
+        },
+      ],
+      [
+        "issue:4",
+        {
+          number: 4,
+          state: "OPEN",
+          project: project("Blocked"),
+          blocked_by: [{ ...ref, state: edgeState }],
+          reconsideration: { blocker: "Upstream", resume_condition: "New release" },
+        },
+      ],
+    ]);
+  const open = issue("OPEN", "OPEN");
+  const conditions = issueReconsiderations(open, "P1").conditions;
+  const blocked = conditions.find(({ subject_key }) => subject_key === "issue:1")!;
+  const deferred = conditions.find(({ subject_key }) => subject_key === "issue:3")!;
+  const explicit = conditions.find(({ subject_key }) => subject_key === "issue:4")!;
+  assert.deepEqual(blocked.condition.dependency_issues, [2]);
+  assert.deepEqual(blocked.condition.dependency_refs, [ref]);
+  assert.equal(deferred.condition.dependency_issues, undefined);
+  assert.equal(explicit.condition.dependency_issues, undefined);
+  assert.equal(dependencyWake(blocked.condition, open.get("issue:1"), open, true), "waiting");
+  const closed = issue("CLOSED", "CLOSED");
+  assert.equal(
+    dependencyWake(blocked.condition, closed.get("issue:1"), closed, true),
+    "review-ready",
+  );
+  assert.deepEqual(issueReconsiderations(closed, "P1").conditions[0], blocked);
+  assert.equal(dependencyWake(blocked.condition, closed.get("issue:1"), closed, false), "unknown");
+  const inconsistent = issue("OPEN", "CLOSED");
+  assert.equal(
+    dependencyWake(blocked.condition, inconsistent.get("issue:1"), inconsistent, true),
+    "unknown",
+  );
+  const edge = { ...ref, state: "CLOSED" };
+  const foreign = { ...edge, node_id: "foreign", url: "https://github.com/other/project/issues/2" };
+  for (const [reason, edges] of [
+    ["foreign URL with a matching local node ID", [{ ...foreign, node_id: ref.node_id }]],
+    ["URL names a different issue number", [{ ...edge, url: subject.url }]],
+    ["foreign issue with the same number", [foreign]],
+    [
+      "foreign issue sharing the owner's number",
+      [{ ...foreign, number: 1, url: "https://github.com/other/project/issues/1" }],
+    ],
+    ["self edge", [{ ...edge, number: 1, node_id: "I1", url: subject.url }]],
+    ["duplicate edge", [edge, edge]],
+    ["local and foreign issues share the same number", [edge, foreign]],
+  ] as const) {
+    const current = new Map(closed);
+    const owner = { ...subject, blocked_by: edges };
+    current.set("issue:1", owner);
+    const condition = issueReconsiderations(current, "P1").conditions[0]!.condition;
+    assert.deepEqual(
+      condition.dependency_issues,
+      [...new Set(edges.map(({ number }) => number))],
+      reason,
+    );
+    assert.equal(dependencyWake(condition, owner, current, true), "unknown", reason);
+  }
+  const legacyCondition = { ...blocked.condition };
+  delete legacyCondition.dependency_refs;
+  assert.equal(dependencyWake(legacyCondition, closed.get("issue:1"), closed, true), "unknown");
+  closed.set("issue:2", { number: 2, node_id: "I2", state: "CLOSED" });
+  assert.equal(dependencyWake(blocked.condition, closed.get("issue:1"), closed, true), "unknown");
+  closed.delete("issue:2");
+  assert.equal(dependencyWake(blocked.condition, closed.get("issue:1"), closed, true), "unknown");
+  assert.equal(dependencyWake(deferred.condition, closed.get("issue:3"), closed, true), null);
+});
+
+void test("issue inventory keeps repository-qualified evidence for a locally closed dependency", () => {
+  const repository = "boburning/portcove";
+  const dependency = {
+    id: "I2",
+    number: 2,
+    title: "Dependency",
+    state: "CLOSED",
+    url: `https://github.com/${repository}/issues/2`,
+  };
+  const owner = {
+    id: "I1",
+    number: 1,
+    title: "Owner",
+    state: "OPEN",
+    url: `https://github.com/${repository}/issues/1`,
+    blockedBy: {
+      nodes: [{ ...dependency, url: "https://github.com/Boburning/Portcove/issues/2" }],
+    },
+  };
+  const facts = issueFacts({
+    repository,
+    observed_at: "2026-11-25T00:00:00Z",
+    total: 2,
+    issues: [owner, dependency],
+    memberships: [
+      {
+        project_id: "P1",
+        issue_id: owner.id,
+        isArchived: false,
+        fieldValues: { nodes: [{ name: "Blocked", field: { name: "Status" } }] },
+      },
+    ],
+  });
+  const { condition } = issueReconsiderations(facts, "P1").conditions[0]!;
+  assert.equal(dependencyWake(condition, facts.get("issue:1"), facts, true), "review-ready");
+});
+
+void test("backlog lifecycle cohorts preserve neutral watches and owner planning", () => {
+  const neutral = {
+    "Work type": "Port",
+    "Port stage": "Watchlist",
+    Status: "Triage",
+    Priority: "None",
+    Horizon: "Someday",
+    "Target release": "Unscheduled",
+  };
+  const make = (number: number, fields: Record<string, string>, project_id = "P1") => ({
+    number,
+    state: "OPEN",
+    project: [{ project_id, archived: false, fields }],
+  });
+  const { Priority: _priority, ...withoutPriority } = neutral;
+  const issues = new Map<string, unknown>([
+    ["issue:1", make(1, neutral)],
+    ["issue:2", make(2, { ...neutral, Priority: "High" })],
+    ["issue:3", make(3, { ...neutral, Status: "In progress" })],
+    ["issue:4", make(4, { ...neutral, Status: "Blocked" })],
+    ["issue:5", make(5, { ...neutral, "Port stage": "Cataloged" })],
+    ["issue:6", make(6, neutral, "OTHER")],
+    ["issue:7", { ...make(7, neutral), blocked_by: [{ number: 2, state: "OPEN" }] }],
+    ["issue:8", { ...make(8, neutral), state: "CLOSED" }],
+    ["issue:9", make(9, { ...neutral, "Work type": "Bug" })],
+    ["issue:10", make(10, withoutPriority)],
+    [
+      "issue:11",
+      { ...make(11, neutral), project: [{ project_id: "P1", archived: true, fields: neutral }] },
+    ],
+    ["issue:12", make(12, { ...withoutPriority, Horizon: "Now" })],
+  ]);
+  const before = structuredClone(issues);
+  const review = backlogLifecycleReview(issues, "P1");
+  assert.equal(review.scope, "Repository issues and their memberships in the configured Project");
+  assert.equal(review.neutral_watchlist, 1);
+  assert.equal(review.watchlist_with_planning, 3);
+  assert.equal(review.watchlist_unknown_planning, 1);
+  assert.equal(review.watchlist_active, 1);
+  assert.equal(review.watchlist_other, 1);
+  assert.equal(review.other_ports, 1);
+  assert.equal(review.unknown_membership, 1);
+  assert.equal(
+    review.status_stage.reduce((sum, group) => sum + group.count, 0),
+    8,
+  );
+  assert.deepEqual(issues, before);
+});
+
 void test(
   "typed reconsiderations follow complete owner reads, stay quiet and keep episodes",
   { skip: server.skip ?? false, timeout: 240_000 },
@@ -3892,6 +4676,41 @@ void test(
       /reprioritizes native Linux packaging/u,
     );
     assert.match(renderHtml(report1), /Holds and deferrals/u);
+
+    writeFileSync(responses, JSON.stringify({ "2ship2harkinian": report("manual") }));
+    await run();
+    const changedReport = buildReport(store.owner);
+    const changed = changedReport.reconsiderations?.find(
+      ({ kind, status }) => kind === "intentional_deferral" && status === "pending",
+    );
+    assert.deepEqual(
+      changed?.technical_changes?.map(({ subject_key }) => subject_key),
+      ["port:2ship2harkinian@linux-x86-64"],
+    );
+    const changedHold = changedReport.reconsiderations?.find(
+      ({ kind, status }) => kind === "technical_hold" && status === "pending",
+    );
+    assert.deepEqual(
+      changedHold?.material_evidence?.map(({ port_key, source, platform }) => [
+        port_key,
+        source,
+        platform,
+      ]),
+      [["port:2ship2harkinian", "core-capabilities", "linux-x86-64"]],
+    );
+    assert.match(changedHold?.material_evidence?.[0]?.content_sha256 ?? "", /^[a-f0-9]{64}$/u);
+    assert.match(renderHtml(changedReport), /Core capability output changed \(linux-x86-64\)/u);
+    assert.ok(rows().every(({ status: value }) => value === "pending"));
+    await collect({
+      cli,
+      ports: ["2ship2harkinian"],
+      environment: store.owner,
+      runner: "same-digest-sample",
+    });
+    const afterSample = buildReport(store.owner).reconsiderations?.find(
+      ({ kind }) => kind === "technical_hold",
+    );
+    assert.equal(afterSample?.material_evidence, undefined);
 
     // A failed owner read resolves nothing.
     issuesFail = true;
@@ -4468,35 +5287,126 @@ void test("each subject names its assessment inputs, when they last changed and 
   );
 });
 
-void test("selective reassessment is planned only under the same verified Core semantics", () => {
+/** A stub Core whose "slow" port outlasts a time budget and "huge" port overflows an output budget. */
+function budgetStubCli(context: { after: (cleanup: () => void) => void }) {
+  const root = mkdtempSync(path.join(os.tmpdir(), "portcove-batch-budget-"));
+  const cli = path.join(root, "portcove");
+  // A stub Core: "slow" outlasts the time budget and "huge" overflows the output budget
+  // whenever they are in the batch; every other port reports normally.
+  writeFileSync(
+    cli,
+    `#!/usr/bin/env node
+const args = process.argv.slice(2);
+const ports = args.flatMap((arg, index) => (args[index - 1] === "--port" ? [arg] : []));
+const finish = () => {
+  const reports = ports.map((port_id) => ({ port_id, ok: true, report: { port_id } }));
+  const padding = ports.includes("huge") ? "x".repeat(300000) : "";
+  process.stdout.write(JSON.stringify({ ok: true, data: { format_version: 1, reports }, padding }));
+};
+if (ports.includes("slow")) setTimeout(finish, 5000);
+else finish();
+`,
+  );
+  chmodSync(cli, 0o755);
+  context.after(() => rmSync(root, { recursive: true, force: true }));
+  return cli;
+}
+
+void test(
+  "a batch over its time or output budget is split down to single ports, and a port that still exceeds it is a gap",
+  { timeout: 60_000 },
+  async (context) => {
+    const cli = budgetStubCli(context);
+    const splits: number[] = [];
+    let largest = 0;
+    const results = await coreCapabilitiesMany(cli, ["a", "b", "slow", "c", "huge", "d"], {
+      batch: true,
+      concurrency: 1,
+      budget: { timeoutMs: 1_500, maxBufferBytes: 100_000 },
+      onSplit: (ports) => splits.push(ports),
+      onOutputBytes: (bytes) => (largest = Math.max(largest, bytes)),
+    });
+    for (const id of ["a", "b", "c", "d"])
+      assert.deepEqual(results.get(id), { ok: true, report: { port_id: id } }, id);
+    assert.equal(results.get("slow")?.error?.code, "batch-time-budget");
+    assert.equal(results.get("huge")?.error?.code, "batch-output-budget");
+    // 6 -> 3 + 3; [a, b, slow] -> [a, b] + [slow]; [c, huge, d] -> [c, huge] + [d]; [c, huge] -> [c] + [huge].
+    assert.deepEqual(splits, [6, 3, 3, 2]);
+    assert.ok(largest > 0 && largest < 100_000, String(largest));
+  },
+);
+
+void test(
+  "the Core read stops at its deadline and leaves unread ports as gaps",
+  { timeout: 60_000 },
+  async (context) => {
+    const cli = budgetStubCli(context);
+    // Past the deadline no process starts at all.
+    let processes = 0;
+    const none = await coreCapabilitiesMany(cli, ["a", "b"], {
+      batch: true,
+      concurrency: 1,
+      deadlineMs: 0,
+      onProcess: () => processes++,
+    });
+    assert.equal(processes, 0);
+    for (const id of ["a", "b"]) assert.equal(none.get(id)?.error?.code, "core-read-deadline");
+    // A process running into the deadline is cut at the deadline, not at its own
+    // longer budget, and nothing is split or started after it.
+    const started = performance.now();
+    const cut = await coreCapabilitiesMany(cli, ["a", "slow", "b"], {
+      batch: true,
+      concurrency: 1,
+      budget: { timeoutMs: 30_000, maxBufferBytes: 1_000_000 },
+      deadlineMs: 1_500,
+    });
+    assert.ok(performance.now() - started < 4_000, "the read ends near its deadline");
+    for (const id of ["a", "slow", "b"])
+      assert.equal(cut.get(id)?.error?.code, "core-read-deadline", id);
+    // The fallback that reads one port per process honours the deadline too.
+    const fallback = await coreCapabilitiesMany(cli, ["a"], {
+      batch: false,
+      concurrency: 1,
+      deadlineMs: 0,
+    });
+    assert.equal(fallback.get("a")?.error?.code, "core-read-deadline");
+  },
+);
+
+void test("selective reassessment reuses only subjects the store did not select", () => {
   const key = "k".repeat(64);
   const now = new Date("2026-11-13T12:00:00Z");
   const base = {
     requested: "changed" as const,
     reuseKey: key,
     history: {
-      latest: { coverage: "complete", reuse_key: key },
+      latest: { coverage: "complete", reuse_key: "o".repeat(64) },
       full_started_at: "2026-11-12T12:00:00Z",
     },
     now,
-    clockCrossed: () => false,
+    due: new Map([["port:c", "scope-changed"]]),
     subjects: [
       { key: "port:a", catalogDigest: "1" },
       { key: "port:b", catalogDigest: "2" },
+      { key: "port:c", catalogDigest: "3" },
     ],
     catalogMembers: new Map([
       ["port:a", "1"],
       ["port:b", "changed"],
+      ["port:c", "3"],
     ]),
     coreMembers: new Map([
       ["port:a", "x"],
       ["port:b", "y"],
+      ["port:c", "z"],
     ]),
   };
   const selective = planReassessment(base);
   assert.equal(selective.reassessment.mode, "selective");
-  // Only an unchanged catalog fact with a stored Core result is reused.
+  // A latest run under another base key does not prevent reuse: each subject's
+  // own binding decides. The store's selection and the decided baselines both bind.
   assert.deepEqual([...selective.reused], ["port:a"]);
+  assert.match(selective.reason, /1 subjects reused.*2 read/u);
   for (const [override, reason] of [
     [{ requested: "full" }, /requested/u],
     [{ reuseKey: null }, /not verified/u],
@@ -4504,58 +5414,40 @@ void test("selective reassessment is planned only under the same verified Core s
       { history: { ...base.history, latest: { coverage: "partial", reuse_key: key } } },
       /complete read/u,
     ],
-    [
-      { history: { ...base.history, latest: { coverage: "complete", reuse_key: "o".repeat(64) } } },
-      /same key/u,
-    ],
+    [{ history: null }, /complete read/u],
     [{ history: { ...base.history, full_started_at: "2026-11-01T00:00:00Z" } }, /7 days/u],
-    [{ clockCrossed: () => true }, /clock-dated/u],
-    [{ coreMembers: new Map() }, /no subject is unchanged/u],
+    [{ history: { ...base.history, full_started_at: null } }, /7 days/u],
+    [{ due: null }, /selection is unavailable/u],
+    [
+      {
+        due: new Map([
+          ["port:a", "clock"],
+          ["port:c", "unbound"],
+        ]),
+      },
+      /changed or are due/u,
+    ],
+    [{ coreMembers: new Map() }, /changed or are due/u],
   ] as const) {
     const plan = planReassessment({ ...base, ...override });
     assert.equal(plan.reassessment.mode, "full", String(reason));
     assert.equal(plan.reused.size, 0);
     assert.match(plan.reason, reason);
   }
-  // The key ignores the binary and changes with any semantic input.
-  const producer = { features: [], embedded_catalog_sha256: "c", embedded_listings_sha256: "l" };
-  const keyed = (trees: Record<string, string>, platform = "linux-x86-64") =>
-    coreReuseKey({ trees, producer, apiSchema: 88, platform });
-  assert.equal(keyed({ crates: "t1" }), keyed({ crates: "t1" }));
-  assert.notEqual(keyed({ crates: "t1" }), keyed({ crates: "t2" }));
-  assert.notEqual(keyed({ crates: "t1" }), keyed({ crates: "t1" }, "windows-x86-64"));
-  const trees = { crates: "t1" };
-  const platform = "macos-x86-64";
-  const legacy = createHash("sha256")
-    .update(
-      canonicalJson({
-        trees,
-        features: [...producer.features],
-        embedded_catalog_sha256: producer.embedded_catalog_sha256,
-        embedded_listings_sha256: producer.embedded_listings_sha256,
-        api: 88,
-        projection: capabilityProjectionVersion,
-        platform,
-        isolation: isolationScope,
-      }),
-    )
-    .digest("hex");
-  const current = keyed(trees, platform);
-  assert.notEqual(current, legacy, "launcher-derived x64 keys cannot authorize Core reuse");
-  for (const [reuse_key, mode] of [
-    [legacy, "full"],
-    [current, "selective"],
-  ] as const) {
-    assert.equal(
-      planReassessment({
-        ...base,
-        reuseKey: current,
-        history: { ...base.history, latest: { coverage: "complete", reuse_key } },
-      }).reassessment.mode,
-      mode,
-    );
-  }
-  // A clock-dated observation inside the window forces a full read.
+  assert.deepEqual(
+    dueReasons(
+      new Map([
+        ["a", "clock"],
+        ["b", "clock"],
+        ["c", "unbound"],
+      ]),
+    ),
+    {
+      clock: 2,
+      unbound: 1,
+    },
+  );
+  // A clock-dated observation inside the window is detected (hosted coalescing).
   const catalog = { ports: [{ observations: [{ observed_at: 150 }] }] };
   assert.equal(clockWindowCrossed([catalog], 100, 200), true);
   assert.equal(clockWindowCrossed([catalog], 150, 200), false);
@@ -4571,11 +5463,20 @@ void test(
     migrate(store.owner);
     const { cli, responses } = stubCli(fixture.root);
     const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    const embedded = (file: string) =>
+      createHash("sha256")
+        .update(
+          execFileSync("git", ["show", `${head}:crates/portcove-core/catalog/${file}`], {
+            maxBuffer: 64 * 1024 * 1024,
+          }),
+        )
+        .digest("hex");
+    // Scoped keys need the reviewed catalog and listings to be what the binary embeds.
     const producer = {
       source_revision: head,
       features: [],
-      embedded_catalog_sha256: "d".repeat(64),
-      embedded_listings_sha256: "e".repeat(64),
+      embedded_catalog_sha256: embedded("catalog.json"),
+      embedded_listings_sha256: embedded("listings.json"),
       catalog_override: false,
     };
     const respond = (core: unknown) =>
@@ -4614,15 +5515,15 @@ void test(
       ).trim();
     respond(report("automatic"));
     const first = await run("changed");
-    // No earlier read under this key: the first run is full and records the key.
+    // A clean, committed Core tree is a precondition, asserted rather than skipped.
+    assert.notEqual(
+      first.reassessment.reuse_key,
+      null,
+      "reuse needs a verified Core binding: run from a checkout whose Core sources are committed and clean",
+    );
+    // No earlier complete read: the first run is full and binds each subject's key.
     assert.equal(first.reassessment.mode, "full");
-    assert.match(first.reassessment.reason, /same key/u);
-    if (first.reassessment.reuse_key === null) {
-      // Uncommitted Core sources here leave the binding unverified; reuse is refused.
-      assert.match((await run("changed")).reassessment.reason, /not verified/u);
-      context.skip("Core sources are not clean in this checkout, so reuse cannot be keyed");
-      return;
-    }
+    assert.match(first.reassessment.reason, /complete read/u);
     assert.deepEqual(latestCore(), {
       coverage: "complete",
       reassessment: "full",
@@ -4631,6 +5532,66 @@ void test(
       observed_count: 1,
       expected_count: 1,
     });
+    // The stub has no Cargo dep-info: the mechanism is the whole Core tree.
+    assert.equal(first.reassessment.mechanism, "whole-tree");
+    assert.match(String(first.reassessment.mechanism_reason), /dep-info/u);
+    const binding = JSON.parse(
+      runSql(
+        store.owner,
+        `SELECT row_to_json(b) FROM portcove_maintenance.core_reuse_bindings b
+          WHERE subject_key = 'port:2ship2harkinian';`,
+      ),
+    ) as {
+      scope_key: string;
+      catalog_digest: string;
+      content_sha256: string;
+      run_id: string;
+      visible_until: number | null;
+    };
+    assert.match(binding.scope_key, /^[0-9a-f]{64}$/u);
+    // The store selects only subjects whose key, catalog fact, result or clock moved.
+    const source = "core-port-capabilities-linux-x86-64";
+    const desired = {
+      s: "port:2ship2harkinian",
+      k: binding.scope_key,
+      c: binding.catalog_digest,
+      v: binding.visible_until,
+    };
+    assert.deepEqual([...reassessmentDue(store.owner, source, [desired])], []);
+    assert.deepEqual(
+      [
+        ...reassessmentDue(store.owner, source, [
+          { ...desired, k: "0".repeat(64) },
+          { ...desired, s: "port:unbound" },
+        ]),
+      ],
+      [
+        ["port:2ship2harkinian", "scope-changed"],
+        ["port:unbound", "unbound"],
+      ],
+    );
+    assert.deepEqual(
+      [...reassessmentDue(store.owner, source, [{ ...desired, c: "0".repeat(64) }])],
+      [["port:2ship2harkinian", "catalog-changed"]],
+    );
+    // Any other newest visible clock value makes it due, whether the reader's
+    // clock is ahead (a later value) or behind (an earlier one or none).
+    for (const v of [4_102_444_800, 1, ...(binding.visible_until === null ? [] : [null])])
+      assert.deepEqual(
+        [...reassessmentDue(store.owner, source, [{ ...desired, v }])],
+        [["port:2ship2harkinian", "clock"]],
+      );
+    // Bindings are written only by their in-progress run and never deleted.
+    for (const [statement, pattern] of [
+      [
+        `UPDATE portcove_maintenance.core_reuse_bindings SET scope_key = repeat('0', 64)
+          WHERE subject_key = 'port:2ship2harkinian';`,
+        /in-progress run/u,
+      ],
+      [`DELETE FROM portcove_maintenance.core_reuse_bindings;`, /never deleted/u],
+      [`TRUNCATE portcove_maintenance.core_reuse_bindings;`, /never deleted/u],
+    ] as const)
+      assert.throws(() => runSql(store.owner, statement), pattern);
     const verifiedBefore = verified();
     // Core would now fail on this host; a reused subject is never sent to Core.
     respond("network");
@@ -4653,8 +5614,17 @@ void test(
     const third = await run("full");
     assert.equal(third.core_gaps, 1);
     assert.equal(latestCore().coverage, "failed");
-    // After a partial run, nothing is reused until a complete read.
+    // After a failed run, nothing is reused until a complete read.
     assert.match((await run("changed")).reassessment.reason, /complete read/u);
+    // A failed read wrote no binding over the last real read.
+    assert.equal(
+      runSql(
+        store.owner,
+        `SELECT run_id FROM portcove_maintenance.core_reuse_bindings
+          WHERE subject_key = 'port:2ship2harkinian';`,
+      ).trim(),
+      binding.run_id,
+    );
     // How a run was taken is fixed when it starts, even while it is in progress.
     assert.throws(
       () =>
@@ -4666,6 +5636,129 @@ void test(
             WHERE run_id = 'reassessment-fixed';`,
         ),
       /fixed when it starts/u,
+    );
+  },
+);
+
+void test(
+  "in dep-info mode a selective run reuses by scoped key, an unchanged read leaves its binding alone, and an older run cannot rebind",
+  { skip: server.skip ?? false, timeout: 240_000 },
+  async (context) => {
+    const fixture = postgresFixture(context, server.directory!);
+    const store = fixture.start("selective-dep-info");
+    migrate(store.owner);
+    const { cli, responses } = stubCli(fixture.root);
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    const embedded = (file: string) =>
+      createHash("sha256")
+        .update(
+          execFileSync("git", ["show", `${head}:crates/portcove-core/catalog/${file}`], {
+            maxBuffer: 64 * 1024 * 1024,
+          }),
+        )
+        .digest("hex");
+    const producer = {
+      source_revision: head,
+      features: [],
+      embedded_catalog_sha256: embedded("catalog.json"),
+      embedded_listings_sha256: embedded("listings.json"),
+      catalog_override: false,
+    };
+    // A fixture dep-info beside the stub CLI naming real, committed build inputs.
+    const repository = execFileSync("git", ["rev-parse", "--show-toplevel"], {
+      encoding: "utf8",
+    }).trim();
+    writeFileSync(
+      `${cli}.d`,
+      `${cli}: ${[
+        "crates/portcove-core/src/lib.rs",
+        "crates/portcove-core/src/service/capabilities.rs",
+        "crates/portcove-core/catalog/catalog.json",
+        "crates/portcove-core/catalog/listings.json",
+      ]
+        .map((file) => path.join(repository, file))
+        .join(" ")}\n`,
+    );
+    const respond = (core: unknown) =>
+      writeFileSync(
+        responses,
+        JSON.stringify({
+          "2ship2harkinian": core,
+          "targets:not-a-catalog-port": "not_found",
+          producer,
+        }),
+      );
+    const run = (reassess: "full" | "changed") =>
+      collect({
+        cli,
+        all: true,
+        ports: ["2ship2harkinian"],
+        targets: true,
+        reassess,
+        environment: store.owner,
+        runner: "fixture",
+      });
+    const binding = () =>
+      JSON.parse(
+        runSql(
+          store.owner,
+          `SELECT row_to_json(b) FROM portcove_maintenance.core_reuse_bindings b
+            WHERE subject_key = 'port:2ship2harkinian';`,
+        ),
+      ) as Record<string, unknown>;
+    respond(report("automatic"));
+    const first = await run("changed");
+    assert.notEqual(
+      first.reassessment.reuse_key,
+      null,
+      "reuse needs a verified Core binding: run from a checkout whose Core sources are committed and clean",
+    );
+    assert.equal(first.reassessment.mechanism, "dep-info");
+    const bound = binding();
+    // An unchanged full read finds the same key, fact, result and clock: the
+    // upsert's no-op branch leaves the binding, including its run, untouched.
+    await run("full");
+    assert.deepEqual(binding(), bound);
+    // Core now fails; the subject is reused under its dep-info key without a read.
+    respond("network");
+    const reused = await run("changed");
+    assert.deepEqual(
+      [reused.reassessment.mode, reused.reassessment.reused, reused.core_gaps],
+      ["selective", 1, 0],
+    );
+    assert.equal(reused.reassessment.mechanism, "dep-info");
+    // A compiled input that differs from the revision falls back to the whole tree.
+    writeFileSync(
+      `${cli}.d`,
+      `${cli}: ${path.join(repository, "crates/portcove-core/src/not-in-the-revision.rs")}\n`,
+    );
+    respond(report("automatic"));
+    assert.equal((await run("changed")).reassessment.mechanism, "whole-tree");
+    // The guard refuses a binding from a run that is not newer than the binding's
+    // own run, even when admission is bypassed to create such a run.
+    const acquisition = Number(
+      runSql(
+        store.owner,
+        `SELECT r.acquisition FROM portcove_maintenance.core_reuse_bindings b
+           JOIN portcove_maintenance.collection_runs r ON r.run_id = b.run_id
+          WHERE b.subject_key = 'port:2ship2harkinian';`,
+      ).trim(),
+    );
+    assert.throws(
+      () =>
+        runSql(
+          store.owner,
+          `ALTER TABLE portcove_maintenance.collection_runs DISABLE TRIGGER collection_runs_admission;
+           INSERT INTO portcove_maintenance.collection_runs (run_id, source, runner, started_at, acquisition)
+             VALUES ('older-acquisition', 'core-port-capabilities-linux-x86-64', 'fixture', now(), ${acquisition});
+           ALTER TABLE portcove_maintenance.collection_runs ENABLE TRIGGER collection_runs_admission;
+           UPDATE portcove_maintenance.core_reuse_bindings
+              SET run_id = 'older-acquisition',
+                  read_at = (SELECT started_at FROM portcove_maintenance.collection_runs
+                              WHERE run_id = 'older-acquisition')
+            WHERE subject_key = 'port:2ship2harkinian';`,
+        ),
+      /is newer than run older-acquisition/u,
     );
   },
 );
@@ -5056,5 +6149,262 @@ void test(
       "port:first@first:" + createHash("sha256").update(canonicalJson(earlier)).digest("hex"),
       "port:second@second:" + createHash("sha256").update(canonicalJson(restored)).digest("hex"),
     ]);
+  },
+);
+
+void test("scheduled retained media health shares fixed variants while distinguishing exact roles", async () => {
+  const { mediaHealthInventory, observeMediaArtworkWindow, projectMediaArtworkHealth } =
+    await import("./maintenance-artwork-health.mts");
+  const { createIgdbInspector } = await import("./inspect-igdb-artwork.mts");
+  const body = "bounded image";
+  const digest = createHash("sha256").update(body).digest("hex");
+  const asset = (role: string, variant: string, kind: string, name: string, sha256 = digest) => ({
+    role,
+    sha256,
+    url: "https://images.igdb.com/igdb/image/upload/t_" + variant + "/" + name + ".png",
+    igdb: { game_id: 8, record_id: 9, image_id: name, kind },
+  });
+  const inventory = mediaHealthInventory({
+    listings: [
+      {
+        id: "ordinary",
+        media: [
+          asset("header", "720p", "artwork", "shared"),
+          asset("key_art", "720p", "artwork", "shared", "a".repeat(64)),
+          asset("logo", "logo_med_2x", "logo", "shared"),
+          asset("screenshot", "720p", "screenshot", "unavailable"),
+          asset("logo", "720p", "logo", "wrongvariant"),
+          { ...asset("logo", "logo_med_2x", "logo", "wronghost"), url: "https://example.invalid/" },
+        ],
+      },
+      {
+        id: "excluded",
+        implementation: {
+          dependencies: [{ kind: "runtime", project_url: "https://github.com/scummvm/scummvm" }],
+        },
+        media: [asset("logo", "logo_med_2x", "logo", "excluded")],
+      },
+    ],
+  });
+  const visited: string[] = [];
+  const inspector = createIgdbInspector(
+    undefined,
+    () => ({ format: "png", validator: "portcove-core", width: 300, height: 200 }),
+    async (url) => {
+      assert.match(url, /^https:\/\/images\.igdb\.com\//u);
+      visited.push(url);
+      if (url.endsWith("/t_logo_med_2x/shared.png")) return new Response(null, { status: 410 });
+      if (url.endsWith("/t_720p/unavailable.png")) return new Response(null, { status: 404 });
+      return new Response(body, { headers: { "content-type": "image/png" } });
+    },
+  );
+  const observed = await observeMediaArtworkWindow(
+    inventory,
+    inspector,
+    new AbortController().signal,
+    0,
+  );
+  assert.equal(visited.length, 3);
+  assert.equal(observed.window.eligible, 3);
+  assert.equal(observed.image_bytes, Buffer.byteLength(body));
+  assert.equal(inspector.providerMetrics.authentication_requests, 0);
+  assert.deepEqual(
+    observed.images.map(({ target, roles }) => [target, roles]),
+    [
+      [
+        "720p/shared",
+        [
+          { role: "header", state: "unchanged" },
+          { role: "key_art", state: "mismatch" },
+        ],
+      ],
+      ["720p/unavailable", [{ role: "screenshot", state: "unavailable" }]],
+      ["logo_med_2x/shared", [{ role: "logo", state: "gone" }]],
+    ],
+  );
+  const producer = { workflow: "fixture", run: "1", attempt: "1", revision: "a".repeat(40) };
+  const context = { inventory, listingsSha256: digest, cliSha256: digest, producer, now: 0 };
+  const receipt = {
+    format: 1,
+    authority: "none",
+    producer,
+    listings_sha256: digest,
+    cli_sha256: digest,
+    observed_at: new Date(0).toISOString(),
+    retry_at: null,
+    ...observed,
+  };
+  const projected = projectMediaArtworkHealth(receipt, context);
+  assert.equal(projected.expected, 3);
+  assert.equal(projected.complete, false);
+  assert.deepEqual(projected.counts, {
+    unchanged: 1,
+    mismatch: 1,
+    gone: 1,
+    unavailable: 1,
+    deferred: 0,
+  });
+  assert.deepEqual(
+    [...projected.facts.keys()],
+    ["artwork:720p/shared", "artwork:logo_med_2x/shared"],
+  );
+  assert.deepEqual(
+    projected.gaps.map(({ subject_key }) => subject_key),
+    ["artwork:720p/unavailable"],
+  );
+  assert.throws(
+    () => projectMediaArtworkHealth({ ...receipt, listings_sha256: "b".repeat(64) }, context),
+    /Unbound media health report/u,
+  );
+  assert.throws(
+    () => projectMediaArtworkHealth({ ...receipt, images: observed.images.toReversed() }, context),
+    /committed image window/u,
+  );
+  assert.throws(
+    () =>
+      projectMediaArtworkHealth(
+        { ...receipt, images: [{ ...observed.images[0], roles: [] }, ...observed.images.slice(1)] },
+        context,
+      ),
+    /committed artwork roles/u,
+  );
+  assert.throws(
+    () => projectMediaArtworkHealth({ ...receipt, image_bytes: 0 }, context),
+    /validated image budget/u,
+  );
+  const logo = {
+    ...observed.images[2],
+    status: "read",
+    content: { sha256: digest, bytes: Buffer.byteLength(body), width: 568, height: 320 },
+    roles: [{ role: "logo", state: "unchanged" }],
+  };
+  const logoReceipt = { ...receipt, image_bytes: 2 * Buffer.byteLength(body) };
+  assert.doesNotThrow(() =>
+    projectMediaArtworkHealth(
+      { ...logoReceipt, images: [...observed.images.slice(0, 2), logo] },
+      context,
+    ),
+  );
+  assert.throws(
+    () =>
+      projectMediaArtworkHealth(
+        {
+          ...logoReceipt,
+          images: [
+            ...observed.images.slice(0, 2),
+            { ...logo, content: { ...logo.content, width: 569 } },
+          ],
+        },
+        context,
+      ),
+    /invalid Core content evidence/u,
+  );
+  assert.doesNotThrow(() =>
+    projectMediaArtworkHealth({ ...receipt, image_bytes: 18 * 1024 * 1024 }, context),
+  );
+  const closed = await observeMediaArtworkWindow(inventory, inspector, AbortSignal.abort(), 0);
+  assert.equal(visited.length, 3);
+  assert.ok(closed.images.every(({ status }) => status === "deferred"));
+  assert.throws(
+    () => projectMediaArtworkHealth({ ...receipt, ...closed }, context),
+    /inconsistent image accounting/u,
+  );
+  assert.doesNotThrow(() =>
+    projectMediaArtworkHealth(
+      { ...receipt, ...closed, image_requests: 0, image_bytes: 0 },
+      context,
+    ),
+  );
+});
+
+void test("scheduled artwork health skips Core validation after the phase deadline", async (context) => {
+  const { createCoreImageValidator } = await import("./inspect-igdb-artwork.mts");
+  const scratch = mkdtempSync(path.join(os.tmpdir(), "portcove-validator-deadline-"));
+  context.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const executable = path.join(scratch, "validator-fixture");
+  writeFileSync(executable, "this fixture must never execute");
+  const validate = createCoreImageValidator(executable, scratch);
+  assert.throws(
+    () => validate(Buffer.from("ignored"), performance.now() - 1),
+    /Core image validation deadline reached/u,
+  );
+  const root = readdirSync(scratch).find((name) => name.startsWith("core-image-validation-"));
+  assert.ok(root);
+  assert.deepEqual(readdirSync(path.join(scratch, root)), [
+    process.platform === "win32" ? "validator.exe" : "validator",
+  ]);
+});
+
+void test(
+  "scheduled media health retains current facts through a provider outage and unchanged replay",
+  { skip: server.skip ?? false, timeout: 240_000 },
+  (context) => {
+    const fixture = postgresFixture(context, server.directory!);
+    const store = fixture.start("media-health");
+    migrate(store.owner);
+    const target = "720p/shared";
+    const key = "artwork:" + target;
+    const first = {
+      status: "read",
+      target,
+      image_id: "shared",
+      content: { sha256: "a".repeat(64), width: 400, height: 300, bytes: 10 },
+    };
+    const contentHash = createHash("sha256").update(canonicalJson(first)).digest("hex");
+    const insert = (
+      attempt: number,
+      facts: ReadonlyMap<string, unknown>,
+      previous: ReadonlyMap<string, string>,
+    ) =>
+      runSql(
+        store.owner,
+        collectionSql({
+          mode: "all",
+          revision: "a".repeat(40),
+          cliSha256: "a".repeat(64),
+          apiSchema: 1,
+          runner: "fixture",
+          startedAt: new Date().toISOString(),
+          platform: "linux-x86-64",
+          subjects: [],
+          mediaArtworkHealth: {
+            revision: `scheduled-media-health:${attempt}-1`,
+            complete: facts.size > 0,
+            expected: 1,
+            facts,
+            gaps: facts.size
+              ? []
+              : [{ subject_key: key, code: "unavailable", message: "provider unavailable" }],
+          },
+          latest: { catalog: new Map(), core: new Map(), mediaArtworkHealth: previous },
+        }),
+      );
+    const accepted = new Map([[key, first]]);
+    const previous = new Map([[key, contentHash]]);
+    insert(1, accepted, new Map());
+    insert(2, new Map(), previous);
+    insert(3, accepted, previous);
+    assert.equal(
+      runSql(
+        store.owner,
+        `
+      SELECT count(*) FROM portcove_maintenance.observations o
+      JOIN portcove_maintenance.collection_runs r USING (run_id)
+      WHERE r.source = 'media-artwork-health';
+    `,
+      ).trim(),
+      "1",
+    );
+    assert.equal(
+      runSql(
+        store.owner,
+        `
+      SELECT content_sha256 FROM portcove_maintenance.run_members(
+        portcove_maintenance.latest_run('media-artwork-health')
+      );
+    `,
+      ).trim(),
+      contentHash,
+    );
   },
 );

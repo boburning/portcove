@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "silviodiaz-tokyo-jungle-ps3-na-ps3recomp",
+    "project_url": "https://github.com/SilvioDiaz/tokyojungle",
+    "name": "Tokyo Jungle (PS3 NA) / Tokyo Jungle Recompiled",
+    "summary": "Tokyo Jungle Recompiled",
+    "issue_number": 8339,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "tokyo-jungle",
+      "evidence_urls": ["https://github.com/SilvioDiaz/tokyojungle"],
+      "source_editions": [
+        {
+          "id": "tokyo-jungle-playstation-3",
+          "title": "Tokyo Jungle (PlayStation 3)",
+          "system": "playstation-3",
+          "evidence_urls": ["https://github.com/SilvioDiaz/tokyojungle"]
+        }
+      ]
+    },
+    "original_game_title": "Tokyo Jungle",
+    "artwork": {
+      "game_id": 7467,
+      "cover_id": 200285,
+      "image_id": "co4ajh",
+      "image_sha256": "57617790eaa9c016d71bb472e07582c364bb46657a124b4a9485648e8642ad02",
+      "game_slug": "tokyo-jungle",
+      "match_kind": "underlying-game"
+    }
+  }
+}

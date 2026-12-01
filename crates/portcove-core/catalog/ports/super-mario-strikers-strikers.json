@@ -61,7 +61,36 @@
         "https://github.com/new-coke/strikers#readme",
         "https://github.com/new-coke/strikers"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "super-mario-strikers-gamecube-ntsc-g4qe01",
+          "title": "Super Mario Strikers (GameCube, NTSC, G4QE01)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/new-coke/strikers/wiki",
+            "https://github.com/new-coke/strikers/releases/tag/v2.0.0",
+            "https://github.com/aharonahdoot/StrikersRecomp/blob/cd88f71f5a836c103484c038454b4143000d883c/README.md#L3-L11"
+          ]
+        },
+        {
+          "id": "super-mario-strikers-gamecube-europe-g4qp01",
+          "title": "Mario Smash Football (GameCube Europe, G4QP01)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/new-coke/strikers/wiki",
+            "https://github.com/new-coke/strikers/releases/tag/v2.0.0"
+          ]
+        },
+        {
+          "id": "super-mario-strikers-gamecube-japan-g4qj01",
+          "title": "Super Mario Strikers (GameCube Japan, G4QJ01)",
+          "system": "nintendo-gamecube",
+          "evidence_urls": [
+            "https://github.com/new-coke/strikers/wiki",
+            "https://github.com/new-coke/strikers/releases/tag/v2.0.0"
+          ]
+        }
+      ]
     },
     "original_game_title": "Super Mario Strikers"
   }

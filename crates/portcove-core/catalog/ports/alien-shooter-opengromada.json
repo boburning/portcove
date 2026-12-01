@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "alien-shooter-opengromada",
+    "project_url": "https://github.com/siohaza/OpenGromada",
+    "name": "Alien Shooter / OpenGromada",
+    "summary": "Reverse engineered engine powering various Sigma Games titles",
+    "issue_number": 5757,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "alien-shooter",
+      "evidence_urls": ["https://github.com/siohaza/OpenGromada"],
+      "source_editions": [
+        {
+          "id": "alien-shooter-pc",
+          "title": "Alien Shooter (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/siohaza/OpenGromada/blob/9b1e839c2e220bde0765b100ee5dc06139603413/README.md",
+            "https://store.steampowered.com/app/33100/Alien_Shooter/"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Alien Shooter",
+    "artwork": {
+      "game_id": 8634,
+      "cover_id": 161806,
+      "image_id": "co3gum",
+      "image_sha256": "cee8e66f9d94c06df08e22f1dfa0940cb38860d97e1e5cdf9aaa821843e7e45a",
+      "game_slug": "alien-shooter",
+      "match_kind": "underlying-game"
+    }
+  }
+}

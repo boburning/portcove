@@ -283,40 +283,56 @@ export function useGamepadNavigation(onBack: () => void, onNavigate?: (offset: n
   return controller;
 }
 
-let pendingCollectionMove:
-  | { origin: HTMLElement | undefined; direction: NavigationDirection }
-  | undefined;
+type CollectionFocusMove = { origin: HTMLElement | undefined; direction: NavigationDirection };
+
+let pendingCollectionMove: CollectionFocusMove | undefined;
+
+function waitForCollectionFocus(
+  move: CollectionFocusMove,
+  prepare: (current: () => boolean) => Promise<boolean> | undefined,
+) {
+  pendingCollectionMove = move;
+  const current = () => pendingCollectionMove === move && document.activeElement === move.origin;
+  const pending = prepare(current);
+  if (!pending) {
+    pendingCollectionMove = undefined;
+    return false;
+  }
+  void pending.then((valid) => {
+    if (valid && current()) moveFocus(move.direction, true);
+    if (pendingCollectionMove === move) pendingCollectionMove = undefined;
+  });
+  return true;
+}
+
+function prepareFocusFromOrigin(origin: HTMLElement | undefined, direction: NavigationDirection) {
+  if (
+    pendingCollectionMove &&
+    pendingCollectionMove.origin === origin &&
+    pendingCollectionMove.direction === direction
+  ) {
+    return true;
+  }
+  return waitForCollectionFocus({ origin, direction }, (current) =>
+    prepareCollectionMove(origin, direction, current),
+  );
+}
+
+function focusAcrossRegions(region: HTMLElement | undefined, direction: NavigationDirection) {
+  if (direction === "left" && region?.dataset.focusRegion === "workspace")
+    return focusRegion("sidebar");
+  if (direction === "right" && region?.dataset.focusRegion === "sidebar")
+    return focusRegion("workspace");
+  return false;
+}
+
 function moveFocus(direction: NavigationDirection, prepared = false) {
   const origin = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-  if (!prepared) {
-    if (
-      pendingCollectionMove &&
-      pendingCollectionMove.origin === origin &&
-      pendingCollectionMove.direction === direction
-    )
-      return true;
-    const move = { origin, direction };
-    pendingCollectionMove = move;
-    const pending = prepareCollectionMove(
-      origin,
-      direction,
-      () => pendingCollectionMove === move && document.activeElement === origin,
-    );
-    if (pending) {
-      void pending.then((valid) => {
-        if (valid && pendingCollectionMove === move && document.activeElement === origin)
-          moveFocus(direction, true);
-        if (pendingCollectionMove === move) pendingCollectionMove = undefined;
-      });
-      return true;
-    }
-    pendingCollectionMove = undefined;
-  }
+  if (!prepared && prepareFocusFromOrigin(origin, direction)) return true;
   const scope = navigationScope();
   const containingRegion = origin?.closest<HTMLElement>("[data-focus-region]");
   const region =
     containingRegion && scope.contains(containingRegion) ? containingRegion : undefined;
-  const horizontal = direction === "left" || direction === "right";
   const candidates = collectionMovementCandidates(
     focusableControls(region ?? scope),
     origin,
@@ -328,32 +344,15 @@ function moveFocus(direction: NavigationDirection, prepared = false) {
     direction,
     candidates.map((item) => item.closest("[data-focus-group]")),
   );
-  if (target < 0 && horizontal && region) {
-    if (direction === "left" && region.dataset.focusRegion === "workspace")
-      return focusRegion("sidebar");
-    if (direction === "right" && region.dataset.focusRegion === "sidebar")
-      return focusRegion("workspace");
-  }
-  if (target < 0) return false;
+  if (target < 0) return focusAcrossRegions(region, direction);
   const destination = candidates[target]!;
-  if (!prepared) {
-    const move = { origin, direction };
-    pendingCollectionMove = move;
-    const pending = prepareCollectionEntry(
-      destination,
-      origin,
-      direction,
-      () => pendingCollectionMove === move && document.activeElement === origin,
-    );
-    if (pending) {
-      void pending.then((valid) => {
-        if (valid && pendingCollectionMove === move && document.activeElement === origin)
-          moveFocus(direction, true);
-        if (pendingCollectionMove === move) pendingCollectionMove = undefined;
-      });
-      return true;
-    }
-    pendingCollectionMove = undefined;
+  if (
+    !prepared &&
+    waitForCollectionFocus({ origin, direction }, (current) =>
+      prepareCollectionEntry(destination, origin, direction, current),
+    )
+  ) {
+    return true;
   }
   focusAndReveal(destination);
   return true;

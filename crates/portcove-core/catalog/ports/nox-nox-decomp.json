@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "nox-nox-decomp",
+    "project_url": "https://github.com/sookyboo/nox-decomp",
+    "name": "Nox / Nox-Decomp",
+    "summary": "Unofficial stable Nox (2000) source port to Linux, PortMaster, SteamDeck and Windows",
+    "issue_number": 5776,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "nox",
+      "evidence_urls": ["https://github.com/sookyboo/nox-decomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Nox",
+    "artwork": {
+      "game_id": 5620,
+      "cover_id": 95132,
+      "image_id": "co21ek",
+      "image_sha256": "65afe3da95605de440a0aef19f0de15c053ca9145217a7ac9bc8590ea9588807",
+      "game_slug": "nox",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -73,7 +73,17 @@
         "https://github.com/Pyrdacor/Ambermoon.net",
         "https://github.com/Pyrdacor/Ambermoon.net/blob/v1.15.2/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "ambermoon-amiga-1-22",
+          "title": "Ambermoon (Amiga, 1.22)",
+          "system": "amiga",
+          "evidence_urls": [
+            "https://github.com/Pyrdacor/Ambermoon.net/blob/d77a1f29453ac868df91625b31beb6564605ecd9/README.md#L7-L10",
+            "https://github.com/Pyrdacor/Ambermoon/blob/0916d76620c3976deff46c9d998cbe5d0b8c4c6a/README.md#L11-L31"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

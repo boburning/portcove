@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "nhl-21-thegh0sts-nhl21native",
+    "project_url": "https://github.com/thegh0sts/NHL-21-PS4-PORT",
+    "name": "NHL 21 / thegh0sts NHL21Native",
+    "summary": "EA SPORTS NHL 21 (PS4) native port for Windows — SacredFire/bbport runtime + shadPS4-derived Vulkan renderer",
+    "issue_number": 6023,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "nhl-21",
+      "evidence_urls": ["https://github.com/thegh0sts/NHL-21-PS4-PORT"],
+      "source_editions": [
+        {
+          "id": "nhl-21-playstation-4",
+          "title": "NHL 21 (PlayStation 4)",
+          "system": "playstation-4",
+          "evidence_urls": ["https://github.com/thegh0sts/NHL-21-PS4-PORT"]
+        }
+      ]
+    },
+    "original_game_title": "NHL 21",
+    "artwork": {
+      "game_id": 138538,
+      "cover_id": 139022,
+      "image_id": "co2z9q",
+      "image_sha256": "fb6ae93ee95abcea81f1ac8c33d2936386bb16c4b4b56b9063551b78b86397e4",
+      "game_slug": "nhl-21",
+      "match_kind": "underlying-game"
+    }
+  }
+}

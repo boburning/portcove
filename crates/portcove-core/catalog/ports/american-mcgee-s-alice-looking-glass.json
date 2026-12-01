@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "american-mcgee-s-alice-looking-glass",
+    "project_url": "https://github.com/looking-glass-project/LookingGlass",
+    "name": "American McGee's Alice / Looking Glass",
+    "summary": "Unofficial American McGee's Alice re-remaster. Play the full 39-visit campaign on Windows in a new Rust engine, with controller support, guided setup and modern display options. Experimental preview; requires separate 2011 game data.",
+    "issue_number": 5761,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "american-mcgees-alice",
+      "evidence_urls": [
+        "https://github.com/looking-glass-project/LookingGlass",
+        "https://github.com/looking-glass-project/LookingGlass/blob/3427ce50ab2ee4f987f428669a3d420ad3cbb9f0/README.md#L1-L12"
+      ],
+      "source_editions": [
+        {
+          "id": "american-mcgees-alice-pc-2011",
+          "title": "American McGee's Alice (PC, 2011 data)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/looking-glass-project/LookingGlass/blob/3427ce50ab2ee4f987f428669a3d420ad3cbb9f0/README.md#L1-L12"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "American McGee's Alice",
+    "artwork": {
+      "game_id": 337,
+      "cover_id": 108741,
+      "image_id": "co2bwl",
+      "image_sha256": "af2560160b2dd639f42da6cf1e67c5c6d43a7c63cb821a8e5e4a011ceb78cdf2",
+      "game_slug": "american-mcgee-s-alice",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "diablo-ii-lord-of-destruction-d2decomp",
+    "project_url": "https://github.com/psi29a/d2decomped",
+    "name": "Diablo II: Lord of Destruction / D2Decomp",
+    "summary": "Diablo 2: Decomped",
+    "issue_number": 5735,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "diablo-ii-lord-of-destruction",
+      "evidence_urls": ["https://github.com/psi29a/d2decomped"],
+      "source_editions": []
+    },
+    "original_game_title": "Diablo II: Lord of Destruction",
+    "artwork": {
+      "game_id": 246,
+      "cover_id": 161267,
+      "image_id": "co3gfn",
+      "image_sha256": "46230e59566cbabfd07fe8ca26c3762ce5ae1f10b78fcf32855a3c027a5c211b",
+      "game_slug": "diablo-ii-lord-of-destruction",
+      "match_kind": "underlying-game"
+    }
+  }
+}

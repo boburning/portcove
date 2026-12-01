@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "fox-ranger-second-save-translation",
+    "project_url": "https://github.com/ACR-GD/fox-ranger-recomp-translation",
+    "name": "Fox Ranger / Second Save translation",
+    "summary": "Static recompilation of Fox Ranger (Soft Action, 1992, MS-DOS) for Windows, Linux and macOS. Requires your own copy of the original game.",
+    "issue_number": 5710,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "fox-ranger",
+      "evidence_urls": [
+        "https://github.com/ACR-GD/fox-ranger-recomp-translation",
+        "https://github.com/ACR-GD/fox-ranger-recomp-translation/blob/d22c31e721d636a94b628f93ed6852c2c7477553/README.md#L3-L14"
+      ],
+      "source_editions": [
+        {
+          "id": "fox-ranger-ms-dos-1992",
+          "title": "Fox Ranger (DOS floppy, 1992)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/ACR-GD/fox-ranger-recomp-translation/blob/d22c31e721d636a94b628f93ed6852c2c7477553/README.md#L3-L14"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Fox Ranger"
+  }
+}

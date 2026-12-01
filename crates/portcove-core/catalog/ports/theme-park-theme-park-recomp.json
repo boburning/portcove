@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "theme-park-theme-park-recomp",
+    "project_url": "https://github.com/sp00nznet/themepark-recomp",
+    "name": "Theme Park / Theme Park Recomp",
+    "summary": "Static recompilation of Bullfrog's Theme Park (DOS, 1994) to native Windows with pcrecomp. Bring your own GOG copy.",
+    "issue_number": 5585,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "theme-park",
+      "evidence_urls": [
+        "https://github.com/sp00nznet/themepark-recomp",
+        "https://github.com/sp00nznet/themepark-recomp/blob/c5ab9ec687e9cde0fde74c5d610ae410c5da40d9/README.md#L114-L130"
+      ],
+      "source_editions": [
+        {
+          "id": "theme-park-dos-gog",
+          "title": "Theme Park (DOS, GOG)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/sp00nznet/themepark-recomp/blob/c5ab9ec687e9cde0fde74c5d610ae410c5da40d9/README.md#L114-L130"
+          ]
+        },
+        {
+          "id": "theme-park-dos-cd",
+          "title": "Theme Park (DOS, CD and CD reissues)",
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/sp00nznet/themepark-recomp/blob/c5ab9ec687e9cde0fde74c5d610ae410c5da40d9/README.md#L114-L130"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Theme Park",
+    "artwork": {
+      "game_id": 283,
+      "cover_id": 440412,
+      "image_id": "co9fto",
+      "image_sha256": "daaa4948f00aa46be21dce41db681bb14650ac169992db66aea5c06de7793833",
+      "game_slug": "theme-park",
+      "match_kind": "underlying-game"
+    }
+  }
+}

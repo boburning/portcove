@@ -60,7 +60,7 @@ impl Fixture {
         };
         let library = Library::open(temporary.path().join("library")).unwrap();
         eprintln!("source fixture: catalog projection");
-        let mut document = Catalog::embedded().unwrap().authoritative_document();
+        let mut document = crate::catalog::managed_route_fixture_document();
         document.ports.retain(|port| port.id == port_id);
         let host = Platform::current().unwrap();
         let port = &mut document.ports[0];
@@ -381,7 +381,6 @@ fn source_only_inventory_excludes_existing_mutable_and_managed_owners() {
             "diablo-hellfire-devilutionx",
             "doom-3-classic-dhewm3",
             "doom-3-resurrection-of-evil-classic-dhewm3",
-            "g-diffuser",
             "openpete"
         ]
     );
@@ -809,7 +808,7 @@ async fn source_only_fresh_install_rechecks_original_before_registration() {
 
 #[test]
 fn source_only_owner_refuses_executable_metadata_and_overlapping_outputs() {
-    let catalog = Catalog::embedded().unwrap();
+    let catalog = crate::catalog::managed_route_fixture_catalog();
     let original = catalog.port(PORT).unwrap();
     assert!(eligible(original));
     for target in [

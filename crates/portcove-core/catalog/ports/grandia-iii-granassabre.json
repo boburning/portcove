@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "grandia-iii-granassabre",
+    "project_url": "https://github.com/granassabre/grandia3-pc",
+    "name": "Grandia III / GranasSabre",
+    "summary": "Native PC port of Grandia III for Windows.",
+    "issue_number": 5527,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "grandia-iii",
+      "evidence_urls": ["https://github.com/granassabre/grandia3-pc"],
+      "source_editions": []
+    },
+    "original_game_title": "Grandia III",
+    "artwork": {
+      "game_id": 18071,
+      "cover_id": 220256,
+      "image_id": "co4py8",
+      "image_sha256": "b56457c2f4c92fcc1c892849e8cd4e027c0879dd2fcef2cb9159f2a739cac072",
+      "game_slug": "grandia-iii",
+      "match_kind": "underlying-game"
+    }
+  }
+}

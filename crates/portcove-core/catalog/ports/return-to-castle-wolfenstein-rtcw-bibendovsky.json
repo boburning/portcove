@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "return-to-castle-wolfenstein-rtcw-bibendovsky",
+    "project_url": "https://github.com/bibendovsky/rtcw",
+    "name": "Return to Castle Wolfenstein / RTCW source port (bibendovsky)",
+    "summary": "Return to Castle Wolfenstein (SP/MP/ET)",
+    "issue_number": 6957,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "return-to-castle-wolfenstein",
+      "evidence_urls": ["https://github.com/bibendovsky/rtcw"],
+      "source_editions": []
+    },
+    "original_game_title": "Return to Castle Wolfenstein",
+    "artwork": {
+      "game_id": 281,
+      "cover_id": 90711,
+      "image_id": "co1xzr",
+      "image_sha256": "2f90e5db153b35a85ce7d066b1665e4048f8d31243ac2979298a960e9ca387bf",
+      "game_slug": "return-to-castle-wolfenstein",
+      "match_kind": "underlying-game"
+    }
+  }
+}

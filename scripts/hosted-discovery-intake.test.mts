@@ -1,6 +1,13 @@
 import { hostedAmendmentMarker } from "./hosted-discovery-amendment.mts";
+import { isRecord } from "./runtime-values.mts";
+import {
+  compactHostedReceiptWire,
+  expandHostedReceiptWire,
+} from "./hosted-discovery-receipt-wire.mts";
 import {
   resolveDiscoveryRepository,
+  createRelocationMetadataClient,
+  relocationMetadataReader,
   DiscoveryLocationUnavailable,
 } from "./upstream-relocation-candidates.mts";
 import assert from "node:assert/strict";
@@ -153,6 +160,7 @@ async function fixture(
   candidates = [candidate],
   schemaVersion = 1,
   checkpoints?: HostedIntakeCheckpointStore,
+  transportTimeoutMs?: number,
 ) {
   const comments = new Map<
     number,
@@ -196,42 +204,46 @@ async function fixture(
       throw new Error("Unexpected domain transport");
     },
   });
-  const sdk = await fixtureGitHub(({ method: _method, endpoint, body }) => {
-    const value = body as { body: string };
-    if (_method === "GET") {
-      if (endpoint === "repos/boburning/portcove/issues/177")
-        return {
-          node_id: "I177",
-          comments: [...comments.values()].filter((c) => c.issue_url === issueUrl).length,
-          updated_at: "2026-10-28T00:00:00Z",
-        };
-      const listing = endpoint.match(/issues\/(\d+)\/comments\?per_page=(?:20|100)$/u);
-      if (listing)
-        return [...comments.values()].filter(
-          (c) =>
-            c.issue_url === `https://api.github.com/repos/boburning/portcove/issues/${listing[1]}`,
+  const sdk = await fixtureGitHub(
+    ({ method: _method, endpoint, body }) => {
+      const value = body as { body: string };
+      if (_method === "GET") {
+        if (endpoint === "repos/boburning/portcove/issues/177")
+          return {
+            node_id: "I177",
+            comments: [...comments.values()].filter((c) => c.issue_url === issueUrl).length,
+            updated_at: "2026-10-28T00:00:00Z",
+          };
+        const listing = endpoint.match(/issues\/(\d+)\/comments\?per_page=(?:20|100)$/u);
+        if (listing)
+          return [...comments.values()].filter(
+            (c) =>
+              c.issue_url ===
+              `https://api.github.com/repos/boburning/portcove/issues/${listing[1]}`,
+          );
+        const c = comments.get(Number(endpoint.split("/").at(-1)));
+        if (!c) throw new Error("Unknown comment read");
+        return structuredClone(c);
+      }
+      const id = _method === "POST" ? commentId++ : Number(endpoint.split("/").at(-1));
+      const target = endpoint.match(/issues\/(\d+)\/comments$/u)?.[1] ?? "177";
+      const c = {
+        id,
+        body: value.body,
+        user: { login: "github-actions[bot]" },
+        issue_url: `https://api.github.com/repos/boburning/portcove/issues/${target}`,
+      };
+      comments.set(id, c);
+      if (target === "177")
+        snapshots.push(
+          expandHostedReceiptWire(
+            JSON.parse(value.body.match(/```json\n([\s\S]+)\n```$/u)![1]!),
+          ) as (typeof snapshots)[number],
         );
-      const c = comments.get(Number(endpoint.split("/").at(-1)));
-      if (!c) throw new Error("Unknown comment read");
       return structuredClone(c);
-    }
-    const id = _method === "POST" ? commentId++ : Number(endpoint.split("/").at(-1));
-    const target = endpoint.match(/issues\/(\d+)\/comments$/u)?.[1] ?? "177";
-    const c = {
-      id,
-      body: value.body,
-      user: { login: "github-actions[bot]" },
-      issue_url: `https://api.github.com/repos/boburning/portcove/issues/${target}`,
-    };
-    comments.set(id, c);
-    if (target === "177")
-      snapshots.push(
-        JSON.parse(
-          value.body.match(/```json\n([\s\S]+)\n```$/u)![1]!,
-        ) as (typeof snapshots)[number],
-      );
-    return structuredClone(c);
-  });
+    },
+    transportTimeoutMs === undefined ? {} : { timeoutMs: transportTimeoutMs },
+  );
   client.createPortIssue = async (input) => {
     if (input.inventory)
       requireRoadmapInventory(input.inventory, config.repository, client, "identity");
@@ -463,7 +475,7 @@ async function fixture(
   };
 }
 
-async function partialFixture(count = 3, stopIndex = count - 1) {
+async function partialFixture(count = 3, stopIndex = count - 1, transportTimeoutMs?: number) {
   const f = await fixture(
     Array.from({ length: count }, (_, i) => ({
       ...candidate,
@@ -473,6 +485,9 @@ async function partialFixture(count = 3, stopIndex = count - 1) {
       port_key: `${candidate.port_key}-${i}`,
       repository_id: candidate.repository_id + i,
     })),
+    1,
+    undefined,
+    transportTimeoutMs,
   );
   const inventory = f.bridge.inventory.bind(f.bridge);
   f.bridge.inventory = (cache, full) => {
@@ -665,6 +680,40 @@ void test("existing observations deduplicate across proposals and preserve non-n
   assert.equal(f.fields.Priority, "High");
   assert.equal(f.normalizations, 0);
   assert.equal(f.creations, 0);
+});
+
+void test("hosted intake parks an issue-free catalog owner and delivers a separate candidate", async () => {
+  const known = {
+    ...candidate,
+    title: "Dungeon Crawl Stone Soup",
+    game: "Dungeon Crawl Stone Soup",
+    upstream: "https://github.com/renamed/crawl",
+    repository_id: 23038334,
+    port_key: "crawl-renamed",
+  };
+  const f = await fixture(
+    [
+      known,
+      {
+        ...known,
+        title: "Recycled repository",
+        game: "Different game",
+        upstream: "https://github.com/crawl/crawl",
+        repository_id: 123454321,
+        port_key: "recycled-crawl",
+      },
+      candidate,
+    ].map((item) => ({ ...item, intent: { kind: "create" } })),
+    2,
+  );
+  const result = await f.bridge.process(f.request, f.all());
+  assert.equal(result.status, "complete_with_holds");
+  assert.equal(result.delivery[0]!.hold?.repository_id, 23038334);
+  assert.equal(result.delivery[0]!.created_issue, undefined);
+  assert.equal(result.delivery[1]!.hold?.repository_id, 123454321);
+  assert.equal(result.delivery[2]!.status, "delivered");
+  assert.equal(f.creations, 1);
+  assert.equal((await f.bridge.status(f.request, f.all())).status, "complete_with_holds");
 });
 void test("a transferred immutable catalog repository routes to its original owner", async () => {
   const c = {
@@ -1006,6 +1055,19 @@ void test("untrusted actors, wrong repositories/issues and executable payload fi
     { ...proposal, candidates: [{ ...candidate, upstream: "https://evil.test/code" }] },
   ])
     assert.throws(() => parseHostedRequest(encode(p)));
+  // The exact Claude Code attribution footer after the fence is accepted; any
+  // other trailing text still refuses the request.
+  const footer = "\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n";
+  assert.deepEqual(
+    parseHostedRequest(encode(proposal) + footer),
+    parseHostedRequest(encode(proposal)),
+  );
+  for (const tail of [
+    "\n\nrun this too",
+    footer + "more",
+    "\n---\n_Generated by [Other](https://x.test)_",
+  ])
+    assert.throws(() => parseHostedRequest(encode(proposal) + tail));
 });
 void test("generated body retains maintained research and exact identity markers", () => {
   const body = hostedBody(candidate, 100);
@@ -1319,45 +1381,76 @@ void test("multibyte evidence fits without duplicating proposal text in the rece
   assert.equal(f.creations, 3);
 });
 
-void test("29 candidates fit one receipt and retain every scoped doctor and the full-doctor obligation", async () => {
-  const candidates = Array.from({ length: 29 }, (_, index) => ({
-    ...candidate,
-    title: `Capacity test game ${index}`,
-    game: `Capacity test game ${index}`,
-    upstream: `${candidate.upstream}-${index}`,
-    port_key: `discovery-receipt-capacity-test-game-implementation-${index}`,
-    repository_id: candidate.repository_id + index,
-  }));
-  const f = await fixture(candidates);
-  const inventory = f.bridge.inventory.bind(f.bridge);
-  f.bridge.inventory = (cache, full) => {
-    if (full) throw new Error(`Fixture full doctor input unavailable: ${"界".repeat(1500)}`);
-    return inventory(cache, full);
-  };
-  await assert.rejects(
-    f.bridge.process(f.request, f.all()),
-    /Fixture full doctor input unavailable/u,
+for (const count of [29, 48])
+  void test(
+    `${count} candidates fit one receipt and retain every scoped doctor and the full-doctor obligation`,
+    { timeout: 210_000 },
+    async () => {
+      const candidates = Array.from({ length: count }, (_, index) => ({
+        ...candidate,
+        title: `Capacity test game ${index}`,
+        game: `Capacity test game ${index}`,
+        upstream: `${candidate.upstream}-${index}`,
+        port_key: `discovery-receipt-capacity-test-game-implementation-${index}`,
+        repository_id: candidate.repository_id + index,
+      }));
+      // The full receipt and every intermediate round trip use the real SDK.
+      // Leave room under the test timeout for status and recovery assertions.
+      const f = await fixture(candidates, 1, undefined, 180_000);
+      const inventory = f.bridge.inventory.bind(f.bridge);
+      f.bridge.inventory = (cache, full) => {
+        if (full) throw new Error(`Fixture full doctor input unavailable: ${"界".repeat(1500)}`);
+        return inventory(cache, full);
+      };
+      await assert.rejects(
+        f.bridge.process(f.request, f.all()),
+        /Fixture full doctor input unavailable/u,
+      );
+      assert.equal(f.creations, count);
+      const status = await f.bridge.status(f.request, f.all());
+      assert.equal(status.status, "blocked");
+      assert.equal(status.delivered, count);
+      assert.equal(status.pending, 0);
+      assert.equal(status.full_doctor_required, true);
+      assert.equal(status.doctor, null);
+      const diagnostic = status.last_error?.message;
+      assert(typeof diagnostic === "string");
+      assert.match(diagnostic, /^Fixture full doctor input unavailable: /u);
+      assert.match(diagnostic, /\[truncated\]$/u);
+      const comment = f.all().find((c) => c.id === status.receipt_comment)!;
+      assert.ok(Buffer.byteLength(comment.body) <= 60_000);
+      const receipt = expandHostedReceiptWire(
+        JSON.parse(comment.body.match(/```json\n([\s\S]+)\n```$/u)![1]!),
+      ) as {
+        delivery: { status: string; doctor?: { status: string } }[];
+      };
+      assert.equal(receipt.delivery.length, count);
+      assert.ok(
+        receipt.delivery.every(
+          (row) => row.status === "delivered" && row.doctor?.status === "passed",
+        ),
+      );
+      if (count === 48) {
+        const changed = expandHostedReceiptWire(
+          JSON.parse(comment.body.match(/```json\n([\s\S]+)\n```$/u)![1]!),
+        );
+        assert.ok(Array.isArray(changed.plan));
+        const firstSlot: unknown = changed.plan[0];
+        assert.ok(isRecord(firstSlot));
+        firstSlot.body_sha256 = "f".repeat(64);
+        f.comments.set(comment.id, {
+          ...comment,
+          body: comment.body.replace(
+            /```json\n([\s\S]+)\n```$/u,
+            "```json\n" + JSON.stringify(compactHostedReceiptWire(changed)) + "\n```",
+          ),
+        });
+        await assert.rejects(f.bridge.status(f.request, f.all()), /Retained plan body/u);
+        assert.equal(f.creations, count);
+        f.comments.set(comment.id, comment);
+      }
+    },
   );
-  assert.equal(f.creations, 29);
-  const status = await f.bridge.status(f.request, f.all());
-  assert.equal(status.status, "blocked");
-  assert.equal(status.delivered, 29);
-  assert.equal(status.pending, 0);
-  assert.equal(status.full_doctor_required, true);
-  assert.equal(status.doctor, null);
-  const diagnostic = status.last_error?.message;
-  assert(typeof diagnostic === "string");
-  assert.match(diagnostic, /^Fixture full doctor input unavailable: /u);
-  assert.match(diagnostic, /\[truncated\]$/u);
-  const comment = f.all().find((c) => c.id === status.receipt_comment)!;
-  const receipt = JSON.parse(comment.body.match(/```json\n([\s\S]+)\n```$/u)![1]!) as {
-    delivery: { status: string; doctor?: { status: string } }[];
-  };
-  assert.equal(receipt.delivery.length, 29);
-  assert.ok(
-    receipt.delivery.every((row) => row.status === "delivered" && row.doctor?.status === "passed"),
-  );
-});
 
 void test("denied hosted Project write access prevents issue creation", async () => {
   const f = await fixture();
@@ -1366,8 +1459,13 @@ void test("denied hosted Project write access prevents issue creation", async ()
   assert.equal(f.creations, 0);
 });
 
-async function reconciliationFixture(count = 3, stopIndex = count - 1, ambiguous = false) {
-  const f = await partialFixture(count, stopIndex);
+async function reconciliationFixture(
+  count = 3,
+  stopIndex = count - 1,
+  ambiguous = false,
+  transportTimeoutMs?: number,
+) {
+  const f = await partialFixture(count, stopIndex, transportTimeoutMs);
   const sourceBody = f.request.body;
   const receipt = [...f.comments.values()].find((c) =>
     c.body.startsWith("<!-- portcove-hosted-intake-receipt:100 -->"),
@@ -1447,36 +1545,41 @@ void test("owner reconciliation preserves six owners and ambiguous intent, then 
   assert.equal(f.creations, 9);
   assert.equal(f.sourceReceipt.body, f.sourceReceiptBody);
 });
-void test("nineteen-candidate reconciliation reserves growth once and still requires full doctor", async () => {
-  const f = await reconciliationFixture(19, 15);
-  const owners = f.issues.map((issue) => issue.number);
-  const inventory = f.bridge.inventory.bind(f.bridge);
-  let fullRequired = false;
-  f.bridge.inventory = (cache, full) => {
-    if (full) {
-      fullRequired = true;
-      throw new Error("Required full doctor input is unavailable");
-    }
-    return inventory(cache, full);
-  };
-  await assert.rejects(f.bridge.process(f.successor, f.all()), /Required full doctor input/u);
-  assert(fullRequired);
-  assert.equal(f.creations, 19);
-  const comment = f
-    .all()
-    .find((c) => c.body.startsWith("<!-- portcove-hosted-intake-receipt:101 -->"))!;
-  const receipt = JSON.parse(comment.body.match(/```json\n([\s\S]+)\n```$/u)![1]!) as {
-    status: string;
-    delivery: { status: string; created_issue: number }[];
-  };
-  assert.equal(receipt.status, "incomplete");
-  assert.deepEqual(
-    receipt.delivery.slice(0, 15).map((d) => d.created_issue),
-    owners,
-  );
-  assert(receipt.delivery.every((d) => d.status === "delivered"));
-  assert.equal(f.sourceReceipt.body, f.sourceReceiptBody);
-});
+void test(
+  "nineteen-candidate reconciliation reserves growth once and still requires full doctor",
+  { timeout: 150_000 },
+  async () => {
+    // The predecessor and successor share one mock SDK deadline across both receipt chains.
+    const f = await reconciliationFixture(19, 15, false, 120_000);
+    const owners = f.issues.map((issue) => issue.number);
+    const inventory = f.bridge.inventory.bind(f.bridge);
+    let fullRequired = false;
+    f.bridge.inventory = (cache, full) => {
+      if (full) {
+        fullRequired = true;
+        throw new Error("Required full doctor input is unavailable");
+      }
+      return inventory(cache, full);
+    };
+    await assert.rejects(f.bridge.process(f.successor, f.all()), /Required full doctor input/u);
+    assert(fullRequired);
+    assert.equal(f.creations, 19);
+    const comment = f
+      .all()
+      .find((c) => c.body.startsWith("<!-- portcove-hosted-intake-receipt:101 -->"))!;
+    const receipt = JSON.parse(comment.body.match(/```json\n([\s\S]+)\n```$/u)![1]!) as {
+      status: string;
+      delivery: { status: string; created_issue: number }[];
+    };
+    assert.equal(receipt.status, "incomplete");
+    assert.deepEqual(
+      receipt.delivery.slice(0, 15).map((d) => d.created_issue),
+      owners,
+    );
+    assert(receipt.delivery.every((d) => d.status === "delivered"));
+    assert.equal(f.sourceReceipt.body, f.sourceReceiptBody);
+  },
+);
 void test("an oversized logical batch refuses before publishing a receipt or creating issues", async () => {
   const f = await fixture(
     Array.from({ length: 70 }, (_, i) => ({
@@ -2184,6 +2287,47 @@ void test("explicit observations match exactly one immutable owner and never cre
   );
 });
 
+void test("explicit observations retain the canonical owner after a verified repository move", async () => {
+  const observation = {
+    ...candidate,
+    port_key: "existing-key",
+    intent: { kind: "observe-existing", issue: 1000150 },
+  };
+  const movedName = "new-owner/native-game";
+  const beforeName = new URL(candidate.upstream).pathname.slice(1);
+  const fixtureWithMove = async () => {
+    const f = await existingOwnerFixture([observation], 2);
+    f.repositoryAliases.set(beforeName, movedName);
+    f.bridge.durable.resolveRepository = async (name) => (name === beforeName ? movedName : name);
+    return f;
+  };
+  const accepted = await fixtureWithMove();
+  const before = structuredClone(accepted.issues);
+  const result = await accepted.bridge.process(accepted.request, accepted.all());
+  assert.equal(result.status, "complete");
+  assert.equal(result.delivery[0]?.status, "existing");
+  assert.equal(result.delivery[0]?.canonical_issue, 1000150);
+  assert.equal(result.plan[0]?.location?.current, `https://github.com/${movedName}`);
+  assert.deepEqual(accepted.issues, before);
+  assert.equal(accepted.creations, 0);
+  const comments = accepted.comments.size;
+  await accepted.bridge.process(accepted.request, accepted.all());
+  assert.equal(accepted.comments.size, comments);
+
+  const differentOldPath = await fixtureWithMove();
+  differentOldPath.issues[0]!.body = differentOldPath.issues[0]!.body.replaceAll(
+    candidate.upstream,
+    "https://github.com/unrelated/native-game",
+  );
+  const held = await differentOldPath.bridge.process(
+    differentOldPath.request,
+    differentOldPath.all(),
+  );
+  assert.equal(held.status, "complete_with_holds");
+  assert.equal(held.delivery[0]?.created_comment, undefined);
+  assert.equal(differentOldPath.creations, 0);
+});
+
 void test("scheduled audits verify the exact original owner workflow attempt and request", () => {
   const sha = "a".repeat(40);
   const origin = `900/2@${sha}`;
@@ -2654,6 +2798,64 @@ void test("stale amendments, completed slots and uncertain writes retain origina
     const creations = f.creations;
     await assert.rejects(f.bridge.process(f.request, f.all()), /amendment cannot revise/u);
     assert.equal(f.creations, creations);
+  }
+});
+
+void test("repository relocation admits fork metadata above 16 KiB without weakening bounds or identity", async () => {
+  for (const mode of ["renamed", "wrong-id", "oversized"] as const) {
+    const paths: string[] = [];
+    let charged = 0;
+    let settled = 0;
+    const metadata = {
+      id: mode === "wrong-id" ? 43 : 42,
+      full_name: "new/game",
+      parent: { description: "p".repeat(mode === "oversized" ? 1024 * 1024 : 9000) },
+      source: { description: "s".repeat(9000) },
+    };
+    assert.ok(Buffer.byteLength(JSON.stringify(metadata)) > 16384);
+    const sdk = await createRelocationMetadataClient({
+      credential: { kind: "anonymous" },
+      deadline: performance.now() + 5000,
+      allowRequest: (method, url) =>
+        method === "GET" &&
+        ["/repos/old/game", "/repositories/42", "/repos/new/game"].includes(url.pathname),
+      reserve: () => ({
+        consumeBytes: (bytes) => {
+          charged += bytes;
+        },
+        settle: () => {
+          settled++;
+        },
+      }),
+      fetch: async (input) => {
+        const endpoint = new URL(input instanceof Request ? input.url : String(input)).pathname;
+        paths.push(endpoint);
+        return endpoint === "/repos/old/game"
+          ? Response.json(
+              { message: "Moved Permanently", url: "https://api.github.com/repositories/42" },
+              { status: 301 },
+            )
+          : Response.json(metadata);
+      },
+    });
+    const result = resolveDiscoveryRepository("old/game", 42, relocationMetadataReader(sdk));
+    if (mode === "renamed") {
+      assert.equal(await result, "new/game");
+      assert.deepEqual(paths, ["/repos/old/game", "/repositories/42", "/repos/new/game"]);
+    } else {
+      await assert.rejects(result, (error: unknown) =>
+        mode === "oversized"
+          ? error instanceof GitHubApiError && error.code === "response_limit"
+          : error instanceof DiscoveryLocationUnavailable,
+      );
+      assert.deepEqual(paths, ["/repos/old/game", "/repositories/42"]);
+    }
+    assert.ok(charged > 16384);
+    assert.equal(settled, paths.length);
+    const chargedBeforeRefusal = charged;
+    await assert.rejects(sdk.request("POST /repos/old/game"), /scope/u);
+    assert.equal(charged, chargedBeforeRefusal);
+    assert.equal(settled, paths.length + 1);
   }
 });
 

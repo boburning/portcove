@@ -15,15 +15,19 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import {
   assembleCatalogRecords,
+  catalogSourceNames,
   checkedAuthoredPort,
   parseCatalogSource,
   projectAuthoredPort,
+  projectEmbeddedOriginalGame,
   readCatalogSource,
   type AuthoredListing,
   type AuthoredPort,
 } from "./catalog-authoring.mts";
 import { buildUniverse, universeGroups } from "./maintenance-universe.mts";
 import { isRecord } from "./runtime-values.mts";
+import { assessUpstreamLineage } from "./upstream-lineage.mts";
+import { listingDirectoryTextMaximum } from "./listing-directory-carrier.mts";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const stableId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -38,7 +42,7 @@ function bytes(file: string, maximum = 512 * 1024): Buffer {
 function generatedRecords(root: string, file: string, key: string) {
   const path = join(root, file);
   if (!existsSync(path)) return null;
-  const content = bytes(path, 32 * 1024 * 1024);
+  const content = bytes(path, listingDirectoryTextMaximum);
   const document: unknown = parseCatalogSource(content.toString("utf8"));
   if (!isRecord(document) || !Array.isArray(document[key]))
     throw new Error(`Malformed generated projection: ${file}`);
@@ -52,9 +56,132 @@ function generatedRecords(root: string, file: string, key: string) {
   return { sha256: sha256(content), records };
 }
 
+/** Review signals only: absence in authored fields is not effective unavailability,
+ * and shared repositories or artwork never authorize a merge or reassignment. */
+export function catalogSemanticReview(records: readonly AuthoredPort[]) {
+  const byGame = new Map<string, AuthoredListing[]>();
+  const byRepositoryGame = new Map<string, AuthoredListing[]>();
+  const byRepositoryIdentityGame = new Map<string, AuthoredListing[]>();
+  const reviewedGitHubIds = new Map<string, string>();
+  const byArtwork = new Map<string, AuthoredListing[]>();
+  const append = (map: Map<string, AuthoredListing[]>, key: string, listing: AuthoredListing) => {
+    const members = map.get(key) ?? [];
+    members.push(listing);
+    map.set(key, members);
+  };
+  const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
+  const portIds = (members: AuthoredListing[]) => sorted(members.map(({ id }) => id));
+  const artworkId = (listing: AuthoredListing) =>
+    isRecord(listing.artwork) && typeof listing.artwork.game_id === "number"
+      ? String(listing.artwork.game_id)
+      : null;
+  const listings = records.map(({ listing }) => listing);
+  for (const record of records) {
+    const { listing } = record;
+    const game = listing.original_game?.id;
+    if (!game) continue;
+    append(byGame, game, listing);
+    const repository = listing.project_url
+      .match(/^https:\/\/github\.com\/([a-z0-9_.-]+\/[a-z0-9_.-]+)\/?$/iu)?.[1]
+      ?.replace(/\.git$/iu, "")
+      .toLowerCase();
+    if (repository) append(byRepositoryGame, JSON.stringify([game, repository]), listing);
+    const identity = assessUpstreamLineage(record).current.repository;
+    if (identity) {
+      const { host, id } = identity;
+      append(byRepositoryIdentityGame, JSON.stringify([game, host, id]), listing);
+      if (host === "github.com") reviewedGitHubIds.set(listing.id, id);
+    }
+    const art = artworkId(listing);
+    if (art !== null) append(byArtwork, art, listing);
+  }
+  const gameTitles = [...byGame].flatMap(([game_id, members]) => {
+    const titles = sorted(
+      members.flatMap(({ original_game_title }) =>
+        original_game_title ? [original_game_title] : [],
+      ),
+    );
+    return titles.length > 1 ? [{ game_id, titles, port_ids: portIds(members) }] : [];
+  });
+  const gameArtwork = [...byGame].flatMap(([game_id, members]) => {
+    const artwork_ids = sorted(
+      members.flatMap((listing) => {
+        const art = artworkId(listing);
+        return art === null ? [] : [art];
+      }),
+    );
+    return artwork_ids.length > 1 ? [{ game_id, artwork_ids, port_ids: portIds(members) }] : [];
+  });
+  const sharedArtwork = [...byArtwork].flatMap(([artwork_id, members]) => {
+    const game_ids = sorted(members.map(({ original_game }) => original_game!.id));
+    return game_ids.length > 1 ? [{ artwork_id, game_ids, port_ids: portIds(members) }] : [];
+  });
+  const repositoryGame = [...byRepositoryGame].flatMap(([key, members]) => {
+    const [game_id, repository] = JSON.parse(key) as [string, string];
+    return members.length > 1 ? [{ game_id, repository, port_ids: portIds(members) }] : [];
+  });
+  const repositoryIdentityGame = [...byRepositoryIdentityGame].flatMap(([key, members]) => {
+    const [game_id, host, repository_id] = JSON.parse(key) as [string, string, string];
+    return members.length > 1 ? [{ game_id, host, repository_id, port_ids: portIds(members) }] : [];
+  });
+  const reusedGitHubPaths = repositoryGame.flatMap(({ game_id, repository, port_ids }) => {
+    const reviewed_ports = port_ids.flatMap((port_id) => {
+      const repository_id = reviewedGitHubIds.get(port_id);
+      return repository_id === undefined ? [] : [{ port_id, repository_id }];
+    });
+    return new Set(reviewed_ports.map(({ repository_id }) => repository_id)).size > 1
+      ? [{ game_id, repository, reviewed_ports }]
+      : [];
+  });
+  return {
+    scope:
+      "Authored-field review signals only; resolve editions, delivery routes and effective facts before any correction.",
+    missing_authored_metadata: {
+      original_game: portIds(listings.filter((listing) => !listing.original_game)),
+      source_editions: portIds(
+        listings.filter(
+          (listing) => listing.original_game && !listing.original_game.source_editions.length,
+        ),
+      ),
+      edition_system: portIds(
+        listings.filter((listing) =>
+          listing.original_game?.source_editions.some((edition) => !edition.system),
+        ),
+      ),
+      platforms: portIds(listings.filter((listing) => !listing.platforms?.length)),
+      availability: portIds(listings.filter((listing) => listing.availability === undefined)),
+      artwork: portIds(
+        listings.filter((listing) => listing.artwork == null && listing.collection_covers == null),
+      ),
+    },
+    same_game_different_titles: gameTitles.sort((a, b) => a.game_id.localeCompare(b.game_id, "en")),
+    same_game_repository: repositoryGame.sort(
+      (a, b) =>
+        a.game_id.localeCompare(b.game_id, "en") || a.repository.localeCompare(b.repository, "en"),
+    ),
+    same_game_immutable_repository: repositoryIdentityGame.sort(
+      (a, b) =>
+        a.game_id.localeCompare(b.game_id, "en") ||
+        a.host.localeCompare(b.host, "en") ||
+        (a.repository_id < b.repository_id ? -1 : a.repository_id > b.repository_id ? 1 : 0),
+    ),
+    same_game_reused_github_path: reusedGitHubPaths.sort(
+      (a, b) =>
+        a.game_id.localeCompare(b.game_id, "en") || a.repository.localeCompare(b.repository, "en"),
+    ),
+    same_game_different_artwork: gameArtwork.sort((a, b) =>
+      a.game_id.localeCompare(b.game_id, "en"),
+    ),
+    shared_artwork_different_games: sharedArtwork.sort((a, b) =>
+      a.artwork_id.localeCompare(b.artwork_id, "en"),
+    ),
+  };
+}
+
 /** Every port appears once. Candidate labels/targets flag research, never establish identity. */
 export function catalogGameIdentityReport(catalogRoot: string) {
-  const { records, catalog, directory } = readCatalogSource(catalogRoot);
+  const { authored, records, catalog, directory } = readCatalogSource(catalogRoot);
+  const authoredById = new Map(authored.map((record) => [record.listing.id, record]));
   const revision = spawnSync("git", ["rev-parse", "HEAD"], {
     cwd: catalogRoot,
     encoding: "utf8",
@@ -78,6 +205,11 @@ export function catalogGameIdentityReport(catalogRoot: string) {
   const ports = records
     .map((record) => {
       const { listing, integration } = record;
+      const operational = projected.has(listing.id);
+      const embeddedOriginalGame =
+        operational && listing.original_game
+          ? projectEmbeddedOriginalGame(listing.original_game)
+          : undefined;
       const contracts = catalog.source_catalog.contracts.filter(
         (contract) => contract.port_id === listing.id,
       );
@@ -104,7 +236,7 @@ export function catalogGameIdentityReport(catalogRoot: string) {
       if (
         !isDeepStrictEqual(
           checkedAuthoredPort(parseCatalogSource(content.toString("utf8")), listing.id),
-          record,
+          authoredById.get(listing.id),
         )
       )
         throw new Error(`Authored source changed while reporting: ${listing.id}`);
@@ -115,7 +247,7 @@ export function catalogGameIdentityReport(catalogRoot: string) {
         displayed_title: listing.original_game_title ?? listing.name,
         project_url: listing.project_url,
         summary: listing.summary,
-        operational: projected.has(listing.id),
+        operational,
         original_game: listing.original_game ?? null,
         target_key: entry.target_key,
         lineage_gap: entry.identity_gap,
@@ -134,18 +266,17 @@ export function catalogGameIdentityReport(catalogRoot: string) {
         },
         projection: {
           authored_definition:
-            !projected.has(listing.id) ||
-            sameIdentity(projected.get(listing.id), listing.original_game, true),
+            !operational || sameIdentity(projected.get(listing.id), embeddedOriginalGame, true),
           authored_listing: sameIdentity(
             projectedListings.get(listing.id),
             listing.original_game,
             false,
           ),
-          embedded_definition: !projected.has(listing.id)
+          embedded_definition: !operational
             ? "not-applicable"
             : !embedded
               ? "unavailable"
-              : sameIdentity(embedded.records.get(listing.id), listing.original_game, true),
+              : sameIdentity(embedded.records.get(listing.id), embeddedOriginalGame, true),
           generated_listing: !listings
             ? "unavailable"
             : sameIdentity(listings.records.get(listing.id), listing.original_game, false),
@@ -226,6 +357,7 @@ export function catalogGameIdentityReport(catalogRoot: string) {
         Object.values(projection).some((value) => value === false || value === "unavailable"),
       ).length,
     },
+    semantic_review: catalogSemanticReview(authored),
     lineage_families: targets,
     title_candidates: [...titleFamilies]
       .filter(([, members]) => members.length > 1)
@@ -239,7 +371,7 @@ export interface ReviewedGameAssignment {
   /** SHA-256 of the complete authored input file bytes, including unrelated fields. */
   expected_sha256: string;
   original_game?: NonNullable<AuthoredListing["original_game"]>;
-  original_game_review?: AuthoredPort["original_game_review"];
+  original_game_review?: AuthoredPort["original_game_review"] | null;
   original_game_title?: string;
 }
 
@@ -261,8 +393,8 @@ export function applyReviewedGameAssignments(
     input.assignments.length > 10000
   )
     throw new Error("Expected a finite format-1 reviewed assignment batch.");
-  const { records } = readCatalogSource(catalogRoot);
-  const byId = new Map(records.map((record) => [record.listing.id, record]));
+  const { authored, mod_ecosystems } = readCatalogSource(catalogRoot);
+  const byId = new Map(authored.map((record) => [record.listing.id, record]));
   const seen = new Set<string>();
   const plans = input.assignments.map((assignment) => {
     if (
@@ -290,7 +422,13 @@ export function applyReviewedGameAssignments(
     if (!existing) throw new Error(`Unknown authored port: ${assignment.port_id}`);
     const path = join(catalogRoot, "ports", `${assignment.port_id}.json`);
     const before = bytes(path);
-    if (sha256(before) !== assignment.expected_sha256)
+    if (
+      sha256(before) !== assignment.expected_sha256 ||
+      !isDeepStrictEqual(
+        checkedAuthoredPort(parseCatalogSource(before.toString("utf8")), assignment.port_id),
+        existing,
+      )
+    )
       throw new Error(`Stale authored input: ${assignment.port_id}`);
     if (
       existing.listing.original_game &&
@@ -303,7 +441,8 @@ export function applyReviewedGameAssignments(
     const next = structuredClone(existing);
     if (assignment.original_game !== undefined)
       next.listing.original_game = assignment.original_game;
-    if (assignment.original_game_review !== undefined)
+    if (assignment.original_game_review === null) delete next.original_game_review;
+    else if (assignment.original_game_review !== undefined)
       next.original_game_review = assignment.original_game_review;
     if (assignment.original_game_title !== undefined)
       next.listing.original_game_title = assignment.original_game_title;
@@ -321,9 +460,14 @@ export function applyReviewedGameAssignments(
   const shared = parseCatalogSource(
     bytes(join(catalogRoot, "catalog-shared.json"), 8 * 1024 * 1024).toString("utf8"),
   );
+  const factsPath = join(catalogRoot, catalogSourceNames.listingPackageFacts);
   assembleCatalogRecords(
     shared,
-    records.map((record) => replacements.get(record.listing.id) ?? record),
+    authored.map((record) => replacements.get(record.listing.id) ?? record),
+    existsSync(factsPath)
+      ? parseCatalogSource(bytes(factsPath, 32 * 1024 * 1024).toString("utf8"))
+      : undefined,
+    mod_ecosystems,
   );
   const result = plans.map(({ port_id, before, after }) => ({
     port_id,

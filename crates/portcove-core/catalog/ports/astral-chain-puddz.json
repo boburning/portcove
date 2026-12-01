@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "astral-chain-puddz",
+    "project_url": "https://github.com/Puddz/AstralChain-PC",
+    "name": "Astral Chain / Puddz",
+    "summary": "Unofficial native Windows port of Astral Chain by static recompilation. Bring your own dump and keys.",
+    "issue_number": 6556,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "astral-chain",
+      "evidence_urls": [
+        "https://github.com/Puddz/AstralChain-PC",
+        "https://github.com/Puddz/AstralChain-PC/blob/cb11d7f12658d71642629252763e7097a8b3a9ed/README.md#L1-L12"
+      ],
+      "source_editions": [
+        {
+          "id": "astral-chain-nintendo-switch",
+          "title": "Astral Chain (Nintendo Switch)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/Puddz/AstralChain-PC/blob/cb11d7f12658d71642629252763e7097a8b3a9ed/README.md#L1-L12"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Astral Chain",
+    "artwork": {
+      "game_id": 115283,
+      "cover_id": 530181,
+      "image_id": "cobd39",
+      "image_sha256": "3ed1b6e9e12e94e02f3e3a56daeb1a8b28d348aaba1ddfbc686f01fc60cce5bd",
+      "game_slug": "astral-chain",
+      "match_kind": "underlying-game"
+    }
+  }
+}

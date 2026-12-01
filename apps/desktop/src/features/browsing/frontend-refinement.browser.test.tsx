@@ -64,6 +64,22 @@ it.each(
         view="catalog"
         collectionLayout={layout}
         catalogUniverse={entries}
+        organization={{
+          snapshot: {
+            revision: 0,
+            collections: {},
+            followed_port_ids: [],
+            followed_release_acknowledgments: {},
+            hidden_port_ids: [],
+            saved_game_ids: [],
+            update_notices: {},
+            setup_confirmations: [],
+          },
+          busy: false,
+          failure: undefined,
+          refresh: vi.fn(async () => true),
+          commit: vi.fn(async () => true),
+        }}
         ports={[entries[0]!, entries[2]!]}
         statuses={new Map()}
         libraryCount={0}
@@ -113,6 +129,18 @@ it.each(
     await page.screenshot({
       path: `../../../../../outputs/ui-refinement/comparison-${layout}-${theme}-1440.png`,
     });
+    const popup = dialog.element() as HTMLElement;
+    const closeButton = dialog.getByRole("button", { name: "Close", exact: true }).element();
+    const chooseAlternative = dialog.getByRole("button", {
+      name: "Choose Harbor Alternative",
+      exact: true,
+    });
+    chooseAlternative.element().scrollIntoView({ block: "center", behavior: "instant" });
+    const popupTop = popup.getBoundingClientRect().top;
+    await expect.poll(() => getComputedStyle(popup).overflowY).toBe("clip");
+    expect(popup.scrollTop).toBe(0);
+    expect(closeButton.getBoundingClientRect().top).toBeGreaterThanOrEqual(popupTop);
+
     await page.viewport(740, 900);
     document.documentElement.style.fontSize = "130%";
     await expect
@@ -122,9 +150,67 @@ it.each(
     await page.screenshot({
       path: `../../../../../outputs/ui-refinement/comparison-${layout}-${theme}-740-text-130.png`,
     });
+    const title = dialog.getByRole("heading", { level: 2 }).element();
+    const close = dialog.getByRole("button", { name: "Close", exact: true }).element();
+    const review = dialog.getByRole("region", { name: title.textContent });
+    await expect.element(review).toBeInTheDocument();
+    const pane = review.element() as HTMLElement;
+    const header = title.parentElement!;
+    const headerTop = header.getBoundingClientRect().top;
+    const closeTop = close.getBoundingClientRect().top;
+    expect(pane.scrollHeight).toBeGreaterThan(pane.clientHeight);
+    pane.focus();
+    await expect.element(review).toHaveFocus();
+    await userEvent.keyboard("{PageDown}");
+    await expect.poll(() => pane.scrollTop).toBeGreaterThan(0);
+    const choice = dialog.getByRole("button", { name: "Choose Harbor Alternative", exact: true });
+    (choice.element() as HTMLButtonElement).focus();
+    await expect.element(choice).toHaveFocus();
+    const paneBounds = pane.getBoundingClientRect();
+    const choiceBounds = choice.element().getBoundingClientRect();
+    expect(header.getBoundingClientRect().top).toBe(headerTop);
+    expect(header.getBoundingClientRect().bottom).toBeLessThanOrEqual(paneBounds.top);
+    expect(close.getBoundingClientRect().top).toBe(closeTop);
+    expect(choiceBounds.top).toBeGreaterThanOrEqual(paneBounds.top);
+    expect(choiceBounds.bottom).toBeLessThanOrEqual(paneBounds.bottom);
+    expect(pane.scrollWidth).toBeLessThanOrEqual(pane.clientWidth + 1);
+    await page.screenshot({
+      path: `../../../../../outputs/ui-refinement/comparison-${layout}-${theme}-scrolled.png`,
+    });
+
+    await page.viewport(240, 420);
+    document.documentElement.style.fontSize = "200%";
+    await expect.poll(() => getComputedStyle(popup).overflowY).toBe("auto");
+    choice.element().scrollIntoView({ block: "center", behavior: "instant" });
+    const zoomedChoiceBounds = choice.element().getBoundingClientRect();
+    expect(zoomedChoiceBounds.top).toBeGreaterThanOrEqual(0);
+    expect(zoomedChoiceBounds.bottom).toBeLessThanOrEqual(420);
+
+    (choice.element() as HTMLButtonElement).focus({ preventScroll: true });
+    document.documentElement.style.fontSize = "130%";
+    await page.viewport(740, 900);
+    await expect.poll(() => getComputedStyle(popup).overflowY).toBe("clip");
+    await expect.element(choice).toHaveFocus();
+    await expect
+      .poll(() => {
+        const reviewBounds = pane.getBoundingClientRect();
+        const focusedBounds = choice.element().getBoundingClientRect();
+        return focusedBounds.top >= reviewBounds.top && focusedBounds.bottom <= reviewBounds.bottom;
+      })
+      .toBe(true);
+
+    await page.viewport(360, 300);
+    await expect.poll(() => getComputedStyle(pane).overflowY).toBe("visible");
+    expect(getComputedStyle(popup).overflowY).toBe("auto");
+    expect(dialog.element().scrollWidth).toBeLessThanOrEqual(dialog.element().clientWidth + 1);
+    choice.element().scrollIntoView({ block: "center" });
+    const shortChoiceBounds = choice.element().getBoundingClientRect();
+    expect(shortChoiceBounds.top).toBeGreaterThanOrEqual(0);
+    expect(shortChoiceBounds.bottom).toBeLessThanOrEqual(300);
     await userEvent.keyboard("{Escape}");
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.poll(() => document.activeElement).toBe(compare.element());
+    await page.viewport(740, 900);
     const games = page
       .getByRole("region", { name: "Discover games" })
       .element()

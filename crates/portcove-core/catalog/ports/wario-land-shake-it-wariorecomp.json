@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "wario-land-shake-it-wariorecomp",
+    "project_url": "https://github.com/santiagovalencia109/Wario-Land-Shake-It-Native-PC",
+    "name": "Wario Land: Shake It! / WarioRecomp (santiagovalencia109)",
+    "summary": "Unofficial native PC port of Wario Land: Shake It! (Wii), statically recompiled with WiiCompiled. Testing build.",
+    "issue_number": 7218,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "wario-land-shake-it",
+      "evidence_urls": ["https://github.com/santiagovalencia109/Wario-Land-Shake-It-Native-PC"],
+      "source_editions": [
+        {
+          "id": "wario-land-shake-it-wii",
+          "title": "Wario Land: Shake It! (Wii)",
+          "system": "wii",
+          "evidence_urls": ["https://github.com/santiagovalencia109/Wario-Land-Shake-It-Native-PC"]
+        }
+      ]
+    },
+    "original_game_title": "Wario Land: Shake It!",
+    "artwork": {
+      "game_id": 1702,
+      "cover_id": 88988,
+      "image_id": "co1wnw",
+      "image_sha256": "c7c4fe50528e613b462764dae5af17d910c6b055a55a443c49e63c54fc67c459",
+      "game_slug": "wario-land-shake-it",
+      "match_kind": "underlying-game"
+    }
+  }
+}

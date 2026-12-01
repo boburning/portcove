@@ -1,0 +1,51 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dragon-age-origins-xoreos",
+    "project_url": "https://github.com/xoreos/xoreos",
+    "name": "Dragon Age: Origins / xoreos (xoreos)",
+    "summary": "xoreos recognizes the documented original game data and displays parts of the game in spectator mode. Upstream lists normal gameplay as unfinished.",
+    "issue_number": 7313,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "dragon-age-origins",
+      "evidence_urls": ["https://github.com/xoreos/xoreos"],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage/probes.cpp#L65-L108"
+          ],
+          "system": "windows",
+          "title": "Dragon Age: Origins (Windows game data)",
+          "id": "dragon-age-origins-windows"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage/probes.cpp#L65-L108"
+          ],
+          "system": "xbox-360",
+          "title": "Dragon Age: Origins (Xbox 360)",
+          "id": "dragon-age-origins-xbox-360"
+        },
+        {
+          "evidence_urls": [
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/dragonage/probes.cpp#L65-L108"
+          ],
+          "system": "playstation-3",
+          "title": "Dragon Age: Origins (PlayStation 3 game data)",
+          "id": "dragon-age-origins-playstation-3"
+        }
+      ]
+    },
+    "original_game_title": "Dragon Age: Origins",
+    "artwork": {
+      "game_id": 76,
+      "cover_id": 122968,
+      "image_id": "co2mvs",
+      "image_sha256": "877e7713a956a12a20536dcaf457a41d7b84e5bef6c1c008b44922615e876b83",
+      "game_slug": "dragon-age-origins",
+      "match_kind": "underlying-game"
+    }
+  }
+}

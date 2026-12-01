@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "the-neverhood-kingzmanh-native",
+    "project_url": "https://github.com/kingzmanh/the-neverhood-pc",
+    "name": "The Neverhood / Windows native / kingzmanh",
+    "summary": "The Neverhood (1996) running natively on modern Windows: the game's code recompiled to C on a new Win32/DirectDraw/DirectSound runtime",
+    "issue_number": 5912,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-neverhood",
+      "evidence_urls": ["https://github.com/kingzmanh/the-neverhood-pc"],
+      "source_editions": []
+    },
+    "original_game_title": "The Neverhood",
+    "artwork": {
+      "game_id": 2164,
+      "cover_id": 115510,
+      "image_id": "co2h4m",
+      "image_sha256": "4fc13a8108ba71e91a92e4b5a1703cbd44fbbccad69d1a82041b7ad873465a96",
+      "game_slug": "the-neverhood--1",
+      "match_kind": "underlying-game"
+    }
+  }
+}

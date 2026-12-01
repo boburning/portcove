@@ -129,7 +129,24 @@
       "evidence_urls": [
         "https://github.com/DogParty/iPodClickWheelRecomps/blob/8a7afced6b30ff9dd3ef71aeebf620f34ced5317/Cubis2/README.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "cubis-2-ipod-click-wheel-99999",
+          "title": "Cubis 2 (iPod Click Wheel, 99999)",
+          "system": "ipod-click-wheel",
+          "evidence_urls": [
+            "https://github.com/DogParty/iPodClickWheelRecomps/blob/8a7afced6b30ff9dd3ef71aeebf620f34ced5317/Cubis2/README.md"
+          ]
+        }
+      ]
+    },
+    "artwork": {
+      "game_id": 93220,
+      "cover_id": 433933,
+      "image_id": "co9atp",
+      "image_sha256": "2f162464c96d67afec98474a2420fc95a11986f336f61a7dc68773012db62132",
+      "game_slug": "cubis-2",
+      "match_kind": "underlying-game"
     }
   },
   "upstream_lineage": {

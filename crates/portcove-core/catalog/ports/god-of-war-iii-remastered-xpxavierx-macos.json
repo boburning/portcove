@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "god-of-war-iii-remastered-xpxavierx-macos",
+    "project_url": "https://github.com/xPXavierx/gow3-macos-arm64",
+    "name": "God of War III Remastered / xPXavierx Apple Silicon",
+    "summary": "Experimental macOS Apple Silicon port of God of War III Remastered. Static ARM64 recompilation, Vulkan/MoltenVK renderer and native launcher. Requires your own game dump and local AOT preparation. No game data or generated game code included.",
+    "issue_number": 6699,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "god-of-war-iii-remastered",
+      "evidence_urls": [
+        "https://github.com/xPXavierx/gow3-macos-arm64",
+        "https://github.com/xPXavierx/gow3-macos-arm64/blob/2835343e334975d2002c5ad43221892e6cd3cee6/README.md#L20-L29"
+      ],
+      "source_editions": [
+        {
+          "id": "god-of-war-iii-remastered-playstation-4-cusa01623-v1-02",
+          "title": "God of War III Remastered (PlayStation 4, CUSA01623 v1.02)",
+          "system": "playstation-4",
+          "evidence_urls": [
+            "https://github.com/xPXavierx/gow3-macos-arm64/blob/2835343e334975d2002c5ad43221892e6cd3cee6/README.md#L20-L29"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "God of War III Remastered",
+    "artwork": {
+      "game_id": 19959,
+      "cover_id": 166769,
+      "image_id": "co3koh",
+      "image_sha256": "b75a236dc303cac768b4d0b561202b0c751611a88232b6a9c80f616d33558d29",
+      "game_slug": "god-of-war-iii-remastered",
+      "match_kind": "underlying-game"
+    }
+  }
+}

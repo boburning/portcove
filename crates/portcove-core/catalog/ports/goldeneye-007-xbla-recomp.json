@@ -34,9 +34,19 @@
       "evidence_urls": [
         "https://github.com/SunJaycy/GoldenEye-Recomp/blob/fdee4d1f750aff4c3b5c6ba3d60f20281c21447d/README.md",
         "https://github.com/SunJaycy/GoldenEye-Recomp",
-        "https://github.com/SunJaycy/GoldenEye-Recomp/blob/fdee4d1f750aff4c3b5c6ba3d60f20281c21447d/src/ge_hooks.cpp"
+        "https://github.com/SunJaycy/GoldenEye-Recomp/blob/fdee4d1f750aff4c3b5c6ba3d60f20281c21447d/src/ge_hooks.cpp",
+        "https://github.com/SunJaycy/GoldenEye-Recomp/blob/fdee4d1f750aff4c3b5c6ba3d60f20281c21447d/README.md#L5-L5"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "goldeneye-007-xbox-360-xbla",
+          "title": "GoldenEye 007 (Xbox 360 XBLA build)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/SunJaycy/GoldenEye-Recomp/blob/fdee4d1f750aff4c3b5c6ba3d60f20281c21447d/README.md#L5-L5"
+          ]
+        }
+      ]
     },
     "original_game_title": "GoldenEye 007"
   }

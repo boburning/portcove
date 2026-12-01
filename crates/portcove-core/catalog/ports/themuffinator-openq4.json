@@ -53,9 +53,21 @@
       "id": "quake-4",
       "evidence_urls": [
         "https://github.com/themuffinator/openQ4/blob/fcdd56967135fbbdfb1688e2d25533f8f123b1c6/README.md",
-        "https://github.com/themuffinator/openQ4"
+        "https://github.com/themuffinator/openQ4",
+        "https://github.com/themuffinator/openQ4/blob/fcdd56967135fbbdfb1688e2d25533f8f123b1c6/README.md#L40-L45",
+        "https://github.com/themuffinator/openQ4/blob/fcdd56967135fbbdfb1688e2d25533f8f123b1c6/README.md#L118-L119"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "quake-4-pc",
+          "title": "Quake 4 (PC, Steam or GOG)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/themuffinator/openQ4/blob/fcdd56967135fbbdfb1688e2d25533f8f123b1c6/README.md#L40-L45",
+            "https://github.com/themuffinator/openQ4/blob/fcdd56967135fbbdfb1688e2d25533f8f123b1c6/README.md#L118-L119"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

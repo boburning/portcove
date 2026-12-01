@@ -40,7 +40,16 @@
       "format_version": 1,
       "id": "castlevania-curse-of-darkness",
       "evidence_urls": ["https://github.com/sergiomanzur/noble-archimedes"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "castlevania-curse-of-darkness-playstation-2-slus-21168",
+          "title": "Castlevania: Curse of Darkness (PlayStation 2 USA, SLUS-21168)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/sergiomanzur/noble-archimedes/blob/02822abd47a1271c1dbd85a62db03107ca537089/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

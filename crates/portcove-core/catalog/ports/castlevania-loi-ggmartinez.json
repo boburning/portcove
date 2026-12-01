@@ -1,0 +1,31 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "castlevania-loi-ggmartinez",
+    "project_url": "https://github.com/ggMartinez/CastlevaniaLOI-PC",
+    "name": "Castlevania Lament of Innocence / ggMartinez PS2 native",
+    "summary": "Castlevania: Lament of Innocence ported to PC",
+    "issue_number": 5651,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "castlevania-lament-of-innocence",
+      "evidence_urls": [
+        "https://github.com/ggMartinez/CastlevaniaLOI-PC",
+        "https://github.com/ggMartinez/CastlevaniaLOI-PC/blob/120655eaf4b0c602a63e52dd9f661d5378071823/README.md",
+        "https://github.com/ggMartinez/CastlevaniaLOI-PC/blob/120655eaf4b0c602a63e52dd9f661d5378071823/src/config/game.txt"
+      ],
+      "source_editions": [
+        {
+          "id": "castlevania-lament-of-innocence-playstation-2-usa-slus-20733-v1-01",
+          "title": "Castlevania: Lament of Innocence (PlayStation 2 USA, SLUS-20733 v1.01)",
+          "system": "playstation-2",
+          "evidence_urls": [
+            "https://github.com/ggMartinez/CastlevaniaLOI-PC/blob/120655eaf4b0c602a63e52dd9f661d5378071823/src/config/game.txt"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Castlevania Lament of Innocence"
+  }
+}

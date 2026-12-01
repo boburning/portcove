@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "call-of-duty-2-big-red-one",
+    "origin": {
+      "project_url": "https://github.com/jbond2003/COD2-BRO-XBERecomp",
+      "repository": {
+        "host": "github.com",
+        "id": "1447231108"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "jbond2003-cod2-bro-xberecomp",
+    "project_url": "https://github.com/jbond2003/COD2-BRO-XBERecomp",
+    "name": "Call of Duty 2: Big Red One (original Xbox) / COD2-BRO-XBERecomp (jbond2003)",
+    "summary": "PC Port of Call of Duty 2: Big Red One using static recompilation.",
+    "issue_number": 8958,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "call-of-duty-2-big-red-one",
+      "evidence_urls": ["https://github.com/jbond2003/COD2-BRO-XBERecomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Call of Duty 2: Big Red One"
+  }
+}

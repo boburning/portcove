@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "courier-crisis-salmon85",
+    "project_url": "https://github.com/salmon85/courier-crisis-recomp",
+    "name": "Courier Crisis / salmon85 C# Recomp",
+    "summary": "Recomp of the ps1 game Courier Crisis",
+    "issue_number": 5591,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "courier-crisis",
+      "evidence_urls": ["https://github.com/salmon85/courier-crisis-recomp"],
+      "source_editions": [
+        {
+          "id": "courier-crisis-playstation",
+          "title": "Courier Crisis (PlayStation)",
+          "system": "playstation",
+          "evidence_urls": ["https://github.com/salmon85/courier-crisis-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Courier Crisis",
+    "artwork": {
+      "game_id": 45491,
+      "cover_id": 247633,
+      "image_id": "co5b2p",
+      "image_sha256": "a07a2daa06b56b06d4b45557b97c3cafa1f854ef17f64dbf7a59f5fb5686afc7",
+      "game_slug": "courier-crisis",
+      "match_kind": "underlying-game"
+    }
+  }
+}

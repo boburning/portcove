@@ -80,5 +80,11 @@
       "https://flathub.org/apps/net.odamex.Odamex",
       "https://github.com/odamex/odamex"
     ]
+  },
+  "mod_ecosystem_v1": {
+    "families": ["idgames"],
+    "evidence_urls": [
+      "https://github.com/odamex/odamex/blob/37d565c985eb61cc02180004a50836661c2d1c37/README.md#L11"
+    ]
   }
 }

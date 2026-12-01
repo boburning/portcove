@@ -33,7 +33,7 @@ scheduling is delayed or dropped often on this repository: on 2026-11-08 the
 hourly `:43` cleanup schedule started about every four hours and the daily 09:23
 health run started near 16:00. This is a requested cadence, not a delivery
 guarantee, so each hosted run carries more work instead of relying on frequency. The configured baseline keeps its twelve-hour
-freshness bound and receives a turn in every opportunity. Catalog sources use durable fair
+freshness bound and receives a turn in each opportunity when its retry time permits. Catalog sources use durable fair
 turns, activity observations and staleness to admit work within the same job.
 Unknown activity uses the existing cadence; measured change intervals may defer
 quieter sources only inside the freshness margin. Manual dispatch remains
@@ -75,9 +75,19 @@ and excludes it from package facts and selection. Pages without these rows
 continue to use `observer-facts-v1`. A later upload can change the package facts under
 the same release identity. Unknown states and malformed rows still fail
 validation, and exact pins still require an uploaded asset.
-GitHub offers
-no atomic repository snapshot: evidence therefore records the observation's
-start/end interval, and any detected change invalidates the entire attempt.
+On a new warm catalog turn, the observer fetches the current repository and
+first release page. If its retained facts and pagination match the prior
+complete page, it can collect the retained tail locally. On a changed
+frontier it reads the header collection normally. A selected release whose
+identity, tag, publication time and flags still match can reuse retained
+asset pages. The final pass reads and verifies every consumed URL, including
+pages collected locally. When Core requests an exact checksum, the observer verifies tentative
+collection pages before fetching the checksum. A changed page holds publication
+and restarts with ordinary provider collection. A temporary provider outage
+retains verification progress. Cold collection and in-progress continuations use their existing
+admission and validation. GitHub offers no atomic repository snapshot.
+Evidence records the observation interval, and any detected concurrent change
+invalidates the attempt.
 
 The format-1 observation carries `authority: provider-observation-only`,
 `config_sha256`, `facts_sha256`, `facts`, clocks and consumed budgets. Digests
@@ -103,11 +113,16 @@ the existing request, byte and time budgets and revalidates all consumed pages.
 Missing candidate
 coverage produces `release-asset-observation-incomplete`, never metadata eligibility.
 Unknown, repeated or foreign coverage IDs and asset payloads outside declared
-coverage are refused. Format 1 retains its existing full-asset semantics; existing
-clients and the configured Shipwright workflow continue to use that format.
+coverage are refused. Format 1 retains its existing full-asset semantics. The
+scheduled configured source uses format 2 with the same Core selection and
+complete header validation as other catalog sources. The standalone format-1
+route and its retained checkpoints remain readable.
 
-The format-2 configuration binds `asset_scope: core-channel-candidates` and a
-`policy_input_sha256` to the maintained selection inputs. A changed Core candidate
+Format 2 binds `asset_scope: core-channel-candidates`. Catalog sources bind
+their maintained selection inputs in `policy_input_sha256`. The configured
+report derives its configuration hash from the committed template and selection
+mode. Its continuation separately binds current catalog and Core inputs and
+restarts partial collection when they change. A changed Core candidate
 set during continuation resets the validation cursor and discards irrelevant
 asset pages from the active scope. Retained conditional representations may save
 bytes but cannot establish current coverage. This interface adds no artifact
@@ -243,9 +258,11 @@ within the run; the source is attempted again on the next scheduled run. In
 both cases a non-quota 403, 451 or other 4xx is `failed`, notifies through the
 ordinary exception path, and is not deferred as quota.
 
-Each statement is `{ "kind", "rule" }`. It adds `retry_at` only when the provider
-or its quota reserve named the earliest retry time (`Retry-After`, or
-`x-ratelimit-reset` / `ratelimit-reset`). Provider retry clocks are bounded
+Each statement is `{ "kind", "rule" }`. A GitHub HTTP 404 during repository
+metadata or identity lookup sets `retry_at` to the next configured cadence for
+that repository. The attempt still records a failure and retains its last
+complete observation. A provider or quota reserve can also supply a retry time
+using `Retry-After`, `x-ratelimit-reset` or `ratelimit-reset`. Those clocks are bounded
 where they are parsed (`boundedProviderRetryTime`, shared by the GitHub and
 GitLab/direct-manifest paths): an unparsable, negative or fractional value is
 ignored, a time in the past means "now", and no clock defers a source more than
@@ -256,6 +273,13 @@ this is `collect:<retained pages>` or `validate:<validation cursor>`; for
 GitLab and direct manifests it is `reads:<retained reads>:validate:<cursor>`;
 it is `null` when the attempt restarts. Incomplete API coverage is UNKNOWN. It
 never means that a release or asset is absent.
+
+The configured observer report records this invocation's admitted requests,
+bounded response bytes and conditional hits in `attempt_provider_usage`.
+Provider budget stops report the measured work even when the last completed
+observation is reused. A retry delay that skips the attempt reports zero.
+An error that produces no measurement leaves this field null. The
+`observation.consumed` counters still describe the last completed interval.
 
 The statement is recorded in three places and omitted when complete:
 
@@ -416,6 +440,12 @@ turn, a matched job can retain the ordered CMake/Ninja runtime compile, static
 library, and executable link evidence from a successful step between checkout
 and upload. An unavailable compile log keeps the previously checked steps.
 
+The GitHub source reader checks `src/main/main.cpp` at the selected release
+commit. When GitHub returns 404 for that file, it checks the supported
+`src/main.cpp` layout at the same commit. Both layouts verify the exact Git
+blob and use the same bounded literal GameEntry parser. A provider outage or
+an invalid primary file does not trigger the alternate read.
+
 Maintenance projects a provisional original-file binding for the exact port
 definition, source contracts, and package selection evaluated by the observer.
 It uses the native game ID from the configured runtime filename, the reviewed
@@ -524,10 +554,26 @@ artifact publication. Accepted page, validation or Core progress can automatical
 start another operation within that opportunity; each operation keeps its existing
 three-minute admission budget. Request counts and refreshed clocks alone cannot
 authorize another batch. A hosted opportunity's observation step spends at most 1,800 GitHub API
-requests, about a third of the observed hourly allowance, so upstream-health and
-other workflows sharing the token keep capacity. The ceiling is a hard total.
-Each batch receives only the remaining allowance, and release and registry
-requests count against it. GitLab and direct-manifest sources also keep
+charged requests, about a third of the observed hourly allowance, so
+upstream-health and other workflows sharing the token keep capacity. The ceiling
+is a hard total of provider-charged requests, not of transport attempts. Each
+batch receives only the remaining allowance, and release and registry requests
+count against it. On the release, asset and checksum observation path, a
+token-authorized `304 Not Modified` revalidation that carries GitHub's
+`x-ratelimit-resource: core` header does not consume the primary rate limit, so
+it is reported as `uncharged_conditional_requests` and not charged. Every other
+attempt stays charged, including anonymous 304s, 304s without that header and the
+conditional reads of the identity, mod and popularity lanes; the mod and
+popularity allowances also count attempts. The report's `requests` counts every transport
+attempt, so an opportunity of mostly unchanged sources may make more attempts
+than the ceiling; the deadline, the per-source budget, the fair-source turn and
+the 5% provider reserve still bound it, and GitHub's secondary limits still
+count 304s through the existing deferral. When the cap is reached after accepted progress, one
+final operation may reproject still-fresh, complete GitHub facts for managed
+ports under the current Core policy. It receives zero provider requests and
+uses the existing deadline and handoff limits. It retains the original freshness
+clock. Sources needing additional provider facts, original-file evidence, or
+continuation stay pending for ordinary collection. GitLab and direct-manifest sources also keep
 their own per-source bound. Checkpoint recovery, push admission and
 relocation proposals make separately bounded reads outside the step. A
 gap-filling push opportunity (below) spends at most 900, so a push followed by
@@ -553,27 +599,52 @@ binding change also permits offline reprojection of earlier facts. An incomplete
 refresh retains the prior observation and freshness clock. Manual dispatch has
 no scheduled appointments.
 
-Each hosted batch starts with the appointed scopes and healthy managed sources
-whose provider receipt is missing or will expire by the batch deadline. The
-batch then offers one recovery turn before every three ordinary healthy managed
-turns while both groups have work. Recovery covers eligible listing-only
-sources and managed sources with a recorded failure whose provider freshness is
-missing or expired. Retry deadlines still apply. Within recovery, sources
-without a recorded attempt go first, followed by the least recently attempted
-sources. Every turn uses the existing source quantum and shared request,
-runtime, and byte limits. Sources that run out of capacity keep their durable
-place for a later batch.
+Each hosted batch starts with the appointed scopes and one healthy managed
+source whose provider receipt is missing or will expire by the batch deadline.
+The batch then offers one recovery turn before every three healthy managed
+turns while both groups have work. Expiring receipts keep priority within the
+managed turns. Recovery alternates due listing-only scopes whose complete
+receipts expire by the hosted opportunity deadline with eligible scopes whose
+provider freshness is missing or expired. The latter group includes listing
+scopes and managed sources with a recorded failure. Each group starts with its
+least recently attempted scopes, with unattempted work first. Retry deadlines
+still apply. The opportunity deadline determines which listing receipts need
+early renewal. The batch deadline, source quantum, and shared request and byte
+limits still govern execution. Sources that run out of capacity keep their
+durable place for a later batch.
 
-The legacy `configured-upstream-observation-RUN-ATTEMPT` artifact retains exactly
-one `report.json` and its existing consumer/configuration binding. Catalog reports
+The `configured-upstream-observation-RUN-ATTEMPT` artifact retains exactly
+one `report.json` staged apart from the standalone report and checkpoint. Daily discovery accepts
+historical full-asset reports and current Core-scoped reports only when the
+report and observation both match the corresponding committed configuration.
+The scoped collector stores a separately bound checkpoint. It preserves the
+prior full collection and its original freshness until a scoped collection
+finishes. The scheduled observer leaves the standalone checkpoint available
+after rollover. Daily discovery can use an earlier fresh, bound scheduled
+report while a new batch has no artifact or records a budget continuation.
+Catalog reports
 use a separate, uniquely owned handoff directory for each invocation, exported as
 `catalog-upstream-observations-RUN-ATTEMPT`. It contains inert observations and
 per-port Core policies for #246's existing supplied-observation → bounded-candidate
 path. Source files carry their own coverage and consumer IDs. The legacy
 configured report carries its unmonitored inventory, and the catalog summary
-reports coverage across configured sources. Historical fallback policies retain their own facts/definition identities
+reports coverage across configured sources. When it fits the existing summary
+byte limit, the catalog summary also records the Core executable digest and
+listing freshness window. Each diagnostic source entry records the active
+binding contract, the source scope digest, the normalized definition-set digest
+for managed and mixed scopes, and the current and retained binding digests.
+Compare these inputs across runs to explain a reopened scope. If the diagnostics
+would make the summary exceed its limit, the report omits them and preserves
+regular source coverage. Historical fallback policies retain their own facts/definition identities
 and are explicitly held as unknown current state. No automatic acceptance,
 publication, signing or player update eligibility follows from this handoff.
+
+A handoff holds only the sources its run attempted, so consumers that need
+every source read the retained checkpoint snapshot instead
+(`readUpstreamObservations`): the maintenance inventory, the listing delivery
+and the listing facts batch job
+([accumulated observations](CATALOG.md#accumulated-observations)), which
+projects each completed source to its last complete listing observation.
 
 Each source operation admits response bytes, including identity lookups, while
 reading. Its finite byte envelope does not cap cumulative catalog-session work:
@@ -677,6 +748,10 @@ digest instead of claiming complete exported coverage. The legacy artifact keeps
 its existing seven-day retention. Unique handoff directories prevent old outputs
 from being uploaded as a later invocation's evidence.
 
+An unclassified GitHub source-loop failure retains the last recorded observer
+operation. A later cleanup failure can follow that operation. The diagnostic
+uses predefined text. Typed failures retain their rules and continuation evidence.
+
 Retired configuration caches are removed only after replacement, under their
 existing exact checkpoint locks and validated configuration identities. Current
 and last-complete fallback configurations, contended locks, foreign metadata and
@@ -758,9 +833,10 @@ Only observing jobs share the per-ref concurrency slot, with one active and at
 most one pending. Hourly schedules and manual runs always observe. A merge to
 main starts an admission job that lets its run observe only to fill a schedule
 gap: when no schedule or push run of the observer observed, or is observing,
-within the last fifty-five minutes. Admission reads one ten-run page per trigger and the jobs of recent runs; a
-full page still inside the cooldown is incomplete coverage, and that or any
-read failure declines. A declined push run
+within the last fifty-five minutes. Admission asks GitHub for the cooldown
+window for each trigger and checks that each returned page matches its reported
+total. It reads at most thirty recent job inventories. Incomplete history,
+inconsistent records and read failures decline. A declined push run
 finishes without observing, so it neither consumes the slot nor displaces a
 pending scheduled observation. Actual usage is lower with a warm build cache.
 There are no agent/model calls.
@@ -1368,6 +1444,50 @@ attempt status. A first failure has no successful observation or invented digest
 Collection never accepts, signs or publishes these candidates. Actual protected
 provisioning and unchanged-client production acceptance remain #534/#246 work.
 
+Listing scope binds each listing's normalized declaration and the release
+projection's implementation and platform inventory. Changes to declaration
+normalization reopen only scopes whose normalized declarations change.
+
+The publisher keeps a listing's prior signed observation when its release scope,
+admitted repository and catalog port presentation still match. Besides the
+fields the shared declaration hash already ignores (`listed_at`, `funding_urls`,
+`implementation`, `mod_portals` and `official_setup_id`), it also ignores:
+
+- artwork, collection covers and media;
+- the player-facing `summary` and `manual_setup` guide;
+- original-game evidence URLs appended in order (#9549), and descriptive source
+  editions added without changing an accepted one (#9365).
+
+The observer still binds the full declaration and re-reads a scope whose prose
+changed. Other release-relevant declaration changes drop the signed observation
+until the observer re-reads the repository.
+
+A source whose consumers are all descriptive listings also keeps each of its
+four newest published releases' own text, for generated registration's
+release-text rule only: its observer configuration says so
+(`release_text: "listing-window"`, so its checkpoints are its own), and its
+facts keep the release name and, of the body, only the first line the rule
+judges, looked for in the whole body (`text: { title, line, line_complete }`).
+Only the first release list page keeps text (the provider lists releases
+newest first); a window release on a later page reads as unobserved text, so
+the stored pages and the projection each hold at most one window.
+The kept text of one source is bounded by the checkpoint's capacity
+(`releaseTextSourceBytes`, 32 MiB ÷ 2 ÷ 2 ÷ 1,295 sources, a bounded unit);
+over it, each kept release records only a typed overflow with its size
+(`overflow_bytes`), which reads as unobserved text, never as a statement
+either way. A change to the kept text during an observation is a concurrent change
+like any other fact. Managed sources keep no release text: their facts,
+checkpoints and Core projections are unchanged. The text travels beside the
+candidates, never inside `upstream_observation`, whose shape Core's signed
+listing accepts: each listing projection carries `listing_release_text`
+(format 1) bound to its observation's facts digest. The checkpoint's
+`last_complete_policies` keep it with each projection, which is where the
+facts batch reads it; the handoff's `catalog_policies` omit it. A reader
+attaches text only to the observation whose digest it names; a projection
+without it reads as unobserved text. The text is unsigned, untrusted upstream content, never shown to
+players and never accepted into a listing
+([release text statements](CATALOG.md#release-text-statements)).
+
 The same report carries `descriptive_listing_preimages`, keyed by stable ID and
 binding the prior accepted observation hash. Feed a retained source report to
 `prepare-port.mts --listing-observations REPORT --validator-cli TRUSTED_CLI
@@ -1384,6 +1504,87 @@ observed headers trigger a bounded reconsideration report with its reason and
 resume condition. They establish neither package compatibility nor an accepted
 managed replacement. Marathon's archive-root/shared-profile contract and Super
 Metroid's build-specific quickstates retain their pins.
+
+## Project popularity (GitHub stars)
+
+The scheduled coordinator keeps a separate `repository_popularity` checkpoint lane
+for the GitHub repository named by each listing's own `project_url`. It reads
+`/repos/{owner}/{name}` through the existing metadata client, quotas, rate-limit
+deferral and checkpoint commit, with a hosted allowance of one twelfth of the run
+budget (150 of 1,800 requests). One read serves every listing whose project URL
+names that repository. The count is never added to release facts, their digests,
+Core projections, admission, qualification or recommendation inputs, so a star
+change cannot reopen release or quality work or produce a catalog edit.
+
+Each entry is keyed by the lowercase project path and pins the provider's numeric
+repository ID at its first success. GitHub answers a renamed or transferred
+repository with a redirect, which the client refuses; the lane then reads only
+`/repositories/{pinned id}`, so a same-ID rename updates only the displayed
+location. An unpinned path that redirects stays unavailable (`provider-redirect`).
+A different ID at the same path is `held`: it carries no count, never inherits
+the earlier history, and stays held through later failed reads, retried weekly.
+Each subject reserves two requests of the lane share for a possible ID-bound
+re-read. A fork is its own project with its own count; a
+parent, engine or release repository's count is never added to a port, and
+grouped games never sum implementations. The release-provider repository is not
+reused as the popularity subject.
+
+The lane stores the exact count (zero included), the last successful read or
+conditional revalidation, the last attempt, the outcome and reason, the next due
+time and the response `ETag`. A `304` is accepted only against a stored
+validator that came with a complete counted response; release-cache pages never
+supply counts. Malformed or negative counts are unavailable, never zero. A failed
+read keeps the last-good count with its original clock. Unknown (no entry),
+unavailable without a count, stale, held and zero remain distinct in the
+checkpoint, the delivered listing and Desktop.
+
+New projects are scheduled before renewals, then the longest-unattempted due
+entries; removed projects leave the lane. Renewal is every 72–95 hours, spread
+by project path. The measured cohort at `857ecab8c` is 2,785 listings, 2,766 with
+GitHub project URLs and 2,501 distinct repositories (91 shared by several
+listings, the largest by 32); 19 listings have no GitHub project and are
+unsupported. That needs about 30 reads an hour, and conditional reads of
+unchanged repositories return `304`.
+
+Production opportunities first read due projects in verified GraphQL batches of
+up to 100 (`repositoryPopularityBatchSize`), one admitted request each from the
+same lane allowance and the observation token's GraphQL quota. The query asks only
+for `databaseId`, `nameWithOwner`, `isPrivate` and `stargazerCount`. A batched
+count is accepted only for a public repository whose name equals the listing's
+project path and, once pinned, whose ID equals the pinned ID; GraphQL follows
+renames silently, so a renamed, transferred, missing or mismatched project is
+omitted and stays due for the ordinary REST read above, which alone applies the
+redirect and held-identity rules. A batched success records the count without a
+validator. A GraphQL quota or availability failure, or a query error that answers
+no project, stops batching for that run and leaves every remaining project to
+REST reads. Each batch request is limited to five seconds so a slow query cannot
+consume the release lanes' time. At full batches the initial cohort can fit in
+about 26 requests. Partial batches and REST fallback can extend it across
+opportunities. The report counts GraphQL and REST transport admissions
+separately, with submitted and verified project counts and a stop reason when
+GraphQL gives way to REST. A delivered count is current for seven days after
+its last success, which
+covers the observed multi-hour delays of hosted schedules. Each report carries
+complete accounting (`enrolled_projects`, `enrolled_listings`, `observed`,
+`fresh`, `stale_retained`, `unavailable_without_count`, `held_identity`,
+`never_attempted`, `zero_stars` and reasons); unknown or failed entries are
+never counted as enriched. Webhooks are not used; maintainers install nothing.
+
+Delivery adds `project_popularity` to compact listings only at listing format 22.
+`listing-observation-delivery.mts --activate-project-popularity` raises the
+carrier after the released-reader probe confirms a reader of format 22; its
+declared floor is `0.1.0-preview.24` because preview.23 shipped without it. The
+`catalog-publish` workflow exposes this as an owner-only dispatch input, like
+other format activations. Before activation, publication is unchanged. An
+unavailable or invalid observer checkpoint retains each listing's previously
+delivered fact unchanged. If the checkpoint is lost and the first new read fails,
+the delivered count of the same repository ID is kept with its original clocks
+and the newer failed attempt; a changed project URL never inherits a prior count.
+Hosted reports sum lane attempts and requests across batches; star work never
+extends a run, and lane progress is committed after README facts.
+Clients read the signed listing only: no personal credential, per-card request
+or browsing telemetry is involved. Trends need retained history and are not
+provided.
 
 ## Release content scan
 
@@ -1412,10 +1613,24 @@ is review evidence, so a person confirms it and, unless the material falls
 under a rights-basis owner exception, sets the listing's
 `download_block_reason` in a reviewed change.
 
-Each scanned asset is remembered in a cached checkpoint by rules version,
+Each scanned asset is remembered in a checkpoint by rules version,
 provider, repository, tag, name and, where the provider gives them, digest or
 size, so a successfully scanned
-release is downloaded once; a rules change rescans. Each scheduled run has an
+release is downloaded once; a rules change rescans. Scheduled runs retain the
+checkpoint separately from the report for 30 days. The next scan verifies the
+latest successful scheduled main run, its exact attempt, and the checkpoint
+archive digest before reusing that continuation. A missing checkpoint from a
+legacy producer can use the old cache during rollout. A missing or invalid
+checkpoint from an artifact-producing run stops the scan while that artifact
+is within retention. Confirmed expiry starts a fresh scan under the same
+budgets. Manual runs can read the checkpoint and only scheduled runs advance it.
+A rerun reuses its own previous successful attempt when available. A historical
+rerun stops if a newer schedule already advanced the checkpoint. The retained
+checkpoint uses the existing 8 MiB artifact receive budget. The scan preserves
+retained records at that bound. If a package result needs more space, it records
+the measured requirement and defers a new transfer until that result can fit.
+
+Each scheduled run has an
 asset budget of 160 packages that counts every attempt, a 40 GB byte budget
 that counts failed transfers too, and a 75-minute deadline that also caps every release read (each at
 most one minute), download, listing and file read, so a slow provider or
@@ -1424,7 +1639,16 @@ deadline; those targets are reported as `time-budget`. Targets that need no
 further I/O keep their outcome after the deadline: a resolved skip, a package
 reused from the checkpoint, a remembered failure, or a remembered unlistable
 retry, which stays `unlistable`. Targets that share one package
-re-check it once per run. Every target not scanned
+attempt it once per run, including transient failures. The existing checkpoint
+retains ordinary transient attempt order: fresh assets and the oldest deferred
+attempts take precedence on the next run, without increasing any budget.
+When a provider changes the digest or size metadata it supplies without proving
+that the package changed, the next attempt still uses the package's previous order.
+Successful scans and persistent failures leave that rotation. The scheduled run uses
+`--complete-targets` with the canonical listings. It drops deferred attempts for
+repositories with no remaining targets, or when every target for a repository resolves
+to a different package from a complete release read. Scoped scans and failed,
+incomplete or ambiguous reads preserve the previous attempt order. Every target not scanned
 is reported with a stable code. Persistent targets are reported as not
 scannable: `no-release`,
 `no-single-asset`, `release-unavailable` (the release read answers with a
@@ -1485,6 +1709,38 @@ failed, incomplete, unavailable or malformed enrichment falls back to the
 existing provider read. The observation is never retimed by a local read.
 
 This projection does not enter managed release resolution or update checking.
+One bounded exception schedules work without deciding it: for an installed,
+channel-following managed GitHub installation (no exact pin, pin hold, saved
+package choice, managed acquisition hold or reviewed-artifact restriction), Core
+applies the port's own managed release, platform-stream and asset rules to
+a complete, fresh signed observation of the port's exact `release.repository`.
+When the selected asset's provider digest differs from the installed package's
+SHA-256, and the observation is newer than the game's last check, the scheduled
+installed-game check treats that game as due at once. The live check then
+resolves, compares and records the result exactly as before. A missing digest,
+an incomplete asset list, a Beta choice the bounded window cannot settle, an
+ambiguous asset, another repository, or an expired observation gives no signal,
+and the game keeps its ordinary schedule. Catalog revisions, release IDs and
+publication times are never compared.
+
+A managed GitLab installation uses the same rule with GitLab's own channel and
+package-link selection over a complete, fresh signed GitLab observation of the
+port's exact project, and the same exclusions. A direct-manifest installation
+needs no observation: the signed definition is its update source, so a declared
+package digest the installation lacks, and that its last check has not already
+seen, makes it due. An observed change skips only the success interval;
+failed-check spacing and provider throttles still apply.
+
+An externally owned runtime (a user-prepared route or a registered existing
+installation) is never offered a Portcove update. Its status can instead carry
+`external_upstream_release`: the newest stable release a complete signed
+observation shows after the release the player set up through Portcove's guided
+download, or, without that identity, after the copy was registered. Provider
+prereleases, tags that read as previews (GitLab has no prerelease flag),
+releases with hinted assets but none hinted for the runtime's platform, and
+undated releases are ignored. Portcove cannot see updates made outside it, so
+Desktop words the notice conditionally. The comparison is local and grants no
+replacement, acquisition or ownership.
 Preview and acquisition retain the existing exact upstream candidate,
 checksum/hold, destination, package and publication checks. Offline browsing
 can display fresh retained metadata; offline acquisition retains its normal
@@ -1552,20 +1808,17 @@ It uses one gzip stream in a versioned JSON envelope with the decoded size and
 SHA-256. The carrier has an eight-MiB limit and the decoded directory has a
 32-MiB limit. Compact delivery retains all applicable canonical listings,
 including implementation explanations and reviewed IGDB scenes when present.
-The existing policy role signs the exact carrier bytes. The last verified legacy
-directory remains signed for older clients and its bytes stay fixed. Later
-observations update only the compact target. Both carriers share a revision
-floor and must decode to the same bytes at equal revisions. The scheduled
-publisher keeps the existing representation until its first compact publication
-is explicitly enabled. First activation and later format upgrades require the
-reviewed released CLI and its exact SHA-256. The preparation command checks
-that reader's carrier and directory-format capabilities before making a bundle.
-The publisher records the verified reader version and digest. After activation,
-a reviewed exact legacy target in the existing publication bundle can add an
-explicit safety withdrawal. It must
-preserve the other signed legacy rows and advance above the current revision.
-The compact successor carries the same withdrawals and preserves its other
-rows and prior withdrawals.
+The existing policy role signs the exact carrier bytes. The legacy
+directory stays signed for older clients with its last bytes and never changes
+again; compact delivery is the only live listing carrier
+([minimum supported preview](SIGNED-CATALOG.md#compact-listing-delivery-and-the-minimum-supported-preview)).
+Both carriers share a revision floor and must decode to the same bytes at
+equal revisions. First compact publication and later format upgrades wait until
+the publisher has verified the current released preview reader. Until then,
+the publisher renews the prior listing targets exactly. The preparation report
+records the verified reader version and digest. Compact preparation excludes
+and reports an observer candidate that fails Core validation; the definitions
+and the remaining candidates still publish.
 If prior metadata has expired, the publisher first renews the exact known
 targets through historical signature verification.
 
@@ -1655,6 +1908,11 @@ request ceiling as the release providers. When Thunderstore defers a request,
 the observer saves the retry deadline before unrelated source work. Its deadline
 is independent of GitHub's retry clock.
 
+The observer also records the local projection version. A healthy retained
+snapshot from before GitHub wiki document collection becomes due on the next
+eligible opportunity. Once refreshed, it resumes the ordinary cadence. A failed
+read retains the previous snapshot and honors its retry deadline.
+
 The checkpoint retains the schema version, raw response digest, stable community
 IDs, registry game UUIDs, listing states and exact GameBanana game links when
 present. An incomplete response, unsupported schema or change to an already
@@ -1666,3 +1924,382 @@ readable checkpoint and reports the storage hold. The maintenance inventory
 records the registry as one discovery subject.
 A community record supplies neither a canonical Portcove port mapping nor
 runtime, package, installation or publication authority.
+
+The signed listing publisher can add a Thunderstore website when a maintained
+listing has an exact GameBanana game URL and the registry identifies one listed
+community for that game. An exact GameBanana binding on a maintained definition
+can identify the same relationship. Conflicting maintained identities leave
+the direct links available. A maintained exclusion or explicit Thunderstore
+source takes precedence. A temporary registry outage preserves the previously
+published link while its reviewed identity still matches. This projection adds
+browser navigation only.
+
+### First-party launcher websites
+
+The existing hosted opportunity gives due first-party mod observations up to
+one tenth of its GitHub request allowance, both across the opportunity and
+within each operation. First-party reads count against the same request, byte
+and time limits as release observations. Other observations can use unspent
+allowance. An enabled standalone observer uses its existing one-twentieth share.
+A subject needs one accepted implementation, an observed numeric repository ID
+and a matching public project root. The observer checks reviewed and unresolved
+game scopes in separate lanes within the same request allowance. When both lanes
+have due work, up to a quarter of the slots rounded up are reserved for
+unresolved scopes. A single slot goes to the lane serviced least recently.
+Each lane orders due work by the
+last attempt or, on the first pass, by the listing date. Legacy listings
+without a date enter the existing backfill.
+
+The observer reads the current default commit, its complete root tree, and the exact
+`recomplauncher.json` blob. It checks the repository and a single declared game
+before recording bounded GameBanana and Thunderstore coordinates. Every manifest
+game input ID must match the current catalog’s reviewed game contract. Prefixes,
+missing IDs and ambiguous editions cannot authorize a website. Each attempt
+uses at most four GitHub reads, with a 256 KiB response limit per read.
+
+When the hosted token supports GraphQL, an operation can collect the initial
+repository, default commit and root tree reads for up to twelve selected subjects
+in one request. It verifies stable repository IDs and reproduces each complete
+Git root tree digest from its raw entries before using them. The existing
+manifest checks still determine scope and fetch any exact blob through REST.
+Invalid or incomplete root evidence falls back to the original reads. The
+query consumes the same transport and byte allowance, with one request
+reserved ahead of the full original REST selection. Extra subjects progress
+only when their complete verified root fits the remaining allowance alongside
+any exact blob read. Otherwise they remain due for an ordinary turn. The query
+has a five-second ceiling and leaves the estimated time for the original REST
+selection. The observer reports GraphQL duration, attempts and point cost
+separately from the REST latency forecast and primary quota. The opportunity's
+shared secondary deferral still applies.
+
+A due absence check first verifies the public repository and reads the current
+default head. It reuses a complete absence only when the subject binding and
+immutable root tree still match. A changed tree triggers the full scan, so a
+new declaration can become eligible. Positive declarations use the full scan
+on renewal.
+
+Without a reviewed game scope, the observer can record an absent manifest or
+an unresolved declaration. The unresolved result cannot supply publisher input.
+The checkpoint reconsiders those results weekly, retries transient failures
+under the existing cadence, and makes the subject due when a reviewed game scope
+becomes available.
+
+A listing can reuse reviewed product codes when its canonical game, single
+source edition and system all match. Every reviewed mapping for that edition
+must agree on the code set. A listing with its own source profile or
+representation declaration uses its own contract. Supported codes include
+PlayStation product codes, GameCube disc IDs and Xbox 360 title IDs. The codes
+verify only the listing’s own repository declaration. When shared codes
+change, the observer reassesses the declaration. With a readable checkpoint,
+publication withholds a link until the new evidence qualifies. If the checkpoint
+cannot be read, publication can carry forward a signed link for the same game,
+edition and project until assessment resumes.
+
+The checkpoint records the policy and subject binding, last attempt, result,
+last complete observation, and next due time. A temporary outage keeps the
+original date on usable evidence. A verified manifest absence or conflicting
+scope suppresses previous generated links. Releases and package inspection have
+their own progress. The observer reports due, attempted, complete and deferred
+subjects separately from release completion.
+
+The protected publisher validates those observations against the current
+catalog before adding website links to a supported signed listing format.
+Maintained sources and provider bindings take precedence for their provider.
+Maintained exclusions suppress generated links. These links can open a community
+website or allow supported browsing through the existing Core resolver. They
+cannot grant installation, package, update, or profile authority.
+
+For descriptive observation, a version-1 launcher document may use the older
+single `game` field. For a disc input an exact PlayStation ISO9660 serial such
+as `SCUS_944.26` is normalized to the catalog product-code spelling before
+matching. If a launch route accepts folders, it requires explicit product IDs
+before its links can apply to the game. A disc serial alone cannot establish
+that folder scope. Where both apply, the product IDs must agree with the disc
+serial. A document that
+declares both legacy and named game inputs is held. Omission of the legacy
+mod section records absence. If a present section supplies no supported
+providers or has a malformed field for a supported provider, the attempt
+stays unresolved and preserves the accepted result and its observation age.
+These observations supply only community links and evidence for matching them
+to the game.
+
+Automatic admission can prepare a listing with unresolved game identity. The
+first-party website can be added after the current catalog and manifest establish
+the same game input. A website keeps its repository-bound source ID across later
+observations. When evidence is temporarily unavailable, the publisher can keep
+the authenticated prior website for the same listing and game. A verified rename
+can keep that website under the same admitted repository ID. A conflicting game
+or repository observation or confirmed withdrawal suppresses the link.
+Maintainer-selected websites use separate authored IDs and take precedence.
+
+### Reciprocal Thunderstore project links
+
+The same observer can verify a community when the listed Thunderstore registry
+points to the README or a Markdown document on the accepted GitHub project
+and that document links back to the exact community landing page. The observer
+requires one listing for the verified numeric repository identity. It reads
+the current public project, pins the default commit, and checks the
+document's blob digest before recording the association. The observer parses
+CommonMark and reads exact landing-page link destinations, including autolinks.
+Examples, comments, quotes, raw HTML blocks and displayed text alone supply no
+proof. Several claims for one project leave the source unresolved and are
+reported as ambiguous.
+
+The observer reserves at most 12 GitHub requests per hosted opportunity for
+these proofs and spends at most three requests per subject. It retains the
+observed time during transient failures and rechecks due results. The binding
+includes the port, repository, document and provider community identities. A
+change to those inputs requires another proof. A verified document removal or
+a current document without the link withdraws the association. An incomplete
+or unverifiable read preserves its last successful proof.
+
+The signed publisher can add the verified link as an ordinary descriptive
+website. Maintained exclusions, websites and operational bindings take
+precedence. A failed refresh can retain the same authenticated prior link.
+This evidence supports opening the source or browsing its catalog. Package and
+profile actions still require the existing operational contracts. Enable this
+projection after the released Windows and Linux readers include the
+coordinate-aware source preference behavior from #9330. That behavior keeps
+a hide scoped to the same community when the source ID changes.
+
+### Upstream README mod sources
+
+The same observer reads the README of each exact GitHub repository that one or
+more listings name as their project. One read serves every listing of that
+repository. The observer verifies the response's repository name and the git
+blob digest of the bytes before recording anything. The proof keeps the
+repository ID, path, blob and each accepted destination with the rule that
+accepted it:
+
+| Rule                      | Accepted destination                                                                                                                                                       |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `provider-community`      | A GameBanana game, Thunderstore community, Nexus Mods game, Mod DB game, mod.io game, Steam Workshop app or Quaddicted database page, normalized to one canonical address. |
+| `provider-item-community` | A Thunderstore package or Nexus Mods mod page, which names its community. A direct community link for the same provider takes precedence.                                  |
+| `project-collection`      | A GitHub repository whose name says it collects mods, linked in mod context. Templates, SDKs, tools, loaders and emulator or console patch collections are excluded.       |
+| `project-wiki`            | The project's own wiki page for mods.                                                                                                                                      |
+| `project-mods-page`       | A `mods`, `addons` or mod-library page on another HTTPS website, linked in mod context.                                                                                    |
+
+Mod context means the link's paragraph or section mentions mods, add-ons or a
+workshop. Links in credits, licensing, acknowledgement and related-project
+sections, quotes, code and examples are ignored. Two different communities
+on one provider leave that provider unresolved. The proof keeps two competing
+canonical links with their README blob so a maintainer can verify a correction.
+Other providers' accepted destinations still publish. A README with neither
+an accepted destination nor an ambiguous provider, or a repository without
+a README, is recorded as absence within that search. The rule only reads the
+README.
+
+An accepted listing can name a GitHub project and a separate download site,
+workflow, store, or release repository. The project README still gets its own
+descriptive observation. The observer checks the exact public project slug
+and repository ID, then reads the README by that ID. Related listings with
+the same separate project share that lookup and its evidence. A reused slug
+holds the old association until its identity is resolved. Project-only
+observation leaves the declared acquisition source intact.
+
+The same destination rules apply to public GitLab projects named by listings.
+The observer checks the exact GitLab project path and ID, then reads its
+designated default-branch README by that ID. GitLab and GitHub IDs are kept
+separate even when their numbers match. The GitLab work shares the existing
+eight-request budget for project-only reads in a batch and can use up to four
+requests from it. GitLab quota is shared with GitLab release reads. When the
+provider reports a quota without a reset time, its retry clock or a one-hour
+recheck prevents an indefinite hold. A GitLab README can add a mod link or an eligible Core
+browser to a listing. Package and loader authority still comes from the
+reviewed runtime contracts.
+
+Each hosted opportunity gives this lane up to a sixth of the GitHub request
+allowance, one request per repository. Repositories never assessed go first.
+Completed results are renewed after six to eight days, spread by repository
+ID. An unavailable read retries at the configured cadence and keeps the last
+proof. A changed repository name, a different set of listings or a new policy
+version requires a fresh read. Legacy proofs without ambiguity evidence become
+due again and retain their previously accepted destinations while waiting. A
+hold or a README that no longer links a destination withdraws it.
+
+The receipt counts scoped absence, ambiguous repositories, completed reads
+with sources, holds, transient failures and deferred work separately. An
+ambiguous repository can also contribute a source from another provider.
+README requests have their own allowance. The observer saves required source
+progress before committing README results. If the checkpoint reaches capacity,
+it retains the fitting README prefix and reports the due count and capacity
+block. Further batches in that invocation skip this lane. The next scheduled
+opportunity can reconsider the due entries as checkpoint space becomes
+available. A batch that commits only README results can still continue.
+
+The signed publisher adds accepted destinations as ordinary descriptive
+listing websites after authored websites, operational bindings and other
+generated websites. It skips a page the port's definition already declares in
+`mod_sources`, and a GameBanana or Thunderstore community when the listing
+already has one for that provider. `no_observed_mod_portals` suppresses these
+links like other generated websites. A listing shared by several games tells
+players the engine project links the source and asks them to check the game.
+Source IDs derive from the destination, so a player's hide survives a change of
+rule. Thunderstore communities reuse the repository-bound generated ID that
+released readers match by community. Without a readable checkpoint, the
+publisher keeps only identical previously signed links for the same listing,
+project and original game.
+
+These links describe where the upstream project points players. They do not
+assert that every package at the destination is compatible with this port.
+GameBanana and Thunderstore destinations enable the existing read-only browser
+in released clients. Other destinations open in the browser. Package and
+profile actions still require the existing operational contracts.
+
+#### Reviewed mod support statements
+
+Many READMEs say the port loads mods but name no site where players find them.
+`crates/portcove-core/catalog/mod-support-statements.json` holds one reviewed
+statement per listing. Each entry gives the README blob and line where the
+statement was reviewed, and the SHA-256 of the line after Unicode
+normalization (NFKC) and whitespace collapsing. The first 726 entries come from
+the [2026-11-28 README mod survey](evidence/mod-ecosystem-survey-2026-11-28.md).
+A statement must be a line of at least four words; a bare heading such as
+`## Mods` could outlive the text it introduced. New entries need the same
+review. The observer never decides by itself that a
+README states mod support.
+
+Each time the lane reads a repository that has reviewed statements, it records
+every statement digest with the line where it now appears. If the line no
+longer appears, it records `null`. A statement can move within the README; only
+its text identifies it. A README the provider no longer serves withdraws every
+statement. A statement is an explanation, not a destination: it grants no
+website, browsing, installation or folder action. A listing that has any mod
+website does not need one.
+
+Delivery adds `upstream_mod_support` only at listing format 23, and only to a
+listing that ends up with no mod website and has not opted out with
+`no_observed_mod_portals`. The fact comes from the README proof that speaks for
+the listing, chosen exactly as for README websites: the release-scope lane or
+the project-only lane, with conflicting identity pins holding the listing and
+the newest proof bound to the same repository winning. That proof must have
+checked exactly the statements the registry currently reviews for that
+repository, with the listing's statement still present; a registry edit
+therefore waits for the next README read. The fact stays fresh for 28 days
+after the read that confirmed it. Without a readable checkpoint, a listing keeps
+only its own previously signed statement for the same project, only while the
+current registry still reviews that exact statement and the catalog's opt-outs
+can be read, and only until the statement's freshness ends; otherwise it is
+left out until the next complete run. Desktop also stops showing a cached
+statement at its `fresh_until`. `listing-observation-delivery.mts
+--activate-upstream-mod-support`, an owner-only `catalog-publish` dispatch
+input like other format activations, raises the carrier after the
+released-reader probe confirms a reader of format 23. Before activation,
+publication is unchanged.
+
+### GameBanana port sections
+
+GameBanana runs separate mod sections for many native ports, named for example
+`Starship (Star Fox 64 PC Port)`. Once a week the observer reads GameBanana's
+complete public game index and the profile page of each candidate section. A
+candidate has a port-style name, a `Recompiled` name or a listing's exact name.
+The read uses GameBanana's own retry clock and none of the GitHub request
+allowance, and it is skipped in offline-only batches. It starts only with at
+least two minutes left in the opportunity and stops itself after 90 seconds.
+Up to six requests are in flight at once; read one at a time, the roughly 140
+requests take longer than 90 seconds. Every failure keeps the previous complete
+observation, which expires after 28 days, and records its cause: a shifted
+index (`index-changed`), more than 256 candidates (`candidate-capacity`), a rate
+limit (`rate-limit`, honoured for at most a week), a refused request
+(`blocked`), the lane's own time running out (`deadline`) or any other failed
+read (`unavailable`).
+
+A section is associated with a listing by one of two rules:
+
+| Rule                | Evidence                                                                                                                                                                                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `section-homepage`  | The section's declared homepage is the GitHub repository that exactly one listing names as its project.                                                                                                                                                              |
+| `port-section-name` | The section is named `<Port> (<Original> PC Port)` or `(<Original> Native Port)`. The port name equals exactly one listing's name, and the original equals that listing's original title or its subtitle after the last colon. No other section uses that port name. |
+
+Name similarity alone only makes a candidate. Two accepted sections for one
+listing establish neither.
+
+The same read keeps, without further requests, every index entry whose exact
+title is the original game of some listing. Only listings that declare an
+[emulator mod format](CATALOG.md#emulator-mod-formats) use them, and only when
+the title matches exactly one entry. An older snapshot without these entries is
+read again once.
+
+The signed publisher adds an accepted section as a descriptive GameBanana
+website with source ID `obs-gb-<game ID>`, which released clients browse
+read-only. The section is the listing's GameBanana identity only when no authored,
+bound or other generated website names a different GameBanana game; otherwise
+nothing is added. When the Thunderstore registry links exactly one listed
+community to that same GameBanana game, the publisher also adds that community
+under the registry's generated ID, unless the listing or its definition already
+names it. Authored websites, provider bindings, other generated
+GameBanana or Thunderstore websites and definition sources take precedence.
+`no_observed_mod_portals` suppresses these links. Without a readable checkpoint,
+the publisher keeps only an identical previously signed section for the same
+listing, project and original game. This association describes where a port's
+mods are published. It does not make every package in the section compatible
+with the port.
+
+### Quiver-curated mod sources
+
+[Quiver Launcher](https://quiverlauncher.com)'s catalog maintainers record, per
+app, the Thunderstore communities and GameBanana games its launcher installs
+mods from (`launcher.mods.sources`). That is a maintained statement that the
+port itself takes those mods. Once a week the observer reads both of Quiver's
+public catalog indexes, `apps` and `release-status`, on Quiver's own retry clock
+and a 60-second cap, without GitHub requests. It keeps only apps whose curated
+sources resolve to an exact Thunderstore community or GameBanana game and whose
+release repository is on GitHub. The two indexes must describe the same set of
+apps (`catalog-changed` otherwise). A failed read keeps the previous complete
+observation, which expires after 28 days. Only provider coordinates are kept,
+attributed to Quiver.
+
+The signed publisher matches a curation to the listing whose project is that
+exact repository. A repository behind several listings, such as one engine for
+several games, gets no curation: the curated section can describe games the
+other listings are not. Each curated provider fills only a provider that no authored,
+bound, generated or definition source has already supplied for the listing. A
+repository curated with two different communities for one provider
+establishes neither. GameBanana sections use the `obs-gb-<game ID>` source ID
+shared with [GameBanana port sections](#gamebanana-port-sections). Thunderstore
+communities use the repository-bound `obs-gh-thunderstore-<repository ID>` ID
+that released readers scope hides to by community, so a community is added
+only when the observer knows the repository's numeric ID.
+The registry's authenticated Thunderstore community replaces a Quiver-curated
+one. `no_observed_mod_portals` suppresses these links. Without a readable checkpoint,
+the publisher keeps only identical previously signed links for the same
+listing, project and original game.
+
+RecompLauncher has no catalog field for mod sources in use. Its launcher source
+hard-codes a few GameBanana sections. Those it adds beyond Quiver are authored
+on the port records with the pinned launcher source as evidence. Gen1Recomp's
+curated section names Pokémon Red, Blue and Yellow, so it is authored on those
+three listings only, not on the other games the shared repository serves.
+
+## Scheduled catalog media health
+
+Within the existing scheduled artwork-health opportunity, retained IGDB
+backgrounds, logos, key art, and screenshots share one read per exact PNG
+variant. The observer reads the committed listing directory, excludes the
+deferred ScummVM engine, and uses Core's image validator without provider
+credentials. The maintenance report retains a separate `media-artwork-health.json`
+receipt bound to the workflow run, source, listing digest, and validator.
+
+The UTC-day window rotates through eligible variants. When media is present,
+it receives a 16 MiB validation budget and 30 seconds of the existing 64 MiB
+and 150-second artwork allowance. The network meter includes any final
+received chunk that exceeds the remaining validation budget. Cover observations
+retain their existing receipt and use the rest of the allowance. Provider
+backoff carries across the two phases.
+The receipt distinguishes unchanged bytes, mismatches, an exact Gone response,
+unavailable results and deferred targets. A shared image is reported
+independently for its catalog roles. The maintenance collector recomputes the
+selected variants and roles against the exact committed listing directory and
+records admitted results under `media-artwork-health`, one fact per fetched
+variant. Partial windows and provider failures retain earlier observations.
+Freshness belongs to the collection, so repeating unchanged bytes does not
+rewrite the image fact. The receipt supplies evidence for the current
+references. It does not find new images or publish catalog changes.
+
+The catalog publication preparation reads cover and media from the same
+authenticated scheduled artifact. Each receipt must match the file inventory,
+the collector's exact admission, and the committed producer directory. A
+rejected or absent media receipt leaves valid cover results available. Media
+health, receipt identity and transfer measurements are reported in
+`observed_media_health` for the publication review. This field does not grant
+media changes or determine acquisition eligibility.

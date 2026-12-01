@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "syndicate-plus-syndicate64",
+    "project_url": "https://github.com/Buyukcaglar/synd",
+    "name": "Syndicate Plus / Syndicate64",
+    "summary": "Syndicate Plus (1993) recompiled from DOS to native 64-bit Windows and macOS. Needs your own copy of the game.",
+    "issue_number": 5857,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "syndicate-plus",
+      "evidence_urls": ["https://github.com/Buyukcaglar/synd"],
+      "source_editions": []
+    },
+    "original_game_title": "Syndicate Plus",
+    "artwork": {
+      "game_id": 77198,
+      "cover_id": 114015,
+      "image_id": "co2fz3",
+      "image_sha256": "05193abb1b068889ac594ed6d2ec2dae05e7e6b2af1af6f4d6e17e751cbd23f0",
+      "game_slug": "syndicate-plus",
+      "match_kind": "underlying-game"
+    }
+  }
+}

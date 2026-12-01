@@ -1,6 +1,7 @@
 use super::*;
 use crate::tuf_repository::{offline, offline_key};
 use serde_json::json;
+mod listing_floor_ledger;
 fn json_file(root: &Path, name: &str, value: serde_json::Value) -> PathBuf {
     let path = root.join(name);
     fs::write(&path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
@@ -1245,6 +1246,62 @@ fn replace_bundle_revision(fixture: &Fixture, revision: u64) {
     fixture.set_context(context);
 }
 #[tokio::test]
+async fn successor_support_fails_at_protected_context_before_opening_role_key() {
+    let fixture = Fixture::new().await;
+    let bundle = fixture.root().join("bundle");
+    let index_path = bundle.join("definitions/index.json");
+    let mut index: serde_json::Value =
+        serde_json::from_slice(&fs::read(&index_path).unwrap()).unwrap();
+    let leaf = br#"{"catalog":{"source_catalog":{"qualification":[{"successor_support":{}}]}}}"#;
+    let digest = sha(leaf);
+    let target = format!("sha256/{digest}.json");
+    fs::remove_file(bundle.join(index["definitions"][0]["target"].as_str().unwrap())).unwrap();
+    fs::write(bundle.join(&target), leaf).unwrap();
+    index["definitions"][0]["target"] = json!(target);
+    index["contents"][0] = json!({"target":target,"sha256":digest,"length":leaf.len()});
+    let index = serde_json::to_vec(&index).unwrap();
+    fs::write(index_path, &index).unwrap();
+
+    let policy_path = bundle.join("policy/official/fixture.json");
+    let mut policy: serde_json::Value =
+        serde_json::from_slice(&fs::read(&policy_path).unwrap()).unwrap();
+    policy["decision"]["index_sha256"] = json!(sha(&index));
+    policy["decision"]["definition_sha256"] = json!(digest);
+    fs::write(policy_path, serde_json::to_vec(&policy).unwrap()).unwrap();
+
+    let report_path = fixture.root().join("inspection.json");
+    let mut report: serde_json::Value =
+        serde_json::from_slice(&fs::read(&report_path).unwrap()).unwrap();
+    report["index_sha256"] = json!(sha(&index));
+    report["definitions"][0]["definition_target"] = json!(target);
+    report["files"] = json!(bundle::identities(
+        &io::tree(&bundle, BUNDLE_FILES, BUNDLE_MAX).unwrap()
+    ));
+    let report = serde_json::to_vec(&report).unwrap();
+    fs::write(report_path, &report).unwrap();
+    let mut context = fixture.context_value();
+    context["inspection_sha256"] = json!(sha(&report));
+    fixture.set_context(context);
+
+    let role = DefinitionOnlineRole::Definitions;
+    let config = json_file(
+        fixture.root(),
+        "absent-key.json",
+        json!({"schema_version":1,"context":"context.json",
+            "signing_key":"absent-key.pk8","output":"roles/definitions.json"}),
+    );
+    let error = sign_definition_role(role, &config)
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("successor support requires independently verified evidence"),
+        "{error}"
+    );
+    assert_eq!(fs::read_dir(&fixture.roles).unwrap().count(), 0);
+}
+
+#[tokio::test]
 async fn deletion_then_reintroduction_cannot_erase_authenticated_catalog_revision_floor() {
     let mut fixture = Fixture::new().await;
     replace_bundle_revision(&fixture, 5);
@@ -1386,6 +1443,15 @@ async fn descriptive_inspection_rejects_extra_or_false_summaries() {
     }
 }
 
+/// A decoded compact directory carrying `rows` (format 15) with `withdrawn`.
+fn compact_document(withdrawn: &[&str], rows: serde_json::Value) -> Vec<u8> {
+    serde_json::to_vec(&json!({
+        "listing_delivery_schema":1,"revision":20,"withdrawn_ids":withdrawn,
+        "directory":{"format_version":15,"listings":rows}
+    }))
+    .unwrap()
+}
+
 #[test]
 fn explicit_legacy_withdrawal_preserves_other_rows_and_cannot_clear_a_withdrawal() {
     let older = json!({
@@ -1396,12 +1462,17 @@ fn explicit_legacy_withdrawal_preserves_other_rows_and_cannot_clear_a_withdrawal
         "listing_delivery_schema":1,"revision":7,"withdrawn_ids":["older-removed","newly-removed"],
         "directory":{"format_version":11,"listings":[{"id":"retained","a":1}]}
     });
+    let compact = compact_document(
+        &["older-removed", "newly-removed"],
+        json!([{"id":"retained","a":1}]),
+    );
     let bytes = serde_json::to_vec(&older).unwrap();
-    bundle::check_legacy_withdrawal(&bytes, &serde_json::to_vec(&newer).unwrap()).unwrap();
+    bundle::check_legacy_successor(&bytes, &serde_json::to_vec(&newer).unwrap(), &compact).unwrap();
 
     let mut replaced = newer.clone();
     replaced["directory"]["listings"][0]["a"] = json!(2);
-    let refusal = bundle::check_legacy_withdrawal(&bytes, &serde_json::to_vec(&replaced).unwrap());
+    let refusal =
+        bundle::check_legacy_successor(&bytes, &serde_json::to_vec(&replaced).unwrap(), &compact);
     assert!(
         refusal
             .unwrap_err()
@@ -1411,8 +1482,500 @@ fn explicit_legacy_withdrawal_preserves_other_rows_and_cannot_clear_a_withdrawal
     let mut resurrected = newer;
     resurrected["withdrawn_ids"] = json!(["newly-removed"]);
     assert!(
-        bundle::check_legacy_withdrawal(&bytes, &serde_json::to_vec(&resurrected).unwrap())
-            .is_err()
+        bundle::check_legacy_successor(
+            &bytes,
+            &serde_json::to_vec(&resurrected).unwrap(),
+            &compact
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn legacy_safety_successor_cannot_add_a_repository_bound_listing() {
+    let prior = json!({
+        "listing_delivery_schema":1,"revision":3,"withdrawn_ids":[],
+        "directory":{"format_version":11,"listings":[{"id":"existing"}]}
+    });
+    let bound = json!({
+        "id":"github-123","project_url":"https://github.com/example/new-port",
+        "download_block_reason":"The package is held."
+    });
+    let mut next = prior.clone();
+    next["revision"] = json!(9);
+    next["directory"]["listings"][0]["download_block_reason"] = json!("Reviewed hold");
+    let compact = json!({
+        "listing_delivery_schema":1,"revision":20,"withdrawn_ids":[],
+        "directory":{"format_version":17,"listings":[
+            next["directory"]["listings"][0].clone(),bound.clone()
+        ]}
+    });
+    let prior = serde_json::to_vec(&prior).unwrap();
+    let compact = serde_json::to_vec(&compact).unwrap();
+    bundle::check_legacy_successor(&prior, &serde_json::to_vec(&next).unwrap(), &compact).unwrap();
+    next["directory"]["listings"]
+        .as_array_mut()
+        .unwrap()
+        .push(bound);
+    let refusal =
+        bundle::check_legacy_successor(&prior, &serde_json::to_vec(&next).unwrap(), &compact)
+            .unwrap_err();
+    assert!(refusal.to_string().contains("repository-bound listing"));
+
+    let refusal = bundle::listing_revision(
+        portcove_listing_carrier::LEGACY_TARGET,
+        &serde_json::to_vec(&next).unwrap(),
+    )
+    .expect_err("plain legacy recovery must also reject repository-bound rows");
+    assert!(refusal.to_string().contains("repository-bound listing"));
+}
+
+#[test]
+fn reviewed_legacy_successor_adds_or_keeps_holds_and_never_loosens_one() {
+    let older = json!({
+        "listing_delivery_schema":1,"revision":3,"withdrawn_ids":[],
+        "directory":{"format_version":11,"listings":[
+            {"id":"held","download_block_reason":"Held","a":1},
+            {"id":"open","a":2}
+        ]}
+    });
+    // The compact row of the same publication: format-15 facts that a format-11
+    // row cannot carry, plus its legacy hold string.
+    let absent_compact = json!({
+        "id":"absent","name":"Absent","summary":"S","project_url":"https://example.invalid/absent",
+        "download_block_reason":"Absent hold",
+        "download_asset_hints":{"windows-x86-64":["win"]},
+        "restrictions":[{"id":"h","effect":"hold","operations":["download"],"explanation":"Absent hold"}],
+        "implementation":{"methods":[]},
+        "upstream_observation":{"provider":"github"},
+        "original_game":{"id":"g","source_editions":[{"id":"e","verified_sources":[{"x":1}]}]},
+        "media":[
+            {"id":"scene","role":"screenshot","igdb":{"kind":"screenshot"}},
+            {"id":"logo","role":"logo","sha256":"0"}
+        ]
+    });
+    let absent_legacy = json!({
+        "id":"absent","name":"Absent","summary":"S","project_url":"https://example.invalid/absent",
+        "download_block_reason":"Absent hold",
+        "download_asset_hints":{"windows-x86-64":["win"]},
+        "original_game":{"id":"g","source_editions":[{"id":"e"}]},
+        "media":[{"id":"logo","role":"logo","sha256":"0"}]
+    });
+    let compact_rows = |held: &str, open: Option<&str>, absent: serde_json::Value| {
+        let mut open_row = json!({"id":"open","a":2});
+        if let Some(reason) = open {
+            open_row["download_block_reason"] = json!(reason);
+        }
+        compact_document(
+            &[],
+            json!([{"id":"held","download_block_reason":held,"a":1}, open_row, absent]),
+        )
+    };
+    let compact = compact_rows("Held, revised", Some("New hold"), absent_compact.clone());
+    let bytes = serde_json::to_vec(&older).unwrap();
+    let check_with = |value: &serde_json::Value, compact: &[u8]| {
+        bundle::check_legacy_successor(&bytes, &serde_json::to_vec(value).unwrap(), compact)
+            .map_err(|error| error.to_string())
+    };
+    let check = |value: &serde_json::Value| check_with(value, &compact);
+    let mut added = older.clone();
+    added["revision"] = json!(9);
+    added["directory"]["listings"][1]["download_block_reason"] = json!("New hold");
+    check(&added).unwrap();
+    // A hold may be retold only with the compact row's current legacy text.
+    let mut retold = added.clone();
+    retold["directory"]["listings"][0]["download_block_reason"] = json!("Held, revised");
+    check(&retold).unwrap();
+    // A held row absent from the frozen legacy target may be added when it is
+    // exactly the compact row's format-11 projection.
+    let with_row = |row: serde_json::Value| {
+        let mut value = older.clone();
+        value["directory"]["listings"]
+            .as_array_mut()
+            .unwrap()
+            .push(row);
+        value
+    };
+    check(&with_row(absent_legacy.clone())).unwrap();
+
+    let changed = |field: &str, value: serde_json::Value| {
+        let mut row = absent_legacy.clone();
+        row[field] = value;
+        with_row(row)
+    };
+    let refusals = [
+        (
+            {
+                let mut v = older.clone();
+                v["directory"]["listings"][0]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("download_block_reason");
+                v
+            },
+            "may not clear a download hold",
+        ),
+        (
+            {
+                let mut v = older.clone();
+                v["directory"]["listings"][0]["download_block_reason"] = json!("");
+                v
+            },
+            "may not clear a download hold",
+        ),
+        (
+            {
+                let mut v = older.clone();
+                v["directory"]["listings"].as_array_mut().unwrap().remove(0);
+                v
+            },
+            "may not clear a download hold",
+        ),
+        (
+            {
+                let mut v = added.clone();
+                v["directory"]["listings"][1]["a"] = json!(3);
+                v
+            },
+            "changes other facts",
+        ),
+        (with_row(json!({"id":"absent"})), "may add only a held row"),
+        (
+            {
+                let mut v = added.clone();
+                v["directory"]["format_version"] = json!(15);
+                v
+            },
+            "changes other facts",
+        ),
+        (
+            older.clone(),
+            "must add a safety withdrawal or download hold",
+        ),
+        // Arbitrary hold text, on a delivered row or as a retold hold.
+        (
+            {
+                let mut v = added.clone();
+                v["directory"]["listings"][1]["download_block_reason"] = json!("Arbitrary");
+                v
+            },
+            "hold differs from the compact listing",
+        ),
+        (
+            {
+                let mut v = retold.clone();
+                v["directory"]["listings"][0]["download_block_reason"] = json!("Arbitrary");
+                v
+            },
+            "hold differs from the compact listing",
+        ),
+        // A new id the compact directory does not deliver.
+        (
+            with_row(json!({"id":"invented","name":"Invented","download_block_reason":"Hold"})),
+            "no unwithdrawn compact row",
+        ),
+        // Changed facts on an otherwise exact added row.
+        (
+            changed("project_url", json!("https://attacker.invalid/")),
+            "added row differs",
+        ),
+        (changed("name", json!("Renamed")), "added row differs"),
+        (changed("summary", json!("Replaced")), "added row differs"),
+        (changed("media", json!([])), "added row differs"),
+        (
+            changed(
+                "original_game",
+                json!({"id":"g","source_editions":[{"id":"other"}]}),
+            ),
+            "added row differs",
+        ),
+        (
+            changed("download_asset_hints", json!({"windows-x86-64":["evil"]})),
+            "added row differs",
+        ),
+        (
+            changed("download_block_reason", json!("Arbitrary")),
+            "added row differs",
+        ),
+        (
+            changed("upstream_observation", json!({"provider":"github"})),
+            "added row differs",
+        ),
+        // Duplicate identities are refused, never collapsed: a repeated held
+        // row, and an exact added row delivered twice.
+        (
+            {
+                let mut v = added.clone();
+                let open = v["directory"]["listings"][1].clone();
+                v["directory"]["listings"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(open);
+                v
+            },
+            "listing withdrawal directory differs",
+        ),
+        (
+            {
+                let mut v = with_row(absent_legacy.clone());
+                v["directory"]["listings"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(absent_legacy.clone());
+                v
+            },
+            "listing withdrawal directory differs",
+        ),
+    ];
+    for (index, (proposal, expected)) in refusals.into_iter().enumerate() {
+        let failure = check(&proposal).expect_err(&format!("refusal {index}"));
+        assert!(failure.contains(expected), "{index}: {failure}");
+    }
+    // A compact withdrawal of the id leaves no row to bind a hold to.
+    let withdrawn = compact_document(
+        &["absent", "open"],
+        json!([{"id":"held","download_block_reason":"Held, revised","a":1}]),
+    );
+    for proposal in [with_row(absent_legacy.clone()), added.clone()] {
+        let failure = check_with(&proposal, &withdrawn).unwrap_err();
+        assert!(failure.contains("no unwithdrawn compact row"), "{failure}");
+    }
+    // A compact directory that repeats an identity binds nothing.
+    let repeated = compact_document(
+        &[],
+        json!([
+            {"id":"held","download_block_reason":"Held, revised","a":1},
+            {"id":"open","a":2,"download_block_reason":"New hold"},
+            absent_compact.clone(),
+            absent_compact.clone()
+        ]),
+    );
+    let failure = check_with(&with_row(absent_legacy.clone()), &repeated).unwrap_err();
+    assert!(
+        failure.contains("listing withdrawal directory differs"),
+        "{failure}"
+    );
+    // A prior legacy target that repeats an identity cannot be succeeded.
+    let mut repeated_prior = older.clone();
+    repeated_prior["directory"]["listings"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"open","a":2}));
+    let failure = bundle::check_legacy_successor(
+        &serde_json::to_vec(&repeated_prior).unwrap(),
+        &serde_json::to_vec(&added).unwrap(),
+        &compact,
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        failure.contains("listing withdrawal directory differs"),
+        "{failure}"
+    );
+    // A compact row without the hold cannot authorize one.
+    let unheld = compact_rows("Held", None, absent_compact);
+    let failure = check_with(&added, &unheld).unwrap_err();
+    assert!(
+        failure.contains("hold differs from the compact listing"),
+        "{failure}"
+    );
+}
+
+/// Main's `check_listings` before compact recovery and bound legacy holds,
+/// kept verbatim (with the then-current successor rule) as the reference for
+/// every proposal that has no prior compact target.
+fn main_check_listings(
+    proposal: &Files,
+    prior_legacy: Option<(&super::history_checkpoint::ListingFloor, &[u8])>,
+) -> std::result::Result<(), String> {
+    let next = bundle::listing_targets(proposal).map_err(|error| error.to_string())?;
+    let floor = prior_legacy.map(|(legacy, _)| legacy);
+    if let Some(next_legacy) = next.legacy.as_ref().filter(|_| next.compact.is_some()) {
+        let Some((legacy, _)) = prior_legacy else {
+            return Err("catalog compact publication needs authenticated legacy history".into());
+        };
+        if legacy.decoded_sha256 != next_legacy.decoded_sha256 {
+            return Err(
+                "catalog compact publication must preserve its last legacy listing bytes".into(),
+            );
+        }
+    }
+    if let Some(floor) = floor
+        && next
+            .compact
+            .as_ref()
+            .or(next.legacy.as_ref())
+            .is_some_and(|next| {
+                next.revision < floor.revision
+                    || (next.revision == floor.revision
+                        && next.decoded_sha256 != floor.decoded_sha256)
+            })
+    {
+        return Err(if next.compact.is_none() {
+            "catalog historical policy/launch rollback or equal-revision replacement".into()
+        } else {
+            "catalog historical listing revision rollback/equivocation".into()
+        });
+    }
+    Ok(())
+}
+
+#[test]
+fn without_a_prior_compact_target_listing_admission_matches_main() {
+    use super::history_checkpoint::{ListingFloor, check_listings};
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use flate2::write::GzEncoder;
+    use std::io::Write as _;
+    let legacy = |revision: u64, withdrawn: &[&str], hold: Option<&str>| {
+        let mut row = json!({"id":"row","name":"Row"});
+        if let Some(reason) = hold {
+            row["download_block_reason"] = json!(reason);
+        }
+        serde_json::to_vec(&json!({
+            "listing_delivery_schema":1,"revision":revision,"withdrawn_ids":withdrawn,
+            "directory":{"format_version":11,"listings":[row]}
+        }))
+        .unwrap()
+    };
+    let compact = |decoded: &[u8]| {
+        let mut gzip = GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gzip.write_all(decoded).unwrap();
+        serde_json::to_vec(&json!({
+            "carrier": portcove_listing_carrier::COMPACT_CARRIER,
+            "decoded_bytes": decoded.len(),
+            "decoded_sha256": sha(decoded),
+            "gzip_base64": STANDARD.encode(gzip.finish().unwrap()),
+        }))
+        .unwrap()
+    };
+    let prior = legacy(5, &["gone"], None);
+    let prior_floor = ListingFloor {
+        revision: 5,
+        decoded_sha256: sha(&prior),
+        withdrawn_ids: ["gone".to_owned()].into(),
+    };
+    // Each proposal: its legacy target and, when present, its decoded compact body.
+    type Proposal = (Option<Vec<u8>>, Option<Vec<u8>>);
+    let candidates: Vec<Proposal> = vec![
+        (Some(prior.clone()), None),
+        (Some(legacy(6, &["gone"], None)), None),
+        (Some(legacy(6, &["gone"], Some("Held"))), None),
+        (Some(legacy(5, &["gone"], Some("Held"))), None),
+        (Some(legacy(4, &["gone"], None)), None),
+        (Some(legacy(6, &[], None)), None),
+        (None, None),
+        // First compact publication: legacy bytes kept, changed, or held.
+        (Some(prior.clone()), Some(legacy(6, &["gone"], None))),
+        (Some(prior.clone()), Some(legacy(5, &["gone"], None))),
+        (Some(prior.clone()), Some(legacy(4, &["gone"], None))),
+        (Some(prior.clone()), Some(legacy(6, &[], None))),
+        (
+            Some(legacy(6, &["gone"], Some("Held"))),
+            Some(legacy(7, &["gone"], Some("Held"))),
+        ),
+        (
+            Some(legacy(6, &["gone", "row"], None)),
+            Some(legacy(7, &["gone", "row"], None)),
+        ),
+        (None, Some(legacy(6, &["gone"], None))),
+    ];
+    let mut compared = 0;
+    for (legacy_bytes, decoded) in candidates {
+        let mut files = Files::new();
+        if let Some(bytes) = legacy_bytes {
+            files.insert(portcove_listing_carrier::LEGACY_TARGET.to_owned(), bytes);
+        }
+        if let Some(decoded) = decoded {
+            files.insert(
+                portcove_listing_carrier::COMPACT_TARGET.to_owned(),
+                compact(&decoded),
+            );
+        }
+        for prior_legacy in [None, Some((&prior_floor, prior.as_slice()))] {
+            let actual =
+                check_listings(&files, prior_legacy, None, None).map_err(|error| error.to_string());
+            let expected = main_check_listings(&files, prior_legacy);
+            assert_eq!(
+                actual.is_ok(),
+                expected.is_ok(),
+                "{actual:?} != {expected:?}"
+            );
+            if let (Err(actual), Err(expected)) = (&actual, &expected) {
+                assert!(actual.contains(expected.as_str()), "{actual} != {expected}");
+            }
+            compared += 1;
+        }
+    }
+    assert_eq!(compared, 28);
+}
+
+#[test]
+fn legacy_only_return_exceeds_both_floors_and_keeps_compact_withdrawals() {
+    use super::history_checkpoint::{ListingFloor, check_listings};
+    let legacy = |revision: u64, withdrawn: &[&str]| {
+        serde_json::to_vec(&json!({
+            "listing_delivery_schema":1,"revision":revision,"withdrawn_ids":withdrawn,
+            "directory":{"format_version":11,"listings":[{"id":"held","download_block_reason":"Held"}]}
+        }))
+        .unwrap()
+    };
+    let floor = |revision: u64, bytes: &[u8], withdrawn: &[&str]| ListingFloor {
+        revision,
+        decoded_sha256: sha(bytes),
+        withdrawn_ids: withdrawn.iter().map(|id| (*id).to_owned()).collect(),
+    };
+    let prior_legacy = legacy(3, &[]);
+    let legacy_floor = floor(3, &prior_legacy, &[]);
+    let compact_floor = floor(7, b"compact", &["gone"]);
+    let proposal =
+        |bytes: Vec<u8>| Files::from([(portcove_listing_carrier::LEGACY_TARGET.to_owned(), bytes)]);
+    let check = |bytes: Vec<u8>| {
+        check_listings(
+            &proposal(bytes),
+            Some((&legacy_floor, prior_legacy.as_slice())),
+            Some(&compact_floor),
+            None,
+        )
+        .map_err(|error| error.to_string())
+    };
+    check(legacy(8, &["gone"])).unwrap();
+    // A legacy successor at or below the compact revision would be a replay for
+    // every compact reader, which would then stop refreshing.
+    for revision in [4, 7] {
+        let failure = check(legacy(revision, &["gone"])).unwrap_err();
+        assert!(
+            failure.contains("must exceed the compact revision"),
+            "{failure}"
+        );
+    }
+    let failure = check(legacy(8, &[])).unwrap_err();
+    assert!(
+        failure.contains("removed an authenticated compact withdrawal"),
+        "{failure}"
+    );
+    let failure = check_listings(
+        &Files::new(),
+        Some((&legacy_floor, prior_legacy.as_slice())),
+        Some(&compact_floor),
+        None,
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(failure.contains("without a carrier"), "{failure}");
+    // After the return the retained legacy floor is above the compact floor.
+    let returned = legacy(8, &["gone"]);
+    let returned_floor = floor(8, &returned, &["gone"]);
+    let failure = check_listings(
+        &proposal(legacy(8, &["gone", "other"])),
+        Some((&returned_floor, returned.as_slice())),
+        Some(&compact_floor),
+        None,
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(
+        failure.contains("must exceed the compact revision"),
+        "{failure}"
     );
 }
 
@@ -1496,6 +2059,181 @@ fn select_compact_payload(
 }
 
 #[tokio::test]
+async fn full_catalog_history_keeps_signed_cover_withdrawals_across_publications() {
+    use portcove_listing_carrier::{COMPACT_TARGET, COVER_CHECKPOINT_TARGET};
+
+    let mut fixture = Fixture::new().await;
+    replace_listing_directory(&fixture, 1);
+    fixture.sign_all().await;
+    assemble_definition_repository(&fixture.assembly("legacy"))
+        .await
+        .unwrap();
+
+    fn advance(fixture: &mut Fixture, previous: &str, version: u64) {
+        let mut context = fixture.context_value();
+        context["previous_repository"] = json!(previous);
+        for role in ["definitions", "policy", "snapshot", "timestamp"] {
+            context["versions"][role] = json!(version);
+        }
+        fixture.set_context(context);
+        fixture.roles = fixture.root().join(format!("roles-{version}"));
+        fs::create_dir(&fixture.roles).unwrap();
+    }
+    advance(&mut fixture, "legacy", 2);
+    select_compact(&fixture, 2, false, true);
+    fixture.sign_all().await;
+    assemble_definition_repository(&fixture.assembly("compact"))
+        .await
+        .unwrap();
+
+    let bundle_path = fixture.root().join("bundle");
+    let compact = fs::read(bundle_path.join(COMPACT_TARGET)).unwrap();
+    let (_, listing_digest) = portcove_listing_carrier::decode(&compact).unwrap();
+    let mut checkpoint = json!({
+        "checkpoint_schema": 1,
+        "listing_sha256": listing_digest,
+        "prior_checkpoint_sha256": null,
+        "entries": [{
+            "id": "fixture", "scope": "a".repeat(64), "image_id": "cofixture",
+            "prior_sha256": "b".repeat(64), "observed_at": "2026-11-21T12:00:00.000Z",
+            "receipt": format!("sha256:{}", "c".repeat(64)), "state": "gone",
+        }],
+    });
+    let set_checkpoint = |fixture: &Fixture, value: Option<&serde_json::Value>| {
+        let inspection_path = fixture.root().join("inspection.json");
+        let mut inspection: serde_json::Value =
+            serde_json::from_slice(&fs::read(&inspection_path).unwrap()).unwrap();
+        let checkpoint_path = bundle_path.join(COVER_CHECKPOINT_TARGET);
+        if let Some(value) = value {
+            let raw = serde_json::to_vec(value).unwrap();
+            fs::write(checkpoint_path, &raw).unwrap();
+            inspection["publication_schema"] = json!(3);
+            inspection["cover_checkpoint"] = json!({
+                "target": COVER_CHECKPOINT_TARGET, "sha256": sha(&raw),
+                "listing_decoded_sha256": listing_digest,
+            });
+        } else {
+            fs::remove_file(checkpoint_path).unwrap();
+            inspection["publication_schema"] = json!(2);
+            inspection
+                .as_object_mut()
+                .unwrap()
+                .remove("cover_checkpoint");
+        }
+        inspection["files"] = json!(bundle::identities(
+            &io::tree(&bundle_path, BUNDLE_FILES, BUNDLE_MAX).unwrap()
+        ));
+        let raw = serde_json::to_vec(&inspection).unwrap();
+        fs::write(inspection_path, &raw).unwrap();
+        let mut context = fixture.context_value();
+        context["inspection_sha256"] = json!(sha(&raw));
+        fixture.set_context(context);
+    };
+
+    advance(&mut fixture, "compact", 3);
+    set_checkpoint(&fixture, Some(&checkpoint));
+    fixture.sign_all().await;
+    let published = assemble_definition_repository(&fixture.assembly("cover"))
+        .await
+        .unwrap();
+    let verify = json_file(
+        fixture.root(),
+        "verify-cover.json",
+        json!({
+            "schema_version":1, "repository":"cover", "verify_cover_history": true,
+            "trusted_root":"root.json", "trusted_root_sha256":published.root_sha256,
+            "offline_targets":"targets.json", "offline_targets_sha256":published.offline_targets_sha256,
+        }),
+    );
+    assert_eq!(
+        verify_definition_repository(&verify).await.unwrap().files,
+        published.files
+    );
+
+    advance(&mut fixture, "cover", 4);
+    load_context(&fixture.context).await.unwrap();
+
+    set_checkpoint(&fixture, None);
+    let failure = load_context(&fixture.context)
+        .await
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(
+        failure.contains("cover observation checkpoint"),
+        "{failure}"
+    );
+    // Rewind the live timestamp while retaining the newer signed policy. The
+    // full history must still remember that the cover checkpoint was present.
+    let timestamp_path = fixture.root().join("cover/metadata/timestamp.json");
+    let signed_timestamp = fs::read(&timestamp_path).unwrap();
+    fs::copy(
+        fixture.root().join("compact/metadata/timestamp.json"),
+        &timestamp_path,
+    )
+    .unwrap();
+    let failure = load_context(&fixture.context)
+        .await
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(
+        failure.contains("omitted an authenticated historical cover checkpoint"),
+        "{failure}"
+    );
+    fs::write(timestamp_path, signed_timestamp).unwrap();
+    checkpoint["entries"][0]["observed_at"] = json!("2026-11-22T12:00:00.000Z");
+    checkpoint["entries"][0]["state"] = json!("restored");
+    set_checkpoint(&fixture, Some(&checkpoint));
+    assert!(load_context(&fixture.context).await.is_err());
+    let actual_prior = published
+        .files
+        .iter()
+        .find(|file| file.target.ends_with(COVER_CHECKPOINT_TARGET))
+        .unwrap();
+    checkpoint["prior_checkpoint_sha256"] = json!(actual_prior.sha256);
+    set_checkpoint(&fixture, Some(&checkpoint));
+    fixture.sign_all().await;
+    assemble_definition_repository(&fixture.assembly("restored-cover"))
+        .await
+        .unwrap();
+    let mut verification: serde_json::Value =
+        serde_json::from_slice(&fs::read(&verify).unwrap()).unwrap();
+    verification["repository"] = json!("restored-cover");
+    fs::write(&verify, serde_json::to_vec(&verification).unwrap()).unwrap();
+    verify_definition_repository(&verify).await.unwrap();
+
+    let restored_repository = fixture.root().join("restored-cover");
+    let timestamp_path = restored_repository.join("metadata/timestamp.json");
+    let restored_timestamp = fs::read(&timestamp_path).unwrap();
+    fs::copy(
+        fixture.root().join("cover/metadata/timestamp.json"),
+        &timestamp_path,
+    )
+    .unwrap();
+    let failure = verify_definition_repository(&verify)
+        .await
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(
+        failure.contains("selected an older cover checkpoint"),
+        "{failure}"
+    );
+    fs::write(timestamp_path, restored_timestamp).unwrap();
+    fs::remove_file(restored_repository.join(&actual_prior.target)).unwrap();
+    let failure = verify_definition_repository(&verify)
+        .await
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(
+        failure.contains("historical cover checkpoint body is missing"),
+        "{failure}"
+    );
+}
+
+#[tokio::test]
 async fn compact_activation_beside_its_legacy_target_must_bump_the_revision() {
     let fixture = Fixture::new().await;
     replace_listing_directory(&fixture, 1);
@@ -1546,6 +2284,27 @@ async fn compact_directory_successor_keeps_legacy_bytes_and_one_decompressed_flo
         .await
         .unwrap();
     advance(&fixture, "legacy", 2);
+    // The activation publication must keep the signed legacy bytes exactly,
+    // even to add a hold: there is no compact floor to bind it to yet.
+    let legacy_path = fixture
+        .root()
+        .join("bundle")
+        .join(portcove_listing_carrier::LEGACY_TARGET);
+    let signed_legacy = fs::read(&legacy_path).unwrap();
+    let mut held: serde_json::Value = serde_json::from_slice(&signed_legacy).unwrap();
+    held["directory"]["listings"][1]["download_block_reason"] = json!("Held");
+    fs::write(&legacy_path, serde_json::to_vec(&held).unwrap()).unwrap();
+    select_compact(&fixture, 2, false, true);
+    let failure = load_context(&fixture.context)
+        .await
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(
+        failure.contains("must preserve its last legacy listing bytes"),
+        "{failure}"
+    );
+    fs::write(&legacy_path, &signed_legacy).unwrap();
     select_compact(&fixture, 2, false, true);
     fixture.roles = fixture.root().join("compact-roles");
     fs::create_dir(&fixture.roles).unwrap();
@@ -1602,7 +2361,9 @@ async fn compact_directory_successor_keeps_legacy_bytes_and_one_decompressed_flo
         .unwrap()
         .to_string();
     assert!(
-        failure.contains("compact listing cannot be withdrawn"),
+        // A legacy-only return is reviewed recovery, never a replay below
+        // the compact floor that every compact reader already admitted.
+        failure.contains("legacy-only listing return must exceed the compact revision"),
         "{failure}"
     );
 
@@ -1627,7 +2388,7 @@ async fn compact_directory_successor_keeps_legacy_bytes_and_one_decompressed_flo
     let published = assemble_definition_repository(&fixture.assembly("withdrawal"))
         .await
         .unwrap();
-    for bytes in [old_legacy, new_legacy] {
+    for bytes in [old_legacy, new_legacy.clone()] {
         let target = format!(
             "targets/{}.{}",
             sha(&bytes),
@@ -1637,6 +2398,302 @@ async fn compact_directory_successor_keeps_legacy_bytes_and_one_decompressed_flo
         assert_eq!(
             fs::read(fixture.root().join("withdrawal").join(target)).unwrap(),
             bytes
+        );
+    }
+
+    // After activation a legacy hold is admitted only with the hold the same
+    // publication's compact row carries.
+    advance(&fixture, "withdrawal", 5);
+    let mut held = legacy.clone();
+    held["revision"] = json!(5);
+    held["directory"]["listings"][0]["download_block_reason"] = json!("Held");
+    fs::write(&path, serde_json::to_vec(&held).unwrap()).unwrap();
+    select_compact_payload(&fixture, 6, flate2::Compression::default(), |payload| {
+        payload["directory"]["listings"][0]["download_block_reason"] = json!("Other text");
+        payload["withdrawn_ids"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!("compact-only-withdrawal"));
+    });
+    let failure = load_context(&fixture.context)
+        .await
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(
+        failure.contains("hold differs from the compact listing"),
+        "{failure}"
+    );
+    select_compact(&fixture, 6, false, true);
+    fixture.roles = fixture.root().join("hold-roles");
+    fs::create_dir(&fixture.roles).unwrap();
+    fixture.sign_all().await;
+    assemble_definition_repository(&fixture.assembly("hold"))
+        .await
+        .unwrap();
+}
+
+/// Phase 2 (design 3.2, 3.7): while compact still serves released readers the
+/// manifest carries the higher, distinct revision and every compact
+/// withdrawal; its floor then rises, and a return to compact must exceed it
+/// and keep every manifest withdrawal.
+#[test]
+fn manifest_carrier_rises_above_compact_and_a_return_keeps_its_floor() {
+    use super::history_checkpoint::{ListingFloor, check_listings};
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use flate2::write::GzEncoder;
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, ManifestInput, encode_manifest};
+    use std::io::Write as _;
+
+    let legacy = serde_json::to_vec(&json!({
+        "listing_delivery_schema":1,"revision":3,"withdrawn_ids":[],
+        "directory":{"format_version":11,"listings":[{"id":"kept"}]}
+    }))
+    .unwrap();
+    let compact = |revision: u64, withdrawn: &[&str]| {
+        let decoded = serde_json::to_vec(&json!({
+            "listing_delivery_schema":1,"revision":revision,"withdrawn_ids":withdrawn,
+            "directory":{"format_version":11,"listings":[{"id":"kept"}]}
+        }))
+        .unwrap();
+        let mut gzip = GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gzip.write_all(&decoded).unwrap();
+        serde_json::to_vec(&json!({
+            "carrier": portcove_listing_carrier::COMPACT_CARRIER,
+            "decoded_bytes": decoded.len(),
+            "decoded_sha256": sha(&decoded),
+            "gzip_base64": STANDARD.encode(gzip.finish().unwrap()),
+        }))
+        .unwrap()
+    };
+    let rows = [json!({"id":"kept","name":"Kept"})];
+    let manifest = |revision: u64, withdrawn: &[&str]| {
+        let withdrawn = withdrawn
+            .iter()
+            .map(|id| (*id).to_owned())
+            .collect::<Vec<_>>();
+        encode_manifest(
+            &ManifestInput {
+                listing_revision: revision,
+                listing_format: 15,
+                issued_at: 1,
+                withdrawn_ids: &withdrawn,
+                listings: &rows,
+            },
+            None,
+        )
+        .unwrap()
+        .bytes
+    };
+    let files = |compact_body: Option<Vec<u8>>, manifest_body: Option<Vec<u8>>| {
+        let mut files = Files::from([(
+            portcove_listing_carrier::LEGACY_TARGET.to_owned(),
+            legacy.clone(),
+        )]);
+        if let Some(body) = compact_body {
+            files.insert(portcove_listing_carrier::COMPACT_TARGET.to_owned(), body);
+        }
+        if let Some(body) = manifest_body {
+            files.insert(MANIFEST_TARGET.to_owned(), body);
+        }
+        files
+    };
+    let targets = |files: &Files| {
+        bundle::listing_targets(files)
+            .map(|targets| targets.manifest.map(|manifest| manifest.revision))
+            .map_err(|error| error.to_string())
+    };
+
+    // Coexistence: the manifest is above compact and keeps its withdrawals.
+    let both = targets(&files(
+        Some(compact(7, &["gone"])),
+        Some(manifest(9, &["gone"])),
+    ))
+    .unwrap();
+    assert_eq!(both, Some(9));
+    for (revision, withdrawn) in [(7, &["gone"][..]), (6, &["gone"][..]), (9, &[][..])] {
+        let failure = targets(&files(
+            Some(compact(7, &["gone"])),
+            Some(manifest(revision, withdrawn)),
+        ))
+        .unwrap_err();
+        assert!(
+            failure.contains("must exceed the compact revision"),
+            "{failure}"
+        );
+    }
+    let failure = targets(&files(None, Some(manifest(9, &["gone"])))).unwrap_err();
+    assert!(
+        failure.contains("requires its compact carrier"),
+        "{failure}"
+    );
+    // A non-canonical manifest is refused before any floor is compared.
+    let mut padded = manifest(9, &["gone"]);
+    padded.push(b' ');
+    assert!(targets(&files(Some(compact(7, &["gone"])), Some(padded))).is_err());
+
+    // Floors after a published manifest at revision 9.
+    let floor = |revision: u64, identity: &[u8], withdrawn: &[&str]| ListingFloor {
+        revision,
+        decoded_sha256: sha(identity),
+        withdrawn_ids: withdrawn.iter().map(|id| (*id).to_owned()).collect(),
+    };
+    let legacy_floor = floor(3, &legacy, &[]);
+    // The compact floor is the published compact's real decoded identity, so
+    // an unchanged compact can be told apart from a changed one.
+    let published_compact = compact(7, &["gone"]);
+    let compact_floor = ListingFloor {
+        revision: 7,
+        decoded_sha256: bundle::listing_revision(
+            portcove_listing_carrier::COMPACT_TARGET,
+            &published_compact,
+        )
+        .unwrap()
+        .decoded_sha256,
+        withdrawn_ids: ["gone".to_owned()].into(),
+    };
+    let published = manifest(9, &["gone", "later"]);
+    let manifest_floor = floor(9, &published, &["gone", "later"]);
+    let check = |files: Files| {
+        check_listings(
+            &files,
+            Some((&legacy_floor, legacy.as_slice())),
+            Some(&compact_floor),
+            Some(&manifest_floor),
+        )
+        .map_err(|error| error.to_string())
+    };
+    // The manifest rises over an unchanged compact; an exact retry of the
+    // published manifest is accepted.
+    check(files(
+        Some(published_compact.clone()),
+        Some(manifest(10, &["gone", "later"])),
+    ))
+    .unwrap();
+    check(files(
+        Some(published_compact.clone()),
+        Some(published.clone()),
+    ))
+    .unwrap();
+    // A changed compact takes a revision above every carrier (design 3.2),
+    // and the manifest stays above it.
+    check(files(
+        Some(compact(10, &["gone", "later"])),
+        Some(manifest(11, &["gone", "later"])),
+    ))
+    .unwrap();
+    for revision in [8, 9] {
+        let failure = check(files(
+            Some(compact(revision, &["gone"])),
+            Some(manifest(12, &["gone", "later"])),
+        ))
+        .unwrap_err();
+        assert!(
+            failure.contains("changed compact listing must exceed the manifest revision"),
+            "{failure}"
+        );
+    }
+    let failure = check(files(
+        Some(published_compact.clone()),
+        Some(manifest(9, &["gone", "later", "x"])),
+    ))
+    .unwrap_err();
+    assert!(
+        failure.contains("manifest revision rollback/equivocation"),
+        "{failure}"
+    );
+    let failure = check(files(
+        Some(published_compact.clone()),
+        Some(manifest(8, &["gone", "later"])),
+    ))
+    .unwrap_err();
+    assert!(failure.contains("rollback"), "{failure}");
+    // `--return-to-compact`: above the manifest revision, with its withdrawals.
+    check(files(Some(compact(10, &["gone", "later"])), None)).unwrap();
+    let failure = check(files(Some(compact(9, &["gone", "later"])), None)).unwrap_err();
+    assert!(
+        failure.contains("must exceed the manifest revision"),
+        "{failure}"
+    );
+    let failure = check(files(Some(compact(10, &["gone"])), None)).unwrap_err();
+    assert!(
+        failure.contains("removed an authenticated manifest withdrawal"),
+        "{failure}"
+    );
+    // Dropping both compact and the manifest is refused before the manifest
+    // rule: the retained legacy body does not exceed the compact revision.
+    let failure = check(files(None, None)).unwrap_err();
+    assert!(
+        failure.contains("legacy-only listing return must exceed the compact revision"),
+        "{failure}"
+    );
+}
+
+/// Design PR 6: the signer allows the manifest target only as Core inspected
+/// it: exact digest, revision and withdrawal count, beside compact.
+#[tokio::test]
+async fn signer_allows_a_manifest_only_as_core_inspected_it() {
+    use portcove_listing_carrier::manifest::{MANIFEST_TARGET, ManifestInput, encode_manifest};
+    let fixture = Fixture::new().await;
+    replace_listing_directory(&fixture, 1);
+    select_compact(&fixture, 2, false, false);
+    let root = fixture.root().join("bundle");
+    let payload: serde_json::Value = serde_json::from_slice(
+        &fs::read(root.join(portcove_listing_carrier::LEGACY_TARGET)).unwrap(),
+    )
+    .unwrap();
+    let withdrawn = payload["withdrawn_ids"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|id| id.as_str().unwrap().to_owned())
+        .collect::<Vec<_>>();
+    let rows = [json!({"id": "manifest-row", "name": "Manifest row"})];
+    let bytes = encode_manifest(
+        &ManifestInput {
+            listing_revision: 3,
+            listing_format: 15,
+            issued_at: 1,
+            withdrawn_ids: &withdrawn,
+            listings: &rows,
+        },
+        None,
+    )
+    .unwrap()
+    .bytes;
+    let path = root.join(MANIFEST_TARGET);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, &bytes).unwrap();
+    let files = io::tree(&root, BUNDLE_FILES, BUNDLE_MAX).unwrap();
+    let mut report: serde_json::Value =
+        serde_json::from_slice(&fs::read(fixture.root().join("inspection.json")).unwrap()).unwrap();
+    report["files"] = json!(bundle::identities(&files));
+    // Core's report without the manifest identity: the target is unreferenced.
+    assert!(bundle::inspect(&root, &serde_json::to_vec(&report).unwrap()).is_err());
+    report["listing_manifest"] = json!({
+        "target": MANIFEST_TARGET,
+        "revision": 3,
+        "sha256": sha(&bytes),
+        "object_count": portcove_listing_carrier::manifest::decode_manifest(&bytes)
+            .unwrap()
+            .aggregate
+            .objects,
+        "withdrawn_count": withdrawn.len(),
+    });
+    let (signed, _) = bundle::inspect(&root, &serde_json::to_vec(&report).unwrap()).unwrap();
+    assert!(signed.contains_key(MANIFEST_TARGET));
+    for (field, value) in [
+        ("sha256", json!("0".repeat(64))),
+        ("revision", json!(4)),
+        ("withdrawn_count", json!(withdrawn.len() + 1)),
+        ("object_count", json!(99)),
+        ("target", json!("policy/official/other.json")),
+    ] {
+        let mut changed = report.clone();
+        changed["listing_manifest"][field] = value;
+        assert!(
+            bundle::inspect(&root, &serde_json::to_vec(&changed).unwrap()).is_err(),
+            "{field}"
         );
     }
 }

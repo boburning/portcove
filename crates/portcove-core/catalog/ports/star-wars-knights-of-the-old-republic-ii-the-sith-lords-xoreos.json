@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "star-wars-knights-of-the-old-republic-ii-the-sith-lords-xoreos",
+    "project_url": "https://github.com/xoreos/xoreos",
+    "name": "Star Wars: Knights of the Old Republic II — The Sith Lords / xoreos (xoreos)",
+    "summary": "A reimplementation of BioWare's Aurora engine (and derivatives). Pre-pre-alpha :P",
+    "issue_number": 7309,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "star-wars-knights-of-the-old-republic-ii-the-sith-lords",
+      "evidence_urls": ["https://github.com/xoreos/xoreos"],
+      "source_editions": [
+        {
+          "id": "star-wars-knights-of-the-old-republic-ii-the-sith-lords-pc",
+          "title": "Star Wars: Knights of the Old Republic II: The Sith Lords (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/xoreos/xoreos/blob/6774724d5c05e09ce0d01e00b8b62f956ddcb74b/src/engines/kotor2/kotor2.cpp"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Star Wars: Knights of the Old Republic II — The Sith Lords"
+  }
+}

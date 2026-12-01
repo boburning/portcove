@@ -1,0 +1,39 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "crash-twinsanity-giopixelgh-windows-and-linux-fork",
+    "project_url": "https://github.com/GioPixelGH/Crash-Twinsanity-Windows",
+    "name": "Crash Twinsanity / GioPixelGH Windows and Linux fork",
+    "summary": "Crash Twinsanity (PS2, PAL) running natively on Windows, played through to the credits: a Windows port of HAB3X's Mac port of Smartkin's C++ decompilation. No game data included: bring your own disc image.",
+    "issue_number": 5444,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "crash-twinsanity",
+      "evidence_urls": ["https://github.com/GioPixelGH/Crash-Twinsanity-Windows"],
+      "source_editions": [
+        {
+          "id": "crash-twinsanity-playstation-2",
+          "title": "Crash Twinsanity (PlayStation 2)",
+          "system": "playstation-2",
+          "evidence_urls": ["https://github.com/GioPixelGH/Crash-Twinsanity-Windows"]
+        }
+      ]
+    },
+    "original_game_title": "Crash Twinsanity",
+    "artwork": {
+      "game_id": 1189,
+      "cover_id": 240423,
+      "image_id": "co55if",
+      "image_sha256": "746563adfe93a7c797bbe21881e04eb1f6cd0f0587d9548a9c398c4c1f2adc7d",
+      "game_slug": "crash-twinsanity",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "formats": ["pcsx2-texture-pack"],
+    "evidence_urls": [
+      "https://github.com/GioPixelGH/Crash-Twinsanity-Windows/blob/7341a89cfe25b558de6b374211aab177f8475356/README.md#L138"
+    ]
+  }
+}

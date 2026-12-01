@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "astralair-whiteeternity-rfvp",
+    "project_url": "https://github.com/xmoezzz/rfvp",
+    "name": "AstralAir no Shiroki Towa (WhiteEternity reference) / rfvp (xmoezzz)",
+    "summary": "A Non-Official Rust cross-platform implementation of the FVP engine & IDE",
+    "issue_number": 7362,
+    "listed_at": "2026-11-28"
+  },
+  "original_game_review": {
+    "disposition": "framework",
+    "reason": "The upstream is a generic implementation of the FVP engine, not one game, so a single original-game identity would misstate its scope.",
+    "evidence_urls": ["https://github.com/xmoezzz/rfvp"]
+  }
+}

@@ -1,11 +1,7 @@
-use std::{
-    io::Write,
-    path::{Component, Path, PathBuf},
-};
+use std::path::{Component, Path, PathBuf};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
 use crate::{
     InstallRecord, Library, PortcoveError, PortcoveService, ReleaseChannel, Result, SourceRecord,
@@ -35,6 +31,9 @@ pub struct LibraryMetadata {
     /// so an older reader refuses the export instead of silently dropping them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub library_memberships: Vec<crate::LibraryMembership>,
+    /// Local mod source choices and hidden communities, from metadata schema 17.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mod_portal_preferences: Vec<crate::LibraryModPortalPreference>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub artwork: Option<crate::ArtworkMetadata>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -128,9 +127,12 @@ impl PortcoveService {
         // Removed originals must not travel; any removal still pending is
         // finished now, or the export stops with the next step.
         crate::artwork_eviction::prepare_transfer(self.library())?;
-        let bytes = serde_json::to_vec_pretty(&self.export_library_metadata()?)?;
+        let metadata = self.export_library_metadata()?;
         let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
-        temporary.write_all(&bytes)?;
+        let written = crate::library_metadata_document::write(temporary.as_file_mut(), &metadata)?;
+        drop(metadata);
+        // Never publish an export the supported importer on this machine would refuse.
+        crate::library_metadata_document::require_admitted(written.size, "library metadata")?;
         temporary.as_file().sync_all()?;
         temporary.persist_noclobber(&destination).map_err(|error| {
             let kind = error.error.kind();
@@ -145,8 +147,8 @@ impl PortcoveService {
         })?;
         Ok(LibraryMetadataFile {
             path: destination,
-            sha256: hex::encode(Sha256::digest(&bytes)),
-            size: bytes.len() as u64,
+            sha256: written.sha256,
+            size: written.size,
         })
     }
 }
@@ -157,6 +159,14 @@ impl Library {
     }
 
     pub(crate) fn metadata_for_root(&self, managed_root: &Path) -> Result<LibraryMetadata> {
+        self.metadata_for_transfer(managed_root, true)
+    }
+
+    pub(crate) fn metadata_for_transfer(
+        &self,
+        managed_root: &Path,
+        include_mod_portal_preferences: bool,
+    ) -> Result<LibraryMetadata> {
         let mut connection = self.connection()?;
         let transaction = connection.transaction()?;
         let source_references = Self::sources_from(&transaction)?;
@@ -191,6 +201,11 @@ impl Library {
         }
         let profiles = crate::profile::export(&transaction)?;
         let library_memberships = Self::library_memberships_from(&transaction)?;
+        let mod_portal_preferences = if include_mod_portal_preferences {
+            crate::mod_portal_preferences::export(&transaction)?
+        } else {
+            Vec::new()
+        };
         let artwork = crate::artwork_store::snapshot(&transaction)?;
         transaction.commit()?;
         let mut metadata = LibraryMetadata {
@@ -219,6 +234,7 @@ impl Library {
             retained_build_references,
             profiles,
             library_memberships,
+            mod_portal_preferences,
             artwork: Some(artwork),
             portability_authority: None,
         };
@@ -422,6 +438,7 @@ pub(crate) fn portable_relative(path: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sha2::{Digest, Sha256};
     use std::fs;
 
     #[test]

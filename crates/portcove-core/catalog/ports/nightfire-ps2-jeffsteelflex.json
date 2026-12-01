@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "nightfire-ps2-jeffsteelflex",
+    "project_url": "https://github.com/Jeffsteelflex/nightfire-port",
+    "name": "007 Nightfire PS2 / Jeffsteelflex native port",
+    "summary": "Native PC port of 007: Nightfire (PS2), rebuilt from the game's own executables. No game data included: bring your own copy.",
+    "issue_number": 5650,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "007-nightfire",
+      "evidence_urls": ["https://github.com/Jeffsteelflex/nightfire-port"],
+      "source_editions": [
+        {
+          "id": "007-nightfire-playstation-2",
+          "title": "007: NightFire (PlayStation 2)",
+          "system": "playstation-2",
+          "evidence_urls": ["https://github.com/Jeffsteelflex/nightfire-port"]
+        }
+      ]
+    },
+    "original_game_title": "007: NightFire",
+    "artwork": {
+      "game_id": 1631,
+      "cover_id": 101585,
+      "image_id": "co26dt",
+      "image_sha256": "cfe89a986853936b0e42d5daff00198dc98e4f9f3883976926d784f5cc0c5154",
+      "game_slug": "james-bond-007-nightfire",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "mega-man-2-the-power-fighters-omegakatana92",
+    "project_url": "https://github.com/omegakatana92/Mega-Man-The-Power-Fighters-Recomp",
+    "name": "Mega Man 2: The Power Fighters / omegakatana92",
+    "summary": "Native Windows/Linux recomp port of Mega Man 2: The Power Fighters (CPS-2), made with cps2recomp. You supply your own megaman2 ROM set.",
+    "issue_number": 6578,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "mega-man-2-the-power-fighters",
+      "evidence_urls": [
+        "https://github.com/omegakatana92/Mega-Man-The-Power-Fighters-Recomp",
+        "https://github.com/omegakatana92/Mega-Man-The-Power-Fighters-Recomp/blob/e4cc07793ae5f860270399dec19cb7a7074135ef/README.md#L6-L10"
+      ],
+      "source_editions": [
+        {
+          "id": "mega-man-2-the-power-fighters-arcade-usa",
+          "title": "Mega Man 2: The Power Fighters (arcade, USA MAME megaman2 set)",
+          "system": "arcade",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Mega-Man-The-Power-Fighters-Recomp/blob/e4cc07793ae5f860270399dec19cb7a7074135ef/README.md#L6-L10"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Mega Man 2: The Power Fighters",
+    "artwork": {
+      "game_id": 1725,
+      "cover_id": 306140,
+      "image_id": "co6k7w",
+      "image_sha256": "d4ec79122686b35fa8226f9f741b561bdaa046524150889a78445c3a2a586591",
+      "game_slug": "mega-man-2-the-power-fighters",
+      "match_kind": "underlying-game"
+    }
+  }
+}

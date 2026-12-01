@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "the-catacomb-ii-catacombsdl",
+    "project_url": "https://github.com/Blzut3/CatacombSDL",
+    "name": "The Catacomb II / CatacombSDL",
+    "summary": "SDL 2 source port for Catacomb II.",
+    "issue_number": 5687,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "the-catacomb-ii",
+      "evidence_urls": ["https://github.com/Blzut3/CatacombSDL"],
+      "source_editions": [
+        {
+          "system": "dos",
+          "evidence_urls": [
+            "https://github.com/Blzut3/CatacombSDL/blob/473d13629a2350e2498dd4a158e5bd0b36184160/README.md"
+          ],
+          "id": "the-catacomb-ii-pc-dos",
+          "title": "The Catacomb (Catacomb II, PC DOS)"
+        }
+      ]
+    },
+    "original_game_title": "The Catacomb II"
+  }
+}

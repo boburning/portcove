@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "ninja-gaiden-ii-izunarecomp",
+    "project_url": "https://github.com/YaibaKamikaze/IzunaRecomp",
+    "name": "Ninja Gaiden II / IzunaRecomp",
+    "summary": "Static recompilation of Ninja Gaiden II.",
+    "issue_number": 6558,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "ninja-gaiden-ii",
+      "evidence_urls": ["https://github.com/YaibaKamikaze/IzunaRecomp"],
+      "source_editions": [
+        {
+          "id": "ninja-gaiden-ii-xbox-360-544307d5",
+          "title": "Ninja Gaiden II (Xbox 360, Title ID 544307D5)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/YaibaKamikaze/IzunaRecomp/blob/2c7d021b49f3d427336e895d37aebea9d52aff7b/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Ninja Gaiden II",
+    "artwork": {
+      "game_id": 6782,
+      "cover_id": 130660,
+      "image_id": "co2stg",
+      "image_sha256": "a0bc1cada14ee0c8c64b5c8e3744230300cd659cd6c21950c6af6a6e990814ee",
+      "game_slug": "ninja-gaiden-ii",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "omegakatana92-samurai-shodown-recomp",
+    "project_url": "https://github.com/omegakatana92/Samurai-Shodown-Recomp",
+    "name": "Samurai Shodown (Neo Geo, original) / Samurai-Shodown-Recomp (omegakatana92)",
+    "summary": "Native recompilation of Samurai Shodown (Neo Geo MVS/AES) built with NeoGeoRecomp. The 68000 program runs as generated C, not an emulator wrapper. Includes Windows x64 and Steam Deck AppImage builds, real MVS BIOS boot, SDL2 video/audio/gamepad support, 100% measured native coverage, and verification with 0 CPU mismatches. ROMs/BIOS not included.",
+    "issue_number": 4005,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "samurai-shodown",
+      "evidence_urls": ["https://github.com/omegakatana92/Samurai-Shodown-Recomp"],
+      "source_editions": [
+        {
+          "id": "samurai-shodown-neo-geo-mvs-samsho",
+          "title": "Samurai Shodown (Neo Geo MVS, set samsho)",
+          "system": "neo-geo-mvs",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Samurai-Shodown-Recomp/blob/c745e97211a81eefdfb436a1cabd8570d3eae90d/README.md",
+            "https://github.com/mamedev/mame/blob/ca48656c92325c821b85984952e96241d60c7aef/src/mame/neogeo/neogeo.cpp#L4753-L4771"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Samurai Shodown"
+  }
+}

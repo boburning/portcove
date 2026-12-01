@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "quake-iii-arena-quake3e",
+    "project_url": "https://github.com/ec-/Quake3e",
+    "name": "Quake III Arena / Quake3e",
+    "summary": "Improved Quake III Arena engine",
+    "issue_number": 5679,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "quake-iii-arena",
+      "evidence_urls": ["https://github.com/ec-/Quake3e"],
+      "source_editions": []
+    },
+    "original_game_title": "Quake III Arena",
+    "artwork": {
+      "game_id": 355,
+      "cover_id": 91135,
+      "image_id": "co1ybj",
+      "image_sha256": "f094b2e1ec1f592270f0b301127ad750f19f843c61bf9d5c36e16133343304f5",
+      "game_slug": "quake-iii-arena",
+      "match_kind": "underlying-game"
+    }
+  },
+  "mod_ecosystem_v1": {
+    "families": ["quake-iii-arena"],
+    "evidence_urls": [
+      "https://github.com/ec-/Quake3e/blob/9fa8b4271ec2aa0748844550020e39e5f07a6790/README.md#L5"
+    ]
+  }
+}

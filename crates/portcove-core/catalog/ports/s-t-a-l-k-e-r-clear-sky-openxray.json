@@ -76,9 +76,19 @@
       "evidence_urls": [
         "https://github.com/OpenXRay/xray-16/wiki/How-to-install-and-play",
         "https://github.com/OpenXRay/xray-16",
-        "https://github.com/OpenXRay/xray-16/wiki/%5BEN%5D-How-to-build-and-setup-on-Linux-and-MacOS"
+        "https://github.com/OpenXRay/xray-16/wiki/%5BEN%5D-How-to-build-and-setup-on-Linux-and-MacOS",
+        "https://github.com/OpenXRay/xray-16/blob/e973013044fd9afcfa4eb214a811988d14b71a0d/README.md#L20-L24"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "s-t-a-l-k-e-r-clear-sky-pc-1-5-10",
+          "title": "S.T.A.L.K.E.R.: Clear Sky (PC 1.5.10)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/OpenXRay/xray-16/blob/e973013044fd9afcfa4eb214a811988d14b71a0d/README.md#L20-L24"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

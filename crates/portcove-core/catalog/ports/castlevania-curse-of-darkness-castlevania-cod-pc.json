@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "castlevania-curse-of-darkness-castlevania-cod-pc",
+    "project_url": "https://github.com/Pazzi7054/CastlevaniaCOD-PC",
+    "name": "Castlevania: Curse of Darkness / Castlevania: Curse of Darkness - XBE Recomp (Pazzi7054)",
+    "summary": "Castlevania: Curse of Darkness XBE recomp project",
+    "issue_number": 7233,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "castlevania-curse-of-darkness",
+      "evidence_urls": ["https://github.com/Pazzi7054/CastlevaniaCOD-PC"],
+      "source_editions": [
+        {
+          "id": "castlevania-curse-of-darkness-xbox",
+          "title": "Castlevania: Curse of Darkness (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/Pazzi7054/CastlevaniaCOD-PC"]
+        }
+      ]
+    },
+    "original_game_title": "Castlevania: Curse of Darkness",
+    "artwork": {
+      "game_id": 1137,
+      "cover_id": 78820,
+      "image_id": "co1otg",
+      "image_sha256": "04f23e02ba2a436b358660cd8af60e8c4cb5a4fcb2a272425e90f8764e71ad26",
+      "game_slug": "castlevania-curse-of-darkness",
+      "match_kind": "underlying-game"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "alexbeav-resident-evil-directors-cut-recomp",
+    "project_url": "https://github.com/alexbeavs-ps1-ports/resident-evil-directors-cut-recomp",
+    "name": "Resident Evil: Director's Cut / Alexbeavs PSXRecomp",
+    "summary": "Static recompilation of Resident Evil: Director's Cut (PlayStation). Owned-input kit: you supply your own disc and BIOS.",
+    "issue_number": 6648,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "resident-evil-directors-cut",
+      "evidence_urls": [
+        "https://github.com/alexbeavs-ps1-ports/resident-evil-directors-cut-recomp"
+      ],
+      "source_editions": [
+        {
+          "id": "resident-evil-directors-cut-playstation",
+          "title": "Resident Evil: Director's Cut (PlayStation)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/alexbeavs-ps1-ports/resident-evil-directors-cut-recomp"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Resident Evil: Director's Cut",
+    "artwork": {
+      "game_id": 23377,
+      "cover_id": 134914,
+      "image_id": "co2w3m",
+      "image_sha256": "6cac70a4c3f894d037e9a510f27ac4d63c0a49ba7e3ffef47b6723b6b681edbe",
+      "game_slug": "resident-evil-directors-cut",
+      "match_kind": "underlying-game"
+    }
+  }
+}

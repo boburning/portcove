@@ -1,0 +1,35 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "papand7-battlefield-bad-company-x360-recomp-windows",
+    "project_url": "https://github.com/papand7/Battlefield-Recompilation-Project",
+    "name": "Battlefield: Bad Company / papand7 multi-game Xbox 360 recompiler",
+    "summary": "Installer that builds a native PC version of Battlefield: Bad Company from your own copy of the game.",
+    "issue_number": 5181,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "battlefield-bad-company",
+      "evidence_urls": ["https://github.com/papand7/Battlefield-Recompilation-Project"],
+      "source_editions": [
+        {
+          "id": "battlefield-bad-company-xbox-360-usa-disc",
+          "title": "Battlefield: Bad Company (Xbox 360, USA standard disc)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/papand7/Battlefield-Recompilation-Project/blob/ef3748fcacf211b88e9a8f63d35028b2e0607655/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Battlefield: Bad Company",
+    "artwork": {
+      "game_id": 473,
+      "cover_id": 89834,
+      "image_id": "co1xbe",
+      "image_sha256": "9e5631a6ac41f8b775b8602d7f369eba50f8da40422ffa0aab195069ef04287a",
+      "game_slug": "battlefield-bad-company",
+      "match_kind": "underlying-game"
+    }
+  }
+}

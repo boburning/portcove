@@ -1,4 +1,7 @@
-import { ExternalModPortals, useExternalModPortals } from "./ExternalModPortals";
+import { ExternalModPortals, useBrowseOnlyModView } from "./ExternalModPortals";
+import { UpstreamModSupportNote } from "../features/browsing/UpstreamModSupport";
+import { currentUpstreamModSupport } from "../features/browsing/upstream-mod-support";
+import { ReadOnlyModProviderBrowser, reviewedProviderChoices } from "./ModProviderBrowser";
 import type { useFavorites } from "../features/favorites/use-favorites";
 import { releaseKey } from "../features/browsing/download-identity";
 import { upstreamUpdatesDestination } from "../features/browsing/upstream-links";
@@ -9,6 +12,12 @@ import {
   FavoritePreferenceFailure,
 } from "../features/organization/OrganizationControls";
 import { ListingMaintenanceFacts } from "../features/browsing/ListingMaintenanceFacts";
+import {
+  DownloadHoldDetails,
+  downloadHoldCopy,
+  downloadHoldRoute,
+  downloadHoldStatus,
+} from "../features/browsing/DownloadHoldNotice";
 import type { CatalogEntry } from "../features/browsing/catalog-entry";
 import {
   listingActionAssessment,
@@ -16,7 +25,7 @@ import {
 } from "../features/browsing/catalog-entry";
 import { initialDetailSection, type DetailOpening } from "../features/game-details/detail-sections";
 import type { Perform } from "../features/operations/use-operation-state";
-import type { PortStatus } from "../types";
+import type { PortListing, PortStatus } from "../types";
 import { continueActionPresentation, platformLabel } from "../view-model";
 import { ArtworkControls } from "./Artwork";
 import { GameHeroFramingPreview } from "./GameHero";
@@ -132,6 +141,43 @@ function renderListingRequirements(
   );
 }
 
+function listingModsSection(
+  portId: string,
+  generation: number,
+  scope: string,
+  view: ReturnType<typeof useBrowseOnlyModView>,
+  active: boolean,
+  upstreamSupport?: NonNullable<PortListing["upstream_mod_support"]>,
+) {
+  const sources = reviewedProviderChoices(view);
+  if (
+    !upstreamSupport &&
+    !view?.mod_portal_preferences &&
+    !view?.external_mod_portals?.length &&
+    !sources.length
+  ) {
+    return undefined;
+  }
+  return (
+    <>
+      {/* Core admits this explanation only for a listing without mod websites. */}
+      {upstreamSupport && !view?.external_mod_portals?.length && !sources.length && (
+        <UpstreamModSupportNote support={upstreamSupport} />
+      )}
+      <ExternalModPortals view={view} port={portId} generation={generation} />
+      {sources.length > 0 && (
+        <ReadOnlyModProviderBrowser
+          key={scope}
+          portId={portId}
+          generation={generation}
+          sources={sources}
+          active={active}
+        />
+      )}
+    </>
+  );
+}
+
 export function ListingDetailPanel({
   entry,
   libraryRoot,
@@ -167,7 +213,14 @@ export function ListingDetailPanel({
 }) {
   const { t } = useAppTranslation("installation");
   const listing = entry.listing;
-  const modPortals = useExternalModPortals(entry.id, generation);
+  const modScope = JSON.stringify([entry.id, generation, entry.definition?.mod_provider_bindings]);
+  const modView = useBrowseOnlyModView(
+    entry.id,
+    generation,
+    modScope,
+    listing?.mod_portals,
+    entry.definition?.mod_sources,
+  );
   const platforms = listing?.platforms ?? (entry.definition ? [] : entry.platforms);
   const updates = listing && upstreamUpdatesDestination(listing.project_url, listing.release_url);
   const registered = status?.external_runtime;
@@ -182,11 +235,22 @@ export function ListingDetailPanel({
   const readinessUnknown =
     registered && !launch.allowed && typeof status?.readiness?.launchable !== "boolean";
   const needsFiles = !registered || !launch.allowed;
+  // Core's hold applies only to a fresh download; registration and pending
+  // setup keep their own routes and copy.
+  const hold = !registered && !entry.pendingSetup ? entry.listingStatus?.download_hold : undefined;
+  const holdRoute = downloadHoldRoute(entry);
+  const existingInstallation = holdRoute === "existing";
+  const holdCopy = hold && downloadHoldCopy(t, hold, holdRoute);
+  const holdStatus = hold && downloadHoldStatus(t, hold);
   const setupActionLabel = registered
     ? "Review launch details"
     : entry.pendingSetup
       ? "Continue setup"
-      : "Set up game";
+      : holdStatus
+        ? existingInstallation
+          ? t("selfService.useExisting")
+          : t("downloadHold.openGameFiles")
+        : "Set up game";
 
   const links = listing && (
     <div className="flex flex-wrap gap-4 text-sm">
@@ -298,9 +362,11 @@ export function ListingDetailPanel({
                     : "Launch needs attention"
                 : entry.pendingSetup
                   ? "Downloaded · finish setup"
-                  : listing
-                    ? listingAvailabilityLabel(listing)
-                    : "Setup needed"}
+                  : holdStatus
+                    ? holdStatus
+                    : listing
+                      ? listingAvailabilityLabel(listing)
+                      : "Setup needed"}
             </span>
           }
           installation={
@@ -316,7 +382,11 @@ export function ListingDetailPanel({
                 data-focusable
                 variant="primary"
                 size="lg"
-                onClick={() => reveal("files", "detail-self-service-setup")}
+                onClick={() =>
+                  holdStatus && existingInstallation
+                    ? reveal("files", "detail-self-service-setup", "[data-self-service-continue]")
+                    : reveal("files", "detail-self-service-setup")
+                }
               >
                 {setupActionLabel}
                 <Icon glyph={ArrowRight} />
@@ -325,33 +395,41 @@ export function ListingDetailPanel({
           }
           attention={
             needsFiles
-              ? (reveal) => (
-                  <p>
-                    {registered
-                      ? launch.reason
-                      : entry.pendingSetup
-                        ? "Confirm the game or launcher in Game files to finish setup."
-                        : "Review available downloads and setup instructions."}{" "}
-                    <Button variant="link" onClick={() => reveal("files")}>
-                      Open Game files
-                    </Button>
-                  </p>
-                )
+              ? (reveal) =>
+                  holdCopy && hold ? (
+                    <div className="grid gap-2" data-download-hold={hold.extent}>
+                      <p>
+                        <strong>{holdCopy.lead}</strong> {holdCopy.reason} {holdCopy.next}{" "}
+                        <Button variant="link" onClick={() => reveal("files")}>
+                          {t("downloadHold.openGameFiles")}
+                        </Button>
+                      </p>
+                      <DownloadHoldDetails hold={hold} />
+                    </div>
+                  ) : (
+                    <p>
+                      {registered
+                        ? launch.reason
+                        : entry.pendingSetup
+                          ? "Confirm the game or launcher in Game files to finish setup."
+                          : "Review available downloads and setup instructions."}{" "}
+                      <Button variant="link" onClick={() => reveal("files")}>
+                        Open Game files
+                      </Button>
+                    </p>
+                  )
               : undefined
           }
         >
-          {(reveal) => ({
-            ...(modPortals.length
-              ? {
-                  mods: (
-                    <ExternalModPortals
-                      portals={modPortals}
-                      port={entry.id}
-                      generation={generation}
-                    />
-                  ),
-                }
-              : {}),
+          {(reveal, selectedSection) => ({
+            mods: listingModsSection(
+              entry.id,
+              generation,
+              modScope,
+              modView,
+              selectedSection === "mods",
+              currentUpstreamModSupport(listing),
+            ),
             overview: (
               <>
                 <section className="detail-about" aria-label="About this port">

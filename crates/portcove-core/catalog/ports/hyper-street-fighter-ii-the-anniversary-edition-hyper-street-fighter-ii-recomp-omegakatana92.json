@@ -1,0 +1,40 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "hyper-street-fighter-ii-the-anniversary-edition-hyper-street-fighter-ii-recomp-omegakatana92",
+    "project_url": "https://github.com/omegakatana92/Hyper-Street-Fighter-II-Recomp-",
+    "name": "Hyper Street Fighter II: The Anniversary Edition / omegakatana92",
+    "summary": "A native PC port of Hyper Street Fighter II: The Anniversary Edition (Capcom, 2004), built with the cps2recomp toolkit.",
+    "issue_number": 5956,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "hyper-street-fighter-ii-the-anniversary-edition",
+      "evidence_urls": [
+        "https://github.com/omegakatana92/Hyper-Street-Fighter-II-Recomp-",
+        "https://github.com/omegakatana92/Hyper-Street-Fighter-II-Recomp-/blob/c5536c61768b499f4e6def0b668849a3fd81345d/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "hyper-street-fighter-ii-the-anniversary-edition-cps2-hsf2",
+          "title": "Hyper Street Fighter II (CPS-2, USA 040202, hsf2)",
+          "system": "capcom-cps-2",
+          "evidence_urls": [
+            "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/README.md#L33",
+            "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/hsf2/README.md",
+            "https://github.com/omegakatana92/Hyper-Street-Fighter-II-Recomp-/blob/c5536c61768b499f4e6def0b668849a3fd81345d/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Hyper Street Fighter II: The Anniversary Edition",
+    "artwork": {
+      "game_id": 45198,
+      "cover_id": 297714,
+      "image_id": "co6dpu",
+      "image_sha256": "efb83c93c6d08e3e2dba4cfcbc7971143ff23cdf81501c99352d37341d4b3f4f",
+      "game_slug": "hyper-street-fighter-ii-the-anniversary-edition",
+      "match_kind": "underlying-game"
+    }
+  }
+}

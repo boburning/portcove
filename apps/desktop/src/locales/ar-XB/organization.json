@@ -33,10 +33,16 @@
     "on": "إشعارات التحديث مفعّلة"
   },
   "edit": {
+    "cancel": "إلغاء",
+    "collection": "تحرير المجموعة",
+    "collectionChanged": "تغيّرت اختيارات مكتبتك. أغلق محرر المجموعة وافتحه مجددًا قبل حفظ اسم جديد.",
+    "collectionMissing": "لم تعد هذه المجموعة متاحة. أغلق المحرر للعودة إلى المكتبة.",
     "create": "إنشاء مجموعة",
+    "nameInvalid": "استخدم اسمًا أقصر من دون محارف تحكم.",
     "nameLabel": "اسم المجموعة",
     "note": "تنظّم المجموعات الإدخالات. إزالة مجموعة تُبقي كل لعبة وملف.",
     "remove": "إزالة المجموعة",
+    "saveName": "حفظ الاسم",
     "summary": "تعديل المجموعات"
   },
   "failure": {
@@ -46,8 +52,12 @@
     "write": "تعذر على Portcove تأكيد التغييرات. تُعرض آخر اختياراتك المؤكدة."
   },
   "favorite": {
+    "count_zero": "لا توجد ألعاب",
     "count_one": "{{count, number}} لعبة",
-    "count_other": "{{count, number}} ألعاب",
+    "count_two": "لعبتان",
+    "count_few": "{{count, number}} ألعاب",
+    "count_many": "{{count, number}} لعبةً",
+    "count_other": "{{count, number}} لعبة",
     "countUnavailable": "غير متاح",
     "favorite": "مفضلة",
     "label": "إضافة {{game}} إلى المفضلة",

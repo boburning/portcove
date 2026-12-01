@@ -24,19 +24,13 @@ required to merge.
   rejected-registration and late-disposal scenarios exercise the WebView lifetime.
   [Published API 2.12.4](https://www.npmjs.com/package/@tauri-apps/api/v/2.12.4),
   [published API 2.12.5](https://www.npmjs.com/package/@tauri-apps/api/v/2.12.5)
-- **Localization lint.** The patch applies to `i18next-cli@>=1.82.4 <2` and
-  makes both primary-translation loaders try the configured string
-  `extract.defaultNS` before their existing namespace fallbacks. Unset and false
-  defaults use the original fallbacks. The workspace pins 1.88.0. Published
-  1.88.0 still tries only `translation`, `common` and `default` in its linter
-  (checked in `src/linter.ts`), and published 1.87.0 still misses Portcove's
-  `settings.json` and accepts a missing nested interpolation argument. The patched CLI rejects that fixture and accepts the
-  provided argument. A changed patch context or out-of-range version fails
-  installation. Remove the patch when the selected upstream CLI handles the
-  configured namespace and passes the existing nested missing/provided controls and
-  placeholder checks in `check-i18n-negative-fixture.mts`.
-  [Published CLI 1.88.0](https://www.npmjs.com/package/i18next-cli/v/1.88.0),
-  [published CLI 1.87.0](https://www.npmjs.com/package/i18next-cli/v/1.87.0)
+- **Localization lint.** i18next-cli 1.95.3 uses upstream namespace-aware
+  interpolation lint instead of the former local default-namespace patch.
+  Keep the missing and provided nested interpolation controls and the
+  translated-placeholder checks in `check-i18n-negative-fixture.mts`.
+  The same check verifies that the CLI and its glob dependency use the same
+  bounded minimatch implementation.
+  [Upstream namespace fix](https://github.com/i18next/i18next-cli/blob/v1.95.3/CHANGELOG.md#1913)
 - **Signing transport.** The `@sigstore/sign@5.1.0` patch routes signing
   requests through the explicitly scoped Portcove transport. Published 5.1.0
   owns its HTTP client and retry loop. The existing signing tests exercise scope
@@ -388,7 +382,9 @@ to have succeeded, from the GitHub Actions app, in a completed
 `pull_request_target` run of `.github/workflows/closing-inventory.yml` whose
 `pull_requests` lists exactly this pull request
 (`GET /repos/{owner}/{repo}/actions/runs?check_suite_id={suite}&per_page=1`);
-fork pull requests list none and refuse;
+fork pull requests list none and refuse. After a merge GitHub empties that
+list, so the merge readback accepts an empty list only for the exact suite
+verified immediately before the merge;
 see the [closure contract](CONTRIBUTION-CONVENTIONS.md#review-and-merge). Issue bodies and REST issue reads cannot
 establish live Project fields. An unavailable or partial inventory remains
 unknown, with the exact missing observation recorded; do not silently
@@ -1132,7 +1128,10 @@ historical timing hints from `.config/rust-test-timing-hints.json`; hints affect
 scheduling only. Refresh them by dispatching the `Refresh Rust timing hints` workflow with a recent
 hosted CI run ID: it downloads that run's `runtime-diagnostics-windows-*` artifacts and
 uploads the regenerated file as the `rust-test-timing-hints` artifact (read-only; commit
-it through the ordinary pull request route). The same generator runs locally with
+it through the ordinary pull request route). The generator covers only the test
+binaries the source run executed, and impact selection often runs a subset. Use a
+run whose Windows partitions executed every workspace test binary, or keep the
+committed entries for each binary the run skipped and name both sources. The same generator runs locally with
 `node scripts/rust-timing-hints.mts generate <junit.xml>...`; `summary --timeout SECONDS`
 lists tests near a timeout, and CI prints that list for each Windows partition. The independently discovered current inventory owns coverage,
 including new tests without a timing hint. Each selected test belongs to exactly
@@ -1405,6 +1404,12 @@ The maintained report
 publisher now uses SDK metadata operations and awaited replay/readback. Its trusted
 main checkout installs frozen dependencies before the credentialed steps. Existing
 artifact-byte downloads remain staged acquisition work under the same owner.
+GitHub's run artifact list lags a just-finished upload, so the publish step re-reads
+its own uploaded state for up to six waits (60 seconds) while the list or archive
+lookup is 404, the list omits the artifact or it reports a total that differs from
+its items. It publishes only after
+the read-back bytes equal the candidate. Exhaustion names the collection and both
+numbers; the unchanged pointer lets the next publication replay the same receipts.
 
 Eligible reads have at most three total attempts; writes run once and require
 authoritative reconciliation after ambiguity. Reusing a logical request policy
@@ -1774,6 +1779,30 @@ without local receipts. Use `just audit --plan` for explicit audit selection;
 still require exact trusted authority/controller revisions; changed authority
 cannot qualify itself. See [fixed hosted validation](#fixed-reviewed-hosted-validation)
 only when that transport is needed.
+
+### Choose where to run validation
+
+Start with `just local-check --plan` from the current worktree. It prints the
+selected checks and execution routes without running them. Use a focused
+`just test-node`, `just test-ui` or `just test-rust` command when it answers the
+current question. Guarded heavy local stages wait for capacity. While they wait,
+other worktrees can keep editing or run lightweight checks. Use
+`just resource-status --json` to inspect the queue.
+
+For a cold build, a full suite or a platform check, prefer the existing PR CI
+on the intended pushed commit. Use the Qualification workflow when the
+[review and merge procedure](CONTRIBUTION-CONVENTIONS.md#review-and-merge)
+calls for it. Keep the commit and run link with the result. Uncommitted changes
+can use local feedback. If hosted CI is unavailable, keep using focused local
+checks and leave required hosted checks pending.
+
+Use `just desktop-verify` when the acceptance requires this machine, its
+hardware or its desktop session. A cloud result establishes what ran there.
+Local capacity, scratch placement and desktop exclusivity follow
+[shared local resources](#shared-local-resources). Configure drive placement
+in the [machine scratch profile](DEVELOPMENT-STORAGE.md#machine-scratch-profiles)
+when needed. These repository commands work independently of agent hooks.
+Avoid direct heavy commands that bypass admission.
 
 ### Warm single-session workflow
 
@@ -2258,6 +2287,32 @@ that private virtual display; WSLg, physical display/controller and other Linux
 routes remain separate. Missing or unsupported prerequisites are reported; no
 provisioning or fallback qualification is implied.
 
+The standalone Linux `native-library-recovery-bundle` uses a fresh real
+GNOME Keyring in the same private D-Bus session as the harness and application.
+The wrapper records the unlocked default collection before running the
+library-recovery flow. It keeps the store and its generated password private
+and uses the pinned harness Node executable with Bash, GNOME Keyring and
+gdbus. The public hosted `linux-library-recovery` operation uses Ubuntu 24.04
+with WebKitGTK 2.52.6 or later. It uses the same disposable interpreter profile,
+namespace preflight and quiescent withdrawal as the Linux package-boundary
+operation. It retains those receipts, keyring readiness, recovery observations,
+process exits and images. The keyring files stay in the private session.
+
+For a published Windows package, dispatch **Native design compatibility** with
+`runner=windows-2022` and an exact immutable Preview `recovery_preview_tag`.
+Select `operation=windows-installed-library-recovery` for the restore and
+activation journey or `operation=windows-installed-library-organization` for
+Favorite and collection persistence with the owned Jak fixture. The disposable
+hosted runner refuses an existing Portcove registration. It verifies the release attestation
+against the annotated tag, installer, CLI and checksum manifest before the
+normal per-user NSIS install. The selected scenario runs while that registration
+is present. The runner verifies the installed executable and registration
+again after the scenario restarts the app. It retains the package and
+registration identities, native reports and
+screenshots in bounded job logs. Decode the retained evidence with
+`node scripts/native-backup-evidence.mts recover LOG OUTPUT`. The disposable
+runner owns the installation lifecycle.
+
 An ordinary Linux appearance restart retains its captured driver until the
 existing stop action and that exact child's exit have completed. A failed join
 keeps the reference for owned cleanup and refuses the replacement launch. The
@@ -2355,8 +2410,10 @@ claim, and a ready fixture alone does not satisfy the strict media refusal.
 ## Native desktop smoke tests
 
 Run `just desktop-verify --scenario native-library-recovery-bundle --require-clean`
-on Windows to check verified bundle creation, inspection, restore and explicit
-activation in isolated libraries. The scenario also checks source changes after
+on Windows or Linux x86-64 to check verified bundle creation, inspection, restore
+and explicit activation in isolated libraries. On Linux, use a graphical session
+with the production credential store available and the owned GTK folder-picker
+prerequisites. The scenario also checks source changes after
 creation review, overlapping destinations, and a tampered copy. It records the
 verified receipt, saves, installation and backup identities, and the selected
 library across restart.
@@ -2514,10 +2571,12 @@ product groups. Run it as explicit acceptance from an interactive,
 non-elevated (medium-integrity) Windows desktop session. Hosted runners present
 a high-integrity token. Core refuses settings editing there by design, so a
 hosted run can only reproduce that refusal (run 44933173974). The owned install
-fixture declares one inert settings file. Desktop reviews two edits, saves them
-through native IPC and reads both copies back. An outside edit then makes a
-second review stale. Core refuses it before starting. Desktop shows Core's
-explanation, and both outside copies stay byte-identical. The executable is
+fixture declares two inert settings files. Desktop drafts edits to both files,
+retains them through navigation, then saves only the reviewed audio file through
+native IPC. An outside edit makes the next audio review stale. Core refuses it,
+and both outside copies stay byte-identical. Desktop saves the display file
+independently while retaining the held audio draft. The receipt records verified
+file bytes after comparing canonical and runtime copies. The executable is
 inert and no game starts.
 
 `just desktop-verify --scenario native-large-discovery-setup-review --require-clean`
@@ -3717,8 +3776,12 @@ The Windows normal-package case also reads the actual workspace catalog and
 catalog status, checks the reviewed original-game relationships, and retains
 `normal-package-game-first-catalog.json`. That artifact binds the loaded catalog
 digest, definition/listing provenance, independent relationship fixture, package
-and executable to the executing source revision. The fixture and oracle have
-immutable input custody. Existing packages use their own matching source and
+and executable to the executing source revision. It records the exact generated
+source document digests, checks the complete loaded population and original-game
+identities against those source documents, and checks the historical audit
+relationships among the independently reviewed entries. The isolated test profile
+turns off automatic catalog refresh so this verifies the embedded cohort. The
+source documents, fixture and oracle have immutable input custody. Existing packages use their own matching source and
 fixture; the verifier refuses a different candidate revision. A relationship
 failure fails the scenario and retains the readback. This read-only observation
 grants no source compatibility, installation permission or gameplay acceptance.

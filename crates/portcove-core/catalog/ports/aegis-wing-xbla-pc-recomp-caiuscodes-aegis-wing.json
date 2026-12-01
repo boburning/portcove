@@ -51,7 +51,34 @@
           ]
         }
       ]
-    }
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-2934-fbd98d2fb5dc906a10b1a020a39912d178a840542d12f2aa5d2988f6696010c4",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "aegis-wing",
+          "source_edition_id": "aegis-wing-xbox-360"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/racbywzahyo7kmgp5ydx.png",
+        "sha256": "98ead371ab34c00b83fb2f3f65cae8c4cff3456181762d4ce90c60cf729ac005",
+        "width": 1279,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/aegis-wing",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 2601,
+          "record_id": 2934,
+          "kind": "screenshot",
+          "image_id": "racbywzahyo7kmgp5ydx",
+          "game_slug": "aegis-wing"
+        }
+      }
+    ]
   },
   "upstream_lineage": {
     "format_version": 1,

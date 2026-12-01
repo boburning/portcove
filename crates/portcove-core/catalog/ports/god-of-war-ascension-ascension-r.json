@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "god-of-war-ascension-ascension-r",
+    "project_url": "https://github.com/rigaz29/Ascension-R",
+    "name": "God of War: Ascension / Ascension-R",
+    "summary": "God of War: Ascension PC port: an unofficial, native Windows port of the PS3 game by static recompilation, no emulator. No game files included: you build it from your own copy.",
+    "issue_number": 6686,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "god-of-war-ascension",
+      "evidence_urls": ["https://github.com/rigaz29/Ascension-R"],
+      "source_editions": [
+        {
+          "id": "god-of-war-ascension-playstation-3",
+          "title": "God of War: Ascension (PlayStation 3)",
+          "system": "playstation-3",
+          "evidence_urls": ["https://github.com/rigaz29/Ascension-R"]
+        }
+      ]
+    },
+    "original_game_title": "God of War: Ascension",
+    "artwork": {
+      "game_id": 1291,
+      "cover_id": 157478,
+      "image_id": "co3die",
+      "image_sha256": "34f5ea12174c809172ade265bf4ad1181002180eea97e8067604207be04e6548",
+      "game_slug": "god-of-war-ascension",
+      "match_kind": "underlying-game"
+    }
+  }
+}

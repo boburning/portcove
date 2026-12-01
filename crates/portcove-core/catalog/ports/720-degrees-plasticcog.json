@@ -1,0 +1,78 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "720-degrees-plasticcog",
+    "project_url": "https://github.com/PlasticCog/720_Degrees-PC_Port",
+    "name": "720 Degrees / PlasticCog",
+    "summary": "Rebuilt 720 Degrees engine.",
+    "issue_number": 5897,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "720-degrees",
+      "evidence_urls": ["https://github.com/PlasticCog/720_Degrees-PC_Port"],
+      "source_editions": [
+        {
+          "evidence_urls": [
+            "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L3-L12",
+            "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L14-L22"
+          ],
+          "system": "arcade",
+          "title": "720 Degrees (arcade, revision 4)",
+          "id": "720-degrees-arcade-revision-4"
+        }
+      ]
+    },
+    "original_game_title": "720 Degrees",
+    "artwork": {
+      "game_id": 8580,
+      "cover_id": 137244,
+      "image_id": "co2xwc",
+      "image_sha256": "addac1467d1e8ea6265520e5013ba46260838757b418ae4d6f27427b97b79ef8",
+      "game_slug": "720-degrees",
+      "match_kind": "underlying-game"
+    },
+    "manual_setup": {
+      "steps": [
+        {
+          "title": "Prepare the upstream release",
+          "instruction": "Follow the upstream Quick Start to prepare a release for your platform."
+        },
+        {
+          "title": "Add your arcade ROM files",
+          "instruction": "Put your own revision 4 ROM files or the 720.zip archive in the Game folder. If the program asks for ROM files when it starts, select the archive or loose files there."
+        }
+      ],
+      "warnings": ["You and upstream own updates, saves and settings. Keep your own backups."],
+      "help_url": "https://github.com/PlasticCog/720_Degrees-PC_Port/blob/01f908159ffb8e232e0818e7dc56ca78bd5dac36/README.md#L14-L22"
+    },
+    "media": [
+      {
+        "id": "igdb-screenshot-original-336875-ac3a3040d140573ad947c64b45f097af2079992afa14e36dbd162859ee0df511",
+        "role": "screenshot",
+        "subject": {
+          "kind": "original",
+          "game_id": "720-degrees",
+          "source_edition_id": "720-degrees-arcade-revision-4"
+        },
+        "caption": "Original game screenshot",
+        "url": "https://images.igdb.com/igdb/image/upload/t_720p/sc77xn.png",
+        "sha256": "b9eb6add9f50f09ca24a4c0e3b607f20cac87690da5c1f55f1ab0f1b6fab5766",
+        "width": 768,
+        "height": 720,
+        "attribution": "Game artwork via IGDB; copyright remains with its rights holders.",
+        "source_url": "https://www.igdb.com/games/720-degrees",
+        "license": "LicenseRef-IGDB-Terms",
+        "rights_url": "https://www.twitch.tv/p/en/legal/developer-agreement/",
+        "igdb": {
+          "game_id": 8580,
+          "record_id": 336875,
+          "kind": "screenshot",
+          "image_id": "sc77xn",
+          "game_slug": "720-degrees",
+          "alpha_channel": false
+        }
+      }
+    ]
+  }
+}

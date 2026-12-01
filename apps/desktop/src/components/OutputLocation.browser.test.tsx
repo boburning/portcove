@@ -881,7 +881,7 @@ describe("per-game install folder", () => {
     expect(button("Use this folder for future installs").disabled).toBe(true);
   });
 
-  it("reviews and resets a custom folder while restoring focus after cancellation", async () => {
+  it("keeps the reset trigger on cancellation and refusal and falls back after a successful reset", async () => {
     const custom = defaultLocation("sample", "F:/Games/Sample");
     const reset = defaultLocation("sample");
     vi.spyOn(desktopApi, "outputLocation").mockResolvedValue(custom);
@@ -896,13 +896,17 @@ describe("per-game install folder", () => {
       .mockResolvedValueOnce(currentDestinationPreview("sample", custom.effective_output_directory))
       .mockResolvedValueOnce(resetPreview)
       .mockResolvedValueOnce(resetPreview)
+      .mockResolvedValueOnce(resetPreview)
       .mockResolvedValueOnce(
         currentDestinationPreview("sample", null, {
           available_bytes: 4 * 1024 ** 3,
           total_bytes: 16 * 1024 ** 3,
         }),
       );
-    const applyReset = vi.spyOn(desktopApi, "resetOutputLocation").mockResolvedValue(reset);
+    const applyReset = vi
+      .spyOn(desktopApi, "resetOutputLocation")
+      .mockRejectedValueOnce(new Error("The library default changed before saving."))
+      .mockResolvedValueOnce(reset);
     const onChanged = vi.fn();
     const onApplying = vi.fn();
 
@@ -927,13 +931,22 @@ describe("per-game install folder", () => {
 
     await click("Review library default");
     await click("Use library default for future installs");
+    expect(applyReset).toHaveBeenCalledExactlyOnceWith("sample", "a".repeat(64), 8);
+    expect(onChanged).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("The library default changed before saving.");
+    expect(document.body.textContent).toContain(custom.effective_output_directory);
+    expect(document.activeElement).toBe(trigger);
+
+    await click("Review library default");
+    expect(applyReset).toHaveBeenCalledTimes(1);
+    await click("Use library default for future installs");
     expect(applyReset).toHaveBeenCalledWith("sample", "a".repeat(64), 8);
     expect(onChanged).toHaveBeenCalledTimes(1);
-    expect(onApplying.mock.calls).toEqual([[true], [false]]);
+    expect(onApplying.mock.calls).toEqual([[true], [false], [true], [false]]);
     expect(document.body.textContent).toContain("Inherited from the Portcove library");
     expect(document.activeElement).toBe(button("Review future folder"));
     expect(document.body.textContent).toContain("4.0 GiB available of 16.0 GiB");
-    expect(desktopApi.previewOutputLocation).toHaveBeenNthCalledWith(4, "sample", null, 8);
+    expect(desktopApi.previewOutputLocation).toHaveBeenNthCalledWith(5, "sample", null, 8);
   });
 
   it("keeps mixed roots independent and disables controls during another operation", async () => {

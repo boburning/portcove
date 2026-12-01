@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "duislingr-cr3-u-chaos-rings-iii",
+    "project_url": "https://github.com/DuIslingr/CR3-U",
+    "name": "Chaos Rings III / CR3-U (DuIslingr)",
+    "summary": "CR3-U - a from-scratch reimplementation of Chaos Rings III (iOS 1.2.2, Android 1.1.3, PS Vita). Bring your own copy; no game data included.",
+    "issue_number": 3796,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "chaos-rings-iii",
+      "evidence_urls": [
+        "https://github.com/DuIslingr/CR3-U",
+        "https://github.com/DuIslingr/CR3-U/blob/694a29326f04fcb715c29aec3dfa0d09cd5959d4/README.md#L25-L31"
+      ],
+      "source_editions": [
+        {
+          "id": "chaos-rings-iii-android-1-1-3",
+          "title": "Chaos Rings III (Android 1.1.3)",
+          "system": "android",
+          "evidence_urls": [
+            "https://github.com/DuIslingr/CR3-U/blob/694a29326f04fcb715c29aec3dfa0d09cd5959d4/README.md#L25-L31"
+          ]
+        },
+        {
+          "id": "chaos-rings-iii-playstation-vita-pcsg00500",
+          "title": "Chaos Rings III (PlayStation Vita PCSG00500)",
+          "system": "playstation-vita",
+          "evidence_urls": [
+            "https://github.com/DuIslingr/CR3-U/blob/694a29326f04fcb715c29aec3dfa0d09cd5959d4/README.md#L25-L31"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Chaos Rings III",
+    "artwork": {
+      "game_id": 39228,
+      "cover_id": 115501,
+      "image_id": "co2h4d",
+      "image_sha256": "0d3f065f63918f6e5234d9d0da4db3ad80e1a8798912b73f011abea2e2659696",
+      "game_slug": "chaos-rings-iii",
+      "match_kind": "underlying-game"
+    }
+  }
+}

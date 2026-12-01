@@ -22,7 +22,10 @@ import {
   readReleaseById,
   readMainCiConclusions,
   mainCiConclusion,
+  betaReleased,
   compareVersions,
+  feedAccepts,
+  writeFeeds,
   isWithdrawn,
   nextPreviewVersion,
   newestConclusions,
@@ -50,7 +53,7 @@ void test("tags map to the owner-approved channels and environments", () => {
     channel: "preview",
     prerelease: true,
     environment: "release",
-    feeds: ["preview"],
+    feeds: ["preview", "beta"],
   });
   assert.equal(classifyRelease("0.1.0").channel, "beta");
   assert.deepEqual(classifyRelease("0.2.3").feeds, ["beta", "preview"]);
@@ -244,7 +247,7 @@ void test("shared build inputs must match the version's channel, tag and signing
     tag: "nightly-0.1.0-preview.1",
     version: "0.1.0-preview.1",
     prerelease: "true",
-    feeds: "preview",
+    feeds: "preview beta",
     environment: "release",
     commit,
   };
@@ -270,6 +273,8 @@ void test("shared build inputs must match the version's channel, tag and signing
     [{ tag: "refs/tags/v0.1.0-preview.1" }, /does not name/u],
     [{ environment: "release-stable" }, /environment/u],
     [{ feeds: "beta preview" }, /feeds/u],
+    // A build from before the interim Beta alias (#1422) no longer matches.
+    [{ feeds: "preview" }, /feeds/u],
     [{ prerelease: "false" }, /prerelease/u],
     [{ commit: "main" }, /full SHA/u],
   ];
@@ -387,6 +392,83 @@ void test("the compare command exits 0 only for a newer candidate or a missing f
   assert.equal(compare("--candidate", "0.1.0-preview.3", "--current", "0.1.0"), 1);
 });
 
+void test("a preview fills the Beta feed only until a Beta or Stable release exists", () => {
+  // Preview and Stable/Beta rules are unchanged.
+  for (const released of [false, true]) {
+    assert.equal(feedAccepts("preview", "0.1.0-preview.16", null, released), true);
+    assert.equal(feedAccepts("preview", "0.1.0-preview.16", "0.1.0-preview.15", released), true);
+    assert.equal(feedAccepts("preview", "0.1.0-preview.15", "0.1.0-preview.15", released), false);
+    assert.equal(feedAccepts("preview", "0.1.0-preview.3", "0.1.0", released), false);
+    assert.equal(feedAccepts("beta", "0.1.0", null, released), true);
+    assert.equal(feedAccepts("beta", "0.1.0", "0.1.0-preview.16", released), true);
+    assert.equal(feedAccepts("beta", "0.1.0", "0.1.0", released), false);
+    assert.equal(feedAccepts("stable", "0.1.0", null, released), false);
+    assert.equal(feedAccepts("stable", "0.1.0-preview.16", null, released), false);
+    // A newer preview never replaces a Beta or Stable release on the Beta feed.
+    assert.equal(feedAccepts("beta", "0.1.1-preview.1", "0.1.0", released), false);
+    assert.equal(feedAccepts("beta", "1.0.1-preview.1", "1.0.0", released), false);
+  }
+  // The interim alias: before any Beta, a missing Beta feed or one serving a preview follows Preview.
+  assert.equal(feedAccepts("beta", "0.1.0-preview.16", null, false), true);
+  assert.equal(feedAccepts("beta", "0.1.0-preview.16", "0.1.0-preview.15", false), true);
+  assert.equal(feedAccepts("beta", "0.1.0-preview.15", "0.1.0-preview.15", false), false);
+  assert.equal(feedAccepts("beta", "0.1.0-preview.14", "0.1.0-preview.15", false), false);
+  // After a Beta or Stable tag, a preview never writes Beta, even when the feed is missing.
+  assert.equal(feedAccepts("beta", "0.1.1-preview.1", null, true), false);
+  assert.equal(feedAccepts("beta", "0.1.1-preview.1", "0.1.0-preview.16", true), false);
+});
+
+void test("only a v* tag naming a Beta or Stable version ends the Beta alias", () => {
+  assert.equal(betaReleased([]), false);
+  assert.equal(
+    betaReleased([
+      "v0.1.0-alpha.1",
+      "v0.0.0-rehearsal.41788540335.1",
+      "v0.1.0-preview.2",
+      "nightly-0.1.0-preview.15",
+      "nightly-9.9.9",
+      "vnext",
+    ]),
+    false,
+  );
+  assert.equal(betaReleased(["nightly-0.1.0-preview.15", "v0.1.0"]), true);
+  assert.equal(betaReleased(["v1.0.0"]), true);
+});
+
+void test("the feed-accepts command reads the repository's tags", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "app-release-feed-accepts-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args: string[]) =>
+    execFileSync("git", ["-C", root, ...gitIdentity, ...args], { stdio: "pipe" });
+  git("init", "--quiet");
+  git("commit", "--quiet", "--allow-empty", "-m", "seed");
+  git("tag", "nightly-0.1.0-preview.15");
+  const accepts = (...args: string[]) => {
+    try {
+      execFileSync(
+        process.execPath,
+        [path.join(import.meta.dirname, "app-release.mts"), "feed-accepts", ...args],
+        { cwd: root, stdio: "pipe" },
+      );
+      return 0;
+    } catch (error) {
+      return (error as { status: number }).status;
+    }
+  };
+  const preview16 = ["--candidate", "0.1.0-preview.16"];
+  assert.equal(accepts("--channel", "beta", ...preview16), 0);
+  assert.equal(accepts("--channel", "beta", ...preview16, "--current", "0.1.0-preview.15"), 0);
+  assert.equal(accepts("--channel", "preview", ...preview16, "--current", "0.1.0-preview.15"), 0);
+  // Errors exit 2, so the publish step can fail rather than skip the feed.
+  assert.equal(accepts("--channel", "nightly", ...preview16), 2);
+  assert.equal(accepts(...preview16), 2);
+  assert.equal(accepts("--channel", "beta", "--candidate", "0.1.0-alpha.1"), 2);
+  assert.equal(accepts("--channel", "beta", ...preview16, "--current", "latest"), 2);
+  git("tag", "v0.1.0");
+  assert.equal(accepts("--channel", "beta", "--candidate", "0.1.1-preview.1"), 1);
+  assert.equal(accepts("--channel", "preview", "--candidate", "0.1.1-preview.1"), 0);
+});
+
 const existingTags = ["v0.1.0-alpha.1", "v0.1.0-alpha.2", "v0.0.0-rehearsal.41788540335.1"];
 
 void test("the next nightly preview follows the newest release, the workspace and earlier previews", () => {
@@ -449,6 +531,12 @@ function nightlyRunner(state: {
   history?: string[];
   tagged?: Record<string, string>;
   preProfile?: string[];
+  preAlias?: string[];
+  prePages?: string[];
+  /** Per candidate: lacks only the `feed-write` command. */
+  noFeedWrite?: string[];
+  /** Per candidate: lacks only this one file. */
+  missingFile?: Record<string, string>;
   workspace?: string;
 }) {
   const head = "c".repeat(40);
@@ -462,12 +550,23 @@ function nightlyRunner(state: {
     if (args[0] === "show") {
       const spec = args[1]!;
       if (spec.endsWith(":scripts/app-release.mts")) {
-        return state.preProfile?.some((sha) => spec.startsWith(sha))
-          ? 'command === "stamp"'
-          : 'command === "build-matrix"; command === "collect-bundles"';
+        if (state.preProfile?.some((sha) => spec.startsWith(sha))) return 'command === "stamp"';
+        const profile = 'command === "build-matrix"; command === "collect-bundles"';
+        if (state.preAlias?.some((sha) => spec.startsWith(sha))) return profile;
+        const alias = `${profile}; command === "feed-accepts"`;
+        return state.prePages?.some((sha) => spec.startsWith(sha)) ||
+          state.noFeedWrite?.some((sha) => spec.startsWith(sha))
+          ? alias
+          : `${alias}; command === "feed-write"`;
       }
       shown.push(spec);
       return `[workspace]\nmembers = []\n\n[workspace.package]\nversion = "${state.workspace ?? "0.1.0"}"\n`;
+    }
+    if (args[0] === "cat-file") {
+      const [sha, file] = args[2]!.split(":") as [string, string];
+      if (state.prePages?.includes(sha) || state.missingFile?.[sha] === file)
+        throw new Error("fatal: path does not exist");
+      return "";
     }
     if (args[0] === "tag" && args[1] === "--points-at")
       return args[2] === head ? (state.pointsAt ?? "") : (state.tagged?.[args[2]!] ?? "");
@@ -495,6 +594,50 @@ void test("a green pre-profile ancestor cannot strand a nightly preview tag", as
   assert.ok("skipped" in result);
   assert.match(result.skipped, /ddddddddd predates the release profile/u);
   assert.ok(!fake.calls.some((call) => call[1] === "push" || call[2] === "-a"));
+});
+
+void test("a nightly never tags a commit from before the Beta feed alias", async () => {
+  // HEAD's CI is unfinished, so selection reaches an older green commit whose
+  // script would reject HEAD's `feeds` after the tag exists (#1422).
+  const old = "d".repeat(40);
+  const fake = nightlyRunner({ preAlias: [old] });
+  const result = await nightlyPreview(conclusions({ [old]: "success" }), fake.run);
+  assert.ok("skipped" in result);
+  assert.match(result.skipped, /ddddddddd predates the Beta feed alias/u);
+  assert.ok(!fake.calls.some((call) => call[1] === "push" || call[2] === "-a"));
+});
+
+void test("a nightly never tags a commit from before Pages generations", async () => {
+  // The feed step runs the candidate's own pages-site.mts and composite action;
+  // an older CI-green commit would fail with MODULE_NOT_FOUND after publishing.
+  const old = "d".repeat(40);
+  const fake = nightlyRunner({ prePages: [old] });
+  const result = await nightlyPreview(conclusions({ [old]: "success" }), fake.run);
+  assert.ok("skipped" in result);
+  assert.match(result.skipped, /ddddddddd predates Pages generations/u);
+  assert.ok(!fake.calls.some((call) => call[1] === "push" || call[2] === "-a"));
+});
+
+void test("each Pages requirement alone keeps a nightly candidate from being tagged", async () => {
+  const old = "d".repeat(40);
+  for (const [label, state] of [
+    ["feed-write", { noFeedWrite: [old] }],
+    ["scripts/pages-site.mts", { missingFile: { [old]: "scripts/pages-site.mts" } }],
+    [
+      ".github/actions/pages-generation/action.yml",
+      { missingFile: { [old]: ".github/actions/pages-generation/action.yml" } },
+    ],
+  ] satisfies [string, Parameters<typeof nightlyRunner>[0]][]) {
+    const fake = nightlyRunner(state);
+    const result = await nightlyPreview(conclusions({ [old]: "success" }), fake.run);
+    assert.ok("skipped" in result, label);
+    assert.match(result.skipped, /ddddddddd predates Pages generations/u, label);
+    assert.ok(!fake.calls.some((call) => call[1] === "push" || call[2] === "-a"), label);
+  }
+  // Control: the same candidate with all three is tagged.
+  const complete = nightlyRunner({});
+  const tagged = await nightlyPreview(conclusions({ [old]: "success" }), complete.run);
+  assert.ok("tag" in tagged && tagged.commit === old);
 });
 
 void test("the nightly preview tags a CI-green untagged main once and lists its new commits", async () => {
@@ -842,7 +985,18 @@ void test("withdraw replacements are the newest published, non-withdrawn release
   assert.equal(pick("stable", ["1.0.0"]), null);
   assert.equal(pick("beta", ["1.0.0", "0.1.1"]), "0.1.0");
   assert.equal(pick("preview", ["1.0.1-preview.1", "1.0.0", "0.1.1"]), "0.1.1-preview.1");
+  // Once any Beta or Stable release exists, a preview never stands in for Beta (#1422).
   assert.equal(pick("beta", ["1.0.0", "0.1.1", "0.1.0"]), null);
+  // Before any Beta exists, Beta offers previews, newest first.
+  const previewsOnly = publishedReleases([
+    release(1, "0.1.0-preview.1", false, "nightly-"),
+    release(2, "0.1.0-preview.2", false, "nightly-"),
+  ]);
+  assert.deepEqual(
+    replacementCandidates("beta", previewsOnly, []).map((entry) => entry.version),
+    ["0.1.0-preview.2", "0.1.0-preview.1"],
+  );
+  assert.deepEqual(replacementCandidates("stable", previewsOnly, []), []);
 });
 
 const gitIdentity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"];
@@ -1053,6 +1207,39 @@ void test("withdraw accepts nightly releases and skips replacements without ever
   const removed = await withdrawRelease({ ...options, version: "0.1.1-preview.1", api: none.api });
   assert.deepEqual(removed.feeds, { preview: "removed" });
   assert.equal(repo.show("updates/preview/latest.json"), null);
+});
+
+void test("withdrawing a preview the Beta alias serves repoints both feeds to the older preview", async (t) => {
+  const repo = await pagesRepository(t);
+  const releases = [
+    release(1, "0.1.0-preview.1", false, "nightly-"),
+    release(2, "0.1.0-preview.2", false, "nightly-"),
+  ];
+  const writer = path.join(repo.root, "writer");
+  execFileSync("git", ["clone", "--quiet", "-b", "gh-pages", repo.origin, writer]);
+  for (const channel of ["preview", "beta"])
+    await writeFile(
+      path.join(writer, `updates/${channel}/latest.json`),
+      `${JSON.stringify({ version: "0.1.0-preview.2", platforms: {} })}\n`,
+    );
+  repo.git(writer, "commit", "--quiet", "--all", "-m", "nightly feed with Beta alias");
+  repo.git(writer, "push", "--quiet", "origin", "gh-pages");
+  const fake = fakeWithdrawApi(releases, null);
+  const result = await withdrawRelease({
+    version: "0.1.0-preview.2",
+    note: "",
+    repoDir: repo.clone,
+    workDir: path.join(repo.root, "work"),
+    api: fake.api,
+    run: repo.run,
+  });
+  assert.deepEqual(result.feeds, { preview: "0.1.0-preview.1", beta: "0.1.0-preview.1" });
+  for (const channel of ["preview", "beta"])
+    assert.equal(
+      (JSON.parse(repo.show(`updates/${channel}/latest.json`)!) as { version: string }).version,
+      "0.1.0-preview.1",
+    );
+  assert.equal(repo.show("updates/stable/latest.json"), null);
 });
 
 void test("withdraw refuses a version without a published release and changes nothing", async (t) => {
@@ -1334,7 +1521,22 @@ void test("release workflows keep the signing key behind owner tags and main", a
   assert.equal(nightly.jobs.release!.secrets, "inherit");
   assert.equal(release.jobs.release!.secrets, "inherit");
   assert.equal(nightly.jobs.release!.with!.environment, "release");
-  assert.deepEqual(nightly.jobs.release!.permissions, { contents: "write" });
+  // Reading the live Pages source and pages-state generation artifacts are the
+  // only additions (#1422); neither reaches a key or Pages deployment.
+  assert.deepEqual(nightly.jobs.release!.permissions, {
+    contents: "write",
+    actions: "read",
+    pages: "read",
+  });
+  assert.deepEqual(release.jobs.release!.permissions, {
+    contents: "write",
+    actions: "read",
+    pages: "read",
+  });
+  // Only the reusable Pages deploy job deploys, never the signing workflow.
+  assert.equal(nightly.jobs.pages!.uses, "./.github/workflows/pages-deploy.yml");
+  assert.equal((nightly.jobs.pages as { secrets?: unknown }).secrets, undefined);
+  assert.doesNotMatch(JSON.stringify(build), /"pages":"write"|"id-token":"write"/u);
 
   // The shared jobs check their inputs before the signing step runs.
   assert.deepEqual(Object.keys(build.on), ["workflow_call"]);
@@ -1625,4 +1827,144 @@ void test("nightly reporter isolates issue permissions and replays the triggerin
   assert.deepEqual(botIssue?.assignees, [{ login: "boburning" }]);
   assert.equal(warnings.length, 1);
   assert.equal(comments.length, 1);
+});
+
+void test("the feed publish step writes changed feeds, keeps unchanged ones and fails closed on any feed-write failure", async (t) => {
+  const workflow = await readWorkflow("app-release-build.yml");
+  const step = workflow.jobs.publish!.steps!.find(
+    (candidate) =>
+      candidate.name ===
+      "Publish the feed to the Pages branch or compose it from the verified generation",
+  );
+  assert.ok(step?.run);
+  const repo = await pagesRepository(t);
+  // Under the branch Pages source the step behaves exactly as before; the
+  // stub reports that source and an already synced gh-pages (#1422). The
+  // stubs stand in for the release scripts, so only the step's own shell is
+  // tested; writeFeeds itself is tested below.
+  await mkdir(path.join(repo.clone, "scripts"));
+  await writeFile(
+    path.join(repo.clone, "scripts", "pages-site.mts"),
+    'if (process.argv[2] === "mode") console.log("mode=legacy"); else console.log("synced=false");\n',
+  );
+  await writeFile(
+    path.join(repo.clone, "scripts", "app-release.mts"),
+    [
+      'import { mkdirSync, copyFileSync } from "node:fs";',
+      "const command = process.argv[2];",
+      "const mode = process.env.STUB_FEED_WRITE;",
+      'if (command !== "feed-write") process.exitCode = 99;',
+      'else if (mode === "fail") { console.error("withdrawn.json must be a JSON array of versions"); process.exitCode = 1; }',
+      'else if (mode === "changed") { for (const c of ["preview", "beta"]) { mkdirSync(`site/updates/${c}`, { recursive: true }); copyFileSync("latest.json", `site/updates/${c}/latest.json`); } console.log("changed"); }',
+      "else console.log(mode);",
+      "",
+    ].join("\n"),
+  );
+  const version = "0.1.2-preview.1";
+  await writeFile(
+    path.join(repo.clone, "latest.json"),
+    `${JSON.stringify({ version, platforms: {} })}\n`,
+  );
+  // GitHub runs `run` steps with `bash -e {0}` plus pipefail via the script.
+  const publish = (mode: string) => {
+    try {
+      const output = execFileSync("bash", ["-e", "-c", step.run!], {
+        cwd: repo.clone,
+        env: {
+          ...process.env,
+          VERSION: version,
+          FEEDS: "preview beta",
+          STUB_FEED_WRITE: mode,
+          GITHUB_OUTPUT: path.join(repo.clone, ".github-output"),
+          RUNNER_TEMP: os.tmpdir(),
+        },
+        encoding: "utf8",
+        stdio: "pipe",
+      });
+      return { status: 0, output };
+    } catch (error) {
+      const failure = error as { status: number; stdout: string; stderr: string };
+      return { status: failure.status, output: `${failure.stdout}${failure.stderr}` };
+    }
+  };
+  const head = () => repo.git(repo.origin, "rev-parse", "gh-pages");
+  const feedVersion = (channel: string) =>
+    (JSON.parse(repo.show(`updates/${channel}/latest.json`)!) as { version: string }).version;
+  const before = head();
+
+  // An unreadable withdrawal list (or any other feed-write failure) stops the
+  // step before anything is pushed: the withdrawn guard fails closed.
+  const failed = publish("fail");
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.output, /withdrawn\.json must be a JSON array of versions/u);
+  assert.equal(head(), before);
+
+  // Any result other than changed, unchanged or withdrawn stops the step.
+  const unexpected = publish("bogus");
+  assert.notEqual(unexpected.status, 0);
+  assert.match(unexpected.output, /feed-write returned 'bogus'/u);
+  assert.equal(head(), before);
+
+  const withdrawn = publish("withdrawn");
+  assert.equal(withdrawn.status, 0);
+  assert.match(withdrawn.output, /0\.1\.2-preview\.1 is withdrawn; no feed is written/u);
+  assert.equal(head(), before);
+
+  const kept = publish("unchanged");
+  assert.equal(kept.status, 0);
+  assert.match(kept.output, /No feed is older than 0\.1\.2-preview\.1/u);
+  assert.equal(head(), before);
+
+  const written = publish("changed");
+  assert.equal(written.status, 0);
+  assert.notEqual(head(), before);
+  assert.equal(feedVersion("preview"), version);
+  assert.equal(feedVersion("beta"), version);
+});
+
+void test("writeFeeds writes only accepted channels and fails closed on unreadable feeds or withdrawals", async () => {
+  const site = await mkdtemp(path.join(os.tmpdir(), "portcove-feed-write-"));
+  const latest = `${JSON.stringify({ version: "0.1.3-preview.1" })}\n`;
+  const write = (overrides: Partial<Parameters<typeof writeFeeds>[0]> = {}) =>
+    writeFeeds({
+      site,
+      version: "0.1.3-preview.1",
+      channels: ["preview", "beta"],
+      latest,
+      betaReleased: false,
+      ...overrides,
+    });
+  assert.equal(write(), "changed");
+  const preview = JSON.parse(
+    await readFile(path.join(site, "updates/preview/latest.json"), "utf8"),
+  ) as { version: string };
+  assert.equal(preview.version, "0.1.3-preview.1");
+  // Equal or lower versions keep the feed.
+  assert.equal(write(), "unchanged");
+  assert.equal(write({ version: "0.1.2-preview.9" }), "unchanged");
+  // A withdrawn version writes nothing.
+  await writeFile(path.join(site, "updates/withdrawn.json"), '["0.1.4-preview.1"]\n');
+  assert.equal(write({ version: "0.1.4-preview.1" }), "withdrawn");
+  // Unreadable inputs throw instead of reading as "not withdrawn".
+  await writeFile(path.join(site, "updates/withdrawn.json"), "{}");
+  assert.throws(() => write({ version: "0.1.5-preview.1" }), /withdrawn\.json/u);
+  await writeFile(path.join(site, "updates/withdrawn.json"), "[]");
+  await writeFile(path.join(site, "updates/preview/latest.json"), "{}");
+  assert.throws(() => write({ version: "0.1.5-preview.1" }), /preview feed has no version/u);
+  assert.throws(() => write({ channels: ["nightly"] }), /unknown channel/u);
+});
+
+void test("feed producers rely on the pages-state compare-and-swap, not a shared concurrency group", async () => {
+  const build = await readWorkflow("app-release-build.yml");
+  const withdraw = await readWorkflow("withdraw-release.yml");
+  for (const job of [build.jobs.publish!, withdraw.jobs.withdraw!])
+    assert.equal((job as { concurrency?: unknown }).concurrency, undefined);
+  for (const workflow of [build, withdraw]) {
+    const steps = Object.values(workflow.jobs).flatMap((job) => job.steps ?? []);
+    const attempts = steps.filter((step) => step.uses === "./.github/actions/pages-generation");
+    assert.equal(attempts.length, 3);
+    assert.equal(attempts[1]!.with?.contention, "report");
+    assert.equal(attempts[2]!.with?.contention, "fail");
+    assert.match(String(attempts[1]!.if), /contended == 'true'/u);
+  }
 });

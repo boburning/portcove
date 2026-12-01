@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "dungeon-rampage-dungeon-rampage-haxe",
+    "project_url": "https://github.com/Tutez64/Dungeon-Rampage-Haxe",
+    "name": "Dungeon Rampage / Dungeon Rampage Haxe (Tutez64)",
+    "summary": "A smoother native port of Dungeon Rampage for Windows, Linux, and macOS, with modding support.",
+    "issue_number": 7154,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "dungeon-rampage",
+      "evidence_urls": ["https://github.com/Tutez64/Dungeon-Rampage-Haxe"],
+      "source_editions": []
+    },
+    "original_game_title": "Dungeon Rampage",
+    "artwork": {
+      "game_id": 142975,
+      "cover_id": 427335,
+      "image_id": "co95qf",
+      "image_sha256": "b212e18fe19e6a06e9e943f10cf3f076064fd93d77ebf46608438edddc7d77e0",
+      "game_slug": "dungeon-rampage",
+      "match_kind": "underlying-game"
+    }
+  }
+}

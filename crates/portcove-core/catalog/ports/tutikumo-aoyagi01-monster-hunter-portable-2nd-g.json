@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "monster-hunter-freedom-unite",
-      "evidence_urls": ["https://github.com/Aoyagi01/Tutikumo"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/Aoyagi01/Tutikumo",
+        "https://github.com/Aoyagi01/Tutikumo/blob/0b11c0b740d5e8bcc81ce1b307ec6888d0afe06a/README.md#L3-L5"
+      ],
+      "source_editions": [
+        {
+          "id": "monster-hunter-freedom-unite-psp-japan-uljm-05500",
+          "title": "Monster Hunter Portable 2nd G (PlayStation Portable, Japan ULJM-05500)",
+          "system": "playstation-portable",
+          "evidence_urls": [
+            "https://github.com/Aoyagi01/Tutikumo/blob/0b11c0b740d5e8bcc81ce1b307ec6888d0afe06a/README.md#L3-L5"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

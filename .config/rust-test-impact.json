@@ -235,6 +235,30 @@
       "category": "explicit-acceptance"
     },
     {
+      "source": "crates/portcove-core/src/scaling_profile_tests.rs",
+      "test": "scaling_profile_workspace_acquisition",
+      "reason": "opt-in workspace acquisition scaling profile on generated catalogs; prints measurements only; see docs/ARCHITECTURE.md",
+      "package": "portcove-core",
+      "platforms": ["linux", "darwin", "win32"],
+      "category": "explicit-acceptance"
+    },
+    {
+      "source": "crates/portcove-listing-carrier/src/manifest_tests.rs",
+      "test": "measure_rewrite_fraction_of_real_transitions",
+      "reason": "measurement against published data supplied by the operator",
+      "package": "portcove-listing-carrier",
+      "platforms": ["linux", "darwin", "win32"],
+      "category": "explicit-acceptance"
+    },
+    {
+      "source": "crates/portcove-core/src/listing_delivery.rs",
+      "test": "measure_compact_directory_admission",
+      "reason": "measurement; run explicitly, one phase per process",
+      "package": "portcove-core",
+      "platforms": ["linux"],
+      "category": "explicit-acceptance"
+    },
+    {
       "source": "crates/portcove-core/src/artwork_tests.rs",
       "test": "live_igdb_shipwright_cover_fetches_and_reuses_bounded_thumbnail",
       "reason": "manual live CDN qualification; run explicitly when network access is available",
@@ -324,9 +348,9 @@
     {
       "source": "crates/portcove-core/src/library_recovery_bundle/execution.rs",
       "test": "a_full_filesystem_leaves_the_exact_recovery_copy_resumable",
-      "reason": "requires a private 80 MiB Linux test filesystem",
+      "reason": "requires a private and bounded test filesystem",
       "package": "portcove-core",
-      "platforms": ["linux"],
+      "platforms": ["linux", "win32"],
       "category": "explicit-acceptance"
     },
     {
@@ -431,6 +455,15 @@
       "platforms": ["linux"],
       "category": "supervised-parent",
       "parents": ["namespace_normal_completion_has_a_pidfd_bound_join"]
+    },
+    {
+      "source": "crates/portcove-core/src/listing_manifest_tests.rs",
+      "test": "process_kill_refresh_child",
+      "reason": "owned child entrypoint; run only through the process-kill parent",
+      "package": "portcove-core",
+      "platforms": ["linux", "darwin", "win32"],
+      "category": "supervised-parent",
+      "parents": ["a_process_killed_at_each_step_leaves_one_whole_generation"]
     },
     {
       "source": "crates/portcove-core/src/tool_process/windows.rs",

@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "scottjco-sssv-recomp",
+    "project_url": "https://github.com/scottjco/SSSV_Recomp",
+    "name": "Space Station Silicon Valley (N64) / SSSV_Recomp (scottjco)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 9077,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "space-station-silicon-valley",
+      "evidence_urls": ["https://github.com/scottjco/SSSV_Recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "Space Station Silicon Valley",
+    "artwork": {
+      "game_id": 3602,
+      "cover_id": 182330,
+      "image_id": "co3woq",
+      "image_sha256": "5bfcab3a7d39e84052d7a0c18dd8e644906d3586f8846c121f2d64d54e2500da",
+      "game_slug": "space-station-silicon-valley",
+      "match_kind": "underlying-game"
+    }
+  }
+}

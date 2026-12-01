@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "bayonetta-3-bayo3-recomp",
+    "project_url": "https://github.com/aoxzh/bayo3-recomp",
+    "name": "Bayonetta 3 / Bayonetta 3 Recomp (aoxzh)",
+    "summary": "Bayonetta 3 PC, Steam Deck and Android native port: static ARM-to-C++ recompiler, Horizon/NVN runtime and Vulkan backend. No emulator; bring your own 1.2.0 game files.",
+    "issue_number": 7251,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "bayonetta-3",
+      "evidence_urls": [
+        "https://github.com/aoxzh/bayo3-recomp",
+        "https://github.com/aoxzh/bayo3-recomp/blob/129ffe6f1a3253bf45c2361fbf7228029f59427f/README.md#L1-L12"
+      ],
+      "source_editions": [
+        {
+          "id": "bayonetta-3-nintendo-switch-1-2-0",
+          "title": "Bayonetta 3 (Nintendo Switch, 1.2.0)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/aoxzh/bayo3-recomp/blob/129ffe6f1a3253bf45c2361fbf7228029f59427f/README.md#L1-L12"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Bayonetta 3",
+    "artwork": {
+      "game_id": 76888,
+      "cover_id": 232074,
+      "image_id": "co4z2i",
+      "image_sha256": "720ebfca301dc419025f71668fd2e88520df9990ca6534bd80009eefd3e0947c",
+      "game_slug": "bayonetta-3",
+      "match_kind": "underlying-game"
+    }
+  }
+}

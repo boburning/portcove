@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "apexjcl-blinx1-recomp",
+    "project_url": "https://github.com/apexJCL/blinx1-recomp",
+    "name": "Blinx: The Time Sweeper (original Xbox) / blinx1-recomp (apexJCL)",
+    "summary": "BLiNX: the time sweeper — xbox recomp",
+    "issue_number": 8911,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "blinx-the-time-sweeper",
+      "evidence_urls": [
+        "https://github.com/apexJCL/blinx1-recomp",
+        "https://github.com/apexJCL/blinx1-recomp/blob/9613aedac10eae97d0a95f508785f180459997b0/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "blinx-the-time-sweeper-xbox-ntsc-u-v6",
+          "title": "Blinx: The Time Sweeper (Xbox NTSC-U, version 6)",
+          "system": "xbox",
+          "evidence_urls": [
+            "https://github.com/apexJCL/blinx1-recomp/blob/9613aedac10eae97d0a95f508785f180459997b0/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Blinx: The Time Sweeper",
+    "artwork": {
+      "game_id": 5751,
+      "cover_id": 90378,
+      "image_id": "co1xqi",
+      "image_sha256": "6b255d9d97e014d4c8ace3c76c659d5cc22bdbcbca6167ed893806bdb15e2521",
+      "game_slug": "blinx-the-time-sweeper",
+      "match_kind": "underlying-game"
+    }
+  }
+}

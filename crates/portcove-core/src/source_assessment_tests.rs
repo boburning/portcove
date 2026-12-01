@@ -28,6 +28,7 @@ fn evidence() -> SourceEvidence {
         portcove_commit: None,
         method: "synthetic test".into(),
         evidence_ids: vec!["fixture-evidence".into()],
+        setup_coverage: Vec::new(),
     }
 }
 

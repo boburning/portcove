@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "tekulvw-mag-recomp",
+    "project_url": "https://github.com/tekulvw/mag-recomp",
+    "name": "MAG (PS3) / mag-recomp (tekulvw)",
+    "summary": "Upstream project; setup requirements have not been reviewed.",
+    "issue_number": 8828,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "mag",
+      "evidence_urls": ["https://github.com/tekulvw/mag-recomp"],
+      "source_editions": []
+    },
+    "original_game_title": "MAG"
+  }
+}

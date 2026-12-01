@@ -153,6 +153,8 @@ import type {
   UpdateCheck,
   UpdateCheckForecast,
   UpdateCheckOutcome,
+  AutomaticInstalledUpdateCheck,
+  AutomaticUpdateCheckTrigger,
   UpdatePolicy,
   WorkspaceSnapshotTransport,
 } from "./types";
@@ -335,6 +337,21 @@ export const desktopApi = {
       ...(cacheOnly ? { cacheOnly } : {}),
       ...(cacheEpoch ? { cacheEpoch } : {}),
     }),
+  /** A mod provider listing image, fetched and cached natively; never loaded by the webview. */
+  providerArtworkThumbnail: (
+    provider: string,
+    url: string,
+    generation: number,
+    cacheOnly = false,
+  ) =>
+    invoke<DesktopArtworkThumbnail>("get_provider_artwork_thumbnail", {
+      provider,
+      url,
+      generation,
+      ...(cacheOnly ? { cacheOnly } : {}),
+    }),
+  artworkDownloads: () => invoke<boolean>("get_artwork_downloads"),
+  setArtworkDownloads: (enabled: boolean) => invoke<boolean>("set_artwork_downloads", { enabled }),
   steamGridDbKeyStatus: () => invoke<SteamGridDbKeyStatus>("get_steamgriddb_key_status"),
   /** Saves the player's own key in the OS secure store; it is never read back. */
   setSteamGridDbKey: (key: string) => invoke<SteamGridDbKeyStatus>("set_steamgriddb_key", { key }),
@@ -414,6 +431,18 @@ export const desktopApi = {
       portId,
       generation,
       ...(browseOnly ? { browseOnly } : {}),
+    }),
+  setModPortalPreferences: (
+    portId: string,
+    generation: number,
+    expectedRevision: number,
+    choices: import("./types").ModPortalsView["mod_portal_preferences"]["preferences"]["choices"],
+  ) =>
+    invoke<import("./types").ModPortalsView>("set_mod_portal_preferences", {
+      portId,
+      generation,
+      expectedRevision,
+      choices,
     }),
   reviewModSetupOriginal: (target: import("./types").ModSetupOriginalTarget) =>
     invoke<import("./types").ModSetupOriginalReview>("review_mod_setup_original", target),
@@ -535,28 +564,38 @@ export const desktopApi = {
   exportModRecipe: (portId: string, profileId: string, path: string, generation: number) =>
     invoke<void>("export_mod_recipe", { portId, profileId, path, generation }),
   inspectModRecipe: (portId: string, path: string, generation: number) =>
-    invoke<import("./transport-types.generated").OutputDesktopRecipeImportReview>(
-      "inspect_mod_recipe",
-      {
-        portId,
-        path,
-        generation,
-      },
-    ),
+    invoke<import("./transport-types.generated").RecipeImportReview>("inspect_mod_recipe", {
+      portId,
+      path,
+      generation,
+    }),
   acquireModRecipePackage: (
     portId: string,
     profileId: string,
     nativeId: string,
-    review: import("./transport-types.generated").OutputDesktopRecipeImportReview,
+    review: import("./transport-types.generated").RecipeImportReview,
     generation: number,
   ) =>
-    invoke<import("./transport-types.generated").OutputDesktopRecipeImportReview>(
-      "acquire_mod_recipe_package",
-      { portId, profileId, nativeId, serializedPlan: review.serialized_plan, generation },
+    invoke<import("./transport-types.generated").RecipeImportReview>("acquire_mod_recipe_package", {
+      portId,
+      profileId,
+      nativeId,
+      serializedPlan: review.serialized_plan,
+      generation,
+    }),
+  acquireModRecipePackages: (
+    portId: string,
+    profileId: string,
+    review: import("./transport-types.generated").RecipeImportReview,
+    generation: number,
+  ) =>
+    invoke<import("./transport-types.generated").OutputDesktopRecipeAcquisitionStep>(
+      "acquire_mod_recipe_packages",
+      { portId, profileId, serializedPlan: review.serialized_plan, generation },
     ),
   discardModRecipeReview: (
     portId: string,
-    review: import("./transport-types.generated").OutputDesktopRecipeImportReview,
+    review: import("./transport-types.generated").RecipeImportReview,
     generation: number,
   ) =>
     invoke<void>("discard_mod_recipe_review", {
@@ -567,7 +606,7 @@ export const desktopApi = {
   applyModRecipe: (
     portId: string,
     displayName: string,
-    review: import("./transport-types.generated").OutputDesktopRecipeImportReview,
+    review: import("./transport-types.generated").RecipeImportReview,
     generation: number,
     allowCode: boolean,
   ) =>
@@ -631,7 +670,15 @@ export const desktopApi = {
     projectId: string,
     generation: number,
     provider?: string,
-  ) => invoke<void>("open_provider_mod_project", { portId, projectId, generation, provider }),
+    portal?: { source: string; url: string },
+  ) =>
+    invoke<void>("open_provider_mod_project", {
+      portId,
+      projectId,
+      generation,
+      provider,
+      portal,
+    }),
   jakModsSetupUrl: (portId: string, generation: number) =>
     invoke<string | null>("jakmods_setup_url", { portId, generation }),
   jakModsCatalog: (portId: string, generation: number) =>
@@ -657,6 +704,20 @@ export const desktopApi = {
     source: NonNullable<import("./types").ModSetupsView["external_mod_portals"]>[number]["source"],
     pageUrl: string,
   ) => invoke<void>("open_upstream_mod_notice", { portId, generation, source, pageUrl }),
+  browseExternalProviderMods: (
+    portId: string,
+    generation: number,
+    source: string,
+    url: string,
+    page: number,
+  ) =>
+    invoke<import("./types").ProviderBrowsePage>("browse_external_provider_mods", {
+      portId,
+      generation,
+      source,
+      url,
+      page,
+    }),
   modProviderCatalog: (portId: string, source: string, generation: number, startPage = 1) =>
     invoke<import("./types").ProviderCatalog>("get_mod_provider_catalog", {
       portId,
@@ -941,6 +1002,7 @@ export const desktopApi = {
     portId: string,
     generation: number,
     onEvent: (event: OperationEvent) => void,
+    expectedSetupId?: string,
   ) => {
     const channel = new Channel<OperationEvent>();
     channel.onmessage = onEvent;
@@ -948,6 +1010,7 @@ export const desktopApi = {
       portId,
       generation,
       onEvent: channel,
+      ...(expectedSetupId ? { expectedSetupId } : {}),
     });
   },
   catalogStatus: () => invoke<CatalogStatus>("get_catalog_status"),
@@ -1470,6 +1533,15 @@ export const desktopApi = {
   check: (portId: string, generation: number) =>
     invoke<UpdateCheck>("check_port", { portId, generation }),
   checkInstalled: () => invoke<UpdateCheckOutcome[]>("check_installed"),
+  /** A scheduled check: Core checks only due games and never downloads or installs. */
+  checkInstalledAutomatically: (generation: number, trigger: AutomaticUpdateCheckTrigger) =>
+    invoke<AutomaticInstalledUpdateCheck>("check_installed_automatically", {
+      generation,
+      trigger,
+    }),
+  automaticInstalledUpdateChecks: () => invoke<boolean>("get_automatic_installed_update_checks"),
+  setAutomaticInstalledUpdateChecks: (enabled: boolean) =>
+    invoke<boolean>("set_automatic_installed_update_checks", { enabled }),
   forecastInstalledUpdateChecks: () =>
     invoke<UpdateCheckForecast>("forecast_installed_update_checks"),
   doctor: (generation: number) => invoke<DoctorReport>("get_doctor_report", { generation }),
@@ -1667,6 +1739,32 @@ export const desktopApi = {
       executable,
       workingDirectory,
       arguments: arguments_,
+      generation,
+    }),
+  previewPersonalGithubRuntime: (
+    projectUrl: string,
+    executable: string,
+    workingDirectory: string,
+    generation: number,
+  ) =>
+    invoke<ExternalRuntimePreview>("preview_personal_github_runtime", {
+      projectUrl,
+      executable,
+      workingDirectory,
+      generation,
+    }),
+  registerPersonalGithubRuntime: (
+    projectUrl: string,
+    executable: string,
+    workingDirectory: string,
+    expectedPreview: string,
+    generation: number,
+  ) =>
+    invoke<ExternalRuntimeRecord | null>("register_personal_github_runtime", {
+      projectUrl,
+      executable,
+      workingDirectory,
+      expectedPreview,
       generation,
     }),
   registerUserSelectedRuntime: (

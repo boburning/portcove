@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "airborne-ranger-airborn-ranger",
+    "project_url": "https://github.com/xor2003/airborn-ranger",
+    "name": "Airborne Ranger / airborn-ranger",
+    "summary": "Airborne Ranger — C port / decompilation",
+    "issue_number": 5812,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "airborne-ranger",
+      "evidence_urls": ["https://github.com/xor2003/airborn-ranger"],
+      "source_editions": []
+    },
+    "original_game_title": "Airborne Ranger",
+    "artwork": {
+      "game_id": 11891,
+      "cover_id": 137506,
+      "image_id": "co2y3m",
+      "image_sha256": "a02ea6c35228256da35246b6f90c2b1e9f3e0fba8b69457dae371730b0f2691b",
+      "game_slug": "airborne-ranger",
+      "match_kind": "underlying-game"
+    }
+  }
+}

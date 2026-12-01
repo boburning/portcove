@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "pokemon-brilliant-diamond-udpre",
+    "project_url": "https://github.com/u2-bot/uDPRE",
+    "name": "Pokémon Brilliant Diamond (Nintendo Switch) (uDPRE)",
+    "summary": "Play your own Pokemon Brilliant Diamond dump on native windows: convert it once, then play.",
+    "issue_number": 3027,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "pokemon-brilliant-diamond",
+      "evidence_urls": ["https://github.com/u2-bot/uDPRE"],
+      "source_editions": [
+        {
+          "id": "pokemon-brilliant-diamond-nintendo-switch",
+          "title": "Pokémon Brilliant Diamond (Nintendo Switch)",
+          "system": "nintendo-switch",
+          "evidence_urls": ["https://github.com/u2-bot/uDPRE"]
+        }
+      ]
+    },
+    "original_game_title": "Pokémon Brilliant Diamond",
+    "artwork": {
+      "game_id": 144051,
+      "cover_id": 154577,
+      "image_id": "co3b9t",
+      "image_sha256": "8aa5d784dbc09bb628358bdfe14f9bbd1ee10867f83b1efda509a729a66e29ef",
+      "game_slug": "pokemon-brilliant-diamond",
+      "match_kind": "underlying-game"
+    }
+  }
+}

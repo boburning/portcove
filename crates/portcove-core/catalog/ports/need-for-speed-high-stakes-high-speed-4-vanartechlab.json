@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "need-for-speed-high-stakes",
+    "origin": {
+      "project_url": "https://github.com/VanarTechlab/High-Speed-4",
+      "repository": {
+        "host": "github.com",
+        "id": "1463338502"
+      }
+    },
+    "decisions": []
+  },
+  "listing": {
+    "id": "need-for-speed-high-stakes-high-speed-4-vanartechlab",
+    "project_url": "https://github.com/VanarTechlab/High-Speed-4",
+    "name": "Need for Speed: High Stakes / High Speed 4 (VanarTechlab)",
+    "summary": "Native PC port of Need for Speed: High Stakes (PS1). You supply your own disc.",
+    "issue_number": 9105,
+    "listed_at": "2026-11-29",
+    "original_game": {
+      "format_version": 1,
+      "id": "need-for-speed-high-stakes",
+      "evidence_urls": ["https://github.com/VanarTechlab/High-Speed-4"],
+      "source_editions": []
+    },
+    "original_game_title": "Need for Speed: High Stakes"
+  }
+}

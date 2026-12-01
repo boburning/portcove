@@ -1,0 +1,26 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "vette-vette-2026",
+    "project_url": "https://github.com/PlasticCog/Vette2026",
+    "name": "Vette! / Vette! 2026",
+    "summary": "Vette! Source Port",
+    "issue_number": 5588,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "vette",
+      "evidence_urls": ["https://github.com/PlasticCog/Vette2026"],
+      "source_editions": []
+    },
+    "original_game_title": "Vette!",
+    "artwork": {
+      "game_id": 12488,
+      "cover_id": 43505,
+      "image_id": "khysfsimfgzz4xj8rxkn",
+      "image_sha256": "5cf259308e407494523f2d58414590b9855b23659d412763a0475ffbfa20db3a",
+      "game_slug": "vette",
+      "match_kind": "underlying-game"
+    }
+  }
+}

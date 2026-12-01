@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "darkuni-resident-evil-umbrella-chronicles-wii-rbue08",
+    "project_url": "https://github.com/darkuni/resident-evil-umbrella-chronicles-recomp",
+    "name": "Resident Evil: The Umbrella Chronicles (Wii NTSC-U RBUE08) / darkuni recomp",
+    "summary": "Static recompilation of Resident Evil: The Umbrella Chronicles (Wii).",
+    "issue_number": 5313,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "resident-evil-the-umbrella-chronicles",
+      "evidence_urls": ["https://github.com/darkuni/resident-evil-umbrella-chronicles-recomp"],
+      "source_editions": [
+        {
+          "id": "resident-evil-the-umbrella-chronicles-wii",
+          "title": "Resident Evil: The Umbrella Chronicles (Wii)",
+          "system": "wii",
+          "evidence_urls": ["https://github.com/darkuni/resident-evil-umbrella-chronicles-recomp"]
+        }
+      ]
+    },
+    "original_game_title": "Resident Evil: The Umbrella Chronicles",
+    "artwork": {
+      "game_id": 975,
+      "cover_id": 135060,
+      "image_id": "co2w7o",
+      "image_sha256": "3753875be94a55c0ba0cab0edae37ab9eb1df47ae9746f59601c439502e83889",
+      "game_slug": "resident-evil-the-umbrella-chronicles",
+      "match_kind": "underlying-game"
+    }
+  }
+}

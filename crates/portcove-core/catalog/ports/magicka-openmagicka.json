@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "magicka-openmagicka",
+    "project_url": "https://github.com/vogster/OpenMagicka",
+    "name": "Magicka / OpenMagicka",
+    "summary": "Open-source reimplementation of Magicka's engine in C#/.NET 10 and FNA. Bring your own copy of the game (Steam, 1.10.4.2); no game assets included.",
+    "issue_number": 5752,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "magicka",
+      "evidence_urls": [
+        "https://github.com/vogster/OpenMagicka",
+        "https://github.com/vogster/OpenMagicka/blob/05ce7abd0abaf5dc9c40871ad8769f6593dad688/docs/TESTING.md#L3-L9"
+      ],
+      "source_editions": [
+        {
+          "id": "magicka-pc-1-10-4-2",
+          "title": "Magicka (PC, version 1.10.4.2)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/vogster/OpenMagicka/blob/05ce7abd0abaf5dc9c40871ad8769f6593dad688/docs/TESTING.md#L3-L9"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Magicka",
+    "artwork": {
+      "game_id": 2042,
+      "cover_id": 81354,
+      "image_id": "co1qru",
+      "image_sha256": "f99f901b6ba26f9472655931c24d5d7cea45e6bf7318d4f011871910d83a904a",
+      "game_slug": "magicka",
+      "match_kind": "underlying-game"
+    }
+  }
+}

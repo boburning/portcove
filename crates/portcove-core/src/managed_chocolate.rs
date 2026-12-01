@@ -439,10 +439,9 @@ pub(crate) fn prepare(
         if !present(root, extra)? {
             if let Err(error) =
                 crate::durability::rename_noreplace(staged.path(), &root.join(extra))
+                && !present(root, extra)?
             {
-                if !present(root, extra)? {
-                    return Err(error);
-                }
+                return Err(error);
             }
             crate::durability::sync_publication(root)?;
         }

@@ -39,8 +39,20 @@
     "original_game": {
       "format_version": 1,
       "id": "doctor-hauzer",
-      "evidence_urls": ["https://github.com/vs-sr-dev/pc-doctorhauzer"],
-      "source_editions": []
+      "evidence_urls": [
+        "https://github.com/vs-sr-dev/pc-doctorhauzer",
+        "https://github.com/vs-sr-dev/pc-doctorhauzer/blob/567649bf71b864356ac05e6e369a7ceff0283d1d/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "doctor-hauzer-3do-japan",
+          "title": "Doctor Hauzer (3DO, Japan)",
+          "system": "3do",
+          "evidence_urls": [
+            "https://github.com/vs-sr-dev/pc-doctorhauzer/blob/567649bf71b864356ac05e6e369a7ceff0283d1d/README.md"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

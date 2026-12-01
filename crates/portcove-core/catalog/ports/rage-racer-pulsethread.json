@@ -1,0 +1,55 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "rage-racer-pulsethread",
+    "project_url": "https://github.com/pulsethread/rrpc",
+    "name": "Rage Racer / pulsethread native recomp",
+    "summary": "Experimental PC Port of Rage Racer",
+    "issue_number": 5626,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "rage-racer",
+      "evidence_urls": [
+        "https://github.com/pulsethread/rrpc",
+        "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "rage-racer-playstation-sces-00650",
+          "title": "Rage Racer (PlayStation Europe, SCES-00650)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/khasinski/rage-racer-pc/blob/e6b6de9a157094848074c8979c32a33a4f980c2a/README.md",
+            "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
+          ]
+        },
+        {
+          "id": "rage-racer-playstation-slus-00403",
+          "title": "Rage Racer (PlayStation USA, SLUS-00403)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
+          ]
+        },
+        {
+          "id": "rage-racer-playstation-slps-00600-v11",
+          "title": "Rage Racer (PlayStation Japan v1.1, SLPS-00600)",
+          "system": "playstation",
+          "evidence_urls": [
+            "https://github.com/pulsethread/rrpc/blob/7a5b6b5036f9fd1f881a4d6f9bb64963115601f4/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Rage Racer",
+    "artwork": {
+      "game_id": 18698,
+      "cover_id": 387116,
+      "image_id": "co8ap8",
+      "image_sha256": "216e38aac33db9621d62e2c78ff04fd92edfec104a8922006028c30fdd9012d8",
+      "game_slug": "rage-racer",
+      "match_kind": "underlying-game"
+    }
+  }
+}

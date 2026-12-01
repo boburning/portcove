@@ -6,7 +6,6 @@ use std::{
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use super::{
@@ -30,9 +29,12 @@ const METADATA_FILE: &str = "metadata.json";
 const MANIFEST_FILE: &str = "portcove-recovery-bundle.json";
 const JOURNAL_DOMAIN: &str = "portcove:recovery-bundle-creation:v1";
 const RECEIPT_DOMAIN: &str = "portcove:recovery-bundle-publication:v1";
-pub(super) const MAX_METADATA_BYTES: u64 = 16 * 1024 * 1024;
-const MAX_MANIFEST_BYTES: u64 = 32 * 1024 * 1024;
-const MAX_JOURNAL_BYTES: u64 = 64 * 1024;
+/// The creation journal holds one reviewed plan whose shape is fixed by the
+/// content roots, not by library size, so it keeps a byte bound. The receipt
+/// lists every reviewed content file and grows with the library: it is
+/// streamed without a whole-document ceiling, like the metadata document.
+const MAX_JOURNAL_BYTES: Option<u64> = Some(64 * 1024);
+const RECEIPT_BYTES: Option<u64> = None;
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -71,6 +73,8 @@ struct CreationIntent {
     bundle_id: Uuid,
     plan: LibraryRecoveryBundlePlan,
     created_at: i64,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    include_mod_portal_preferences: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -152,7 +156,9 @@ impl PortcoveService {
                 let (review, metadata, content) = prepare(
                     &service,
                     &intent.plan.destination_root,
-                    Creation::Continuing,
+                    Creation::Continuing {
+                        include_mod_portal_preferences: intent.include_mod_portal_preferences,
+                    },
                 )?;
                 require_same_plan(&review, &intent.plan.plan_sha256)?;
                 publish_creation(
@@ -338,6 +344,7 @@ fn start_creation(
         bundle_id: Uuid::new_v4(),
         plan,
         created_at: metadata.exported_at,
+        include_mod_portal_preferences: true,
     };
     let stage = staging_path(&intent.plan.destination_root, intent.bundle_id)?;
     create_private_directory(&stage)?;
@@ -393,20 +400,14 @@ fn publish_creation(
     after_copy()?;
     observe(LibraryRecoveryProgress::Verifying)?;
     metadata.exported_at = intent.created_at;
-    let metadata_bytes = serde_json::to_vec_pretty(&metadata)?;
-    write_or_verify(
-        &payload.join(METADATA_FILE),
-        &work,
-        &metadata_bytes,
-        MAX_METADATA_BYTES,
-    )?;
+    let metadata_digest = write_or_verify_metadata(&payload.join(METADATA_FILE), &work, &metadata)?;
     let manifest = Manifest {
         format_version: FORMAT,
         bundle_id: intent.bundle_id,
         source_library_id: intent.plan.source_library_id.clone(),
         reviewed_plan_sha256: intent.plan.plan_sha256.clone(),
         created_at: intent.created_at,
-        metadata_sha256: sha256(&metadata_bytes),
+        metadata_sha256: metadata_digest.sha256,
         content: content.to_vec(),
         coverage: intent.plan.coverage.clone(),
         exclusions: intent.plan.exclusions.clone(),
@@ -416,12 +417,18 @@ fn publish_creation(
         &work,
         RECEIPT_DOMAIN,
         &manifest,
-        MAX_MANIFEST_BYTES,
+        RECEIPT_BYTES,
     )?;
     verify_payload(&payload, &manifest)?;
     // The source lease protects against Portcove writers. Recheck the complete
     // source before publication to detect changes outside that coordination.
-    let (review, _, _) = prepare(service, &intent.plan.destination_root, Creation::Continuing)?;
+    let (review, _, _) = prepare(
+        service,
+        &intent.plan.destination_root,
+        Creation::Continuing {
+            include_mod_portal_preferences: intent.include_mod_portal_preferences,
+        },
+    )?;
     require_same_plan(&review, &intent.plan.plan_sha256)?;
     crate::transfer_copy::refuse_sensitive_content(
         &intent.plan.source_root,
@@ -463,8 +470,7 @@ fn inspect_created(intent: &CreationIntent) -> Result<LibraryRecoveryBundle> {
 fn inspect(path: &Path) -> Result<(LibraryRecoveryBundle, Manifest)> {
     let path = checked_directory(path)?;
     refuse_staging_path(&path)?;
-    let signed: Authenticated<Manifest> =
-        read_signed(&path.join(MANIFEST_FILE), MAX_MANIFEST_BYTES)?;
+    let signed: Authenticated<Manifest> = read_signed(&path.join(MANIFEST_FILE), RECEIPT_BYTES)?;
     require_format(signed.body.format_version)?;
     crate::portability_authority::verify_recovery_bundle(
         RECEIPT_DOMAIN,
@@ -555,7 +561,7 @@ pub(super) fn published_creation_readback(
     let manifest: Manifest = read_authenticated(
         &destination.join(MANIFEST_FILE),
         RECEIPT_DOMAIN,
-        MAX_MANIFEST_BYTES,
+        RECEIPT_BYTES,
     )
     .ok()?;
     require_format(manifest.format_version).ok()?;
@@ -778,15 +784,35 @@ fn open_source(path: &Path) -> Result<Library> {
     Library::open_current_for_recovery_bundle(&root)
 }
 
-fn read_signed<T: DeserializeOwned>(path: &Path, limit: u64) -> Result<Authenticated<T>> {
-    let bytes = crate::path::read_bounded_regular(path, limit)?;
-    Ok(serde_json::from_slice(&bytes)?)
+fn read_signed<T: DeserializeOwned>(path: &Path, limit: Option<u64>) -> Result<Authenticated<T>> {
+    match limit {
+        Some(limit) => {
+            let bytes = crate::path::read_bounded_regular(path, limit)?;
+            Ok(serde_json::from_slice(&bytes)?)
+        }
+        None => {
+            // The receipt MACs the re-encoded body, not its file bytes, so it
+            // must be decoded before verification; the admission budget bounds
+            // what an unverified file can make Portcove materialize.
+            let reader =
+                crate::library_metadata_document::open_admitted(path, "recovery bundle receipt")?;
+            let mut reader = std::io::BufReader::new(reader);
+            let decoded = serde_json::from_reader(&mut reader);
+            if reader.get_ref().limit() == 0 {
+                crate::library_metadata_document::require_admitted(
+                    crate::library_metadata_document::admission_budget().saturating_add(1),
+                    "recovery bundle receipt",
+                )?;
+            }
+            Ok(decoded?)
+        }
+    }
 }
 
 fn read_authenticated<T: DeserializeOwned + Serialize>(
     path: &Path,
     domain: &'static str,
-    limit: u64,
+    limit: Option<u64>,
 ) -> Result<T> {
     let signed: Authenticated<T> = read_signed(path, limit)?;
     crate::portability_authority::verify_recovery_bundle(
@@ -802,7 +828,7 @@ fn write_authenticated<T: Serialize>(
     work: &Path,
     domain: &'static str,
     body: &T,
-    limit: u64,
+    limit: Option<u64>,
 ) -> Result<String> {
     let proof_sha256 = crate::portability_authority::sign_recovery_bundle(domain, body)?;
     let bytes = serde_json::to_vec(&Authenticated {
@@ -813,15 +839,25 @@ fn write_authenticated<T: Serialize>(
     Ok(proof_sha256)
 }
 
-fn write_or_verify(path: &Path, work: &Path, bytes: &[u8], limit: u64) -> Result<()> {
-    if bytes.len() as u64 > limit {
+fn write_or_verify(path: &Path, work: &Path, bytes: &[u8], limit: Option<u64>) -> Result<()> {
+    if limit.is_some_and(|limit| bytes.len() as u64 > limit) {
         return Err(PortcoveError::unsupported(
             "recovery bundle document exceeds the supported size",
         ));
     }
+    if limit.is_none() {
+        crate::library_metadata_document::require_admitted(
+            bytes.len() as u64,
+            "recovery bundle receipt",
+        )?;
+    }
     match fs::symlink_metadata(path) {
-        Ok(_) => {
-            if crate::path::read_bounded_regular(path, limit)? != bytes {
+        Ok(existing) => {
+            // A resumed creation compares against the bytes it would write, so
+            // the read is bounded by this writer's own document.
+            if existing.len() != bytes.len() as u64
+                || crate::path::read_bounded_regular(path, bytes.len() as u64)? != bytes
+            {
                 return Err(PortcoveError::verification(
                     "existing recovery bundle document differs from reviewed bytes",
                 ));
@@ -843,6 +879,39 @@ fn write_or_verify(path: &Path, work: &Path, bytes: &[u8], limit: u64) -> Result
     crate::durability::sync_publication(parent)
 }
 
+/// Streams the metadata document. A resumed creation re-encodes the same
+/// reviewed snapshot and accepts an existing file only when its digest matches.
+fn write_or_verify_metadata(
+    path: &Path,
+    work: &Path,
+    metadata: &LibraryMetadata,
+) -> Result<crate::library_metadata_document::DocumentDigest> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => {
+            let expected = crate::library_metadata_document::digest(metadata)?;
+            if crate::library_metadata_document::file_digest(path)? != expected {
+                return Err(PortcoveError::verification(
+                    "existing recovery bundle document differs from reviewed bytes",
+                ));
+            }
+            return Ok(expected);
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
+    let parent = path
+        .parent()
+        .ok_or_else(|| PortcoveError::state("recovery bundle document has no parent"))?;
+    let mut output = tempfile::NamedTempFile::new_in(work)?;
+    let digest = crate::library_metadata_document::write(output.as_file_mut(), metadata)?;
+    output.as_file().sync_all()?;
+    output
+        .persist_noclobber(path)
+        .map_err(|error| PortcoveError::from(error.error))?;
+    crate::durability::sync_publication(parent)?;
+    Ok(digest)
+}
+
 fn require_format(version: u32) -> Result<()> {
     if version != FORMAT {
         return Err(PortcoveError::unsupported(
@@ -861,7 +930,9 @@ fn require_same_plan(plan: &LibraryRecoveryBundlePlan, expected: &str) -> Result
     Ok(())
 }
 
+#[cfg(test)]
 fn sha256(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
     hex::encode(Sha256::digest(bytes))
 }
 
@@ -923,6 +994,7 @@ mod tests {
             bundle_id: Uuid::new_v4(),
             plan,
             created_at: 1,
+            include_mod_portal_preferences: true,
         };
         let stage = staging_path(&intent.plan.destination_root, intent.bundle_id).unwrap();
         let disk_full =
@@ -1009,29 +1081,40 @@ mod tests {
         );
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     #[test]
-    #[ignore = "requires a private 80 MiB Linux test filesystem"]
+    #[ignore = "requires a private and bounded test filesystem"]
     fn a_full_filesystem_leaves_the_exact_recovery_copy_resumable() {
         use std::io::{self, Read};
 
-        const TEST_CAPACITY: u64 = 80 * 1024 * 1024;
+        const MIB: u64 = 1024 * 1024;
+        #[cfg(target_os = "linux")]
         const COPY_HEADROOM: u64 = 256 * 1024;
+        #[cfg(windows)]
+        const COPY_HEADROOM: u64 = 512 * 1024;
         let test_mount = std::env::var_os("PORTCOVE_RECOVERY_TEST_MOUNT")
             .expect("set PORTCOVE_RECOVERY_TEST_MOUNT to the empty private test filesystem");
         let test_mount = Path::new(&test_mount);
-        assert_eq!(fs4::total_space(test_mount).unwrap(), TEST_CAPACITY);
-        assert_eq!(fs4::available_space(test_mount).unwrap(), TEST_CAPACITY);
+        let capacity = fs4::total_space(test_mount).unwrap();
+        let available = fs4::available_space(test_mount).unwrap();
+        #[cfg(target_os = "linux")]
+        assert_eq!((capacity, available), (80 * MIB, 80 * MIB));
+        #[cfg(windows)]
+        assert!((64 * MIB..=96 * MIB).contains(&capacity) && available >= 64 * MIB);
+        assert!(test_mount.is_absolute());
         assert!(fs::read_dir(test_mount).unwrap().next().is_none());
         let volume = tempfile::tempdir_in(test_mount).unwrap();
         let workspace = tempfile::tempdir().unwrap();
         let source = workspace.path().join("library");
         let destination = volume.path().join("bundle");
+        let prefix_path = "user/a-completed.bin";
         let user_file = source.join("user/progress.bin");
         let service = PortcoveService::new(Library::open(&source).unwrap()).unwrap();
         let source_id = service.library().identity().unwrap();
         let fixture = vec![0xa5; 2 * 1024 * 1024];
+        let prefix = vec![0x52; 16 * 1024];
         fs::create_dir_all(source.join("user")).unwrap();
+        fs::write(source.join(prefix_path), &prefix).unwrap();
         fs::write(&user_file, &fixture).unwrap();
         let plan = service.plan_library_recovery_bundle(&destination).unwrap();
         drop(service);
@@ -1057,7 +1140,13 @@ mod tests {
                             io::copy(&mut io::repeat(0).take(bytes), &mut reservation).unwrap(),
                             bytes
                         );
-                        assert_eq!(fs4::available_space(volume.path()).unwrap(), COPY_HEADROOM);
+                        #[cfg(windows)]
+                        reservation.as_file().sync_all().unwrap();
+                        let remaining = fs4::available_space(volume.path()).unwrap();
+                        #[cfg(target_os = "linux")]
+                        assert_eq!(remaining, COPY_HEADROOM);
+                        #[cfg(windows)]
+                        assert!((128 * 1024..=COPY_HEADROOM).contains(&remaining));
                         capacity_occupied = true;
                     }
                 }
@@ -1066,13 +1155,19 @@ mod tests {
         )
         .unwrap_err();
         assert!(capacity_occupied);
-        assert!(copied > 0 && copied < fixture.len() as u64);
+        assert!(copied > prefix.len() as u64 && copied < (prefix.len() + fixture.len()) as u64);
         assert_eq!(error.code, crate::ErrorCode::State);
-        let disk_full = io::Error::from_raw_os_error(libc::ENOSPC).to_string();
+        #[cfg(target_os = "linux")]
+        let disk_full_codes = [libc::ENOSPC];
+        #[cfg(windows)]
+        let disk_full_codes = [39, 112]; // ERROR_HANDLE_DISK_FULL and ERROR_DISK_FULL.
         assert!(
-            error.message == disk_full
-                || error.message.starts_with(&format!("{disk_full} at path ")),
-            "expected the kernel's ENOSPC during the copy, got {error}"
+            disk_full_codes.into_iter().any(|code| {
+                let message = io::Error::from_raw_os_error(code).to_string();
+                error.message == message
+                    || error.message.starts_with(&format!("{message} at path "))
+            }),
+            "expected the kernel's storage-full error during the copy, got {error}"
         );
         let presentation = error.report().presentation;
         assert_eq!(presentation.presentation_key, "storage_full");
@@ -1081,11 +1176,31 @@ mod tests {
         let intent = read_creation_intent(stage).unwrap();
         assert_eq!(intent.plan.plan_sha256, plan.plan_sha256);
         assert!(!destination.exists());
-        assert!(!stage.join(PAYLOAD_DIR).join(MANIFEST_FILE).exists());
+        let staged_payload = stage.join(PAYLOAD_DIR);
+        let staged_content = staged_payload.join(CONTENT_DIR);
+        assert!(!staged_payload.join(MANIFEST_FILE).exists());
+        assert!(!staged_content.join("user/progress.bin").exists());
+        let staged_prefix = staged_content.join(prefix_path);
+        assert_eq!(fs::read(&staged_prefix).unwrap(), prefix);
+        let mut prefix_identity = Some(same_file::Handle::from_path(&staged_prefix).unwrap());
         assert_eq!(fs::read(&user_file).unwrap(), fixture);
 
         drop(reservation);
-        let resumed = PortcoveService::resume_library_recovery_bundle(stage).unwrap();
+        let resumed =
+            PortcoveService::resume_library_recovery_bundle_with_progress(stage, |phase| {
+                if matches!(phase, LibraryRecoveryProgress::Verifying)
+                    && let Some(original) = prefix_identity.take()
+                {
+                    assert_eq!(
+                        same_file::Handle::from_path(&staged_prefix).unwrap(),
+                        original
+                    );
+                    // Windows requires descendant handles to close before the payload rename.
+                }
+                Ok(())
+            })
+            .unwrap();
+        assert!(prefix_identity.is_none());
         assert_eq!(resumed.source_library_id, source_id);
         assert_eq!(resumed.bundle_id, intent.bundle_id.to_string());
         let inspected = PortcoveService::inspect_library_recovery_bundle_for_plan(
@@ -1094,6 +1209,8 @@ mod tests {
         )
         .unwrap();
         assert_eq!(inspected.bundle_id, resumed.bundle_id);
+        let final_prefix = destination.join(CONTENT_DIR).join(prefix_path);
+        assert_eq!(fs::read(&final_prefix).unwrap(), prefix);
         assert_eq!(
             fs::read(destination.join(CONTENT_DIR).join("user/progress.bin")).unwrap(),
             fixture
@@ -1455,6 +1572,9 @@ mod tests {
         let workspace = tempfile::tempdir().unwrap();
         let source = workspace.path().join("library");
         let destination = workspace.path().join("bundle");
+        let expected = crate::mod_portal_preferences::record_portability_fixture(
+            &Library::open(&source).unwrap(),
+        );
         let (source_id, plan) = plan_fixture(&source, &destination);
         let interrupted = start_creation(
             &source,
@@ -1511,6 +1631,62 @@ mod tests {
             fs::read(restored.destination_root.join("user/progress.bin")).unwrap(),
             b"saved progress"
         );
+        let service = PortcoveService::new(Library::open(&restore).unwrap()).unwrap();
+        let recovered = service.export_library_metadata().unwrap();
+        assert_eq!(recovered.schema_version, 17);
+        assert_eq!(
+            recovered.mod_portal_preferences.as_slice(),
+            std::slice::from_ref(&expected)
+        );
+        let mut directory = service.catalog().listing_document().clone();
+        directory.format_version = directory.format_version.max(16);
+        let listing = directory
+            .listings
+            .iter_mut()
+            .find(|listing| listing.id == expected.port_id)
+            .unwrap();
+        let new_source = "obs-ts-789-12345678-1111-2222-3333-123456789abc";
+        listing.mod_portals = vec![crate::ListingModPortal {
+            id: new_source.into(),
+            site: crate::ModPortalSite::CommunitySite,
+            name: "Thunderstore".into(),
+            url: "https://thunderstore.io/c/fixture-dormant/".into(),
+            instructions: "See the current community.".into(),
+        }];
+        let selected = service
+            .catalog()
+            .clone()
+            .with_projected_listing_document(directory)
+            .unwrap();
+        let mut database = service.library().connection().unwrap();
+        let transaction = database.transaction().unwrap();
+        crate::mod_portal_preferences::retain_generated_thunderstore_choices(
+            &transaction,
+            None,
+            &selected,
+        )
+        .unwrap();
+        transaction.commit().unwrap();
+        let updated = service.export_library_metadata().unwrap();
+        let entry = &updated.mod_portal_preferences[0];
+        assert_eq!(entry.preferences.revision, 8);
+        assert_eq!(entry.preferences.choices.hidden_sources, [new_source]);
+        assert_eq!(
+            entry.preferences.choices.local_page,
+            expected.preferences.choices.local_page
+        );
+        assert_eq!(entry.hidden_communities[1].source, new_source);
+        service
+            .set_mod_portal_preferences(&expected.port_id, 8, crate::ModPortalChoices::default())
+            .unwrap();
+        let reset = service.export_library_metadata().unwrap();
+        let entry = &reset.mod_portal_preferences[0];
+        assert_eq!(entry.preferences.revision, 9);
+        assert_eq!(
+            entry.preferences.choices,
+            crate::ModPortalChoices::default()
+        );
+        assert!(entry.hidden_communities.is_empty());
         assert_eq!(
             Library::open(&source).unwrap().identity().unwrap(),
             source_id
@@ -1525,6 +1701,164 @@ mod tests {
         let error = PortcoveService::inspect_library_recovery_bundle(&destination).unwrap_err();
         assert_eq!(error.failure.mutation_state, MutationState::NoChanges);
         assert!(PortcoveService::plan_library_recovery_restore(&destination, &restore).is_err());
+    }
+
+    #[test]
+    fn legacy_bundle_creation_resumes_without_rebinding_its_reviewed_metadata() {
+        let workspace = tempfile::tempdir().unwrap();
+        let source = workspace.path().join("library");
+        let destination = workspace.path().join("bundle");
+        let library = Library::open(&source).unwrap();
+        let expected = crate::mod_portal_preferences::record_portability_fixture(&library);
+        let service = PortcoveService::new(library).unwrap();
+        let (plan, metadata, _) = prepare(
+            &service,
+            &destination,
+            Creation::Continuing {
+                include_mod_portal_preferences: false,
+            },
+        )
+        .unwrap();
+        assert!(metadata.mod_portal_preferences.is_empty());
+        let intent = CreationIntent {
+            format_version: FORMAT,
+            bundle_id: Uuid::new_v4(),
+            plan,
+            created_at: metadata.exported_at,
+            include_mod_portal_preferences: false,
+        };
+        let stage = staging_path(&intent.plan.destination_root, intent.bundle_id).unwrap();
+        create_private_directory(&stage).unwrap();
+        write_authenticated(
+            &stage.join(JOURNAL_FILE),
+            &stage,
+            JOURNAL_DOMAIN,
+            &intent,
+            MAX_JOURNAL_BYTES,
+        )
+        .unwrap();
+        drop(service);
+
+        let bundle = PortcoveService::resume_library_recovery_bundle(&stage).unwrap();
+        let (_, payload) = read_metadata(&bundle.path.join(METADATA_FILE)).unwrap();
+        assert!(payload.mod_portal_preferences.is_empty());
+        let unchanged = PortcoveService::new(Library::open(&source).unwrap()).unwrap();
+        assert_eq!(
+            unchanged
+                .export_library_metadata()
+                .unwrap()
+                .mod_portal_preferences,
+            [expected]
+        );
+    }
+
+    #[test]
+    fn a_library_past_the_old_metadata_ceiling_bundles_resumes_and_restores() {
+        let workspace = tempfile::tempdir().unwrap();
+        let source = workspace.path().join("library");
+        let destination = workspace.path().join("bundle");
+        drop(crate::import_execution::tests::fixture_library(
+            &source,
+            &[("active", false)],
+        ));
+        // About 20 MB of profile metadata: the old 16 MiB ceiling refused this plan.
+        crate::import_execution::tests::add_scaled_profiles(&source, "active", 10_000, 2_000);
+        let (_, plan) = plan_fixture(&source, &destination);
+        let interrupted = start_creation(
+            &source,
+            &destination,
+            &plan.plan_sha256,
+            &mut |_| Ok(()),
+            &|| {
+                Err(PortcoveError::state(
+                    "fixture interruption after managed copy",
+                ))
+            },
+        )
+        .unwrap_err();
+        let stage = Path::new(&interrupted.details["recovery_staging"]);
+        let bundle = PortcoveService::resume_library_recovery_bundle(stage).unwrap();
+        let metadata = fs::metadata(destination.join(METADATA_FILE)).unwrap().len();
+        assert!(metadata > 16 * 1024 * 1024, "{metadata}");
+        // Resuming a published bundle re-verifies the streamed documents.
+        assert_eq!(
+            PortcoveService::resume_library_recovery_bundle(stage)
+                .unwrap()
+                .receipt_sha256,
+            bundle.receipt_sha256
+        );
+
+        let restore = workspace.path().join("restored-library");
+        let review =
+            PortcoveService::plan_library_recovery_restore(&destination, &restore).unwrap();
+        let restored = PortcoveService::restore_library_recovery_bundle(
+            &destination,
+            &restore,
+            &review.plan_sha256,
+        )
+        .unwrap();
+        assert!(restored.completed);
+        let connection = Library::open(&restore).unwrap().connection().unwrap();
+        assert_eq!(crate::profile::export(&connection).unwrap().len(), 10_000);
+    }
+
+    #[test]
+    fn bundle_preflight_reserves_its_receipt_and_refuses_before_staging() {
+        let workspace = tempfile::tempdir().unwrap();
+        let source = workspace.path().join("library");
+        let destination = workspace.path().join("bundle");
+        let (_, plan) = plan_fixture(&source, &destination);
+        let short = plan.required_bytes - 1;
+        let error = crate::path::with_available_space(short, || {
+            PortcoveService::new(Library::open(&source).unwrap())
+                .unwrap()
+                .plan_library_recovery_bundle(&destination)
+                .unwrap_err()
+        });
+        assert!(
+            error.message.contains("insufficient free space"),
+            "{error:?}"
+        );
+        assert_eq!(
+            error.details["required_bytes"],
+            plan.required_bytes.to_string()
+        );
+        assert_eq!(error.details["available_bytes"], short.to_string());
+        // Creation re-reviews under the same space and stops before staging.
+        let creation_error = crate::path::with_available_space(short, || {
+            start_creation(
+                &source,
+                &destination,
+                &plan.plan_sha256,
+                &mut |_| Ok(()),
+                &|| Ok(()),
+            )
+            .unwrap_err()
+        });
+        assert_eq!(creation_error.code, error.code);
+        assert_eq!(creation_error.message, error.message);
+        assert_eq!(creation_error.details, error.details);
+        assert!(!destination.exists());
+        let parent = destination.parent().unwrap();
+        assert!(
+            fs::read_dir(parent).unwrap().all(|entry| !entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with(STAGING_PREFIX)),
+            "no staging is created"
+        );
+        crate::path::with_available_space(plan.required_bytes, || {
+            start_creation(
+                &source,
+                &destination,
+                &plan.plan_sha256,
+                &mut |_| Ok(()),
+                &|| Ok(()),
+            )
+            .unwrap()
+        });
+        assert!(destination.is_dir());
     }
 
     #[test]

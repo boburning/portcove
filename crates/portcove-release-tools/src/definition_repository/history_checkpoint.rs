@@ -69,21 +69,43 @@ pub(super) fn check_listings(
     proposal: &Files,
     prior_legacy: Option<(&ListingFloor, &[u8])>,
     prior_compact: Option<&ListingFloor>,
+    prior_manifest: Option<&ListingFloor>,
 ) -> Result<()> {
-    use portcove_listing_carrier::LEGACY_TARGET;
+    use portcove_listing_carrier::{COMPACT_TARGET, LEGACY_TARGET};
 
     let next = super::bundle::listing_targets(proposal)?;
+    // After a reviewed return to legacy-only delivery the retained legacy floor
+    // can exceed the last compact floor; every successor must exceed both.
+    let floor = [prior_compact, prior_legacy.map(|(legacy, _)| legacy)]
+        .into_iter()
+        .flatten()
+        .max_by_key(|floor| floor.revision);
     if let Some(prior) = prior_compact {
-        let Some(compact) = &next.compact else {
-            return invalid("catalog compact listing cannot be withdrawn to the legacy carrier");
+        // Returning to legacy-only delivery keeps every compact reader's replay
+        // floor and authenticated withdrawals: the legacy successor must exceed
+        // both carriers' revisions and retain every compact withdrawal.
+        let (carrier, withdrawals) = match (&next.compact, &next.legacy) {
+            (Some(compact), _) => ("compact", &compact.withdrawn_ids),
+            (None, Some(legacy)) => {
+                if floor.is_some_and(|floor| legacy.revision <= floor.revision) {
+                    return invalid(
+                        "catalog legacy-only listing return must exceed the compact revision",
+                    );
+                }
+                ("legacy", &legacy.withdrawn_ids)
+            }
+            (None, None) => {
+                return invalid("catalog compact listing cannot be withdrawn without a carrier");
+            }
         };
-        if !prior.withdrawn_ids.is_subset(&compact.withdrawn_ids) {
-            return invalid(
-                "catalog compact listing removed an authenticated historical withdrawal",
-            );
+        if !prior.withdrawn_ids.is_subset(withdrawals) {
+            return invalid(if carrier == "compact" {
+                "catalog compact listing removed an authenticated historical withdrawal"
+            } else {
+                "catalog legacy-only listing return removed an authenticated compact withdrawal"
+            });
         }
     }
-    let floor = prior_compact.or(prior_legacy.map(|(legacy, _)| legacy));
     if let Some(next_legacy) = next.legacy.as_ref().filter(|_| next.compact.is_some()) {
         let Some((legacy, prior)) = prior_legacy else {
             return invalid("catalog compact publication needs authenticated legacy history");
@@ -96,7 +118,9 @@ pub(super) fn check_listings(
                     "catalog compact publication must preserve its last legacy listing bytes",
                 );
             }
-            super::bundle::check_legacy_withdrawal(prior, &proposal[LEGACY_TARGET])?;
+            let (compact, _) = portcove_listing_carrier::decode(&proposal[COMPACT_TARGET])
+                .map_err(|error| TufRepositoryError::Invalid(error.to_string()))?;
+            super::bundle::check_legacy_successor(prior, &proposal[LEGACY_TARGET], &compact)?;
         }
     }
     if let Some(floor) = floor
@@ -115,6 +139,45 @@ pub(super) fn check_listings(
         } else {
             "catalog historical listing revision rollback/equivocation"
         });
+    }
+    if let (Some(prior), Some(compact)) = (prior_manifest, &next.compact) {
+        // Design 3.2: every carrier a publication changes takes a revision above
+        // the maximum over all carriers. A changed compact below the manifest
+        // floor would be refused as a rollback by every reader that adopted the
+        // manifest and later falls back to compact (3.6 step 2).
+        let changed = prior_compact.is_none_or(|old| old.decoded_sha256 != compact.decoded_sha256);
+        if changed && compact.revision <= prior.revision {
+            return invalid("catalog changed compact listing must exceed the manifest revision");
+        }
+    }
+    if let Some(prior) = prior_manifest {
+        // A published manifest raised every capable reader's floor. Its
+        // successor rises with the same withdrawals; a return to compact
+        // (`--return-to-compact`) must exceed the manifest revision and keep
+        // every manifest withdrawal, so no reader is held back or resurrects a
+        // withdrawn row (design 3.7).
+        let (successor, carrier) = match (&next.manifest, &next.compact) {
+            (Some(manifest), _) => (manifest, "manifest"),
+            (None, Some(compact)) => (compact, "compact"),
+            (None, None) => {
+                return invalid("catalog listing manifest cannot be withdrawn without compact");
+            }
+        };
+        if successor.revision < prior.revision
+            || (successor.revision == prior.revision
+                && (carrier != "manifest" || successor.decoded_sha256 != prior.decoded_sha256))
+        {
+            return invalid(if carrier == "manifest" {
+                "catalog listing manifest revision rollback/equivocation"
+            } else {
+                "catalog return to compact must exceed the manifest revision"
+            });
+        }
+        if !prior.withdrawn_ids.is_subset(&successor.withdrawn_ids) {
+            return invalid(
+                "catalog listing successor removed an authenticated manifest withdrawal",
+            );
+        }
     }
     Ok(())
 }
@@ -575,6 +638,34 @@ impl VerifiedHistory {
         Ok(())
     }
 
+    pub(super) fn check_cover_predecessor(&self, current: Option<(&[u8], &str)>) -> Result<()> {
+        let target = portcove_listing_carrier::COVER_CHECKPOINT_TARGET;
+        let mut covered = self.active.active_files.iter().filter(|file| {
+            file.target
+                .strip_prefix("targets/")
+                .and_then(|path| path.split_once('.'))
+                .is_some_and(|(_, name)| name == target)
+        });
+        let Some(predecessor) = covered.next() else {
+            return portcove_listing_carrier::check_cover_checkpoint_successor(None, current)
+                .map_err(|error| TufRepositoryError::Invalid(error.to_string()));
+        };
+        if covered.next().is_some() {
+            return invalid("catalog history repeats a covered checkpoint");
+        }
+        let Some((current, listing_sha256)) = current else {
+            return invalid(
+                "catalog history records a cover checkpoint absent from the current policy",
+            );
+        };
+        portcove_listing_carrier::check_cover_checkpoint_predecessor_digest(
+            current,
+            listing_sha256,
+            &predecessor.sha256,
+        )
+        .map_err(|error| TufRepositoryError::Invalid(error.to_string()))
+    }
+
     pub(super) fn check_new(&self, new: &Files) -> Result<()> {
         let index = new.get("definitions/index.json").ok_or_else(|| {
             TufRepositoryError::Invalid("catalog proposed definition index is absent".into())
@@ -822,6 +913,88 @@ mod tests {
         )
         .unwrap();
         (verified, files)
+    }
+
+    #[test]
+    fn thin_history_refuses_omitted_and_restarted_cover_checkpoints() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = "a".repeat(64);
+        let listing = "d".repeat(64);
+        let mut cover = serde_json::json!({
+            "checkpoint_schema": 1,
+            "listing_sha256": listing,
+            "prior_checkpoint_sha256": null,
+            "entries": [{
+                "id": "fixture", "scope": "e".repeat(64), "image_id": "cov",
+                "prior_sha256": "f".repeat(64),
+                "observed_at": "2026-11-26T12:00:00.000Z",
+                "receipt": format!("sha256:{}", "0".repeat(64)), "state": "gone",
+            }],
+        });
+        let bytes = serde_json::to_vec(&cover).unwrap();
+        let (uncovered, _) = checkpoint_chain(directory.path(), &root, 0);
+        uncovered.check_cover_predecessor(None).unwrap();
+        uncovered
+            .check_cover_predecessor(Some((&bytes, &listing)))
+            .unwrap();
+        let digest = sha(&bytes);
+        let target = portcove_listing_carrier::COVER_CHECKPOINT_TARGET;
+        let prepared = bootstrap(
+            chain_input(
+                &root,
+                45,
+                vec![
+                    snapshot_file(45),
+                    DefinitionFile {
+                        target: format!("targets/{digest}.{target}"),
+                        sha256: digest.clone(),
+                        bytes: bytes.len() as u64,
+                    },
+                ],
+            ),
+            46,
+            41,
+        )
+        .unwrap();
+        store_objects(directory.path(), &prepared);
+        let verified = read_current(
+            &prepared.pointer_bytes,
+            directory.path(),
+            &root,
+            &"b".repeat(64),
+            46,
+            41,
+        )
+        .unwrap();
+        assert!(verified.check_cover_predecessor(None).is_err());
+        verified
+            .check_cover_predecessor(Some((&bytes, &listing)))
+            .unwrap();
+        cover["entries"][0]["observed_at"] = serde_json::json!("2026-11-26T13:00:00.000Z");
+        let restart = serde_json::to_vec(&cover).unwrap();
+        assert!(
+            verified
+                .check_cover_predecessor(Some((&restart, &listing)))
+                .is_err()
+        );
+        cover["prior_checkpoint_sha256"] = serde_json::json!(digest);
+        let successor = serde_json::to_vec(&cover).unwrap();
+        assert!(
+            uncovered
+                .check_cover_predecessor(Some((&successor, &listing)))
+                .is_err()
+        );
+        verified
+            .check_cover_predecessor(Some((&successor, &listing)))
+            .unwrap();
+        cover["prior_checkpoint_sha256"] = serde_json::json!(null);
+        cover["entries"][0]["state"] = serde_json::json!("restored");
+        let restored_genesis = serde_json::to_vec(&cover).unwrap();
+        assert!(
+            uncovered
+                .check_cover_predecessor(Some((&restored_genesis, &listing)))
+                .is_err()
+        );
     }
 
     #[test]

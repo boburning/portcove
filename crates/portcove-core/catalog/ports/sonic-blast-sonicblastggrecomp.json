@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "sonic-blast-sonicblastggrecomp",
+    "project_url": "https://github.com/mstan/SonicBlastGGRecomp",
+    "name": "Sonic Blast / SonicBlastGGRecomp",
+    "summary": "Sonic Blast recompiled for the Sega Game Gear using smsggrecomp · Part of the R.A.I.D. community",
+    "issue_number": 5550,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "sonic-blast",
+      "evidence_urls": ["https://github.com/mstan/SonicBlastGGRecomp"],
+      "source_editions": [
+        {
+          "title": "Sonic Blast (Game Gear, CRC-32 031B9DA9)",
+          "id": "sonic-blast-game-gear-rom-crc-031b9da9",
+          "evidence_urls": [
+            "https://github.com/mstan/SonicBlastGGRecomp/blob/6d96b4b272b112c19a6ecbd3fbb3b4a07790e148/packaging/README.txt.in"
+          ],
+          "system": "sega-game-gear"
+        }
+      ]
+    },
+    "original_game_title": "Sonic Blast"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "army-of-two-army-of-two-recomp-genesis5500",
+    "project_url": "https://github.com/Genesis5500/ArmyOfTwo-Recomp",
+    "name": "Army of Two / Army of Two Recompilation (Genesis5500)",
+    "summary": "Experimental native PC port of Army of Two (Xbox 360) via static recompilation on the ReXGlue SDK. Host/glue only - bring your own legally-dumped game files.",
+    "issue_number": 7101,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "army-of-two",
+      "evidence_urls": [
+        "https://github.com/Genesis5500/ArmyOfTwo-Recomp",
+        "https://github.com/Genesis5500/ArmyOfTwo-Recomp/blob/bd7e07472acfe9d8563a318502f4d399b6d4d791/README.md"
+      ],
+      "source_editions": [
+        {
+          "id": "army-of-two-xbox-360",
+          "title": "Army of Two (Xbox 360)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/Genesis5500/ArmyOfTwo-Recomp/blob/bd7e07472acfe9d8563a318502f4d399b6d4d791/README.md"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Army of Two",
+    "artwork": {
+      "game_id": 996,
+      "cover_id": 276344,
+      "image_id": "co5x88",
+      "image_sha256": "c18a22095f16a0cd9efc70383ce92291ff1b70f3aad6b7037630e51501c3c3c8",
+      "game_slug": "army-of-two",
+      "match_kind": "underlying-game"
+    }
+  }
+}

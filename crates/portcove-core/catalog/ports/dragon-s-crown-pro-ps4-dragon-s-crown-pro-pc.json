@@ -59,7 +59,17 @@
         "https://github.com/saulob/dragons-crown-pro-pc",
         "https://github.com/saulob/dragons-crown-pro-pc/blob/1ec294a8cdcf84f29954f15e90dd7782290994ef/docs/LAUNCHER.md"
       ],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "dragon-s-crown-pro-ps4-playstation-4",
+          "system": "playstation-4",
+          "title": "Dragon's Crown Pro (PS4) (PlayStation 4)",
+          "evidence_urls": [
+            "https://github.com/boburning/portcove/blob/a1dca8b8d89dd77c27f478adbee951286f3e9031/crates/portcove-core/catalog/ports/dragon-s-crown-pro-ps4-dragon-s-crown-pro-pc.json",
+            "https://github.com/saulob/dragons-crown-pro-pc"
+          ]
+        }
+      ]
     }
   },
   "upstream_lineage": {

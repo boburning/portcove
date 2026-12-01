@@ -1,0 +1,37 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "marvel-ultimate-alliance-mua-bundle-recompiled",
+    "project_url": "https://github.com/saulob/marvel-ultimate-alliance-bundle-recompiled",
+    "name": "Marvel: Ultimate Alliance / Marvel Ultimate Alliance Bundle Recompiled (saulob)",
+    "summary": "Play the original Xbox 360 edition of Marvel: Ultimate Alliance in the shared recompiled launcher using your own game files.",
+    "variant_label": "Original Xbox 360 edition",
+    "issue_number": 7190,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "marvel-ultimate-alliance",
+      "evidence_urls": ["https://github.com/saulob/marvel-ultimate-alliance-bundle-recompiled"],
+      "source_editions": [
+        {
+          "id": "marvel-ultimate-alliance-xbox-360",
+          "title": "Marvel: Ultimate Alliance (Xbox 360, Media ID 26848425)",
+          "system": "xbox-360",
+          "evidence_urls": [
+            "https://github.com/saulob/marvel-ultimate-alliance-bundle-recompiled/blob/9a081ed6cbeb03aa0e227c10e97e504c51efd725/README.md",
+            "https://github.com/saulob/marvel-ultimate-alliance-bundle-recompiled/blob/9a081ed6cbeb03aa0e227c10e97e504c51efd725/mua1.manifest.toml"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Marvel: Ultimate Alliance",
+    "artwork": {
+      "game_id": 4999,
+      "cover_id": 117143,
+      "image_id": "co2idz",
+      "image_sha256": "391e7cc94c5f85f2ea8b3724a66e85c67a671c76725bb21ce46fed1d0107530c",
+      "game_slug": "marvel-ultimate-alliance",
+      "match_kind": "underlying-game"
+    }
+  }
+}

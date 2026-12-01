@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "fast-five-hd-mrbaazzman",
+    "project_url": "https://github.com/mrbaazzman/FastFiveHD-Native",
+    "name": "Fast Five HD / mrbaazzman",
+    "summary": "Static recompilation of the ARMv7 Android build of Fast Five HD into native x86-64 Windows C — no emulator, no JIT, no Android runtime. Toolchain and platform layer only; no game assets.",
+    "issue_number": 5987,
+    "listed_at": "2026-11-28",
+    "original_game": {
+      "format_version": 1,
+      "id": "fast-five-hd",
+      "evidence_urls": ["https://github.com/mrbaazzman/FastFiveHD-Native"],
+      "source_editions": []
+    },
+    "original_game_title": "Fast Five HD"
+  }
+}

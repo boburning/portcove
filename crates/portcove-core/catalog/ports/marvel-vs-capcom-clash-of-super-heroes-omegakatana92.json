@@ -1,0 +1,38 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "marvel-vs-capcom-clash-of-super-heroes-omegakatana92",
+    "project_url": "https://github.com/omegakatana92/Marvel-vs-Capcom-Clash-of-Super-Heroes-Recomp",
+    "name": "Marvel vs. Capcom: Clash of Super Heroes / omegakatana92",
+    "summary": "Native PC recomp of Marvel vs. Capcom: Clash of Super Heroes (Capcom 1998, CPS-2; MAME set mvsc, Europe 980123), built with cps2recomp. Playable beta: Windows, Linux and Steam Deck builds with a launcher. No game data included - bring your own ROM set. GPL-3.0.",
+    "issue_number": 5958,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "marvel-vs-capcom-clash-of-super-heroes",
+      "evidence_urls": [
+        "https://github.com/omegakatana92/Marvel-vs-Capcom-Clash-of-Super-Heroes-Recomp",
+        "https://github.com/omegakatana92/Marvel-vs-Capcom-Clash-of-Super-Heroes-Recomp/blob/4194cc9ec3b12ebd0f3406031d81c78c7e801684/README.md#L71-L75"
+      ],
+      "source_editions": [
+        {
+          "id": "marvel-vs-capcom-clash-of-super-heroes-cps2-mvsc",
+          "title": "Marvel vs. Capcom (CPS-2, Europe 980123, mvsc)",
+          "system": "capcom-cps-2",
+          "evidence_urls": [
+            "https://github.com/omegakatana92/Marvel-vs-Capcom-Clash-of-Super-Heroes-Recomp/blob/4194cc9ec3b12ebd0f3406031d81c78c7e801684/README.md#L71-L75"
+          ]
+        }
+      ]
+    },
+    "original_game_title": "Marvel vs. Capcom: Clash of Super Heroes",
+    "artwork": {
+      "game_id": 8246,
+      "cover_id": 408383,
+      "image_id": "co8r3z",
+      "image_sha256": "3cdc8f9f06ba98c9917549a0092e08139ae4fd272d747e1ad132a58a69ab8022",
+      "game_slug": "marvel-vs-capcom-clash-of-super-heroes",
+      "match_kind": "underlying-game"
+    }
+  }
+}

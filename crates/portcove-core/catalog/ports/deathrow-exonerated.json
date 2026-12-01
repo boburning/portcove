@@ -1,0 +1,33 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "deathrow-exonerated",
+    "project_url": "https://github.com/AsukaNeo/Exonerated",
+    "name": "Deathrow / Exonerated",
+    "summary": "Deathrow for the original Xbox, recompiled to run natively on Windows. Bring your own copy of the game.",
+    "issue_number": 5454,
+    "listed_at": "2026-11-24",
+    "original_game": {
+      "format_version": 1,
+      "id": "deathrow",
+      "evidence_urls": ["https://github.com/AsukaNeo/Exonerated"],
+      "source_editions": [
+        {
+          "id": "deathrow-xbox",
+          "title": "Deathrow (Xbox)",
+          "system": "xbox",
+          "evidence_urls": ["https://github.com/AsukaNeo/Exonerated"]
+        }
+      ]
+    },
+    "original_game_title": "Deathrow",
+    "artwork": {
+      "game_id": 5811,
+      "cover_id": 272528,
+      "image_id": "co5ua8",
+      "image_sha256": "4ec1b36cbd142e9dcb4198c6a01812a3104b21c3414b05b16f5f78b25a556abd",
+      "game_slug": "deathrow",
+      "match_kind": "underlying-game"
+    }
+  }
+}
