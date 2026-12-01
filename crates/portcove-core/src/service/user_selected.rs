@@ -3382,8 +3382,9 @@ mod tests {
                 )
                 .unwrap();
             assert_eq!(spec.executable, record.executable, "{stage}");
-            assert_eq!(spec.working_directory, working, "{stage}");
-            assert_eq!(spec.install_root, working, "{stage}");
+            // The record keeps the canonical spelling (verbatim on Windows).
+            assert_eq!(spec.working_directory, record.path, "{stage}");
+            assert_eq!(spec.install_root, record.path, "{stage}");
             assert_eq!(spec.arguments, vec!["--help".to_owned()], "{stage}");
             let outcome = service
                 .supervise_launch(ID, None, &[], LaunchStdio::Null, |_| {})
