@@ -737,7 +737,9 @@
 
 @layer components {
   /* Revealed targets stop below the sticky staged-changes bar. */
-  .workspace-main:has(.detail-staged-changes:not(:empty)) {
+  /* Narrow layouts scroll the document instead of the workspace. */
+  .workspace-main:has(.detail-staged-changes:not(:empty)),
+  :root:has(.detail-staged-changes:not(:empty)) {
     scroll-padding-block-start: calc(var(--space-12) + var(--space-4));
   }
 }
