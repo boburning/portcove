@@ -3554,11 +3554,11 @@ async fn curated_retained_rollback_fixture(status: &str, operation: RetainedCura
             .assess_definition_candidate(&candidate, "official", ID)
             .map(|assessment| assessment.into_eligible());
         let selected = match assessed {
-            Ok(Ok(eligible)) => library
+            Ok(Some(eligible)) => library
                 .select_definition_candidate_fixture(eligible)
                 .map(|_| "selected".to_owned())
                 .unwrap_or_else(|e| format!("select failed: {}", e.message)),
-            Ok(Err(refused)) => format!("candidate not eligible: {refused:?}"),
+            Ok(None) => "candidate not eligible".to_owned(),
             Err(error) => format!("assessment failed: {}", error.message),
         };
         let service = PortcoveService::new(library.clone()).unwrap();

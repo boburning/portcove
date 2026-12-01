@@ -16630,14 +16630,14 @@ fn main() {
     fn prepared_registration_across_promotion_measurement() {
         let (_temporary, mut service, record) = external_location_fixture();
         fs::write(record.path.join("player-save"), b"player data").unwrap();
-        let row = || -> (String, String) {
+        let row = |service: &PortcoveService| -> (String, String) {
             service.library.connection().unwrap().query_row(
                 "SELECT record_json, retained_catalog_json FROM external_runtime_registrations WHERE port_id = ?1",
                 [&record.port_id],
                 |row| Ok((row.get(0)?, row.get(1)?)),
             ).unwrap()
         };
-        let before = row();
+        let before = row(&service);
         let platform = Platform::current().unwrap();
         let mut promoted = service.catalog().authoritative_document();
         let port = &mut promoted.ports[0];
@@ -16673,7 +16673,7 @@ fn main() {
                     spec.install_root == record.path
                 ))
                 .map_err(|e| e.message),
-                row() == before,
+                row(&service) == before,
                 fs::read(record.path.join("player-save")).unwrap() == b"player data",
             );
         }
