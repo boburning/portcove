@@ -257,19 +257,16 @@ targeted source searches, so they are not proof that a feature is absent.
 
 Portcove has no stable or beta release. Its Nightly Previews (Preview 28 published December 1, after this review began) ship Windows
 x86-64, Linux x86-64 AppImage and universal macOS desktops, plus CLI archives
-for Windows, Linux and both macOS architectures. Two scopes apply and should be read separately. The **initial qualified beta
-support scope** is Windows-first: the governance and quality maturity profile
-and [#921](https://github.com/boburning/portcove/issues/921)'s October 30
-Windows-only acceptance. The **published artifact and acceptance matrix** is
-multi-platform: the owner's
+for Windows, Linux and both macOS architectures. The later recorded decision governs. The owner's
 [November 13 release model](https://github.com/boburning/portcove/issues/534#issuecomment-6864263340)
 and the [November 15 #921 clarification](https://github.com/boburning/portcove/issues/921#issuecomment-6897293852)
-keep a tagged Windows x86-64, Linux x86-64 (AppImage) and experimental macOS
-release, each Beta-supported only with its own install, update and
-save-preservation evidence. `docs/DELIVERY.md` carries the multi-platform
-wording. Those later obligations remain in force. Whether the first beta
-_claims_ Linux support, or only publishes Linux artifacts, is unresolved and
-belongs to the owner on #921.
+keep the tagged Windows x86-64, Linux x86-64 (AppImage) and experimental macOS
+release matrix. Each platform is Beta-supported only on its own install, update
+and save-preservation evidence. `docs/DELIVERY.md` carries the same wording. The
+earlier Windows-first maturity profile and
+[#921](https://github.com/boburning/portcove/issues/921)'s October 30 text
+establish only their own scope: they neither certify Linux nor remove the later
+obligation. This is evidence reconciliation, not an open scope decision.
 
 ### Normalized catalog counts
 
