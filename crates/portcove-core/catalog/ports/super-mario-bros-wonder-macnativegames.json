@@ -1,0 +1,53 @@
+{
+  "format_version": 1,
+  "listing": {
+    "id": "super-mario-bros-wonder-macnativegames",
+    "name": "Super Mario Bros. Wonder (MacNativeGames)",
+    "project_url": "https://github.com/ly05010419/MacNativeGames",
+    "original_game_title": "Super Mario Bros. Wonder",
+    "original_game": {
+      "format_version": 1,
+      "id": "super-mario-bros-wonder",
+      "evidence_urls": [
+        "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/wonder/README.md#L1-L28"
+      ],
+      "source_editions": [
+        {
+          "id": "super-mario-bros-wonder-nintendo-switch",
+          "title": "Super Mario Bros. Wonder (Nintendo Switch)",
+          "system": "nintendo-switch",
+          "evidence_urls": [
+            "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/wonder/README.md#L1-L28"
+          ]
+        }
+      ]
+    },
+    "summary": "MacNativeGames documents Apple Silicon builds from your own Nintendo Switch copy, versions 1.0.0 and 1.2.1. Upstream reports playing the first level on 1.0.0 and entering a level on 1.2.1.",
+    "issue_number": 9121,
+    "listed_at": "2026-11-30",
+    "setup_url": "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/wonder/README.md",
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "upstream-owned-route",
+        "explanation": "Follow the upstream guide to prepare this title from your own Nintendo Switch copy. The shared launcher releases do not contain a prepared game package.",
+        "tracking_issue": 9121,
+        "reconsider_when": ["upstream-route-change", "reviewed-successor-release"]
+      }
+    ]
+  },
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "super-mario-bros-wonder-macnativegames",
+    "origin": {
+      "project_url": "https://github.com/ly05010419/MacNativeGames",
+      "repository": {
+        "host": "github.com",
+        "id": "1423689866"
+      }
+    },
+    "decisions": []
+  }
+}

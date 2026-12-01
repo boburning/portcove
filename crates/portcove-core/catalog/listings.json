@@ -26465,6 +26465,52 @@
       "availability": "unknown"
     },
     {
+      "id": "bayonetta-3-macnativegames",
+      "name": "Bayonetta 3 (MacNativeGames)",
+      "project_url": "https://github.com/ly05010419/MacNativeGames",
+      "original_game_title": "Bayonetta 3",
+      "original_game": {
+        "format_version": 1,
+        "id": "bayonetta-3",
+        "evidence_urls": [
+          "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/by3/README.md#L1-L20"
+        ],
+        "source_editions": [
+          {
+            "id": "bayonetta-3-nintendo-switch-1-2-0",
+            "title": "Bayonetta 3 (Nintendo Switch, 1.2.0)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/by3/README.md#L1-L20"
+            ]
+          }
+        ]
+      },
+      "summary": "MacNativeGames documents an experimental Apple Silicon build using your own Nintendo Switch copy with update 1.2.0. Upstream reports story play with audio, picture, and saves.",
+      "issue_number": 9120,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/by3/README.md",
+      "download_block_reason": "Follow the upstream guide to prepare this title from your own Nintendo Switch copy. The shared launcher releases do not contain a prepared game package.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "upstream-owned-route",
+          "explanation": "Follow the upstream guide to prepare this title from your own Nintendo Switch copy. The shared launcher releases do not contain a prepared game package.",
+          "tracking_issue": 9120,
+          "reconsider_when": [
+            "upstream-route-change",
+            "reviewed-successor-release"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "bayonetta-3-witch-time",
       "project_url": "https://github.com/Zexyen/Witch-Time",
       "name": "Bayonetta 3 / Witch Time (Zexyen)",
@@ -89396,6 +89442,61 @@
       ]
     },
     {
+      "id": "mhforever-mango77x-monster-hunter-freedom",
+      "name": "Monster Hunter Freedom (MHForever)",
+      "project_url": "https://github.com/Mango77x/MHForever",
+      "original_game_title": "Monster Hunter Freedom",
+      "original_game": {
+        "format_version": 1,
+        "id": "monster-hunter-freedom",
+        "evidence_urls": [
+          "https://github.com/Mango77x/MHForever/blob/103b99c5787be7ad050a2170040679c8d0e01e83/README.md#L21-L31"
+        ],
+        "source_editions": [
+          {
+            "id": "monster-hunter-freedom-psp-europe-ules-00318",
+            "title": "Monster Hunter Freedom (PSP, Europe ULES00318 v1.01)",
+            "system": "playstation-portable",
+            "evidence_urls": [
+              "https://github.com/Mango77x/MHForever/blob/103b99c5787be7ad050a2170040679c8d0e01e83/README.md#L21-L31"
+            ]
+          },
+          {
+            "id": "monster-hunter-freedom-psp-north-america-ulus-10084",
+            "title": "Monster Hunter Freedom (PSP, North America ULUS10084 v1.00)",
+            "system": "playstation-portable",
+            "evidence_urls": [
+              "https://github.com/Mango77x/MHForever/blob/103b99c5787be7ad050a2170040679c8d0e01e83/README.md#L21-L31"
+            ]
+          }
+        ]
+      },
+      "summary": "MHForever documents a native PC port for the European and North American PSP editions. Use your own matching disc image.",
+      "issue_number": 8668,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://github.com/Mango77x/MHForever/blob/103b99c5787be7ad050a2170040679c8d0e01e83/README.md",
+      "release_url": "https://github.com/Mango77x/MHForever/releases/tag/v0.13.2",
+      "download_block_reason": "Before Portcove offers these downloads, review the exact package and check clean preparation and save handling for both supported PSP editions.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Before Portcove offers these downloads, review the exact package and check clean preparation and save handling for both supported PSP editions.",
+          "tracking_issue": 8668,
+          "reconsider_when": [
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "mhforever-mango77x-monster-hunter-freedom-unite",
       "name": "Monster Hunter Freedom Unite — MHForever (Mango77x)",
       "original_game_title": "Monster Hunter Freedom Unite",
@@ -120157,11 +120258,10 @@
       "id": "runnerrecompiled-singlemate-mirror-s-edge-xbox-360",
       "name": "Mirror's Edge (Xbox 360) — RunnerRecompiled (singlemate)",
       "original_game_title": "Mirror's Edge (Xbox 360)",
-      "summary": "Not playable: title screen/input/offline sign-in on one Lenovo tablet. See below for original-file requirements and setup. Portcove has not confirmed setup or gameplay.",
+      "summary": "The historical Xbox 360 prototype reached the Mirror’s Edge title screen on an Android tablet. The current RunnerRecompiled builder is for the separate Windows GOG edition.",
       "project_url": "https://github.com/singlemate/RunnerRecompiled",
       "platforms": [],
       "availability": "unknown",
-      "setup_url": "https://github.com/singlemate/RunnerRecompiled",
       "manual_setup": {
         "steps": [
           {
@@ -120169,15 +120269,14 @@
             "instruction": "Provide your own Mirror's Edge (Xbox 360) Xbox 360 complete extracted game files, including the original executable. This guide does not specify the exact supported region, revision or file hash. Check the project’s original-file requirements before setup."
           },
           {
-            "title": "Follow upstream setup",
-            "instruction": "Build the Android research app and generated modules locally using your own Mirror's Edge XEX and game data."
+            "title": "Check the historical prototype’s status",
+            "instruction": "The Xbox 360 prototype reached the title screen. Its playable runtime and accepted original executable fingerprint remain unverified. The current GOG builder uses different game files."
           }
         ],
         "warnings": [
           "Not playable: title screen/input/offline sign-in on one Lenovo tablet.",
           "Portcove has not confirmed setup, gameplay, saves or updates for this experimental port."
-        ],
-        "help_url": "https://github.com/singlemate/RunnerRecompiled"
+        ]
       },
       "issue_number": 3238,
       "listed_at": "2026-10-25",
@@ -120193,10 +120292,76 @@
         "format_version": 1,
         "id": "mirrors-edge-xbox-360",
         "evidence_urls": [
-          "https://github.com/singlemate/RunnerRecompiled"
+          "https://api.github.com/repos/singlemate/RunnerRecompiled/git/blobs/3f5d102cc3e4733c629681673bd04bcdae04f211"
         ],
         "source_editions": []
-      }
+      },
+      "download_block_reason": "RunnerRecompiled’s current releases are for the separate Windows GOG edition. Reconsider when the Xbox 360 prototype identifies the accepted original executable and demonstrates controllable gameplay.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "no-useful-route",
+          "explanation": "RunnerRecompiled’s current releases are for the separate Windows GOG edition. Reconsider when the Xbox 360 prototype identifies the accepted original executable and demonstrates controllable gameplay.",
+          "tracking_issue": 3238,
+          "reconsider_when": [
+            "upstream-route-change",
+            "reviewed-successor-release"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "runnerrecompiled-singlemate-mirrors-edge-gog-android",
+      "name": "Mirror's Edge (GOG PC) — RunnerRecompiled",
+      "original_game_title": "Mirror's Edge (GOG PC)",
+      "original_game": {
+        "format_version": 1,
+        "id": "mirrors-edge-xbox-360",
+        "evidence_urls": [
+          "https://github.com/singlemate/RunnerRecompiled/blob/6074544b31327b147054c6b40ab63ca0d45cd266/README.md#L13-L20"
+        ],
+        "source_editions": [
+          {
+            "id": "mirrors-edge-windows-gog",
+            "title": "Mirror's Edge (Windows, GOG)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/singlemate/RunnerRecompiled/blob/6074544b31327b147054c6b40ab63ca0d45cd266/README.md#L13-L20",
+              "https://github.com/singlemate/RunnerRecompiled/releases/tag/builder-0.3.3"
+            ]
+          }
+        ]
+      },
+      "summary": "RunnerRecompiled builds a native Android player on a Windows PC using your own installed GOG copy of Mirror's Edge. Keep the generated app and game data private.",
+      "project_url": "https://github.com/singlemate/RunnerRecompiled",
+      "issue_number": 6637,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://github.com/singlemate/RunnerRecompiled/blob/6074544b31327b147054c6b40ab63ca0d45cd266/README.md",
+      "release_url": "https://github.com/singlemate/RunnerRecompiled/releases/tag/builder-0.3.3",
+      "download_block_reason": "The publisher supplies a Windows builder and an Android shell. Use the upstream guide to prepare the player from your own GOG copy. Portcove still needs to verify the exact builder, private output, and upgrade and save continuity.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "upstream-owned-route",
+          "explanation": "The publisher supplies a Windows builder and an Android shell. Use the upstream guide to prepare the player from your own GOG copy. Portcove still needs to verify the exact builder, private output, and upgrade and save continuity.",
+          "tracking_issue": 6637,
+          "reconsider_when": [
+            "upstream-route-change",
+            "reviewed-successor-release",
+            "owner-review"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
     },
     {
       "id": "rush-2-recompiled",
@@ -136650,6 +136815,52 @@
       "availability": "unknown"
     },
     {
+      "id": "super-mario-bros-wonder-macnativegames",
+      "name": "Super Mario Bros. Wonder (MacNativeGames)",
+      "project_url": "https://github.com/ly05010419/MacNativeGames",
+      "original_game_title": "Super Mario Bros. Wonder",
+      "original_game": {
+        "format_version": 1,
+        "id": "super-mario-bros-wonder",
+        "evidence_urls": [
+          "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/wonder/README.md#L1-L28"
+        ],
+        "source_editions": [
+          {
+            "id": "super-mario-bros-wonder-nintendo-switch",
+            "title": "Super Mario Bros. Wonder (Nintendo Switch)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/wonder/README.md#L1-L28"
+            ]
+          }
+        ]
+      },
+      "summary": "MacNativeGames documents Apple Silicon builds from your own Nintendo Switch copy, versions 1.0.0 and 1.2.1. Upstream reports playing the first level on 1.0.0 and entering a level on 1.2.1.",
+      "issue_number": 9121,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/wonder/README.md",
+      "download_block_reason": "Follow the upstream guide to prepare this title from your own Nintendo Switch copy. The shared launcher releases do not contain a prepared game package.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "upstream-owned-route",
+          "explanation": "Follow the upstream guide to prepare this title from your own Nintendo Switch copy. The shared launcher releases do not contain a prepared game package.",
+          "tracking_issue": 9121,
+          "reconsider_when": [
+            "upstream-route-change",
+            "reviewed-successor-release"
+          ]
+        }
+      ],
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "super-mario-bros-wonder-nxport",
       "name": "Super Mario Bros. Wonder (nxport)",
       "summary": "Build the nxport version of Super Mario Bros. Wonder from your own extracted Switch files. The project reports macOS testing with some button prompts appearing as question marks. The iOS build target is available, but its gameplay and the tested game version remain unconfirmed.",
@@ -137927,6 +138138,52 @@
         "game_slug": "super-smash-bros-melee",
         "match_kind": "underlying-game"
       },
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "super-smash-bros-ultimate-macnativegames",
+      "name": "Super Smash Bros. Ultimate (MacNativeGames)",
+      "project_url": "https://github.com/ly05010419/MacNativeGames",
+      "original_game_title": "Super Smash Bros. Ultimate",
+      "original_game": {
+        "format_version": 1,
+        "id": "super-smash-bros-ultimate",
+        "evidence_urls": [
+          "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/ssbu/README.md#L1-L25"
+        ],
+        "source_editions": [
+          {
+            "id": "super-smash-bros-ultimate-nintendo-switch",
+            "title": "Super Smash Bros. Ultimate (Nintendo Switch)",
+            "system": "nintendo-switch",
+            "evidence_urls": [
+              "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/ssbu/README.md#L1-L25"
+            ]
+          }
+        ]
+      },
+      "summary": "MacNativeGames documents a build for Apple Silicon Macs using your own Nintendo Switch copy with update 13.0.2 or 13.0.5. Upstream reports running matches on an M1 Max and an M5.",
+      "issue_number": 9119,
+      "listed_at": "2026-11-30",
+      "setup_url": "https://github.com/ly05010419/MacNativeGames/blob/6feba54ebbdb6fd86550e87675bc4575b14f9da2/games/ssbu/README.md",
+      "download_block_reason": "Follow the upstream guide to prepare this title from your own Nintendo Switch copy. The shared launcher releases do not contain a prepared game package.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "upstream-owned-route",
+          "explanation": "Follow the upstream guide to prepare this title from your own Nintendo Switch copy. The shared launcher releases do not contain a prepared game package.",
+          "tracking_issue": 9119,
+          "reconsider_when": [
+            "upstream-route-change",
+            "reviewed-successor-release"
+          ]
+        }
+      ],
       "platforms": [],
       "availability": "unknown"
     },
