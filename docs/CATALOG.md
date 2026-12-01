@@ -664,18 +664,19 @@ versions cannot be compared, the one the project lists first (#9702). A
 comparable version is two to four numeric parts with the first below 1000 (a
 prerelease's taken before its suffix); dates, build numbers and single numbers
 are not compared. So `v2.1.0` is offered over `v1.6.0-beta.7` and `v3.0.0` over
-`v3.0-beta.2`, but a hotfix `v2.9.1` listed above `v3.0-beta.2` is not. Stable never offers a
-prerelease and follows the project's list order. Managed installation and
-installed-game update checks use the same rules. When the browse window, judged
-by its inline inventories, cannot settle the channel's choice (on Preview it
-must hold both kinds, or one whose tag has no comparable version), Core reads
-the complete history. When the history has none either, when every release in range proves
-unofferable on its own asset read, or when the bound on those reads is reached,
-Core keeps the newest release not held by its tag so the offer can explain its
-packages. Listings without restrictions keep their selection unchanged, and
-managed artifact holds stay with managed resolution. Each listed release
-carries an optional `hold` summary; Desktop lists a held release as unavailable
-with the player explanation and never chooses it. Where listing rules exist
+`v3.0-beta.2`, but a hotfix `v2.9.1` listed above `v3.0-beta.2` is not. Stable
+never offers a prerelease and follows the project's list order. Managed
+installation and installed-game update checks use the same rules. When the
+browse window, judged by its inline inventories, cannot settle the channel's
+choice (on Preview it must hold both kinds, or one whose tag has no comparable
+version), Core reads the complete history. When the history has none either,
+when every release in range proves unofferable on its own asset read, or when
+the bound on those reads is reached, Core keeps the newest release not held by
+its tag so the offer can explain its packages. Listings without restrictions
+keep their selection unchanged, and managed artifact holds stay with managed
+resolution. Each listed release carries an optional `hold` summary; Desktop
+lists a held release as unavailable with the player explanation and never
+chooses it. Where listing rules exist
 the live GitHub browse window counts releases a player can choose, reading
 further pages of 100 until it has them, the history ends or the 1,000-release
 bound is reached, and held releases inside the range read are listed in

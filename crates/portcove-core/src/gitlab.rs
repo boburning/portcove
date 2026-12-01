@@ -4339,4 +4339,29 @@ mod observed_package_tests {
             );
         }
     }
+
+    /// #9702: a GitLab window holding fewer releases than the observer keeps
+    /// is the whole history, so a prerelease-only window settles Preview; a
+    /// full window of one comparable kind does not.
+    #[test]
+    fn a_whole_history_gitlab_window_settles_preview() {
+        let Some((mut port, listing, name)) = fixture("v2.1.0-beta.1") else {
+            // No GitLab route for this host platform.
+            return;
+        };
+        if !port.channels.contains(&ReleaseChannel::Beta) {
+            port.channels.push(ReleaseChannel::Beta);
+        }
+        let platform = Platform::current().unwrap();
+        let package =
+            observed_managed_package(&port, &listing, ReleaseChannel::Beta, platform, now())
+                .unwrap();
+        assert_eq!(package.version, "v2.1.0-beta.1");
+        assert_eq!(package.asset_name, name);
+        let mut full = listing.clone();
+        full.upstream_observation.as_mut().unwrap().release_limit = 1;
+        assert!(
+            observed_managed_package(&port, &full, ReleaseChannel::Beta, platform, now()).is_none()
+        );
+    }
 }

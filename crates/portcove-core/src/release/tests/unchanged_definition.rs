@@ -4399,8 +4399,8 @@ async fn preview_resolution_skips_a_newer_stable_release_without_a_package_for_t
 
 /// #9702, through the live GitHub resolver: on Preview, the managed artifact
 /// hold's reviewed fallback after an excluded latest release is chosen by the
-/// same version rule. The reviewed stable `v0.4.5` is taken over its older
-/// reviewed `v0.4.5-rc.1`, and the prerelease's assets are never read.
+/// same version rule. The reviewed stable `v0.4.5` is taken over its reviewed
+/// `v0.4.5-rc.1` listed above it, and the prerelease's assets are never read.
 #[tokio::test]
 async fn preview_reviewed_fallback_after_an_excluded_latest_uses_the_version_rule() {
     let catalog = crate::Catalog::embedded().unwrap();
@@ -4458,10 +4458,12 @@ async fn preview_reviewed_fallback_after_an_excluded_latest_uses_the_version_rul
     let receipt = ManagedPackageVariant::from_review(&port, platform, &acquired).unwrap();
     server.join().unwrap();
 
+    // The rc is listed above its final release, so list order alone would
+    // pick it; the version rule picks the final release.
     let release_page = [
         identified_release("v0.4.6", 444_848_673, false, vec![excluded.clone()]),
-        identified_release("v0.4.5", 439_450_376, false, Vec::new()),
         identified_release("v0.4.5-rc.1", 4_510, true, Vec::new()),
+        identified_release("v0.4.5", 439_450_376, false, Vec::new()),
     ];
     let latest_assets = releases(&[excluded]);
     let reviewed_assets = releases(std::slice::from_ref(&reviewed));
