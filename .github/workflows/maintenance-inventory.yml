@@ -220,7 +220,7 @@ jobs:
           sources=(--catalog-only)
           if [[ "$PORTCOVE_MAINTENANCE_PURPOSE" == schedule ]]; then
             sources=(--issues --issues-token-env PORTCOVE_ROADMAP_GH_TOKEN
-              --release-health --release-content --publication --delivery --upstream --hosted-intake
+              --release-health --release-content --publication --delivery --released-client --upstream --hosted-intake
               --intake-receipt-revision "${INTAKE_RECEIPT_REVISION:-unavailable}"
               --progress scripts/upstream-progress/sources-v1.json
               --artwork-health work/maintenance-report/cover-artwork-health.json
@@ -432,7 +432,7 @@ jobs:
           source_names = {
               "issues-project", "release-health", "cover-artwork-health", "media-artwork-health",
               "release-content", "upstream-observations", "hosted-intake", "definition-publication",
-              "definition-delivery", "core-target-routes",
+              "definition-delivery", "released-client", "core-target-routes",
           }
           if collect_outcome == "success":
               if os.environ["COLLECT_COMPLETED"] != "true":
