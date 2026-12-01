@@ -24,7 +24,7 @@
 
 use std::{
     fs,
-    io::{Read as _, Seek as _},
+    io::Seek as _,
     path::{Path, PathBuf},
 };
 
@@ -53,6 +53,24 @@ pub struct ListingArtifactInspection {
     /// regular file, never a directory), sorted. A name can be both a file
     /// leaf and a directory component; only this list says it is a file.
     pub leaves: Vec<String>,
+    /// Regular files whose names look like setup manifests
+    /// ([`is_manifest_like_name`]), in path order. A nomination for later
+    /// review only: the bytes are hashed, never parsed, trusted or used.
+    #[serde(default)]
+    pub manifest_like_members: Vec<ListingManifestLikeMember>,
+}
+
+/// One package member whose name nominates it as manifest-like.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListingManifestLikeMember {
+    /// Lowercase `/`-joined package-relative path; the comparison key.
+    pub path: String,
+    /// The same path with the archive's own letter case, for display.
+    pub display_path: String,
+    /// Bytes hashed: the whole member.
+    pub size: u64,
+    pub sha256: String,
 }
 
 /// One native executable a listing archive holds.
@@ -105,15 +123,7 @@ pub fn inspect_listing_artifact_archive(
             continue;
         }
         file.seek(std::io::SeekFrom::Start(0))?;
-        let mut digest = <sha2::Sha256 as sha2::Digest>::new();
-        let mut buffer = vec![0_u8; 64 * 1024];
-        loop {
-            let read = file.read(&mut buffer)?;
-            if read == 0 {
-                break;
-            }
-            sha2::Digest::update(&mut digest, &buffer[..read]);
-        }
+        let (_, sha256) = sha256_of(&mut file)?;
         let system = match image.system {
             Some("unplatformed") | None if image.machine.starts_with("macho-") => {
                 mach_o_structure(relative, image.system)
@@ -134,8 +144,26 @@ pub fn inspect_listing_artifact_archive(
             path: relative.clone(),
             display_path: display.clone(),
             machine: named,
-            sha256: hex::encode(sha2::Digest::finalize(digest)),
+            sha256,
             runtime_requirements,
+        });
+    }
+    // Names nominate; contents are hashed only. Every member was already
+    // admitted by extraction's per-entry bound (AR-02), so each is hashed
+    // whole, as a player is.
+    let package_root = crate::package_layout::look_through_wrapper(&payload)?;
+    let mut manifest_like_members = Vec::new();
+    for (relative, display, path) in &files {
+        if !is_manifest_like_name(relative) || under_package_mods(path, &package_root) {
+            continue;
+        }
+        let mut file = crate::external_runtime::open_single_link_file(path)?;
+        let (size, sha256) = sha256_of(&mut file)?;
+        manifest_like_members.push(ListingManifestLikeMember {
+            path: relative.clone(),
+            display_path: display.clone(),
+            size,
+            sha256,
         });
     }
     let names = files
@@ -159,7 +187,52 @@ pub fn inspect_listing_artifact_archive(
         player_candidates,
         names,
         leaves,
+        manifest_like_members,
     })
+}
+
+/// The byte count and SHA-256 of a reader, streamed to its end.
+fn sha256_of(reader: &mut impl std::io::Read) -> Result<(u64, String)> {
+    let mut digest = <sha2::Sha256 as sha2::Digest>::new();
+    let mut buffer = vec![0_u8; 64 * 1024];
+    let mut size = 0_u64;
+    loop {
+        let read = reader.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        size += read as u64;
+        sha2::Digest::update(&mut digest, &buffer[..read]);
+    }
+    Ok((size, hex::encode(sha2::Digest::finalize(digest))))
+}
+
+/// Whether a lowercase package path names a manifest-like file (design
+/// `VENDOR-RUNTIMES-AND-SETUP-MANIFESTS.md`, slice M0): a base name that is
+/// `portcove-setup.json`, `build-info.json`, `release-profile.json` or
+/// `game.toml`, ends with `.execution.json`, or contains `manifest` before a
+/// final `.json` or `.toml`. Any folder depth. A name only nominates.
+fn is_manifest_like_name(path: &str) -> bool {
+    let leaf = path.rsplit('/').next().unwrap_or(path).to_ascii_lowercase();
+    matches!(
+        leaf.as_str(),
+        "portcove-setup.json" | "build-info.json" | "release-profile.json" | "game.toml"
+    ) || leaf.ends_with(".execution.json")
+        || leaf
+            .strip_suffix(".json")
+            .or_else(|| leaf.strip_suffix(".toml"))
+            .is_some_and(|stem| stem.contains("manifest"))
+}
+
+/// Whether a file lies under `mods/` of the package root, where the root is
+/// the single top-level folder when the package has exactly one (the
+/// package-shape normalization). Bundled mod metadata is not setup data.
+fn under_package_mods(path: &Path, package_root: &Path) -> bool {
+    path.strip_prefix(package_root)
+        .ok()
+        .and_then(|relative| relative.components().next())
+        .and_then(|first| first.as_os_str().to_str())
+        .is_some_and(|first| first.eq_ignore_ascii_case("mods"))
 }
 
 /// Whether a lowercase package path is shaped like an iOS application: any
@@ -608,6 +681,134 @@ mod tests {
         );
         // File leaves only: no directory component.
         assert_eq!(inspection.leaves, ["engine.dll", "game.exe", "readme.txt"]);
+        assert!(inspection.manifest_like_members.is_empty());
+    }
+
+    /// Manifest-like nominations of an archive, as (display path, size).
+    fn nominated(entries: &[(&str, Vec<u8>)]) -> Vec<(String, u64)> {
+        let (_temporary, path, size, digest) = archive(entries);
+        let inspection =
+            inspect_listing_artifact_archive(&path, Platform::WindowsX86_64, size, &digest)
+                .unwrap();
+        for member in &inspection.manifest_like_members {
+            assert_eq!(member.path, member.display_path.to_ascii_lowercase());
+        }
+        inspection
+            .manifest_like_members
+            .into_iter()
+            .map(|member| (member.display_path, member.size))
+            .collect()
+    }
+
+    /// Entries whose content is their own path, so each size differs.
+    fn named<'a>(paths: &[&'a str]) -> Vec<(&'a str, Vec<u8>)> {
+        paths
+            .iter()
+            .map(|path| (*path, path.as_bytes().to_vec()))
+            .collect()
+    }
+
+    fn sized(paths: &[&str]) -> Vec<(String, u64)> {
+        paths
+            .iter()
+            .map(|path| ((*path).to_owned(), path.len() as u64))
+            .collect()
+    }
+
+    #[test]
+    fn each_listed_manifest_like_name_is_nominated_at_any_depth() {
+        let listed = [
+            "Game/build-info.json",
+            "Game/data/deep/release-profile.json",
+            "Game/game.toml",
+            "Game/Game.execution.json",
+            "Game/manifest.toml",
+            "Game/package-manifest.json",
+            "Game/portcove-setup.json",
+            "Game/release_manifest.json",
+            "Game/tools/convert.exe.manifest.json",
+        ];
+        let mut entries = named(&listed);
+        entries.push(("Game/Game.exe", pe(0x8664, EXECUTABLE)));
+        assert_eq!(nominated(&entries), sized(&listed));
+    }
+
+    #[test]
+    fn manifest_like_names_match_in_any_letter_case() {
+        let variants = [
+            "BUILD-INFO.Json",
+            "Game.TOML",
+            "Portcove-Setup.JSON",
+            "Release-Profile.JSON",
+            "Release_MANIFEST.toml",
+            "app.Execution.Json",
+        ];
+        let nominations = nominated(&named(&variants));
+        // Path order is by the lowercase comparison key; the archive's own
+        // letter case is kept for display.
+        let mut expected = sized(&variants);
+        expected.sort_by_key(|(path, _)| path.to_ascii_lowercase());
+        assert_eq!(nominations, expected);
+    }
+
+    #[test]
+    fn names_outside_the_listed_rule_are_not_nominated() {
+        let nominations = nominated(&named(&[
+            "Game/buildinfo.json",
+            "Game/build-info.json5",
+            "Game/execution.json",
+            "Game/game.toml.example",
+            "Game/manifest.json.bak",
+            "Game/manifest.txt",
+            "Game/manifests/readme.txt",
+            "Game/mygame.toml",
+            "Game/portcove-setup.yaml",
+            "Game/settings.json",
+        ]));
+        assert!(nominations.is_empty(), "{nominations:?}");
+    }
+
+    #[test]
+    fn bundled_mods_under_the_package_root_are_excluded() {
+        // One top-level folder is the package root, as in package shapes.
+        assert_eq!(
+            nominated(&named(&[
+                "Game/MODS/x/build-info.json",
+                "Game/game.toml",
+                "Game/mods/bundled/fix/1.0.0/manifest.toml",
+                "Game/tools/mods/manifest.toml",
+            ])),
+            sized(&["Game/game.toml", "Game/tools/mods/manifest.toml"])
+        );
+        // Without a single wrapper the archive root is the package root.
+        assert_eq!(
+            nominated(&named(&[
+                "Game/mods/manifest.toml",
+                "Other/readme.txt",
+                "mods/fix/manifest.toml",
+            ])),
+            sized(&["Game/mods/manifest.toml"])
+        );
+    }
+
+    #[test]
+    fn a_nomination_carries_path_size_and_digest_and_is_never_parsed() {
+        // Not JSON at all: the bytes are hashed, never read as a document.
+        let content = b"\xff\xfe not a manifest {".to_vec();
+        let (_temporary, path, size, digest) =
+            archive(&[("Game/portcove-setup.json", content.clone())]);
+        let inspection =
+            inspect_listing_artifact_archive(&path, Platform::WindowsX86_64, size, &digest)
+                .unwrap();
+        assert_eq!(
+            serde_json::to_value(&inspection.manifest_like_members).unwrap(),
+            serde_json::json!([{
+                "path": "game/portcove-setup.json",
+                "display_path": "Game/portcove-setup.json",
+                "size": content.len(),
+                "sha256": hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&content)),
+            }])
+        );
     }
 
     /// A Windows console program with these static imports.
