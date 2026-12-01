@@ -172,13 +172,27 @@ it("compares every port's facts side by side above the detailed cards", async ()
     "Runs on",
     "Update channel",
     "How to set it up",
-    "Required files",
+    "Game files",
     "Who handles updates",
   ]);
   for (const row of table.querySelectorAll("tbody tr"))
     expect(row.querySelectorAll("td")).toHaveLength(cards);
-  await page.screenshot({
-    path: "../../../../../outputs/comparison-glance/compare-1366.png",
+  // Each cell states the same fact as that port's card below it.
+  const cell = (label: string, column: number) =>
+    [...table.querySelectorAll("tbody tr")]
+      .find((row) => row.querySelector("th")?.textContent === label)
+      ?.querySelectorAll("td")
+      [column]?.textContent?.trim();
+  const cardFact = (card: Element, heading: string) =>
+    [...card.querySelectorAll("h4")]
+      .find((title) => title.textContent === heading)
+      ?.nextElementSibling?.textContent?.trim();
+  [...document.querySelectorAll(".port-comparison-grid > *")].forEach((card, column) => {
+    for (const label of ["How to set it up", "Who handles updates"]) {
+      const fact = cardFact(card, label);
+      expect(fact).toBeTruthy();
+      expect(cell(label, column)).toBe(fact);
+    }
   });
 });
 

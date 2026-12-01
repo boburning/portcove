@@ -316,7 +316,16 @@ export function GroupedDiscover({
                   {t("discover.compare.optionsIntro")}
                 </p>
                 {comparison.ports.length > 1 && (
-                  <ComparisonGlance ports={comparison.ports} statuses={statuses} />
+                  <ComparisonGlance
+                    ports={comparison.ports}
+                    statuses={statuses}
+                    platform={
+                      evidence.context.platform || devicePlatform || evidence.report?.platform
+                    }
+                    explicitOtherPlatform={Boolean(
+                      evidence.context.platform && evidence.context.platform !== devicePlatform,
+                    )}
+                  />
                 )}
                 <div className="port-comparison-grid">
                   {comparison.ports.map((port) => (
@@ -732,9 +741,13 @@ function ComparisonProjectActions({
 function ComparisonGlance({
   ports,
   statuses,
+  platform,
+  explicitOtherPlatform,
 }: {
   ports: readonly CatalogEntry[];
   statuses: ReadonlyMap<string, PortStatus>;
+  platform: PortDefinition["platforms"][number] | undefined;
+  explicitOtherPlatform: boolean;
 }) {
   const { t } = useAppTranslation("browsing");
   const rows: { label: string; value: (port: CatalogEntry) => ReactNode }[] = [
@@ -754,13 +767,28 @@ function ComparisonGlance({
           ? port.channels.map((channel) => releaseChannelPresentation(channel).label).join(", ")
           : t("discover.compare.noChannel"),
     },
-    { label: t("discover.compare.setup"), value: (port) => installationMethodLabel(port) },
     {
-      label: t("discover.compare.files"),
-      value: (port) =>
-        port.presentation?.source_requirements?.length
-          ? port.presentation.source_requirements.map(({ label }) => label).join(", ")
-          : t("discover.compare.filesNotListed"),
+      label: t("discover.compare.setup"),
+      value: (port) => {
+        const label = installationMethodLabel(port);
+        // Where the card describes the launch route instead, point to it.
+        return label === "Unavailable in this catalog" &&
+          comparisonLaunchNotices(port, platform, explicitOtherPlatform).length > 0
+          ? t("discover.compare.seeDetails")
+          : label;
+      },
+    },
+    {
+      // Optional and required files stay distinct, as on each card.
+      label: t("discover.compare.gameFiles"),
+      value: (port) => {
+        const files = port.presentation?.source_requirements ?? [];
+        if (!files.length) return t("discover.compare.filesNotListed");
+        const list = files.map(({ label }) => label).join(", ");
+        return port.optional_game_source && !port.bios_source_profile
+          ? t("discover.compare.optionalList", { list })
+          : list;
+      },
     },
     {
       label: t("discover.compare.updates"),
@@ -768,7 +796,7 @@ function ComparisonGlance({
     },
   ];
   return (
-    <div className="comparison-glance" data-focus-group>
+    <div className="comparison-glance">
       <table>
         <caption>{t("discover.compare.glance")}</caption>
         <thead>
@@ -806,6 +834,25 @@ type ComparisonPortFactsProps = {
   explicitOtherPlatform: boolean;
 };
 
+/** Launch advisories a port's comparison shows for the chosen platform. */
+function comparisonLaunchNotices(
+  port: CatalogEntry,
+  platform: PortDefinition["platforms"][number] | undefined,
+  explicitOtherPlatform: boolean,
+) {
+  const report = port.listingStatus?.capabilities;
+  // Launch advisories display their own edition scope. The comparison uses separate edition IDs.
+  return report?.format_version === 1 && report.port_id === port.id
+    ? report.advisories.filter(
+        ({ notice, applicability }) =>
+          notice.launch_behavior &&
+          notice.platform === platform &&
+          (applicability !== "historical" ||
+            (explicitOtherPlatform && notice.route === "upstream-setup")),
+      )
+    : [];
+}
+
 function ComparisonSetupFacts({
   port,
   single,
@@ -816,18 +863,7 @@ function ComparisonSetupFacts({
   const { t: tDetail } = useAppTranslation("detail");
   const setupLabel = installationMethodLabel(port);
   const setupKnown = setupLabel !== "Unavailable in this catalog";
-  const report = port.listingStatus?.capabilities;
-  // Launch advisories display their own edition scope. The comparison uses separate edition IDs.
-  const launchNotices =
-    report?.format_version === 1 && report.port_id === port.id
-      ? report.advisories.filter(
-          ({ notice, applicability }) =>
-            notice.launch_behavior &&
-            notice.platform === platform &&
-            (applicability !== "historical" ||
-              (explicitOtherPlatform && notice.route === "upstream-setup")),
-        )
-      : [];
+  const launchNotices = comparisonLaunchNotices(port, platform, explicitOtherPlatform);
   if (single && !setupKnown && launchNotices.length === 0) return null;
   return (
     <div>
