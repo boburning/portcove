@@ -506,11 +506,14 @@ async function readOpenIssues(host: DiscoveryCollectionHost, repository: string,
   // What the budget charged for the read: the size that admits the next one.
   const charged = () => host.budget.usage.bytes + host.budget.usage.accounting_bytes;
   const before = charged();
-  let bytes = 0;
   let requests = 0;
+  let largest = 0;
   for (let attempt = 1; attempt <= 2; attempt++) {
+    // A repeat runs only while the budget still holds another full read.
+    if (attempt > 1 && host.budget.remaining().bytes < largest * 1.25) break;
     const issues = new Map<number, Record<string, unknown>>();
     let began: number | undefined;
+    let bytes = 0;
     for (let page = 1; ; page++) {
       const response = await host.source.sdk.request({
         method: "GET",
@@ -565,22 +568,24 @@ async function readOpenIssues(host: DiscoveryCollectionHost, repository: string,
     requests++;
     const changed: unknown = closed.data;
     if (!Array.isArray(changed)) throw new Error("Closed issue page is not a list");
+    // Pull requests hold page slots too, so any item closed during the read
+    // could have shifted the pages.
     const stable =
       changed.length < 100 &&
       !(changed as unknown[]).some(
         (row) =>
           !isRecord(row) ||
-          (row.pull_request === undefined &&
-            !(typeof row.closed_at === "string" && Date.parse(row.closed_at) < (began ?? 0))),
+          !(typeof row.closed_at === "string" && Date.parse(row.closed_at) < (began ?? 0)),
       );
+    largest = Math.max(largest, bytes);
     if (stable)
       return {
         issues: [...issues.values()].sort((a, b) => Number(a.number) - Number(b.number)),
-        bytes: Math.max(bytes, charged() - before),
+        bytes: Math.max(largest, charged() - before),
         requests,
       };
   }
-  throw new Error("Open issues changed during both reads; membership is unproven");
+  throw new Error("Open issues changed during the read; membership is unproven");
 }
 export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
   if (host.externalCollectionAttempted) return host.leadSummary().external;

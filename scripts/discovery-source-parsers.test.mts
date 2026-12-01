@@ -603,11 +603,22 @@ void test("an issue closing during the read never yields an unproven issue index
   const served = "Mon, 01 Dec 2026 12:00:00 GMT";
   // 51 open issues. After page 1, issue 1 closes and issue 52 opens: page 2
   // then returns only issue 52, and still-open issue 51 is never seen.
-  const host = (closes: number) => {
+  const host = (
+    closes: number,
+    closedRow: (n: number) => unknown = (n) => ({
+      ...raw(n),
+      state: "closed",
+      closed_at: "2026-12-01T12:00:30Z",
+    }),
+    remaining = Number.POSITIVE_INFINITY,
+  ) => {
     let pagesRead = 0;
     let closedChecks = 0;
     return {
-      budget: { usage: { bytes: 0, accounting_bytes: 0 } },
+      budget: {
+        usage: { bytes: 0, accounting_bytes: 0 },
+        remaining: () => ({ bytes: remaining, requests: 1000, milliseconds: 60000 }),
+      },
       source: {
         sdk: {
           request: async (request: Record<string, unknown>) => {
@@ -615,22 +626,12 @@ void test("an issue closing during the read never yields an unproven issue index
               closedChecks++;
               return {
                 headers: { date: served },
-                data:
-                  closedChecks <= closes
-                    ? [{ ...raw(1), state: "closed", closed_at: "2026-12-01T12:00:30Z" }]
-                    : [],
+                data: closedChecks <= closes ? [closedRow(1)] : [],
               };
             }
             pagesRead++;
             const shifted = closedChecks > 0;
-            const rows =
-              request.page === 1
-                ? shifted
-                  ? range(2, 51)
-                  : range(1, 50)
-                : shifted
-                  ? [raw(52)]
-                  : [raw(52)];
+            const rows = request.page === 1 ? (shifted ? range(2, 51) : range(1, 50)) : [raw(52)];
             return { headers: { date: served }, data: rows };
           },
         },
@@ -651,6 +652,36 @@ void test("an issue closing during the read never yields an unproven issue index
     readOpenIssuesForTest(host(2) as never, "boburning/portcove", 1 << 26),
     /membership is unproven/u,
   );
+  // A pull request closing mid-read shifts pages too.
+  const pr = host(2, (n) => ({
+    ...raw(n),
+    pull_request: {},
+    state: "closed",
+    closed_at: "2026-12-01T12:00:30Z",
+  }));
+  await assert.rejects(
+    readOpenIssuesForTest(pr as never, "boburning/portcove", 1 << 26),
+    /unproven/u,
+  );
+  // An item closed before the read began proves nothing changed.
+  const earlier = await readOpenIssuesForTest(
+    host(2, (n) => ({ ...raw(n), state: "closed", closed_at: "2026-12-01T11:00:00Z" })) as never,
+    "boburning/portcove",
+    1 << 26,
+  );
+  assert.equal(earlier.requests, 3);
+  // A malformed or full closed listing is unstable.
+  await assert.rejects(
+    readOpenIssuesForTest(host(2, () => null) as never, "boburning/portcove", 1 << 26),
+    /unproven/u,
+  );
+  // Without budget for a second full read, no repeat starts.
+  const tight = host(1, undefined, 1);
+  await assert.rejects(
+    readOpenIssuesForTest(tight as never, "boburning/portcove", 1 << 26),
+    /unproven/u,
+  );
+  assert.equal(tight.reads(), 2);
 });
 
 void test("scheduled collection reads every open issue page before replacing the issue index", async (t) => {

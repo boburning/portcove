@@ -580,13 +580,16 @@ afterwards. The read costs about 80 requests and 25 to 35 MB, so it runs on the
 scheduled worker's budget. Admission reserves the last read's page count and
 bytes, and an interactive session may defer it.
 
-**Stable membership.** Pages are numbered. So an issue that closes during the
-read could hide a still-open issue and leave the closed one in the read. After
-the pages, one more request lists the issues closed since the read began. If
-any closed during the read, the read repeats once. If that read is also
-unstable, the retained list and its completion clock stay as they were. A
-reopened or deleted issue is not detected this way. It can only be missed until
-the next read, which delays admission.
+**Stable membership.** Pages are numbered and include pull requests. So any
+item that closes during the read, an issue or a pull request, shifts later
+pages back. A still-open issue could then be missed, or a closed one kept. After
+the pages, one more request lists the items closed since the read began. If any
+closed during the read, the read repeats once, provided the budget still holds
+another full read. If the repeat is also unstable, or cannot run, the retained
+list and its completion clock stay as they were. A reopened, deleted or
+transferred issue also shifts pages and is not detected this way. A neighbouring
+issue can then be missed until the next read, which delays its admission and
+can drop that issue's ID check for a day.
 
 A counted issue becomes a hint like any list entry. Discovery resolves it to a
 lead. Unattended runs then check lead releases oldest first while the run's
