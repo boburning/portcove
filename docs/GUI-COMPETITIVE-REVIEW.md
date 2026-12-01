@@ -255,7 +255,7 @@ targeted source searches, so they are not proof that a feature is absent.
 | RecompLauncher  | `v0.90.0-beta.70` (Nov 28; every release a prerelease) | `ba3954c28d`   | GPL-3.0. Optional account for cloud saves and play time. Usage stats only after a first-run prompt. |
 | Decomp Buddy    | `v0.34.5` (Nov 29)                                     | `7b91318a6b`   | GPL-3.0. No account. Optional bring-your-own-key AI. Mirrors every listed download.                 |
 
-Portcove has no stable or beta release. Its 28 Nightly Previews ship Windows
+Portcove has no stable or beta release. Its Nightly Previews (27 published by November 30) ship Windows
 x86-64, Linux x86-64 AppImage and universal macOS desktops, plus CLI archives
 for Windows, Linux and both macOS architectures. The initial Public beta
 targets Windows x86-64 only ([#921](https://github.com/boburning/portcove/issues/921)).
