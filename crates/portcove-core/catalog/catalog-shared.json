@@ -28054,6 +28054,7 @@
         },
         "kind": "known_failure",
         "outcome": "failed",
+        "failure_dimension": "gameplay",
         "observed_at": 1789305500,
         "portcove_version": "0.1.0-alpha.2",
         "portcove_commit": "bde8b91440620599aa08e1a9d7d02674d45eb9a8",
@@ -28330,6 +28331,7 @@
         },
         "kind": "known_failure",
         "outcome": "failed",
+        "failure_dimension": "stability",
         "observed_at": 1788498223,
         "portcove_version": "0.1.0-alpha.2",
         "portcove_commit": "48a46e6a97d7fd6f1ca5e5dfe089bba60dc7ff85",
@@ -28576,6 +28578,7 @@
         ],
         "kind": "known_failure",
         "outcome": "failed",
+        "failure_dimension": "gameplay",
         "method": "Actual v0.0.6 Windows stderr reported an interpreter cap and unresolved-abandon at guest site $808CAD frame 58; pinned source confirms stack balancing skips handler side effects. Known guest semantic gap retained independently of passed Portcove operations; no dispatch authorization, cap change or gameplay-correctness claim"
       },
       {
@@ -28664,6 +28667,7 @@
         "observed_at": 1792456250,
         "kind": "known_failure",
         "outcome": "failed",
+        "failure_dimension": "gameplay",
         "method": "Actual managed v0.0.6 Windows startup reproduced interpreter cap and unresolved-abandon at guest site $808CAD, frame58, with handler side effects skipped. Partial intro and clean process close do not resolve the game-logic failure; gameplay and visual correctness remain unqualified."
       },
       {

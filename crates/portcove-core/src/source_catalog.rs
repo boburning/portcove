@@ -813,6 +813,16 @@ impl SourceCatalog {
                 "setup coverage must list distinct ordered steps of a passed automated lifecycle run",
             ));
         }
+        // A failure dimension belongs only to a failed known-failure record;
+        // this repository's catalog may not use a dimension it cannot read.
+        if record.failure_dimension.is_some()
+            && (record.kind != crate::SourceEvidenceKind::KnownFailure
+                || record.outcome != crate::SourceEvidenceOutcome::Failed)
+        {
+            return Err(PortcoveError::usage(
+                "a failure dimension belongs only to a failed known-failure record",
+            ));
+        }
         let contract_id = scope
             .contract_id
             .as_deref()

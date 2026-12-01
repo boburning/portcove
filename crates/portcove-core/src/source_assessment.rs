@@ -149,6 +149,27 @@ pub struct SourceEvidence {
     /// never from `method` prose; an empty list supplies no setup evidence.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub setup_coverage: Vec<SetupCoverage>,
+    /// The playing dimension a failed known-failure record materially breaks,
+    /// as reviewed. Recommendations treat only this field as a material
+    /// regression, never `method` prose; without it the failure stays a
+    /// qualification fact only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure_dimension: Option<QualificationFailureDimension>,
+}
+
+/// The playing dimension a reviewed known failure materially breaks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum QualificationFailureDimension {
+    /// Content, progression, mechanics or rendering/audio correctness.
+    Gameplay,
+    /// Crashes, hangs or save reliability.
+    Stability,
+    /// A dimension this reader does not know. A reader keeps accepting a newer
+    /// catalog that adds one; it never contributes a regression, and this
+    /// repository's own catalog may not use it.
+    #[serde(other)]
+    Unrecognized,
 }
 
 /// One managed setup step a qualification check exercised on the exact artifact.

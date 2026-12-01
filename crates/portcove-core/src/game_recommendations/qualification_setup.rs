@@ -4,10 +4,16 @@
 //! artifact says which managed setup steps were exercised (`setup_coverage`).
 //! Only that structured list sets the rating; the record's prose never does.
 //! Launch here is a responsive start and ordinary close, never gameplay.
+//!
+//! A failed `known_failure` record with a reviewed `failure_dimension` is a
+//! material playing regression of that port on that platform. Like an observed
+//! playing failure, it applies to every artifact and device of the port until a
+//! verified gameplay correction, so a newer download alone never clears it.
 
 use crate::{
-    RecommendationClaim, RecommendationDimension, RecommendationEvidence,
-    RecommendationEvidenceKind, RecommendationScope, SetupCoverage, SourceCatalog,
+    Platform, PortDefinition, QualificationFailureDimension, RecommendationClaim,
+    RecommendationDimension, RecommendationEvidence, RecommendationEvidenceKind,
+    RecommendationRegression, RecommendationScope, SetupCoverage, SourceCatalog, SourceEvidence,
     SourceEvidenceKind, SourceEvidenceOutcome,
 };
 use std::collections::BTreeSet;
@@ -75,19 +81,7 @@ pub(crate) fn qualification_setup_evidence(
     });
     let source = cited
         .iter()
-        .flat_map(|record| record.evidence_ids.iter())
-        .find_map(|id| {
-            catalog
-                .evidence
-                .iter()
-                .find(|evidence| {
-                    evidence.id == *id
-                        && evidence.role == crate::CatalogEvidenceRole::PortcoveQualification
-                })
-                .map(|evidence| evidence.immutable_url.as_str())
-                .filter(|url| url.starts_with("https://"))
-        })?
-        .to_owned();
+        .find_map(|record| qualification_document(catalog, record))?;
     let steps = coverage
         .iter()
         .filter_map(|step| match step {
@@ -120,6 +114,103 @@ pub(crate) fn qualification_setup_evidence(
             .unwrap_or_default(),
         supersedes: BTreeSet::new(),
     })
+}
+
+/// The reviewed immutable public HTTPS document a record cites, if any.
+fn qualification_document(catalog: &SourceCatalog, record: &SourceEvidence) -> Option<String> {
+    record.evidence_ids.iter().find_map(|id| {
+        catalog
+            .evidence
+            .iter()
+            .find(|evidence| {
+                evidence.id == *id
+                    && evidence.role == crate::CatalogEvidenceRole::PortcoveQualification
+            })
+            .map(|evidence| evidence.immutable_url.as_str())
+            .filter(|url| url.starts_with("https://"))
+            .map(str::to_owned)
+    })
+}
+
+/// Material playing regressions from Portcove's reviewed known failures of
+/// `port` on `platform`, scoped to the compared game edition and this device.
+/// Nothing when the port does not offer that edition, so an off-edition
+/// candidate inherits nothing, and nothing from a record without a reviewed
+/// dimension or a citable document.
+pub(crate) fn qualification_regressions(
+    catalog: Option<&SourceCatalog>,
+    port: &PortDefinition,
+    game_id: &str,
+    edition_id: &str,
+    platform: Platform,
+    environment_id: &str,
+) -> Vec<RecommendationRegression> {
+    let Some(catalog) = catalog else {
+        return Vec::new();
+    };
+    let offers_edition = port
+        .presentation
+        .as_ref()
+        .and_then(|presentation| presentation.original_game.as_ref())
+        .is_some_and(|game| {
+            game.id == game_id
+                && game
+                    .source_editions
+                    .iter()
+                    .any(|edition| edition.id == edition_id)
+        });
+    if !offers_edition || !port.platforms.contains(&platform) {
+        return Vec::new();
+    }
+    catalog
+        .qualification
+        .iter()
+        .filter(|record| {
+            record.kind == SourceEvidenceKind::KnownFailure
+                && record.outcome == SourceEvidenceOutcome::Failed
+                && record.scope.port_id == port.id
+                && record.scope.platform == platform
+        })
+        .filter_map(|record| {
+            let (dimension, broken) = match record.failure_dimension? {
+                QualificationFailureDimension::Gameplay => {
+                    (RecommendationDimension::Gameplay, "gameplay")
+                }
+                QualificationFailureDimension::Stability => {
+                    (RecommendationDimension::Stability, "stability")
+                }
+                QualificationFailureDimension::Unrecognized => return None,
+            };
+            let artifact = record.scope.artifact_sha256.as_deref()?.to_ascii_lowercase();
+            let release = record.scope.upstream_ref.as_deref().unwrap_or("unknown");
+            let check = record.scope.check_version.as_deref().unwrap_or("unversioned");
+            Some(RecommendationRegression {
+                id: format!("portcove-known-failure:{}:{check}:{artifact}", port.id),
+                // The originally affected download is kept as provenance; the
+                // regression itself covers every artifact of this port.
+                affected_scope: RecommendationScope {
+                    game_id: game_id.to_owned(),
+                    edition_id: edition_id.to_owned(),
+                    port_id: port.id.clone(),
+                    release_id: format!("qualified:{release}"),
+                    artifact_id: format!("sha256:{artifact}"),
+                    platform,
+                    environment_id: environment_id.to_owned(),
+                    source_profile_id: port
+                        .source_profile
+                        .clone()
+                        .unwrap_or_else(|| "no-original-files".into()),
+                    route_id: super::route_id(port),
+                },
+                dimension: Some(dimension),
+                observed_at: u64::try_from(record.observed_at).unwrap_or_default(),
+                source: qualification_document(catalog, record)?,
+                explanation: format!(
+                    "Portcove's own check of release {release} found a {broken} problem. It stays until someone confirms in play that it is fixed; a newer download alone does not clear it."
+                ),
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -190,6 +281,106 @@ mod tests {
         assert!(
             qualification_setup_evidence(None, &scope("dr-mario-64-recomp", dr_mario)).is_none()
         );
+    }
+
+    #[test]
+    fn reviewed_known_failures_become_material_regressions_of_every_artifact() {
+        let catalog = crate::Catalog::embedded().unwrap();
+        let source = catalog.source_catalog();
+        let regressions = |port: &str, platform| {
+            let port = catalog.port(port).unwrap();
+            let game = port
+                .presentation
+                .as_ref()
+                .and_then(|presentation| presentation.original_game.as_ref())
+                .unwrap();
+            let edition = &game.source_editions[0].id;
+            qualification_regressions(source, port, &game.id, edition, platform, "device-a")
+        };
+        // A crash Portcove reproduced is a stability regression of the port on
+        // this platform, cited to the reviewed document and kept as provenance.
+        let dr_mario = regressions("dr-mario-64-recomp", crate::Platform::WindowsX86_64);
+        assert_eq!(dr_mario.len(), 1);
+        let regression = &dr_mario[0];
+        assert_eq!(
+            regression.dimension,
+            Some(RecommendationDimension::Stability)
+        );
+        assert_eq!(
+            regression.id,
+            "portcove-known-failure:dr-mario-64-recomp:dr-mario-windows-qualification-v1:ba749f48725e23636845c9a79a89e17859172ac80fa7b98bf4523d12c1f0d2cf"
+        );
+        assert_eq!(
+            regression.affected_scope.artifact_id,
+            "sha256:ba749f48725e23636845c9a79a89e17859172ac80fa7b98bf4523d12c1f0d2cf"
+        );
+        assert_eq!(regression.affected_scope.environment_id, "device-a");
+        assert!(
+            regression
+                .source
+                .starts_with("https://github.com/boburning/portcove/blob/")
+        );
+        assert!(regression.explanation.contains("newer download alone"));
+        // Two reviewed game-logic failures stay two distinct regressions.
+        let dkc3 = regressions("dkc3-recomp", crate::Platform::WindowsX86_64);
+        assert_eq!(dkc3.len(), 2);
+        assert!(
+            dkc3.iter()
+                .all(|regression| regression.dimension == Some(RecommendationDimension::Gameplay))
+        );
+        // Another platform, an edition the port does not offer, a port without
+        // known failures and a missing source catalog supply nothing.
+        assert!(regressions("dr-mario-64-recomp", crate::Platform::LinuxX86_64).is_empty());
+        let port = catalog.port("dr-mario-64-recomp").unwrap();
+        let game = &port
+            .presentation
+            .as_ref()
+            .unwrap()
+            .original_game
+            .as_ref()
+            .unwrap()
+            .id;
+        let windows = crate::Platform::WindowsX86_64;
+        assert!(
+            qualification_regressions(source, port, game, "another-edition", windows, "d")
+                .is_empty()
+        );
+        assert!(
+            qualification_regressions(None, port, game, &port_edition(port), windows, "d")
+                .is_empty()
+        );
+        assert!(regressions("revelations-persona-recompiled", windows).is_empty());
+        // Without a reviewed dimension, or with one this reader does not know,
+        // the failure stays a qualification fact and is never a regression.
+        for dimension in [None, Some(QualificationFailureDimension::Unrecognized)] {
+            let mut changed = source.unwrap().clone();
+            for record in &mut changed.qualification {
+                record.failure_dimension = record.failure_dimension.and(dimension);
+            }
+            assert!(
+                qualification_regressions(
+                    Some(&changed),
+                    port,
+                    game,
+                    &port_edition(port),
+                    windows,
+                    "d"
+                )
+                .is_empty()
+            );
+        }
+    }
+
+    fn port_edition(port: &PortDefinition) -> String {
+        port.presentation
+            .as_ref()
+            .unwrap()
+            .original_game
+            .as_ref()
+            .unwrap()
+            .source_editions[0]
+            .id
+            .clone()
     }
 
     #[test]

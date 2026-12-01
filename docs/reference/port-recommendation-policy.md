@@ -275,12 +275,34 @@ release or artifact inherits nothing: it needs its own qualification, and a
 candidate from another edition receives none. The cited source is the reviewed
 document of the record that supports the highest level on its own. Known failures
 recorded beside a passed lifecycle run are not setup evidence and do not lower
-this rating; they are not yet represented in recommendations at all.
+this rating; they are represented as regressions instead (below).
 
 The derived observation's ID is `portcove-qualification:<port>:<artifact digest>`.
 Authored metadata must not use that prefix (a shared ID makes both records
 invalid); an authored setup rating that disagrees makes the dimension conflicting
 until it explicitly `supersedes` the derived ID.
+
+## Portcove known failures
+
+A failed `known_failure` record with a reviewed `failure_dimension`
+([catalog field](../CATALOG.md#qualification-known-failure-dimension)) is a
+material playing regression, like an observed gameplay or stability failure rated
+0–2. Core scopes it to the compared game edition, the port, its route and source
+profile, the platform and the requesting device, with ID
+`portcove-known-failure:<port>:<check version>:<artifact digest>`. It keeps the
+originally failing artifact as provenance and applies to every artifact of the
+port: a newer download alone never clears it. Gameplay and stability are
+platform-level, so a failure Portcove reproduced on one host applies to every
+device on that platform. Only a later verified `gameplay-observed` correction that
+`fixes` that ID clears it. A port that does not offer the compared edition, another
+platform, or a record without a reviewed dimension or citable document yields
+nothing.
+
+An unresolved regression withholds a default (`critical-regression`); every
+alternative stays listed and operable. Retained history keeps the regression after
+the catalog record changes, as for authored failures. The regression does not
+lower the setup rating, and a dimension the reader does not know contributes
+nothing.
 
 ## Bounded calibration and evidence scope
 

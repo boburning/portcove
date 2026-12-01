@@ -3855,6 +3855,22 @@ restore, removal preservation and interrupted recovery, level 5. Fewer steps, or
 record without the list, supply no setup evidence. `method` prose never sets a
 level, and launch coverage is never gameplay.
 
+### Qualification known-failure dimension
+
+A failed `known_failure` record may name `failure_dimension`: `gameplay` (content,
+progression, mechanics or rendering/audio correctness) or `stability` (crashes,
+hangs or save reliability), as reviewed from that record's evidence. Catalog
+validation refuses the field on any other record kind or outcome. Released readers
+ignore it; a reader that meets a dimension it does not know parses it as
+unrecognized, still accepts the catalog and derives nothing from it, and this
+repository's own catalog names a known dimension on every known failure.
+
+Recommendations treat each such record as a material regression of the port on
+that platform
+([policy](reference/port-recommendation-policy.md#portcove-known-failures)), cited
+to the record's reviewed immutable evidence URL. `method` prose never sets the
+dimension, and a record without it stays a qualification fact only.
+
 To plan re-qualification (#9649), refresh and export the authenticated listing
 directory with a client (`portcove --json catalog listings > LISTINGS.json` after
 `catalog listing-refresh`), then run

@@ -29,6 +29,7 @@ fn evidence() -> SourceEvidence {
         method: "synthetic test".into(),
         evidence_ids: vec!["fixture-evidence".into()],
         setup_coverage: Vec::new(),
+        failure_dimension: None,
     }
 }
 

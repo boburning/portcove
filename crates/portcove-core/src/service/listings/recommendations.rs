@@ -192,6 +192,20 @@ impl PortcoveService {
                     )
                 });
             regressions.extend(metadata.regressions.iter().cloned());
+            // Portcove's reviewed known failures are material regressions of
+            // the port on this platform, retained like observed playing failures.
+            if let (Some(port), Some(game), Some(edition)) =
+                (port.as_ref(), game_id.as_deref(), edition_id.as_deref())
+            {
+                regressions.extend(crate::game_recommendations::qualification_regressions(
+                    self.catalog.source_catalog(),
+                    port,
+                    game,
+                    edition,
+                    platform,
+                    &environment_id,
+                ));
+            }
             corrections.extend(metadata.corrections.iter().cloned());
             if let Some(port) = port.as_ref().filter(|_| index < MAX_ASSESSED_PORTS) {
                 let mut definition = serde_json::to_value(port)?;

@@ -1343,3 +1343,44 @@ async fn missing_original_files_condition_install_advice_with_every_unregistered
     assert!(selected_assessment.recommended_conditions.is_empty());
     assert!(selected.source_profile_labels.is_empty());
 }
+
+#[tokio::test]
+async fn reviewed_known_failures_are_retained_regressions_of_the_real_port() {
+    let f = fixture();
+    // Dr. Mario 64 Recompiled carries Portcove's reviewed Windows crash. The
+    // offered download here is synthetic, so the failure applies to an
+    // artifact it was never observed on, as accepted failures do.
+    let request: GameComparisonRequest = serde_json::from_value(serde_json::json!({
+        "port_id": "dr-mario-64-recomp",
+        "platform": "windows-x86-64",
+        "environment_id": "owned-fixture-device",
+        "refresh": true,
+        "evaluated_at": 1_800_000_000u64,
+    }))
+    .unwrap();
+    let comparison = f
+        .service
+        .compare_game_ports_at(&request, &f.preferences, evaluation_time(&request).unwrap())
+        .await
+        .unwrap();
+    let assessment = comparison.assessment.unwrap();
+    let id = "portcove-known-failure:dr-mario-64-recomp:dr-mario-windows-qualification-v1:ba749f48725e23636845c9a79a89e17859172ac80fa7b98bf4523d12c1f0d2cf";
+    assert!(
+        assessment
+            .retained_regressions
+            .iter()
+            .any(|regression| regression.id == id)
+    );
+    let candidate = assessment
+        .candidates
+        .iter()
+        .find(|candidate| candidate.scope.port_id == "dr-mario-64-recomp")
+        .unwrap();
+    assert_eq!(candidate.unresolved_regression_ids, vec![id.to_owned()]);
+    assert!(
+        candidate
+            .reasons
+            .contains(&crate::RecommendationReason::CriticalRegression)
+    );
+    assert!(!candidate.recommendation_eligible);
+}
