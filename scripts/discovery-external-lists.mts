@@ -24,6 +24,7 @@ import {
   parseDecompBuddyWaiting,
   parseDecompFunGames,
   parseDecompFunProjects,
+  parsePortIssues,
   parseRecompendiumCatalog,
   parseUnbakedGame,
 } from "./discovery-source-parsers.mts";
@@ -49,9 +50,11 @@ export {
   parseDecompBuddyWaiting,
   parseDecompFunGames,
   parseDecompFunProjects,
+  parsePortIssues,
   parseRecompendiumCatalog,
   parseUnbakedGame,
   parseUnbakedInventory,
+  portIssueRepository,
 } from "./discovery-source-parsers.mts";
 export {
   externalLocation,
@@ -272,6 +275,19 @@ export const externalLeadLists = [
     format: "portmaster-json",
     cap: 8 * 1024 * 1024,
   },
+  // Portcove's own open `[Port]` issues: every open issue of this repository,
+  // read in full through the GitHub API, oldest first. Only issues filed by the
+  // owner or this repository's Actions bot count.
+  {
+    id: "portcove-port-issues",
+    format: "portcove-port-issues",
+    cap: 64 * 1024 * 1024,
+    // Measured on 2026-12-01: about 25 to 35 MB transferred for about 4,000 open issues.
+    observed_bytes: 36 * 1024 * 1024,
+    parser: 1,
+    refresh_days: 1,
+    issue_repository: "boburning/portcove",
+  },
   // Open Source Game Clones: one YAML file per letter under games/ at an exact
   // revision. The repository identity is pinned on its first complete read.
   {
@@ -307,6 +323,8 @@ export interface ExternalListClock {
   excluded?: number;
   /** Bytes the read transferred. */
   bytes?: number;
+  /** Provider requests the read made, for a list read across pages. */
+  requests?: number;
   /** The list's parser version when this read was parsed; validators apply only to it. */
   parser?: number;
   /** Validators of the read, sent with the next one; a 304 keeps the retained copy. */
@@ -399,6 +417,7 @@ export interface ExternalLeadState {
  */
 export const admissionPortIndexes: readonly string[] = [
   "decomp-buddy-catalog",
+  "portcove-port-issues",
   "luxtorpeda",
   "macsourceports",
   "portsdr",
@@ -416,12 +435,15 @@ export interface CurrentPortIndex {
   completed_at: string;
   /** The last time the list was complete, including a read answered as unchanged. */
   confirmed_at: string;
+  /** For Portcove's own `[Port]` issues: the open issues that name the repository. */
+  issues?: number[];
 }
 /** The public location that cites an admission port index. */
 export function admissionPortIndexUrl(id: string) {
   const list = externalLeadLists.find((candidate) => candidate.id === id);
   if (!list || !admissionPortIndexes.includes(id)) return undefined;
   if ("url" in list) return list.url;
+  if ("issue_repository" in list) return `https://github.com/${list.issue_repository}/issues`;
   return "revision_repository" in list
     ? `https://github.com/${list.revision_repository}`
     : undefined;
@@ -472,6 +494,16 @@ export function currentPortIndexes(
       Date.parse(confirmed) < oldest ||
       Date.parse(confirmed) > Date.parse(now) ||
       !attributedBeyondSearch(list, hint.source_entries?.[list] ?? []) ||
+      // A claim that states another repository ID describes another repository.
+      (hint.source_entries?.[list] ?? []).some(
+        (claim) => claim.repository_id !== undefined && claim.repository_id !== repositoryId,
+      ) ||
+      // A Portcove issue counts only when it states this repository's immutable
+      // ID: without one, a path reused before the first read cannot be told apart.
+      (list === "portcove-port-issues" &&
+        !(hint.source_entries?.[list] ?? []).some(
+          (claim) => claim.repository_id === repositoryId,
+        )) ||
       (hint.source_entries?.[list] ?? []).some((claim) =>
         claim.status
           .split(",")
@@ -479,8 +511,21 @@ export function currentPortIndexes(
       )
     )
       return [];
+    const issues =
+      list === "portcove-port-issues"
+        ? (hint.source_entries?.[list] ?? [])
+            .map(({ id }) => Number(/^issue-([1-9][0-9]*)$/u.exec(id)?.[1]))
+            .filter(Number.isSafeInteger)
+            .sort((a, b) => a - b)
+        : [];
     return [
-      { list, observed_at: observed, completed_at: read.completed_at, confirmed_at: confirmed },
+      {
+        list,
+        observed_at: observed,
+        completed_at: read.completed_at,
+        confirmed_at: confirmed,
+        ...(issues.length ? { issues } : {}),
+      },
     ];
   });
 }
@@ -907,6 +952,7 @@ export function parseExternalList(id: string, text: string): ParsedExternalList 
   if (format === "macsourceports-meta") return parseMacSourcePortsMeta(text);
   if (format === "recomplauncher-catalog") return parseRecompLauncherCatalog(text);
   if (format === "recompendium-catalog") return parseRecompendiumCatalog(text);
+  if (format === "portcove-port-issues") return parsePortIssues(text);
   if (format === "batocera-ports" || format === "retropie-ports" || format === "flathub-games")
     throw new Error("An inventory list is read item by item, not parsed whole");
   const list = externalLeadLists.find((candidate) => candidate.id === id);
@@ -963,7 +1009,7 @@ export function parseExternalLeadState(value: unknown): ExternalLeadState | unde
       Number(raw.entries) < 0 ||
       !Number.isSafeInteger(raw.unlinked) ||
       Number(raw.unlinked) < 0 ||
-      (["excluded", "bytes", "parser"] as const).some(
+      (["excluded", "bytes", "requests", "parser"] as const).some(
         (field) =>
           raw[field] !== undefined && (!Number.isSafeInteger(raw[field]) || Number(raw[field]) < 0),
       ) ||
@@ -1382,6 +1428,9 @@ function mergeEntries(
   const list = externalLeadLists.find((candidate) => candidate.id === id);
   // An evidence-only source adds claims to known hints and never creates one.
   const enrichOnly = Boolean(list && "enrich_only" in list && list.enrich_only);
+  // Portcove's issue index describes only its latest read: a closed issue's claim
+  // must not stay cited or checked, so its claims replace rather than accumulate.
+  const replaceClaims = Boolean(list && "issue_repository" in list);
   for (const entry of entries) {
     const old = next.hints[entry.key];
     if (!old && enrichOnly) continue;
@@ -1389,7 +1438,10 @@ function mergeEntries(
     const retained = entry.source_entries
       ? [
           ...new Map(
-            [...(previous ?? []), ...entry.source_entries].map((row) => [row.id, row]),
+            [...(replaceClaims ? [] : (previous ?? [])), ...entry.source_entries].map((row) => [
+              row.id,
+              row,
+            ]),
           ).values(),
         ].sort((a, b) => a.id.localeCompare(b.id))
       : undefined;
@@ -1437,7 +1489,12 @@ export function mergeExternalList(
   parsed: ParsedExternalList,
   observedAt: string,
   evidence: string,
-  read: { bytes?: number; etag?: string | undefined; last_modified?: string | undefined } = {},
+  read: {
+    bytes?: number;
+    requests?: number;
+    etag?: string | undefined;
+    last_modified?: string | undefined;
+  } = {},
 ): ExternalLeadState {
   if (!externalListIds.includes(id)) throw new Error("Unknown external lead list");
   if (!clock(observedAt)) throw new Error("Invalid external list clock");
@@ -1453,6 +1510,7 @@ export function mergeExternalList(
     ...(parsed.source ? { source: parsed.source } : {}),
     ...(parsed.excluded !== undefined ? { excluded: parsed.excluded } : {}),
     ...(read.bytes !== undefined ? { bytes: read.bytes } : {}),
+    ...(read.requests !== undefined ? { requests: read.requests } : {}),
     ...(parser !== undefined ? { parser } : {}),
     ...(read.etag ? { etag: read.etag } : {}),
     ...(read.last_modified ? { last_modified: read.last_modified } : {}),

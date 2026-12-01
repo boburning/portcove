@@ -5,12 +5,17 @@ import {
   parseDecompBuddyWaiting,
   parseDecompFunGames,
   parseDecompFunProjects,
+  parsePortIssues,
   parseRecompendiumCatalog,
   parseUnbakedGame,
   parseUnbakedInventory,
 } from "./discovery-source-parsers.mts";
+import type { DiscoverySession as Session } from "./daily-discovery-session.mts";
+import { parseLeadState } from "./discovery-leads.mts";
 import {
   completeExternalInventory,
+  currentPortIndexes,
+  externalListIds,
   dueExternalInventoryItems,
   externalHintSummary,
   mergeExternalInventoryItem,
@@ -431,4 +436,376 @@ void test("a first baseline read is discovery, not change, even for a shared rep
     later(1),
   );
   assert.ok(state.hints["https://github.com/owner/engine"]!.source_change);
+});
+
+const portIssue = (
+  number: number,
+  upstream: string,
+  extra: Record<string, unknown> = {},
+  lines: string[] = [],
+) => ({
+  number,
+  title: `[Port] Game ${number}`,
+  author: "boburning",
+  author_type: "User",
+  author_association: "OWNER",
+  body: [`<!-- portcove-upstream: ${upstream} -->`, ...lines].join("\n"),
+  ...extra,
+});
+
+void test("Portcove port issues count only trusted authors naming one GitHub upstream", () => {
+  const parsed = parsePortIssues(
+    JSON.stringify({
+      issues: [
+        portIssue(1, "https://github.com/ports/owner-filed", {}, ["GitHub repository ID: 101"]),
+        portIssue(2, "https://github.com/ports/intake-filed", {
+          author: "github-actions[bot]",
+          author_type: "Bot",
+          author_association: "CONTRIBUTOR",
+        }),
+        // Anyone can open an issue; an outside author is never read.
+        portIssue(3, "https://github.com/ports/outsider", {
+          author: "someone",
+          author_association: "NONE",
+        }),
+        // A bot other than this repository's Actions bot is not trusted.
+        portIssue(4, "https://github.com/ports/other-bot", {
+          author: "other[bot]",
+          author_type: "Bot",
+          author_association: "NONE",
+        }),
+        // Not a port issue.
+        { ...portIssue(5, "https://github.com/ports/bug"), title: "Fix the library view" },
+        // Ambiguous or non-GitHub upstreams are excluded.
+        portIssue(6, "https://github.com/ports/a", {}, [
+          "<!-- portcove-upstream: https://github.com/ports/b -->",
+        ]),
+        portIssue(7, "https://gitlab.com/ports/elsewhere"),
+        portIssue(8, "https://github.com/ports/two-ids", {}, [
+          "GitHub repository ID: 1",
+          "GitHub repository ID: 2",
+        ]),
+        // Intake usually states the ID inline in prose.
+        portIssue(9, "https://github.com/ports/inline", {}, [
+          "Exact implementation: **Inline**. GitHub repository ID: 909.",
+        ]),
+      ],
+    }),
+  );
+  assert.deepEqual(
+    parsed.entries.map(({ key }) => key),
+    [
+      "https://github.com/ports/inline",
+      "https://github.com/ports/intake-filed",
+      "https://github.com/ports/owner-filed",
+    ],
+  );
+  assert.equal(parsed.excluded, 5);
+  const owner = parsed.entries.find(({ key }) => key.endsWith("/owner-filed"))!;
+  assert.equal(owner.title, "Game 1");
+  assert.equal(owner.source_entries?.[0]?.id, "issue-1");
+  assert.equal(owner.source_entries?.[0]?.repository_id, 101);
+  assert.equal(
+    parsed.entries.find(({ key }) => key.endsWith("/inline"))?.source_entries?.[0]?.repository_id,
+    909,
+  );
+  assert.throws(
+    () => parsePortIssues(JSON.stringify({ issues: [portIssue(1, "x"), portIssue(1, "y")] })),
+    /repeated/u,
+  );
+  assert.throws(() => parsePortIssues(JSON.stringify({ pages: [] })), /Unsupported/u);
+});
+
+void test("an open Port issue is a current port index only for the repository it states", () => {
+  const read = (issues: unknown[]) =>
+    mergeExternalList(
+      undefined,
+      "portcove-port-issues",
+      parsePortIssues(JSON.stringify({ issues })),
+      now,
+      "issues.json",
+    );
+  const key = "https://github.com/ports/game";
+  const bind = (state: ReturnType<typeof read>, id: number) => {
+    state.hints[key]!.resolution = { status: "queued", id, checked_at: now };
+    state.hints[key]!.bound_id = id;
+    return state;
+  };
+  const stated = bind(read([portIssue(12, key, {}, ["GitHub repository ID: 7"])]), 7);
+  assert.deepEqual(currentPortIndexes(stated, key, 7, now), [
+    {
+      list: "portcove-port-issues",
+      observed_at: now,
+      completed_at: now,
+      confirmed_at: now,
+      issues: [12],
+    },
+  ]);
+  // An issue stating another repository ID never counts for this one.
+  assert.deepEqual(
+    currentPortIndexes(
+      bind(read([portIssue(12, key, {}, ["GitHub repository ID: 8"])]), 7),
+      key,
+      7,
+      now,
+    ),
+    [],
+  );
+  // The index describes only its latest read: a closed duplicate issue is neither
+  // cited nor checked once a later read leaves it out.
+  const both = bind(
+    read([
+      portIssue(12, key, {}, ["GitHub repository ID: 7"]),
+      portIssue(14, key, {}, ["GitHub repository ID: 8"]),
+    ]),
+    7,
+  );
+  assert.deepEqual(currentPortIndexes(both, key, 7, now), []);
+  const later = mergeExternalList(
+    both,
+    "portcove-port-issues",
+    parsePortIssues(
+      JSON.stringify({ issues: [portIssue(12, key, {}, ["GitHub repository ID: 7"])] }),
+    ),
+    "2026-11-24T17:00:00.000Z",
+    "issues.json",
+  );
+  assert.deepEqual(
+    currentPortIndexes(later, key, 7, "2026-11-24T17:00:00.000Z").map(({ issues }) => issues),
+    [[12]],
+  );
+  // Without a stated ID the issue stays a discovery hint but is not admission
+  // evidence: a path reused before the first read would bind to the new owner.
+  assert.deepEqual(currentPortIndexes(bind(read([portIssue(13, key)]), 200), key, 200, now), []);
+  // Beside an issue that states the ID, an unpinned duplicate does not block.
+  assert.equal(
+    currentPortIndexes(
+      bind(read([portIssue(13, key), portIssue(15, key, {}, ["GitHub repository ID: 7"])]), 7),
+      key,
+      7,
+      now,
+    ).length,
+    1,
+  );
+});
+
+void test("an issue closing during the read never yields an unproven issue index", async () => {
+  const { readOpenIssuesForTest } = await import("./discovery-collection.mts");
+  const raw = (number: number) => ({
+    number,
+    title: `[Port] Game ${number}`,
+    user: { login: "boburning", type: "User" },
+    author_association: "OWNER",
+    body: `<!-- portcove-upstream: https://github.com/ports/game-${number} -->`,
+  });
+  const range = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) => raw(from + index));
+  const served = "Mon, 01 Dec 2026 12:00:00 GMT";
+  // 51 open issues. After page 1, issue 1 closes and issue 52 opens: page 2
+  // then returns only issue 52, and still-open issue 51 is never seen.
+  const host = (
+    closes: number,
+    closedRow: (n: number) => unknown = (n) => ({
+      ...raw(n),
+      state: "closed",
+      closed_at: "2026-12-01T12:00:30Z",
+    }),
+    remaining = Number.POSITIVE_INFINITY,
+    requestsLeft = 1000,
+  ) => {
+    let pagesRead = 0;
+    let closedChecks = 0;
+    return {
+      budget: {
+        usage: { bytes: 0, accounting_bytes: 0 },
+        remaining: () => ({ bytes: remaining, requests: requestsLeft, milliseconds: 60000 }),
+      },
+      source: {
+        sdk: {
+          request: async (request: Record<string, unknown>) => {
+            if (request.state === "closed") {
+              closedChecks++;
+              return {
+                headers: { date: served },
+                data: closedChecks <= closes ? [closedRow(1)] : [],
+              };
+            }
+            pagesRead++;
+            const shifted = closedChecks > 0;
+            const rows = request.page === 1 ? (shifted ? range(2, 51) : range(1, 50)) : [raw(52)];
+            return { headers: { date: served }, data: rows };
+          },
+        },
+      },
+      reads: () => pagesRead,
+    };
+  };
+  // The repeated read is stable: issue 1 is gone and 51 is present.
+  const once = host(1);
+  const result = await readOpenIssuesForTest(once as never, "boburning/portcove", 1 << 26);
+  const numbers = result.issues.map(({ number }) => Number(number));
+  assert.ok(!numbers.includes(1));
+  assert.ok(numbers.includes(51));
+  // The recorded cost is one complete attempt: two pages and the closed check.
+  assert.equal(result.requests, 3);
+  // Churn during both reads proves nothing: the read throws and the caller
+  // keeps the retained list and its completion clock.
+  await assert.rejects(
+    readOpenIssuesForTest(host(2) as never, "boburning/portcove", 1 << 26),
+    /membership is unproven/u,
+  );
+  // A pull request closing mid-read shifts pages too.
+  const pr = host(2, (n) => ({
+    ...raw(n),
+    pull_request: {},
+    state: "closed",
+    closed_at: "2026-12-01T12:00:30Z",
+  }));
+  await assert.rejects(
+    readOpenIssuesForTest(pr as never, "boburning/portcove", 1 << 26),
+    /unproven/u,
+  );
+  // An item closed before the read began proves nothing changed.
+  const earlier = await readOpenIssuesForTest(
+    host(2, (n) => ({ ...raw(n), state: "closed", closed_at: "2026-12-01T11:00:00Z" })) as never,
+    "boburning/portcove",
+    1 << 26,
+  );
+  assert.equal(earlier.requests, 3);
+  // A malformed or full closed listing is unstable.
+  await assert.rejects(
+    readOpenIssuesForTest(host(2, () => null) as never, "boburning/portcove", 1 << 26),
+    /unproven/u,
+  );
+  // Without budget for a second full read, no repeat starts.
+  const tight = host(1, undefined, 1);
+  await assert.rejects(
+    readOpenIssuesForTest(tight as never, "boburning/portcove", 1 << 26),
+    /unproven/u,
+  );
+  assert.equal(tight.reads(), 2);
+  // Nor when fewer requests remain than the first attempt took.
+  const fewRequests = host(1, undefined, Number.POSITIVE_INFINITY, 2);
+  await assert.rejects(
+    readOpenIssuesForTest(fewRequests as never, "boburning/portcove", 1 << 26),
+    /unproven/u,
+  );
+  assert.equal(fewRequests.reads(), 2);
+});
+
+void test("scheduled collection reads every open issue page before replacing the issue index", async (t) => {
+  const { DiscoverySession } = await import("./daily-discovery-session.mts");
+  const { DiscoveryBudget } = await import("./discovery-budget.mts");
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const os = await import("node:os"),
+    path = await import("node:path");
+  const root = mkdtempSync(path.join(os.tmpdir(), "port-issue-collection-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const session = Object.create(DiscoverySession.prototype) as Session;
+  const leads = parseLeadState(undefined);
+  leads.external = {
+    lists: {},
+    hints: {},
+    // Every other configured list waits out a recent failed attempt.
+    attempts: Object.fromEntries(
+      externalListIds
+        .filter((id) => id !== "portcove-port-issues")
+        .map((id) => [id, { attempted_at: now, outcome: "partial" as const }]),
+    ),
+  };
+  // The scheduled worker's profile: an ordinary session cannot admit this read.
+  const budget = new DiscoveryBudget("hosted");
+  Object.assign(session, {
+    stateDir: root,
+    runDir: root,
+    journalFile: path.join(root, "journal.json"),
+    checkpoint: {},
+    checkpointPreimage: "fixture",
+    inventory: { issues: [] },
+    intakeRecords: [],
+    journal: { format: 1, started_at: now, notes: [], candidates: {}, evidence: {} },
+    leads,
+    budget,
+    leadPages: 0,
+    searches: 0,
+    leadCollectionAttempted: true,
+    researchedLeads: new Set<number>(),
+  });
+  session.knownLeadUrls = () => new Set<string>();
+  // An issue whose upstream is already listed creates no hint.
+  session.externalCovered = () => new Set(["https://github.com/ports/listed"]);
+  const raw = (number: number, upstream: string, extra: Record<string, unknown> = {}) => ({
+    number,
+    title: `[Port] Game ${number}`,
+    user: { login: "boburning", type: "User" },
+    author_association: "OWNER",
+    body: `Notes\n<!-- portcove-upstream: ${upstream} -->\nGitHub repository ID: ${number}\nMore prose`,
+    ...extra,
+  });
+  // A full first page, then a short last page; a pull request is skipped.
+  const first: Record<string, unknown>[] = Array.from({ length: 100 }, (_, index) =>
+    index === 0
+      ? raw(1, "https://github.com/ports/first")
+      : { ...raw(index + 1, "https://github.com/ports/x"), title: `Bug ${index + 1}` },
+  );
+  first[1] = { ...raw(2, "https://github.com/ports/pr"), pull_request: {} };
+  const pages: Record<number, unknown[]> = {
+    1: first,
+    2: [raw(101, "https://github.com/ports/last"), raw(102, "https://github.com/ports/listed")],
+  };
+  let failSecondPage = true;
+  const requests: Record<string, unknown>[] = [];
+  Object.defineProperty(session, "source", {
+    value: {
+      budget,
+      http: {
+        request: async () => assert.fail("The issue index is read through the GitHub API"),
+      },
+      sdk: {
+        request: async (request: Record<string, unknown>) => {
+          requests.push(request);
+          if (String(request.url).endsWith("/repos/boburning/portcove/issues")) {
+            // Nothing closed during the read: membership is proven.
+            if (request.state === "closed") return { data: [] };
+            assert.equal(request.state, "open");
+            assert.equal(request.direction, "asc");
+            if (request.page === 2 && failSecondPage) throw new Error("page unavailable");
+            return { data: pages[Number(request.page)] ?? [] };
+          }
+          // Hint resolution: the listed path's primary repository.
+          const name = String(request.url).split("/").at(-1)!;
+          return {
+            data: {
+              id: name === "first" ? 1 : 101,
+              full_name: `ports/${name}`,
+              html_url: `https://github.com/ports/${name}`,
+              description: "native port",
+            },
+          };
+        },
+      },
+    },
+  });
+  await session.collectExternalLists();
+  // A read that stops short of the last page replaces nothing.
+  assert.equal(session.leads.external?.lists["portcove-port-issues"], undefined);
+  assert.equal(Object.keys(session.leads.external?.hints ?? {}).length, 0);
+  failSecondPage = false;
+  session.externalCollectionAttempted = false;
+  session.leads.external!.attempts = {
+    ...session.leads.external!.attempts,
+    "portcove-port-issues": { attempted_at: "2026-11-01T00:00:00.000Z", outcome: "complete" },
+  };
+  await session.collectExternalLists();
+  const lists: Record<string, { entries: number } | undefined> = session.leads.external!.lists;
+  const clock = lists["portcove-port-issues"];
+  assert.ok(clock, JSON.stringify(session.journal.notes));
+  assert.equal(clock.entries, 2);
+  // The read records its page count, which reserves the next read's requests.
+  assert.equal((clock as { requests?: number }).requests, 3);
+  assert.deepEqual(Object.keys(session.leads.external!.hints).sort(), [
+    "https://github.com/ports/first",
+    "https://github.com/ports/last",
+  ]);
+  assert.ok(requests.some((request) => request.page === 2));
 });
