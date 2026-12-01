@@ -577,11 +577,16 @@ An issue counts only when all of these hold:
 An issue whose upstream is already listed creates no hint. The list's claims
 describe only its latest read, so a closed issue is neither cited nor checked
 afterwards. The read costs about 80 requests and 25 to 35 MB, so it runs on the
-scheduled worker's budget. An interactive session defers it.
+scheduled worker's budget. Admission reserves the last read's page count and
+bytes, and an interactive session may defer it.
 
-**Known limit.** Pages are numbered. If an issue closes during the read, the
-next issue may be missed for that day. It then counts again at the next read,
-so the miss only delays admission.
+**Stable membership.** Pages are numbered. So an issue that closes during the
+read could hide a still-open issue and leave the closed one in the read. After
+the pages, one more request lists the issues closed since the read began. If
+any closed during the read, the read repeats once. If that read is also
+unstable, the retained list and its completion clock stay as they were. A
+reopened or deleted issue is not detected this way. It can only be missed until
+the next read, which delays admission.
 
 A counted issue becomes a hint like any list entry. Discovery resolves it to a
 lead. Unattended runs then check lead releases oldest first while the run's
@@ -590,7 +595,10 @@ without any per-title step. It is nominated for admission once a desktop
 release appears.
 
 As an admission index, the issue must still be open at the latest complete
-read. When it states a repository ID, that ID must be the candidate's. The
+read. It must also state the candidate's repository ID, and no current issue
+for the path may state another. An issue without a stated ID stays a discovery
+hint, but it is not admission evidence. Without the ID, a path reused before
+the first read cannot be told apart from the original repository. The
 listing cites the issue. Hosted intake reconciles against open and closed
 issues, so these hints never file a duplicate issue.
 

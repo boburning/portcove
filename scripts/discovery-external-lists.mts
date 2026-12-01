@@ -323,6 +323,8 @@ export interface ExternalListClock {
   excluded?: number;
   /** Bytes the read transferred. */
   bytes?: number;
+  /** Provider requests the read made, for a list read across pages. */
+  requests?: number;
   /** The list's parser version when this read was parsed; validators apply only to it. */
   parser?: number;
   /** Validators of the read, sent with the next one; a 304 keeps the retained copy. */
@@ -496,6 +498,12 @@ export function currentPortIndexes(
       (hint.source_entries?.[list] ?? []).some(
         (claim) => claim.repository_id !== undefined && claim.repository_id !== repositoryId,
       ) ||
+      // A Portcove issue counts only when it states this repository's immutable
+      // ID: without one, a path reused before the first read cannot be told apart.
+      (list === "portcove-port-issues" &&
+        !(hint.source_entries?.[list] ?? []).some(
+          (claim) => claim.repository_id === repositoryId,
+        )) ||
       (hint.source_entries?.[list] ?? []).some((claim) =>
         claim.status
           .split(",")
@@ -1001,7 +1009,7 @@ export function parseExternalLeadState(value: unknown): ExternalLeadState | unde
       Number(raw.entries) < 0 ||
       !Number.isSafeInteger(raw.unlinked) ||
       Number(raw.unlinked) < 0 ||
-      (["excluded", "bytes", "parser"] as const).some(
+      (["excluded", "bytes", "requests", "parser"] as const).some(
         (field) =>
           raw[field] !== undefined && (!Number.isSafeInteger(raw[field]) || Number(raw[field]) < 0),
       ) ||
@@ -1481,7 +1489,12 @@ export function mergeExternalList(
   parsed: ParsedExternalList,
   observedAt: string,
   evidence: string,
-  read: { bytes?: number; etag?: string | undefined; last_modified?: string | undefined } = {},
+  read: {
+    bytes?: number;
+    requests?: number;
+    etag?: string | undefined;
+    last_modified?: string | undefined;
+  } = {},
 ): ExternalLeadState {
   if (!externalListIds.includes(id)) throw new Error("Unknown external lead list");
   if (!clock(observedAt)) throw new Error("Invalid external list clock");
@@ -1497,6 +1510,7 @@ export function mergeExternalList(
     ...(parsed.source ? { source: parsed.source } : {}),
     ...(parsed.excluded !== undefined ? { excluded: parsed.excluded } : {}),
     ...(read.bytes !== undefined ? { bytes: read.bytes } : {}),
+    ...(read.requests !== undefined ? { requests: read.requests } : {}),
     ...(parser !== undefined ? { parser } : {}),
     ...(read.etag ? { etag: read.etag } : {}),
     ...(read.last_modified ? { last_modified: read.last_modified } : {}),

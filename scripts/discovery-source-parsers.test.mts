@@ -574,8 +574,83 @@ void test("an open Port issue is a current port index only for the repository it
     currentPortIndexes(later, key, 7, "2026-11-24T17:00:00.000Z").map(({ issues }) => issues),
     [[12]],
   );
-  // Without a stated ID the immutable binding alone applies.
-  assert.equal(currentPortIndexes(bind(read([portIssue(13, key)]), 7), key, 7, now).length, 1);
+  // Without a stated ID the issue stays a discovery hint but is not admission
+  // evidence: a path reused before the first read would bind to the new owner.
+  assert.deepEqual(currentPortIndexes(bind(read([portIssue(13, key)]), 200), key, 200, now), []);
+  // Beside an issue that states the ID, an unpinned duplicate does not block.
+  assert.equal(
+    currentPortIndexes(
+      bind(read([portIssue(13, key), portIssue(15, key, {}, ["GitHub repository ID: 7"])]), 7),
+      key,
+      7,
+      now,
+    ).length,
+    1,
+  );
+});
+
+void test("an issue closing during the read never yields an unproven issue index", async () => {
+  const { readOpenIssuesForTest } = await import("./discovery-collection.mts");
+  const raw = (number: number) => ({
+    number,
+    title: `[Port] Game ${number}`,
+    user: { login: "boburning", type: "User" },
+    author_association: "OWNER",
+    body: `<!-- portcove-upstream: https://github.com/ports/game-${number} -->`,
+  });
+  const range = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) => raw(from + index));
+  const served = "Mon, 01 Dec 2026 12:00:00 GMT";
+  // 51 open issues. After page 1, issue 1 closes and issue 52 opens: page 2
+  // then returns only issue 52, and still-open issue 51 is never seen.
+  const host = (closes: number) => {
+    let pagesRead = 0;
+    let closedChecks = 0;
+    return {
+      budget: { usage: { bytes: 0, accounting_bytes: 0 } },
+      source: {
+        sdk: {
+          request: async (request: Record<string, unknown>) => {
+            if (request.state === "closed") {
+              closedChecks++;
+              return {
+                headers: { date: served },
+                data:
+                  closedChecks <= closes
+                    ? [{ ...raw(1), state: "closed", closed_at: "2026-12-01T12:00:30Z" }]
+                    : [],
+              };
+            }
+            pagesRead++;
+            const shifted = closedChecks > 0;
+            const rows =
+              request.page === 1
+                ? shifted
+                  ? range(2, 51)
+                  : range(1, 50)
+                : shifted
+                  ? [raw(52)]
+                  : [raw(52)];
+            return { headers: { date: served }, data: rows };
+          },
+        },
+      },
+      reads: () => pagesRead,
+    };
+  };
+  // The repeated read is stable: issue 1 is gone and 51 is present.
+  const once = host(1);
+  const result = await readOpenIssuesForTest(once as never, "boburning/portcove", 1 << 26);
+  const numbers = result.issues.map(({ number }) => Number(number));
+  assert.ok(!numbers.includes(1));
+  assert.ok(numbers.includes(51));
+  assert.equal(result.requests, 6);
+  // Churn during both reads proves nothing: the read throws and the caller
+  // keeps the retained list and its completion clock.
+  await assert.rejects(
+    readOpenIssuesForTest(host(2) as never, "boburning/portcove", 1 << 26),
+    /membership is unproven/u,
+  );
 });
 
 void test("scheduled collection reads every open issue page before replacing the issue index", async (t) => {
@@ -650,6 +725,8 @@ void test("scheduled collection reads every open issue page before replacing the
         request: async (request: Record<string, unknown>) => {
           requests.push(request);
           if (String(request.url).endsWith("/repos/boburning/portcove/issues")) {
+            // Nothing closed during the read: membership is proven.
+            if (request.state === "closed") return { data: [] };
             assert.equal(request.state, "open");
             assert.equal(request.direction, "asc");
             if (request.page === 2 && failSecondPage) throw new Error("page unavailable");
@@ -684,6 +761,8 @@ void test("scheduled collection reads every open issue page before replacing the
   const clock = lists["portcove-port-issues"];
   assert.ok(clock, JSON.stringify(session.journal.notes));
   assert.equal(clock.entries, 2);
+  // The read records its page count, which reserves the next read's requests.
+  assert.equal((clock as { requests?: number }).requests, 3);
   assert.deepEqual(Object.keys(session.leads.external!.hints).sort(), [
     "https://github.com/ports/first",
     "https://github.com/ports/last",
