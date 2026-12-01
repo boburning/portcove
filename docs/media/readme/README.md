@@ -1,7 +1,7 @@
 # README screenshots
 
 The [Library](library.png) and [game details](game-details.png) screenshots were
-captured on November 18, 2026, from the [Desktop source at 1b35937](https://github.com/boburning/portcove/tree/1b3593713ab34abe99844f368d6504cf49be24ed/apps/desktop).
+captured on December 1, 2026, from the [Desktop source at 8b9070b](https://github.com/boburning/portcove/tree/8b9070bc4159fce7ac450216bbbba0f8e57d8007/apps/desktop).
 They show the desktop interface rendered in Chromium with a simulated local
 library. The [comparison scene](../../../apps/desktop/src/dev-scenarios/interactive/comparison-scene.ts)
 supplies the fictional games and geometric cover images.
