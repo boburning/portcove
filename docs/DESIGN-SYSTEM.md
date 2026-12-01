@@ -855,7 +855,7 @@ Checkbox selections use OR within a facet and AND across facets. Route-dependent
 predicates must match the same observed route. Escape closes the active popover
 before the filter panel.
 
-The Library panel places heading and help in a compact row and keeps the closed
+Checking game files is its own full-width step under the quick filters: its legend, then its setup option, platform and channel choices side by side, then its explanation, action and results. The Library panel places heading and help in a compact row and keeps the closed
 disclosure beside the footer where space allows. Library search and sort use
 13px text and 6px control corners with contrast-qualified borders and a distinct
 3px focus indicator.

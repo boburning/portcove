@@ -72,6 +72,29 @@
     margin-block: var(--space-3);
   }
 
+  /* Checking game files is its own step: a full-width row under the quick
+     filters, with its three choices side by side. */
+  .catalog-filter-groups > .game-file-filter-controls {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    align-items: end;
+    padding-block-start: var(--space-3);
+    border-block-start: 1px solid var(--color-border-subtle);
+  }
+  /* The legend and everything after the three choices take a full row. */
+  .game-file-filter-controls > :is(legend, :nth-child(n + 5)) {
+    grid-column: 1 / -1;
+  }
+  .game-file-filter-controls > p {
+    margin: 0;
+    max-inline-size: 70ch;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .game-file-filter-controls > button {
+    justify-self: start;
+  }
+
   @container library-query (max-width: 48em) {
     .catalog-filter-groups {
       grid-template-columns: repeat(2, minmax(0, 1fr));
