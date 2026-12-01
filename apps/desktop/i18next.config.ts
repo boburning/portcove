@@ -136,6 +136,7 @@ export default defineConfig({
       "positionMethod",
       "side",
       "reviewSize",
+      "scope",
       "size",
       "triggerId",
       "variant",
