@@ -20,8 +20,8 @@ contributors is in [Outbound requests](NETWORK-REQUESTS.md).
 - **Your library.** The list of games you own or installed is never sent
   anywhere.
 - **Mod details.** For mods you install from a mod site, Portcove remembers the
-  name, picture address and categories the site showed, so your installed mods
-  keep their names offline. This stays on your device.
+  name, picture address, categories and short description the site showed, so
+  your installed mods keep their names offline. This stays on your device.
 
 ## What Portcove downloads and when
 

@@ -123,3 +123,22 @@ fn the_sidecar_keeps_the_most_recently_observed_projects() {
     assert_eq!(kept.len(), MAX_ENTRIES, "one older entry was dropped");
     assert!(kept.iter().any(|entry| entry.project == "newest"));
 }
+
+#[test]
+fn a_large_sidecar_drops_its_oldest_entries_to_stay_readable() {
+    let snapshot = |id: usize| ProviderListingSnapshot {
+        provider: "gamebanana".into(),
+        project: id.to_string(),
+        name: "Mod".repeat(50),
+        listing: None,
+        observed_at: 100 - id as i64,
+    };
+    let mut store = Store {
+        format_version: FORMAT_VERSION,
+        entries: (0..40).map(snapshot).collect(),
+    };
+    let bytes = encode_within(&mut store, 2_000).unwrap();
+    assert!(bytes.len() <= 2_000);
+    assert!(!store.entries.is_empty() && store.entries.len() < 40);
+    assert_eq!(store.entries[0].project, "0", "the newest entry is kept");
+}

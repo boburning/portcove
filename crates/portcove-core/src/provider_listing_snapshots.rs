@@ -1,5 +1,7 @@
 //! What a provider last said about the projects behind installed provider
 //! packages: display name and listing (artwork, categories, description).
+//! Recorded when Core plans an install and when browsing refreshes a project
+//! that is already installed; merely viewing a project records nothing.
 //!
 //! Presentation only. Package identity, revision digests, eligibility and
 //! updates never read this file; deleting it only drops names and artwork, and
@@ -64,6 +66,10 @@ fn read(path: &Path) -> Vec<ProviderListingSnapshot> {
         .unwrap_or_default()
 }
 
+/// Serializes read-modify-write across this process, so concurrent planning
+/// and browsing cannot drop each other's entries.
+static WRITER: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Records the given projects, replacing older observations of the same
 /// project. A newer observation already on disk is kept.
 pub(crate) fn record<'a>(
@@ -71,6 +77,9 @@ pub(crate) fn record<'a>(
     projects: impl IntoIterator<Item = &'a ProviderProject>,
     observed_at: i64,
 ) {
+    let _writer = WRITER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let path = path(layout);
     let mut entries: BTreeMap<(String, String), ProviderListingSnapshot> = read(&path)
         .into_iter()
@@ -110,16 +119,30 @@ pub(crate) fn record<'a>(
         return;
     }
     let mut entries: Vec<_> = entries.into_values().collect();
-    if entries.len() > MAX_ENTRIES {
-        entries.sort_by_key(|entry| std::cmp::Reverse(entry.observed_at));
-        entries.truncate(MAX_ENTRIES);
-    }
-    let store = Store {
+    entries.sort_by_key(|entry| std::cmp::Reverse(entry.observed_at));
+    entries.truncate(MAX_ENTRIES);
+    let mut store = Store {
         format_version: FORMAT_VERSION,
         entries,
     };
+    let Some(bytes) = encode_within(&mut store, MAX_BYTES) else {
+        return;
+    };
     if std::fs::create_dir_all(layout.store()).is_ok() {
-        let _ = crate::durability::write_json_atomically(&path, &store, true);
+        let _ = crate::durability::write_bytes_atomically(&path, &bytes, true);
+    }
+}
+
+/// Keeps the file readable: drops the oldest entries (the store is sorted newest
+/// first) until it fits the read bound.
+fn encode_within(store: &mut Store, max_bytes: u64) -> Option<Vec<u8>> {
+    loop {
+        let bytes = serde_json::to_vec_pretty(&*store).ok()?;
+        if bytes.len() as u64 <= max_bytes || store.entries.is_empty() {
+            return Some(bytes);
+        }
+        let keep = store.entries.len() * 9 / 10;
+        store.entries.truncate(keep);
     }
 }
 

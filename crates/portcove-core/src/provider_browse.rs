@@ -348,11 +348,6 @@ impl PortcoveService {
     ) -> Result<ProviderProjectView> {
         let port = self.catalog().port(port_id)?;
         let observed = reviewed_provider_project(client, project_id).await?;
-        crate::provider_listing_snapshots::record(
-            &crate::profile_deploy::Layout::for_user(&self.library.user_dir(port_id)),
-            [&observed.value],
-            observed.observed_at,
-        );
         let layout = self.optional_deploy_layout(port_id)?;
         let eligible_file_ids = match layout {
             Some(layout) if observed.freshness != ProviderFreshness::Stale => observed

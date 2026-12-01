@@ -1188,6 +1188,7 @@ function InstalledModRevisionControls({
   | "setDraft"
 >) {
   const { t } = useAppTranslation("gameSettings");
+  const listings = useMemo(() => providerListings(view), [view]);
   return (
     <>
       {!selected.profile.is_default &&
@@ -1215,7 +1216,7 @@ function InstalledModRevisionControls({
       <ModSetupPackages
         key={selected.profile.id}
         selected={selected}
-        listings={providerListings(view)}
+        listings={listings}
         generation={generation}
         draft={draft}
         localFiles={localFiles}
