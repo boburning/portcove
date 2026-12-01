@@ -1,0 +1,1027 @@
+{
+  "format": 1,
+  "observed": "2026-12-01",
+  "source_commit": "827c387aac",
+  "issue": 9748,
+  "entries": [
+    {
+      "port_id": "ape-escape-recompiled",
+      "platform": "windows-x86-64",
+      "version": "v0.5.7",
+      "asset_name": "ApeEscapeRecomp-v0.5.7-windows-x64.zip",
+      "size": 46713030,
+      "sha256": "d8b14cdc5c654556cf7235359f8450092d2c0946e93fd827c5d5c684a2f7621f",
+      "download": "https://github.com/mstan/ApeEscapeRecomp/releases/download/v0.5.7/ApeEscapeRecomp-v0.5.7-windows-x64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "apeescaperecomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "b242fee84eb6d981c7715dbb50fa7434e86effa6d4c4165e33d8d21dfc010ce3",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "blake-stone-aliens-of-gold-bstone",
+      "platform": "windows-x86-64",
+      "version": "v1.3.4",
+      "asset_name": "bstone-1.3.4+e65a6b40-win64.zip",
+      "size": 2081399,
+      "sha256": "4bfe5c0bef00395a667a2c594399b13a1faddf817da602a38bff2fa80e02cd45",
+      "download": "https://github.com/bibendovsky/bstone/releases/download/v1.3.4/bstone-1.3.4%2Be65a6b40-win64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "bstone-1.3.4+e65a6b40-win64/bstone.exe",
+          "machine": "pe-x86-64",
+          "sha256": "ffd7ace7c5565d44d91b8c206589f298e2b340647e82a9a84993f83f10d4745e",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "blake-stone-planet-strike-bstone",
+      "platform": "windows-x86-64",
+      "version": "v1.3.4",
+      "asset_name": "bstone-1.3.4+e65a6b40-win64.zip",
+      "size": 2081399,
+      "sha256": "4bfe5c0bef00395a667a2c594399b13a1faddf817da602a38bff2fa80e02cd45",
+      "download": "https://github.com/bibendovsky/bstone/releases/download/v1.3.4/bstone-1.3.4%2Be65a6b40-win64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "bstone-1.3.4+e65a6b40-win64/bstone.exe",
+          "machine": "pe-x86-64",
+          "sha256": "ffd7ace7c5565d44d91b8c206589f298e2b340647e82a9a84993f83f10d4745e",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "chocolate-doom-family",
+      "platform": "windows-x86-64",
+      "version": "chocolate-doom-3.1.1",
+      "asset_name": "chocolate-doom-3.1.1-win64.zip",
+      "size": 9798661,
+      "sha256": "58c34c61ae954493fce5ff01fd553898240a0de25658aa97b43ac9510c49581f",
+      "download": "https://github.com/chocolate-doom/chocolate-doom/releases/download/chocolate-doom-3.1.1/chocolate-doom-3.1.1-win64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "chocolate-doom.exe",
+          "machine": "pe-x86-64",
+          "sha256": "15e81c194df270fbd71450222e71846247926fabfb889e72e7d855903454d752",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "chocolate-heretic",
+      "platform": "windows-x86-64",
+      "version": "chocolate-doom-3.1.1",
+      "asset_name": "chocolate-heretic-3.1.1-win64.zip",
+      "size": 9791782,
+      "sha256": "6faa3ba85d0fb18065d6a530cf74e7d17896742b67c6acc513fcb45263ffba63",
+      "download": "https://github.com/chocolate-doom/chocolate-doom/releases/download/chocolate-doom-3.1.1/chocolate-heretic-3.1.1-win64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "chocolate-heretic.exe",
+          "machine": "pe-x86-64",
+          "sha256": "d1735976082b6b4db2cf78dddf9303d3cec7cde28b7dcb76ddd7fa4ba9b02cac",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "chocolate-hexen",
+      "platform": "windows-x86-64",
+      "version": "chocolate-doom-3.1.1",
+      "asset_name": "chocolate-hexen-3.1.1-win64.zip",
+      "size": 9850766,
+      "sha256": "472a0d039acab04d0f93cb5d348ddd623270563c7c15b9b4b601e3b0f35acf23",
+      "download": "https://github.com/chocolate-doom/chocolate-doom/releases/download/chocolate-doom-3.1.1/chocolate-hexen-3.1.1-win64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "chocolate-hexen.exe",
+          "machine": "pe-x86-64",
+          "sha256": "2d74ad9508bdf90a7e18b7216064a6ed30e8f2b150c26017e82472541c6e854e",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "cvlod-recomp",
+      "platform": "macos-aarch64",
+      "version": "v0.2.29",
+      "asset_name": "LodRecomp-v0.2.29-macos-arm64.zip",
+      "size": 21232725,
+      "sha256": "fdedea70286fff585ec671600ec3e863b8297b27281df44a1ff4b07c8798e1f8",
+      "download": "https://github.com/fliperama86/cvlod_recomp/releases/download/v0.2.29/LodRecomp-v0.2.29-macos-arm64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "lodrecomp.app/contents/macos/lodrecomp",
+          "machine": "macho-arm64",
+          "sha256": "cfd908dc4a93db80fcd978d61d0bce1cf778f14dc9807553566bc3108911f3e9",
+          "reviewed_shape_player": true
+        }
+      ]
+    },
+    {
+      "port_id": "diablo-devilutionx",
+      "platform": "windows-x86-64",
+      "version": "1.5.5",
+      "asset_name": "devilutionx-windows-x86_64.zip",
+      "size": 10482049,
+      "sha256": "a20cfb62cd611f76aac78f9bf09a28f57794fbfe63ae6da9245deca446680b2b",
+      "download": "https://github.com/diasurgical/DevilutionX/releases/download/1.5.5/devilutionx-windows-x86_64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "devilutionx/devilutionx.exe",
+          "machine": "pe-x86-64",
+          "sha256": "3c28f5a362a1bbdcbeb5c44dad607a00571962b9998bd035fdf70254ee5f0922",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "diablo-hellfire-devilutionx",
+      "platform": "windows-x86-64",
+      "version": "1.5.5",
+      "asset_name": "devilutionx-windows-x86_64.zip",
+      "size": 10482049,
+      "sha256": "a20cfb62cd611f76aac78f9bf09a28f57794fbfe63ae6da9245deca446680b2b",
+      "download": "https://github.com/diasurgical/DevilutionX/releases/download/1.5.5/devilutionx-windows-x86_64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "devilutionx/devilutionx.exe",
+          "machine": "pe-x86-64",
+          "sha256": "3c28f5a362a1bbdcbeb5c44dad607a00571962b9998bd035fdf70254ee5f0922",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "diddy-kong-racing-golden-balloon",
+      "platform": "windows-x86-64",
+      "version": "v1.8.0",
+      "asset_name": "Golden-Balloon-1.8.0-windows-x64.zip",
+      "size": 31898069,
+      "sha256": "98ab31dd7108e478cc1469b3cbcce05e321b97b16a06035c2ea99c2122f2b0e1",
+      "download": "https://github.com/akratch/goldenballoon/releases/download/v1.8.0/Golden-Balloon-1.8.0-windows-x64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "goldenballoon/goldenballoon.exe",
+          "machine": "pe-x86-64",
+          "sha256": "62b2a036ee68244805b7b6bcd843e1da421b01199464863543b81a82dab52cfe",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "doom-3-classic-dhewm3",
+      "platform": "linux-x86-64",
+      "version": "1.5.5",
+      "asset_name": "dhewm3-1.5.5_Linux_amd64.tar.gz",
+      "size": 7534656,
+      "sha256": "793f8dbfb523f8e065b99357f438d0f23f8524c85382098264c3278ac8219290",
+      "download": "https://github.com/dhewm/dhewm3/releases/download/1.5.5/dhewm3-1.5.5_Linux_amd64.tar.gz",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "dhewm3/dhewm3",
+          "machine": "elf64-x86-64",
+          "sha256": "3c3bcc467e33a8c8d4508464208ddd5ffd74d006baf4674e582388d233a4785c",
+          "reviewed_shape_player": true
+        },
+        {
+          "path": "dhewm3/dhewm3ded",
+          "machine": "elf64-x86-64",
+          "sha256": "9704eb604e3258db4471db322f7529b98e2647830cbcf0882c561529842e3ad0",
+          "reviewed_shape_player": false
+        }
+      ]
+    },
+    {
+      "port_id": "doom-3-classic-dhewm3",
+      "platform": "windows-x86-64",
+      "version": "1.5.5",
+      "asset_name": "dhewm3-1.5.5_win32.zip",
+      "size": 11382039,
+      "sha256": "7fb23ced41b902c2ca14fa0da37f30f7656a7087310bc70b367f3257ddb0a7f7",
+      "download": "https://github.com/dhewm/dhewm3/releases/download/1.5.5/dhewm3-1.5.5_win32.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "dhewm3/dhewm3.exe",
+          "machine": "pe-x86",
+          "sha256": "2b57a9b61c2693914760d409999665afd82884d085ccf8d7f081c84ce2eed1ee",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": [
+              {
+                "runtime": "visual_cpp_2015_or_later",
+                "architecture": "x86",
+                "files": ["mfc140.dll", "vcruntime140.dll"]
+              }
+            ]
+          }
+        },
+        {
+          "path": "dhewm3/dhewm3_notools.exe",
+          "machine": "pe-x86",
+          "sha256": "c454f1ac0b589a6b9f923eeaeba4a9eb25d2fb7e5e97e077348b7ac0884bc56c",
+          "reviewed_shape_player": false,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": [
+              {
+                "runtime": "visual_cpp_2015_or_later",
+                "architecture": "x86",
+                "files": ["vcruntime140.dll"]
+              }
+            ]
+          }
+        },
+        {
+          "path": "dhewm3/dhewm3ded.exe",
+          "machine": "pe-x86",
+          "sha256": "b645af42d2e8aaaecc362ac992915635f1fbc35a53614eb7d96524403c67a99e",
+          "reviewed_shape_player": false,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": [
+              {
+                "runtime": "visual_cpp_2015_or_later",
+                "architecture": "x86",
+                "files": ["vcruntime140.dll"]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "doom-3-resurrection-of-evil-classic-dhewm3",
+      "platform": "linux-x86-64",
+      "version": "1.5.5",
+      "asset_name": "dhewm3-1.5.5_Linux_amd64.tar.gz",
+      "size": 7534656,
+      "sha256": "793f8dbfb523f8e065b99357f438d0f23f8524c85382098264c3278ac8219290",
+      "download": "https://github.com/dhewm/dhewm3/releases/download/1.5.5/dhewm3-1.5.5_Linux_amd64.tar.gz",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "dhewm3/dhewm3",
+          "machine": "elf64-x86-64",
+          "sha256": "3c3bcc467e33a8c8d4508464208ddd5ffd74d006baf4674e582388d233a4785c",
+          "reviewed_shape_player": true
+        },
+        {
+          "path": "dhewm3/dhewm3ded",
+          "machine": "elf64-x86-64",
+          "sha256": "9704eb604e3258db4471db322f7529b98e2647830cbcf0882c561529842e3ad0",
+          "reviewed_shape_player": false
+        }
+      ]
+    },
+    {
+      "port_id": "doom-3-resurrection-of-evil-classic-dhewm3",
+      "platform": "windows-x86-64",
+      "version": "1.5.5",
+      "asset_name": "dhewm3-1.5.5_win32.zip",
+      "size": 11382039,
+      "sha256": "7fb23ced41b902c2ca14fa0da37f30f7656a7087310bc70b367f3257ddb0a7f7",
+      "download": "https://github.com/dhewm/dhewm3/releases/download/1.5.5/dhewm3-1.5.5_win32.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "dhewm3/dhewm3.exe",
+          "machine": "pe-x86",
+          "sha256": "2b57a9b61c2693914760d409999665afd82884d085ccf8d7f081c84ce2eed1ee",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": [
+              {
+                "runtime": "visual_cpp_2015_or_later",
+                "architecture": "x86",
+                "files": ["mfc140.dll", "vcruntime140.dll"]
+              }
+            ]
+          }
+        },
+        {
+          "path": "dhewm3/dhewm3_notools.exe",
+          "machine": "pe-x86",
+          "sha256": "c454f1ac0b589a6b9f923eeaeba4a9eb25d2fb7e5e97e077348b7ac0884bc56c",
+          "reviewed_shape_player": false,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": [
+              {
+                "runtime": "visual_cpp_2015_or_later",
+                "architecture": "x86",
+                "files": ["vcruntime140.dll"]
+              }
+            ]
+          }
+        },
+        {
+          "path": "dhewm3/dhewm3ded.exe",
+          "machine": "pe-x86",
+          "sha256": "b645af42d2e8aaaecc362ac992915635f1fbc35a53614eb7d96524403c67a99e",
+          "reviewed_shape_player": false,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": [
+              {
+                "runtime": "visual_cpp_2015_or_later",
+                "architecture": "x86",
+                "files": ["vcruntime140.dll"]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "dr-mario-64-recomp",
+      "platform": "windows-x86-64",
+      "version": "1.0.0",
+      "asset_name": "Dr.Mario.64.Recompiled-v1.0.0-Windows.zip",
+      "size": 24225142,
+      "sha256": "ba749f48725e23636845c9a79a89e17859172ac80fa7b98bf4523d12c1f0d2cf",
+      "download": "https://github.com/theboy181/drmario64_recomp_plus/releases/download/1.0.0/Dr.Mario.64.Recompiled-v1.0.0-Windows.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "dr. mario 64 recompiled x64-release/drmario64_recomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "9448a88d4b004c223eb99686dae48d85f413cd40cb97ec1cb3d6c5d7157e4c9a",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": [
+              {
+                "runtime": "visual_cpp_2015_or_later",
+                "architecture": "x64",
+                "files": [
+                  "msvcp140.dll",
+                  "msvcp140_atomic_wait.dll",
+                  "vcruntime140.dll",
+                  "vcruntime140_1.dll"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "goldeneye-007-n64-pc-port",
+      "platform": "windows-x86-64",
+      "version": "v0.5.0",
+      "asset_name": "goldeneye-pc-port-0.5.0-win64.zip",
+      "size": 17178242,
+      "sha256": "b49bfb826566367a4d1af16466530f0fadd85e522b33859521d849c143a005ef",
+      "download": "https://github.com/jkdansereau/goldeneye-pc-port/releases/download/v0.5.0/goldeneye-pc-port-0.5.0-win64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "goldeneye-pc-port-0.5.0-win64/ge007.x86_64.exe",
+          "machine": "pe-x86-64",
+          "sha256": "923d89a0132d3a888005e687041ea448d40f3f845713e22aee915e137d12526b",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        },
+        {
+          "path": "goldeneye-pc-port-0.5.0-win64/prepare-assets/ge007-convert.exe",
+          "machine": "pe-x86-64",
+          "sha256": "e9c4678ddee19854f33a515cd780edd151f0dd6099f0361c7ca9f95306b0e2d9",
+          "reviewed_shape_player": false,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "mega-man-x2-snes-recomp",
+      "platform": "windows-x86-64",
+      "version": "v0.2.2",
+      "asset_name": "MegaManX2SNESRecomp-windows-x64-v0.2.2.zip",
+      "size": 13139689,
+      "sha256": "f54bf04ea2975c338d62db5b4647082d8d1342f0378a861e15e42ddeb6d0e95a",
+      "download": "https://github.com/mstan/MegaManX2Recomp/releases/download/v0.2.2/MegaManX2SNESRecomp-windows-x64-v0.2.2.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "megamanx2snesrecomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "746e5d06d0132dcd299bafa0f1aeef3cf80bf346ad8b5941ebee80dcdf1f0780",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "sonic-the-hedgehog-2-recomp",
+      "platform": "windows-x86-64",
+      "version": "v0.8.3",
+      "asset_name": "SonicTheHedgehog2Recomp-windows-x64-v0.8.3.zip",
+      "size": 7204657,
+      "sha256": "c526ad6fbdbcc83619e0daf8711a7c09699d63541003be4cc4bbdef11877901f",
+      "download": "https://github.com/mstan/SonicTheHedgehog2Recomp/releases/download/v0.8.3/SonicTheHedgehog2Recomp-windows-x64-v0.8.3.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "sonicthehedgehog2recomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "6ca4655174534f656bdae413303dc2fef26b835d264cc8c4e7962ff23a7b7910",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "sonic-the-hedgehog-2-recomp",
+      "platform": "windows-x86-64",
+      "version": "v0.9.23",
+      "asset_name": "SonicTheHedgehog2Recomp-windows-x64-v0.9.23.zip",
+      "size": 8126526,
+      "sha256": "d6c19d29efa7578afd3468b61495f164358e5bf828ed09fb3e990c10518fd5dc",
+      "download": "https://github.com/mstan/SonicTheHedgehog2Recomp/releases/download/v0.9.23/SonicTheHedgehog2Recomp-windows-x64-v0.9.23.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "sonicthehedgehog2recomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "254372907529a9d25f7e4ca8d4e8449222164afe0e1e74ea01642b73496860be",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "sonic-the-hedgehog-recomp",
+      "platform": "windows-x86-64",
+      "version": "v1.2.0",
+      "asset_name": "SonicTheHedgehogRecomp-windows-x64-v1.2.0.zip",
+      "size": 5562704,
+      "sha256": "fa01c42f2e04251e8fbce5c4bd2ec7ff75c2c8b8f3e01df1cf265b08c6c6c3c2",
+      "download": "https://github.com/mstan/SonicTheHedgehogRecomp/releases/download/v1.2.0/SonicTheHedgehogRecomp-windows-x64-v1.2.0.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "sonicthehedgehogrecomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "1049f629e8c45fa126158712df77065f9bf01c0fdf4a02c27e57e517be68eacd",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "super-bomberman-recomp",
+      "platform": "windows-x86-64",
+      "version": "v0.1.1",
+      "asset_name": "BombermanRecomp-windows-x64-v0.1.1.zip",
+      "size": 1245795,
+      "sha256": "079744154b82c7d89c39e693cc1440ad63c2e4fc71762b436c03eb1a4faa778a",
+      "download": "https://github.com/elliotttate/BombermanRecomp/releases/download/v0.1.1/BombermanRecomp-windows-x64-v0.1.1.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "bomberman_headless.exe",
+          "machine": "pe-x86-64",
+          "sha256": "16078b9d53585d7f8e9d7f46d6858cc456f07feff5eab4906e06d6ccfa7500b2",
+          "reviewed_shape_player": false,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        },
+        {
+          "path": "bombermanrecomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "f0b6e6271c2035c12c05de7fa068d1fe3fcf22df84038940f65ab7025adb4150",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "super-mario-world-recomp",
+      "platform": "windows-x86-64",
+      "version": "v0.12.0",
+      "asset_name": "SuperMarioWorldRecomp-windows-x64-v0.12.0.zip",
+      "size": 9490376,
+      "sha256": "1609aa46af51b9839c30d45ebac0c6bb8341a501fae22be4653486a71eab19fd",
+      "download": "https://github.com/mstan/SuperMarioWorldRecomp/releases/download/v0.12.0/SuperMarioWorldRecomp-windows-x64-v0.12.0.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "supermarioworldsnesrecomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "76535f169a4e44ad0139c9ab6344265d6921bac1c6d378458b37e90c1409071f",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "super-mario-world-recomp",
+      "platform": "windows-x86-64",
+      "version": "v0.15.9",
+      "asset_name": "SuperMarioWorldRecomp-windows-x64-v0.15.9.zip",
+      "size": 26746609,
+      "sha256": "8603cc1097348284215f09c1de644026dafb96ea4da7533bbdf5d3f02fc0ef82",
+      "download": "https://github.com/mstan/SuperMarioWorldRecomp/releases/download/v0.15.9/SuperMarioWorldRecomp-windows-x64-v0.15.9.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "smw-controller-report.exe",
+          "machine": "pe-x86-64",
+          "sha256": "6e4b97e81ea50dc961535346ecc0f9c58bb3c57f400ef1d764533ebd600c762f",
+          "reviewed_shape_player": false,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        },
+        {
+          "path": "smw-falcon-cache.exe",
+          "machine": "pe-x86-64",
+          "sha256": "2283f3720553bb8565fad46a9c7d8e267df91bdafe5a6dd831409f51eeda985d",
+          "reviewed_shape_player": false,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        },
+        {
+          "path": "supermarioworldsnesrecomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "f07498a38d78d70ace42890d352e668b8cb9563f7b63c44a164f045f462914d1",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "super-mario-world-recomp",
+      "platform": "windows-x86-64",
+      "version": "v0.15.10",
+      "asset_name": "SuperMarioWorldRecomp-windows-x64-v0.15.10.zip",
+      "size": 26825013,
+      "sha256": "d85a36e2c59d67685a26cb4fa0835079ff732e11720eb080ec0aa74fe09126dc",
+      "download": "https://github.com/mstan/SuperMarioWorldRecomp/releases/download/v0.15.10/SuperMarioWorldRecomp-windows-x64-v0.15.10.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "smw-controller-report.exe",
+          "machine": "pe-x86-64",
+          "sha256": "425c32cae2e0b6db576f452c1725aac9663a486859e738a3aabf131824912d21",
+          "reviewed_shape_player": false,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        },
+        {
+          "path": "smw-falcon-cache.exe",
+          "machine": "pe-x86-64",
+          "sha256": "2283f3720553bb8565fad46a9c7d8e267df91bdafe5a6dd831409f51eeda985d",
+          "reviewed_shape_player": false,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        },
+        {
+          "path": "supermarioworldsnesrecomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "265a1f710164e2d9cac01ad224610695cc70f10d6a7ecbc8504fe4ecb3d688e0",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "super-metroid-recomp",
+      "platform": "linux-x86-64",
+      "version": "v0.4.2",
+      "asset_name": "supermetroid-0.4.2-linux-x64.zip",
+      "size": 14567176,
+      "sha256": "b2fbc6a301edaab07efd8d52a2b17ea098e4f890d6f6308056c9ce6395acee5a",
+      "download": "https://github.com/mstan/SuperMetroidRecomp/releases/download/v0.4.2/supermetroid-0.4.2-linux-x64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "supermetroid-0.4.2-linux-x64/supermetroidsnesrecomp",
+          "machine": "elf64-x86-64",
+          "sha256": "4d02ea9a579c1dcc666a7540df03277f8c529c3169921f02029876bc5e2f00c4",
+          "reviewed_shape_player": true
+        }
+      ]
+    },
+    {
+      "port_id": "super-metroid-recomp",
+      "platform": "linux-x86-64",
+      "version": "v0.4.5",
+      "asset_name": "supermetroid-0.4.5-linux-x64.zip",
+      "size": 15246207,
+      "sha256": "72e6d67a0de4115a1bd943cd33d9e2e2a282315b6f6bd84199c0d05b83f65cbe",
+      "download": "https://github.com/mstan/SuperMetroidRecomp/releases/download/v0.4.5/supermetroid-0.4.5-linux-x64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "supermetroid-0.4.5-linux-x64/supermetroidsnesrecomp",
+          "machine": "elf64-x86-64",
+          "sha256": "93bcdf080a342d128fbc7e75f1405cf894dc07ff5616ca6b5679a8c187fa8dee",
+          "reviewed_shape_player": true
+        }
+      ]
+    },
+    {
+      "port_id": "super-metroid-recomp",
+      "platform": "macos-aarch64",
+      "version": "v0.4.2",
+      "asset_name": "supermetroid-0.4.2-macos-arm64.zip",
+      "size": 15725031,
+      "sha256": "a0b9faa72f8bad0e12d7f9ff49541c0088478f7e79d56ebfaccf8fcd8dfc89a2",
+      "download": "https://github.com/mstan/SuperMetroidRecomp/releases/download/v0.4.2/supermetroid-0.4.2-macos-arm64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "supermetroid-0.4.2-macos-arm64/supermetroidsnesrecomp",
+          "machine": "macho-arm64",
+          "sha256": "669631a7540c81e1e8e5490358ca981ae21712f66917fcb48868443cfe607112",
+          "reviewed_shape_player": true
+        }
+      ]
+    },
+    {
+      "port_id": "super-metroid-recomp",
+      "platform": "macos-aarch64",
+      "version": "v0.4.5",
+      "asset_name": "supermetroid-0.4.5-macos-arm64.zip",
+      "size": 16345640,
+      "sha256": "938499cd2e2ac3e511e8295cd94f51e0bbcb7315f9dc62cd7073818df4987c14",
+      "download": "https://github.com/mstan/SuperMetroidRecomp/releases/download/v0.4.5/supermetroid-0.4.5-macos-arm64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "supermetroid-0.4.5-macos-arm64/supermetroidsnesrecomp",
+          "machine": "macho-arm64",
+          "sha256": "312dfe3dbac346cd0d35f1777927fcd17452709fdad81c02a91947db505fec7e",
+          "reviewed_shape_player": true
+        }
+      ]
+    },
+    {
+      "port_id": "super-metroid-recomp",
+      "platform": "macos-x86-64",
+      "version": "v0.4.2",
+      "asset_name": "supermetroid-0.4.2-macos-x64.zip",
+      "size": 16260320,
+      "sha256": "2e283b20410edb61df3fff7805c06af3bfbeaa842ccf17666d1f59462f7c79f8",
+      "download": "https://github.com/mstan/SuperMetroidRecomp/releases/download/v0.4.2/supermetroid-0.4.2-macos-x64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "supermetroid-0.4.2-macos-x64/supermetroidsnesrecomp",
+          "machine": "macho-x86-64",
+          "sha256": "5d2d767b33498161138f802db420fce9c678f4e94a7a538f90fca2acb52843da",
+          "reviewed_shape_player": true
+        }
+      ]
+    },
+    {
+      "port_id": "super-metroid-recomp",
+      "platform": "macos-x86-64",
+      "version": "v0.4.5",
+      "asset_name": "supermetroid-0.4.5-macos-x64.zip",
+      "size": 16904968,
+      "sha256": "08dbb8cc0eba47bd42a3311bb92d3b695a7339ef37be77c3a45e7f69cc8c9946",
+      "download": "https://github.com/mstan/SuperMetroidRecomp/releases/download/v0.4.5/supermetroid-0.4.5-macos-x64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "supermetroid-0.4.5-macos-x64/supermetroidsnesrecomp",
+          "machine": "macho-x86-64",
+          "sha256": "c5f7d9de00ceb6935fe59ac8bd2ff1bc4bd6b6c23ae14680dedf42279bc42b28",
+          "reviewed_shape_player": true
+        }
+      ]
+    },
+    {
+      "port_id": "super-metroid-recomp",
+      "platform": "windows-x86-64",
+      "version": "v0.4.2",
+      "asset_name": "supermetroid-0.4.2-windows-x64.zip",
+      "size": 14907383,
+      "sha256": "72b7c179b855fba9404eec07abdbacefaffa4c67898f5c5232f0b1444b73d531",
+      "download": "https://github.com/mstan/SuperMetroidRecomp/releases/download/v0.4.2/supermetroid-0.4.2-windows-x64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "supermetroid-0.4.2-windows-x64/supermetroidsnesrecomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "a911ccac284566ce41186d73059bd2077ac25509dee5e8b1821f4d48221cedbe",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "the-force-engine-dark-forces",
+      "platform": "windows-x86-64",
+      "version": "1.22.420",
+      "asset_name": "TheForceEngine-v1.22.420.zip",
+      "size": 10561878,
+      "sha256": "30ee44b296f18273842c50c2db5d5e5dccb2bba278d4909881273737f90c4eac",
+      "download": "https://github.com/TheForceEngine/TheForceEngine/releases/download/v1.22.420/TheForceEngine-v1.22.420.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "theforceengine.exe",
+          "machine": "pe-x86-64",
+          "sha256": "122712b4e780257fa3ad4ba26a88460776299426931cc347fd5b9cd01dd82639",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": [
+              {
+                "runtime": "visual_cpp_2015_or_later",
+                "architecture": "x64",
+                "files": ["msvcp140.dll", "vcruntime140.dll"]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "the-legend-of-zelda-a-link-to-the-past-snes-recomp",
+      "platform": "windows-x86-64",
+      "version": "v0.6.1",
+      "asset_name": "ZeldaALttPSNESRecomp-windows-x64-v0.6.1.zip",
+      "size": 11388312,
+      "sha256": "b53f5ab77d24dfda07caacd413d465795f150dfc0a8ce65cfeb3a05677924632",
+      "download": "https://github.com/mstan/ZeldaAlttPSNESRecomp/releases/download/v0.6.1/ZeldaALttPSNESRecomp-windows-x64-v0.6.1.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "zeldaalttpsnesrecomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "ec69cc8b051b563254198a66b33ab81eba14b90bf58e39354d9751ec8b3c4832",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "the-legend-of-zelda-a-link-to-the-past-snes-recomp",
+      "platform": "windows-x86-64",
+      "version": "v0.6.6",
+      "asset_name": "ZeldaALttPSNESRecomp-windows-x64-v0.6.6.zip",
+      "size": 12990200,
+      "sha256": "53b613b86e87bfacc8462f485047c7fd22f82886dac69087aa0f0ef15eca7be2",
+      "download": "https://github.com/mstan/ZeldaAlttPSNESRecomp/releases/download/v0.6.6/ZeldaALttPSNESRecomp-windows-x64-v0.6.6.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "zeldaalttpsnesrecomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "bb0da0210f31ab9ccfa9969471b6c370968ed1e3a0a9f7f1bae18fe94d774392",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "wave-race-64-racewave46",
+      "platform": "windows-x86-64",
+      "version": "v1.0.0",
+      "asset_name": "RaceWave46-Windows-x64-v1.0.0.zip",
+      "size": 35768574,
+      "sha256": "f77f3cc10f2dc3db56992480b6906b48bfa1fd1ef614818d039ae86293135028",
+      "download": "https://github.com/DomazinUS/RaceWave46/releases/download/v1.0.0/RaceWave46-Windows-x64-v1.0.0.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "waverace64recompiled.exe",
+          "machine": "pe-x86-64",
+          "sha256": "a5b00cadb0a390854603456f4c8015fb379a349d878e918291e28065b1edc3d1",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": []
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "wave-race-64-recomp",
+      "platform": "windows-x86-64",
+      "version": "v1.0.2",
+      "asset_name": "WaveRace64Recomp-1.0.2-windows-x64.zip",
+      "size": 17397538,
+      "sha256": "8603e582e7a549f1f3a02c108d1453ad61e7f5df03b2f3232f9939323b044583",
+      "download": "https://github.com/danielgomesvieira2000/wave-race-64-recomp/releases/download/v1.0.2/WaveRace64Recomp-1.0.2-windows-x64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "waverace64recomp.exe",
+          "machine": "pe-x86-64",
+          "sha256": "464d72ff3ca4595f44bf26a93da5eab151bb59b58082791a0feadcdab45e5f67",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": [
+              {
+                "runtime": "visual_cpp_2015_or_later",
+                "architecture": "x64",
+                "files": [
+                  "msvcp140.dll",
+                  "msvcp140_atomic_wait.dll",
+                  "vcruntime140.dll",
+                  "vcruntime140_1.dll"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "port_id": "zelda64-recomp",
+      "platform": "linux-x86-64",
+      "version": "v1.2.2",
+      "asset_name": "Zelda64Recompiled-v1.2.2-Linux-X64.zip",
+      "size": 18638525,
+      "sha256": "de8b19cdb4e3ad0c10fd6d8127f7a6cc2a9eba106d89c753439178b718887c42",
+      "download": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.2/Zelda64Recompiled-v1.2.2-Linux-X64.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "zelda64recompiled",
+          "machine": "elf64-x86-64",
+          "sha256": "90bcae6ec6e6ba1f8c24e513700f67f0bdad8852d8d1c9d9766c78fc4788f327",
+          "reviewed_shape_player": true
+        }
+      ]
+    },
+    {
+      "port_id": "zelda64-recomp",
+      "platform": "macos-aarch64",
+      "version": "v1.2.2",
+      "asset_name": "Zelda64Recompiled-v1.2.2-macOS.zip",
+      "size": 32315959,
+      "sha256": "f369815d7ba2a1139a6fab8a0aa51c52e5f064dcfcce649eb888fdef9f648689",
+      "download": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.2/Zelda64Recompiled-v1.2.2-macOS.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "zelda64recompiled.app/contents/macos/zelda64recompiled",
+          "machine": "macho-universal-arm64+x86-64",
+          "sha256": "603c86bbbb5b53d2a9c8d6d7b9053c1254ee91170739288e91e189d6a4a01db7",
+          "reviewed_shape_player": true
+        }
+      ]
+    },
+    {
+      "port_id": "zelda64-recomp",
+      "platform": "macos-x86-64",
+      "version": "v1.2.2",
+      "asset_name": "Zelda64Recompiled-v1.2.2-macOS.zip",
+      "size": 32315959,
+      "sha256": "f369815d7ba2a1139a6fab8a0aa51c52e5f064dcfcce649eb888fdef9f648689",
+      "download": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.2/Zelda64Recompiled-v1.2.2-macOS.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "zelda64recompiled.app/contents/macos/zelda64recompiled",
+          "machine": "macho-universal-arm64+x86-64",
+          "sha256": "603c86bbbb5b53d2a9c8d6d7b9053c1254ee91170739288e91e189d6a4a01db7",
+          "reviewed_shape_player": true
+        }
+      ]
+    },
+    {
+      "port_id": "zelda64-recomp",
+      "platform": "windows-x86-64",
+      "version": "v1.2.2",
+      "asset_name": "Zelda64Recompiled-v1.2.2-Windows.zip",
+      "size": 28940501,
+      "sha256": "d02b95f1cf5e4d44d6587fa6136c6db521f61aa41ba8700c05f91bea8b0a26d0",
+      "download": "https://github.com/Zelda64Recomp/Zelda64Recomp/releases/download/v1.2.2/Zelda64Recompiled-v1.2.2-Windows.zip",
+      "status": "inspected",
+      "players": [
+        {
+          "path": "zelda64recompiled.exe",
+          "machine": "pe-x86-64",
+          "sha256": "ae6792f224e312c9d225e45e75317fe4db0122dbceea4250b39292398070922d",
+          "reviewed_shape_player": true,
+          "runtime_requirements": {
+            "inspection": "complete",
+            "requirements": [
+              {
+                "runtime": "visual_cpp_2015_or_later",
+                "architecture": "x64",
+                "files": [
+                  "msvcp140.dll",
+                  "msvcp140_atomic_wait.dll",
+                  "vcruntime140.dll",
+                  "vcruntime140_1.dll"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

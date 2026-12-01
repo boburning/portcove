@@ -271,6 +271,8 @@ export default interface Resources {
       "notInstalled": "Not installed",
       "originalFiles": "Original files: <files/>",
       "originalFilesUnknown": "Original files: Check project setup instructions",
+      "pendingChanges_one": "Save or discard the unsaved change on this page before you view another option. Viewing another option would discard it.",
+      "pendingChanges_other": "Save or discard the {{count}} unsaved changes on this page before you view another option. Viewing another option would discard them.",
       "runsOn": "Runs on: <platforms/>",
       "runsOnUnknown": "Runs on: Not recorded",
       "sourceEditions": "Source editions: <editions/>",

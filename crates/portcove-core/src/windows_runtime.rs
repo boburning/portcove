@@ -165,6 +165,79 @@ impl RuntimePrerequisiteReport {
     }
 }
 
+/// Microsoft runtimes one Windows program in a release package needs, read from
+/// the package bytes alone. No host is asked, so it says nothing about whether
+/// any machine has them, and it carries no download link. With a `complete`
+/// inspection an empty list means none is required; with `partial` the listed
+/// requirements are real and others are unknown; `unreadable` and
+/// `not_windows_program` establish nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PackageRuntimeRequirements {
+    pub inspection: RuntimeInspection,
+    pub requirements: Vec<PackageRuntimeRequirement>,
+}
+
+/// One runtime a packaged program requires, with the evidence Core read.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PackageRuntimeRequirement {
+    pub runtime: WindowsRuntime,
+    /// Architecture of the program; absent for an architecture Portcove does
+    /// not assess.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub architecture: Option<WindowsArchitecture>,
+    /// For `dotnet`: the shared framework the program's `.runtimeconfig.json`
+    /// names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub framework: Option<DotnetFramework>,
+    /// For a DLL-recognized runtime: the lowercase runtime DLL names the
+    /// program, or a DLL shipped beside it, imports and the package does not
+    /// ship.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<String>,
+}
+
+/// Host facts for reading a package: this is no host, so every answer is
+/// unknown and only the requirements themselves are derived.
+struct PackageOnly;
+
+impl RuntimeHostFacts for PackageOnly {
+    fn is_windows(&self) -> bool {
+        false
+    }
+
+    fn system_library(&self, _: WindowsArchitecture, _: &str) -> Option<bool> {
+        None
+    }
+
+    fn dotnet_framework_versions(&self, _: WindowsArchitecture, _: &str) -> Option<Vec<String>> {
+        None
+    }
+}
+
+/// The runtime requirements of `program` inside an extracted package whose
+/// root is `root`, by the same assessment as an installation's report.
+pub(crate) fn package_runtime_requirements(
+    program: &Path,
+    root: &Path,
+) -> PackageRuntimeRequirements {
+    let report = assess_program_with(program, Some(root), &PackageOnly);
+    PackageRuntimeRequirements {
+        inspection: report.inspection,
+        requirements: report
+            .requirements
+            .into_iter()
+            .map(|requirement| PackageRuntimeRequirement {
+                runtime: requirement.runtime,
+                architecture: requirement.architecture,
+                framework: requirement.framework,
+                files: requirement.files,
+            })
+            .collect(),
+    }
+}
+
 /// Whether `url` is an official Microsoft download destination a report names.
 pub fn is_official_download_page(url: &str) -> bool {
     if matches!(

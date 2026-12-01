@@ -9,15 +9,21 @@ required to merge.
 
 ## Dependency patches
 
-- **Tauri event registration.** The `@tauri-apps/api@2.12.4` patch releases the
-  callback allocated by a rejected `listen()` and rethrows the original error.
-  Both published entrypoints at 2.12.4 retain the refused handler.
+- **Tauri event registration.** The patch applies to `@tauri-apps/api@>=2.12.4 <3`
+  and releases the callback allocated by a rejected `listen()` and rethrows the
+  original error. The workspace pins 2.12.4. Both published entrypoints at
+  2.12.4 and 2.12.5 retain the refused handler; `event.js` and `event.cjs` are
+  identical in both, and upstream `packages/api/src/event.ts` is unchanged
+  between those tags. A changed patch context or out-of-range version fails
+  installation.
   `desktop-events.test.ts` uses the actual API with an emulated transport and
   checks successful registration and unlisten alongside a refused registration.
+  It fails against an unpatched install.
   Remove the patch when the selected upstream ESM and CommonJS entrypoints
   pass the cleanup and live-listener controls. The existing native
   rejected-registration and late-disposal scenarios exercise the WebView lifetime.
-  [Published API 2.12.4](https://www.npmjs.com/package/@tauri-apps/api/v/2.12.4)
+  [Published API 2.12.4](https://www.npmjs.com/package/@tauri-apps/api/v/2.12.4),
+  [published API 2.12.5](https://www.npmjs.com/package/@tauri-apps/api/v/2.12.5)
 - **Localization lint.** i18next-cli 1.95.3 uses upstream namespace-aware
   interpolation lint instead of the former local default-namespace patch.
   Keep the missing and provided nested interpolation controls and the
@@ -46,10 +52,12 @@ required to merge.
   · [Backport qualification](https://github.com/boburning/portcove/pull/3948)
   · [Dependency workflow](https://github.com/boburning/portcove/issues/1372)
 
-The narrow glob 13.0.6 and minimatch 10.2.6 security overrides remain in policy.
-The pinned Renovate 44.156.3 tooling client still declares those versions.
-The localization CLI consumes glob 14 and minimatch 11 directly. Validate the
-applicable overrides in each generated tooling-client graph.
+The workspace signing SDK dependency tree resolves make-fetch-happen 16.0.2 and
+cacache 21.0.2, whose published dependencies select glob 14 directly. The workspace
+localization CLI also consumes glob 14 and minimatch 11. The development glob
+regression exercises both installed consumers. The separate Renovate tooling
+client still declares glob 13.0.6 and minimatch 10.2.6. Verify the applicable
+overrides in each separately generated tooling-client graph.
 
 Root pnpm `patches/*.patch` changes, including removal, select the complete UI
 suite. Their bytes also invalidate format, UI and release evidence fingerprints.

@@ -183,7 +183,7 @@ void test("completion event enumerates only its exact run and higher attempts", 
     assert.deepEqual(selectedJobs, [[20, attempt]]);
   }
 });
-void test("hourly recovery completes all four exact inventories before reading eligibility", async () => {
+void test("scheduled recovery completes all four exact inventories before reading eligibility", async () => {
   const calls: unknown[] = [];
   const api = operations({
     artifacts: async (scope) => {

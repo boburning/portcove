@@ -101,7 +101,89 @@ step fails after the GitHub Release exists, re-run the failed jobs. The publish
 job continues only when the release's asset set is identical.
 
 **Nightly previews.** [`nightly-preview.yml`](../.github/workflows/nightly-preview.yml)
-runs daily at 05:37 UTC on `main` and can be started by hand on `main`. It walks
+runs on `main` when one of three things starts it (owner decision 2026-12-01,
+[#9713](https://github.com/boburning/portcove/issues/9713)):
+
+- **Green CI.** When a `CI` run for a push to `main` succeeds,
+  [`nightly-preview-due.yml`](../.github/workflows/nightly-preview-due.yml)
+  dispatches the nightly with `started_by: ci-due`, but only when the newest
+  `nightly-*-preview.*` tag is at least 20 hours old. The dispatcher only
+  dispatches: its one job holds `actions: write`, checks out no code and reads
+  tag dates from the public repository without a token. When the nightly is
+  disabled, for example by the publishing pause, it dispatches nothing and
+  posts a notice.
+- **Schedule.** The daily 05:37 UTC schedule is a backstop. GitHub delivers this
+  repository's schedules 4–13 hours late, so on a day with no green push to
+  `main` (no pushes, or red CI) the late schedule starts the preview.
+- **By hand.** A manual run on `main` with `started_by` left empty always
+  runs, as before. This includes the publishing pause's catch-up line.
+
+A `ci-due` run and a scheduled run first check the same 20-hour gate in the
+nightly's `due` job. The check runs inside the nightly's concurrency group, so
+of two queued dispatches the second reads the tag the first one pushed. A late
+schedule after a CI-started preview does nothing. An unreadable or future-dated
+tag list starts no preview: a `ci-due` run and the dispatcher warn, and the next
+green `CI` run asks again; a scheduled run fails, which files the failure report.
+
+The gate's clock is the **newest attempt**, the date of the newest
+`nightly-*-preview.*` tag. It is not the last verified delivery (owner decision
+on #9713). `prepare` pushes the tag before anything is built. So when the build,
+the release or the Pages step fails after the tag, later green `CI` runs and the
+schedule do nothing until that tag is 20 hours old. The delivered preview can
+then be up to about 40 hours old before the next automatic attempt: 20 hours
+until the failed attempt, then 20 more. There is no automatic retry. To recover
+sooner:
+
+- re-run the failed run's failed jobs, which publishes the same tagged version;
+  or
+- start Nightly preview by hand, which always runs and tags the next version at
+  the newest CI-green commit.
+
+A `ci-due` run is started with the job token, so its completion raises no
+`workflow_run`. Two consequences:
+
+- **Attempt clock.** The dispatcher has its own attempt clock as well as the
+  tag gate. It dispatches nothing while any nightly it dispatched (as
+  `github-actions[bot]`) was created in the last 20 hours, whatever that run's
+  status or conclusion. A nightly that fails before `prepare` pushes its tag,
+  such as a broken script or a missing branch, therefore runs at most once per
+  20 hours. An unreadable run list dispatches nothing. A manual run always runs,
+  and the schedule passes only the tag gate.
+- **Failure reporting.** On every admitted green `CI` run, the dispatcher
+  reads the nightly runs created in the last 48 hours (`REPORT_WINDOW_HOURS`).
+  The attempt clock keeps this to at most three of its own runs. It dispatches
+  the failure reporter with the run ID of each run that meets all of these:
+  - `github-actions[bot]` dispatched it;
+  - it concluded `failure`, `cancelled`, `timed_out` or `startup_failure`;
+  - its `prepare` job ran (was not skipped). A `startup_failure` has no jobs
+    and is reported anyway;
+  - no later nightly run of any kind, nor a later attempt of itself, succeeded
+    with `prepare` run. Such a run counts as recovery even when it found no new
+    commit to publish.
+
+  What follows from these rules:
+  - **No masking.** A newer run that its own gate skipped also concludes
+    `success`, but it cannot hide an earlier failure. This happens when two
+    green `CI` runs dispatch at nearly the same time: the first tags and fails,
+    and the queued second reads that tag and skips.
+  - **Replaced runs are not reported.** A pending `ci-due` run that GitHub
+    replaced in the concurrency group ends `cancelled` with no jobs, so it is
+    not a failure.
+  - **Repeat bound.** The reporter is dispatched again on each green `CI` run
+    until a later real success exists or the run leaves the 48-hour window. Its
+    markers keep that to one issue per run.
+  - **Read failures.** Each candidate is handled on its own. A failed read or
+    dispatch only warns; the report then waits for the next green `CI` run.
+  - **Re-run race.** If a person starts a re-run between the dispatcher's read
+    and the reporter's read, that reporter run fails red: it refuses a run that
+    is no longer completed. The next green `CI` run reads again.
+
+- **Reconcile.** No `workflow_run` reconcile follows it. Under the GitHub
+  Actions source its own `pages` job deploys. When that job fails, or under the
+  branch source, the next producer run's reconcile (or the six-hourly
+  schedule) deploys the feed the run wrote.
+
+Each nightly run walks
 back up to 100 first-parent `main` commits and picks the newest one whose newest
 `CI` push attempt succeeded. One API page covers up to 100 completed `main`
 push runs. A second page covers up to 100 recent runs from the same workflow,
@@ -138,6 +220,10 @@ version.
 
 **Failed-nightly reporting.** [The failure reporter](../.github/workflows/nightly-failure-report.yml)
 listens for completed Nightly preview runs independently of the build jobs.
+A CI-started (`ci-due`) nightly raises no such event, so `nightly-preview-due.yml`
+dispatches the reporter with its run ID (see above). That dispatch reports only
+a completed, unsuccessful `nightly-preview.yml` run of this repository's `main`,
+and refuses any other run.
 A failure or cancellation creates a GitHub issue assigned to the repository
 owner. It records the triggering attempt, workflow commit, job outcomes and
 available failure evidence. Each further failed attempt adds one comment to
@@ -762,7 +848,9 @@ else does, so the code is safe before the switch and the switch is the cutover.
   had no scheduled run in its first four hours. So `pages-deploy.yml` also runs
   on `workflow_run` when any producer run completes, whatever its conclusion:
   `Catalog publish`, `Nightly preview`, `App release` and `Withdraw release`.
-  The schedule remains only as a backstop.
+  The schedule remains only as a backstop, every six hours (#9713). A nightly
+  dispatched by `nightly-preview-due.yml` with the job token starts no
+  `workflow_run` reconcile (see Nightly previews).
   - **Admission.** Only a run of this repository's own producer files, each
     from its own trigger events, starts a reconcile. The `mode` job requires
     the producer run's head repository to be this one, and its path and event
@@ -863,14 +951,15 @@ else does, so the code is safe before the switch and the switch is the cutover.
   - **Which driver reconciles each publication.** The schedule is a late
     backstop for all of them; none depends on it.
 
-    | Publication                                 | Started by                            | Reconcile driver                                         | Evidence                                                                                                                                                                                                                                    |
-    | ------------------------------------------- | ------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-    | Catalog run after CI on `main`              | `workflow_run` of CI (a push)         | `workflow_run` reconcile                                 | Observed: catalog run 46324188991 completed 23:37:49, and reconcile 46324359367 was created 23:37:53.                                                                                                                                       |
-    | Catalog run from the observation dispatcher | the job token (`github-actions[bot]`) | the run's own `reconcile` job (`producer_run`)           | Observed for a coalesced no-op: no `workflow_run` reconcile after run 46326526467 (its `publish` was skipped). The first publishing case is an open acceptance item (above). The only job-token dispatch of any producer, as a test checks. |
-    | Catalog run dispatched by the owner account | a person                              | `workflow_run` reconcile                                 | Verified by the owner on #9634: an owner-origin publication (signed catalog 129) and its `workflow_run` reconcile.                                                                                                                          |
-    | Scheduled catalog run, nightly preview      | the schedule (or a person)            | `workflow_run` reconcile                                 | As above: a scheduled run is not a job-token event. Not yet observed.                                                                                                                                                                       |
-    | Tag release (`app-release.yml`)             | the owner's tag push                  | `workflow_run` reconcile (the run has no deploy job)     | As above. Not yet observed.                                                                                                                                                                                                                 |
-    | Withdrawal                                  | the owner's dispatch                  | its own called deploy, then the `workflow_run` reconcile | As above. Not yet observed.                                                                                                                                                                                                                 |
+    | Publication                                 | Started by                                | Reconcile driver                                                                                                                                                    | Evidence                                                                                                                                                                                                                                          |
+    | ------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | Catalog run after CI on `main`              | `workflow_run` of CI (a push)             | `workflow_run` reconcile                                                                                                                                            | Observed: catalog run 46324188991 completed 23:37:49, and reconcile 46324359367 was created 23:37:53.                                                                                                                                             |
+    | Catalog run from the observation dispatcher | the job token (`github-actions[bot]`)     | the run's own `reconcile` job (`producer_run`)                                                                                                                      | Observed for a coalesced no-op: no `workflow_run` reconcile after run 46326526467 (its `publish` was skipped). The first publishing case is an open acceptance item (above). One of the two job-token dispatches of a producer, as a test checks. |
+    | Catalog run dispatched by the owner account | a person                                  | `workflow_run` reconcile                                                                                                                                            | Verified by the owner on #9634: an owner-origin publication (signed catalog 129) and its `workflow_run` reconcile.                                                                                                                                |
+    | Scheduled catalog run, nightly preview      | the schedule (or a person)                | `workflow_run` reconcile                                                                                                                                            | As above: a scheduled run is not a job-token event. Not yet observed.                                                                                                                                                                             |
+    | Nightly preview after green CI (`ci-due`)   | the job token (`nightly-preview-due.yml`) | none; its own `pages` job deploys under the GitHub Actions source; if that job fails, or under the branch source, the next producer run's reconcile or the schedule | Inferred from the catalog row: a job-token run raises no `workflow_run`. The other job-token dispatch of a producer (#9713).                                                                                                                      |
+    | Tag release (`app-release.yml`)             | the owner's tag push                      | `workflow_run` reconcile (the run has no deploy job)                                                                                                                | As above. Not yet observed.                                                                                                                                                                                                                       |
+    | Withdrawal                                  | the owner's dispatch                      | its own called deploy, then the `workflow_run` reconcile                                                                                                            | As above. Not yet observed.                                                                                                                                                                                                                       |
 
     If a row marked "not yet observed" turns out to start no reconcile, the
     schedule backstops it until a reviewed change gives that publication its

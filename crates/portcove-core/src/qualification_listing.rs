@@ -158,6 +158,38 @@ impl ListingRepository {
         Ok(publication)
     }
 
+    /// Publish targets produced elsewhere, such as the release-tools encoder's
+    /// manifest for a live compact body (the activation rehearsal), and serve
+    /// every object file in `objects` (`<digest>.jsonl.gz`).
+    pub async fn publish_prebuilt(
+        &mut self,
+        targets: Vec<(String, Vec<u8>)>,
+        objects: Option<&Path>,
+    ) -> Result<()> {
+        if let Some(source) = objects {
+            let served = self.directory().join("objects/sha256");
+            std::fs::create_dir_all(&served)?;
+            for entry in std::fs::read_dir(source)? {
+                let entry = entry?;
+                let name = entry.file_name();
+                let name = name.to_str().ok_or_else(|| {
+                    PortcoveError::usage("a prebuilt listing object name is not UTF-8")
+                })?;
+                let digest = name
+                    .strip_suffix(carrier::OBJECT_SUFFIX)
+                    .unwrap_or_default();
+                if carrier::object_path(digest).is_none() {
+                    return Err(PortcoveError::usage(
+                        "a prebuilt listing object is not named by its digest",
+                    ));
+                }
+                std::fs::copy(entry.path(), served.join(name))?;
+            }
+        }
+        self.publish(targets).await;
+        Ok(())
+    }
+
     async fn publish(&mut self, targets: Vec<(String, Vec<u8>)>) {
         self.version += 1;
         self.fixture

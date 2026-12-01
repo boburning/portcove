@@ -34,5 +34,8 @@ uuid.workspace = true
 [dev-dependencies]
 portcove-diagnostics = { path = "../portcove-diagnostics", features = ["qualification-fixtures"] }
 async-trait.workspace = true
+hex.workspace = true
 rusqlite.workspace = true
+sha2.workspace = true
 tempfile.workspace = true
+zip.workspace = true

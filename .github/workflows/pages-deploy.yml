@@ -41,7 +41,7 @@ on:
     workflows: [Catalog publish, Nightly preview, App release, Withdraw release]
     types: [completed]
   schedule:
-    - cron: "41 * * * *"
+    - cron: "41 */6 * * *" # backstop; GitHub delivers it hours late (#9713)
   workflow_dispatch:
     inputs:
       operation:

@@ -30,6 +30,11 @@ import {
   deferralChanges,
   holdEvidence,
   deliveryFacts,
+  releasedClientFacts,
+  observeReleasedClient,
+  clientEnvironment,
+  officialMetadataLocation,
+  officialTargetsLocation,
   planReassessment,
   reassessmentTriggers,
   subjectReassessment,
@@ -6408,3 +6413,220 @@ void test(
     );
   },
 );
+
+void test("the released client's adopted catalog is one observation; an unknown stays a gap", () => {
+  const observation = (overrides: Record<string, unknown> = {}) => ({
+    reader: {
+      version: "0.1.0-preview.28",
+      tag: "nightly-0.1.0-preview.28",
+      archive_sha256: "a".repeat(64),
+    },
+    refresh: { ok: true, code: null, message: null },
+    listing: {
+      delivery_schema: 1,
+      revision: 143,
+      selected: true,
+      listing_count: 3152,
+      fallback_code: null,
+      listing_manifest: { selected: true },
+    },
+    delivery: verifiedDelivery([{ stable_id: "alpha", revision: 3, target: "sha256/a.json" }]),
+    ...overrides,
+  });
+  const verified = releasedClientFacts(observation());
+  assert.deepEqual(verified.gaps, []);
+  assert.equal(verified.expected, 1);
+  assert.equal(
+    verified.revision,
+    "released-client;version=0.1.0-preview.28;listing=143;timestamp=7",
+  );
+  assert.deepEqual(verified.facts.get("client:preview"), {
+    reader: observation().reader,
+    listing: {
+      revision: 143,
+      selected: true,
+      listing_count: 3152,
+      carrier: "manifest",
+      fallback_code: null,
+    },
+    definitions: {
+      serving: "verified",
+      timestamp_version: 7,
+      index_sha256: "e".repeat(64),
+      revisions: { "definition:official/alpha": 3 },
+    },
+  });
+  // The definition location's serving status is part of the observation: the
+  // adopted listing revision is still recorded.
+  for (const [delivery, serving] of [
+    [unverifiedDelivery("not_served"), "not_served"],
+    [
+      { ...unverifiedDelivery("expired"), serving: "requires_newer_portcove" },
+      "requires_newer_portcove",
+    ],
+    [null, "unreadable"],
+  ] as const) {
+    const result = releasedClientFacts(observation({ delivery }));
+    assert.deepEqual(result.gaps, [], serving);
+    assert.equal(
+      result.revision,
+      `released-client;version=0.1.0-preview.28;listing=143;definitions=${serving}`,
+    );
+    const fact = result.facts.get("client:preview") as { definitions: { serving: string } };
+    assert.equal(fact.definitions.serving, serving);
+  }
+  // A 1.x release is a supported identity.
+  assert.deepEqual(
+    releasedClientFacts(
+      observation({
+        reader: { version: "1.2.0", tag: "v1.2.0", archive_sha256: "a".repeat(64) },
+      }),
+    ).gaps,
+    [],
+  );
+  // Each unknown input is that run's gap with no fact, never a zero.
+  for (const [overrides, code] of [
+    [
+      { refresh: { ok: false, code: "listing_unreachable", message: "offline" } },
+      "refresh-refused",
+    ],
+    [{ listing: null }, "listing-unreadable"],
+    [{ listing: { revision: "143", selected: true, listing_count: 1 } }, "listing-unreadable"],
+    [{ listing: { revision: null, selected: false, listing_count: 0 } }, "listing-unreadable"],
+  ] as const) {
+    const result = releasedClientFacts(observation(overrides));
+    assert.equal(result.facts.size, 0, code);
+    assert.equal(result.expected, null);
+    assert.equal(result.gaps[0]?.code, code);
+    assert.equal(result.gaps[0]?.subject_key, "source:released-client");
+  }
+  // An unidentifiable reader is refused outright.
+  assert.throws(
+    () =>
+      releasedClientFacts(observation({ reader: { version: "x", tag: "", archive_sha256: "" } })),
+    /Unsupported released client identity/u,
+  );
+});
+
+void test("a released-client run records one observation, or a failed run that keeps the last", () => {
+  const base = {
+    mode: "all" as const,
+    revision: "a".repeat(40),
+    cliSha256: "b".repeat(64),
+    apiSchema: 1,
+    runner: "fixture",
+    startedAt: "2026-12-01T00:00:00.000Z",
+    platform: "linux-x86-64",
+    subjects: [],
+  };
+  const verified = collectionSql({
+    ...base,
+    releasedClient: {
+      revision: "released-client;version=0.1.0-preview.28;listing=143;timestamp=1",
+      facts: new Map([["client:preview", { listing: { revision: 143 } }]]),
+      gaps: [],
+      expected: 1,
+    },
+    latest: { catalog: new Map(), core: new Map(), releasedClient: new Map() },
+  });
+  assert.match(verified, /'released-client'/u);
+  assert.match(verified, /client:preview/u);
+  assert.match(verified, /coverage = 'complete'/u);
+  const failed = collectionSql({
+    ...base,
+    releasedClient: {
+      revision: "released-client;unavailable",
+      facts: new Map(),
+      gaps: [{ subject_key: "source:released-client", code: "unavailable", message: "offline" }],
+      expected: null,
+    },
+    latest: {
+      catalog: new Map(),
+      core: new Map(),
+      releasedClient: new Map([["client:preview", "c".repeat(64)]]),
+    },
+  });
+  assert.match(failed, /coverage = 'failed'/u);
+  // A failed run never records the subject as gone.
+  assert.doesNotMatch(failed, /client:preview/u);
+  assert.throws(
+    () =>
+      collectionSql({
+        ...base,
+        mode: "catalog-only" as never,
+        releasedClient: { revision: "r", facts: new Map(), gaps: [], expected: 0 },
+      }),
+    /requires --all/u,
+  );
+});
+
+void test("the released client provisions its authority, then refreshes from the appointed location", async () => {
+  const plan = "f".repeat(64);
+  const run = (refusals: Record<string, string> = {}) => {
+    const calls: string[][] = [];
+    const runner = async (args: string[]) => {
+      calls.push(args);
+      const key = args.slice(1).join(" ");
+      const refusal = Object.entries(refusals).find(([prefix]) => key.startsWith(prefix));
+      if (refusal) return { ok: false, error: { code: refusal[1], message: "refused" } };
+      if (key === "definition-authority") return { ok: true, data: { expected_plan: plan } };
+      if (key === "listing-status")
+        return { ok: true, data: { revision: 143, selected: true, listing_count: 3 } };
+      if (key === "inspect-definition-delivery")
+        return { ok: true, data: unverifiedDelivery("not_served") };
+      return { ok: true, data: {} };
+    };
+    return { calls, runner };
+  };
+  const ok = run();
+  const observed = await observeReleasedClient(ok.runner);
+  assert.deepEqual(ok.calls, [
+    ["catalog", "definition-authority"],
+    ["catalog", "definition-authority", "--apply", "--expected-plan", plan, "--yes"],
+    [
+      "catalog",
+      "listing-refresh",
+      "--metadata-base-url",
+      officialMetadataLocation,
+      "--targets-base-url",
+      officialTargetsLocation,
+    ],
+    ["catalog", "listing-status"],
+    ["catalog", "inspect-definition-delivery"],
+  ]);
+  assert.deepEqual(observed.refresh, { ok: true, code: null, message: null });
+  assert.deepEqual(observed.listing, { revision: 143, selected: true, listing_count: 3 });
+  // The first refused step is the observation's refusal; no status is read after it.
+  for (const [step, code] of [
+    ["definition-authority --apply", "conflict"],
+    ["listing-refresh", "usage"],
+  ] as const) {
+    const refused = run({ [step]: code });
+    const result = await observeReleasedClient(refused.runner);
+    assert.deepEqual(result.refresh, { ok: false, code, message: "refused" }, step);
+    assert.equal(result.listing, null);
+    assert.ok(!refused.calls.some((args) => args[1] === "listing-status"));
+  }
+});
+
+void test("a downloaded client never receives the collector's credentials", () => {
+  const environment = clientEnvironment(
+    {
+      PATH: "/usr/bin",
+      HTTPS_PROXY: "http://proxy.test:8080",
+      SSL_CERT_FILE: "/etc/ca.pem",
+      PORTCOVE_MAINTENANCE_DATABASE_URL: "postgres://secret",
+      PORTCOVE_NEON_METER_TOKEN: "secret",
+      GH_TOKEN: "secret",
+      PORTCOVE_ROADMAP_GH_TOKEN: "secret",
+      HOME: "/home/collector",
+    },
+    "/private/root",
+  );
+  assert.deepEqual(environment, {
+    PATH: "/usr/bin",
+    HTTPS_PROXY: "http://proxy.test:8080",
+    SSL_CERT_FILE: "/etc/ca.pem",
+    TMPDIR: "/private/root",
+  });
+});

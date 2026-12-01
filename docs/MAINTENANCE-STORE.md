@@ -897,6 +897,49 @@ On 2026-11-13, `main` held `official/chameleon-twist-jp-recompiled` revision 1
 (index `fd4e8154…`), and Core read the appointed location as `not_served`. No
 publication has been verified.
 
+### Released client
+
+`collect --all --released-client` (scheduled runs) reads the live catalog
+through the official released client (#9678, audit A22):
+
+1. It acquires the Preview the publisher selects with
+   `acquireScheduledCatalogReader`, which verifies its attestation and checks
+   that its source is on protected main. The binary's digest is rechecked
+   before it is made executable.
+2. In one fresh, isolated library, it follows the real-client sequence in
+   [Signed catalog](SIGNED-CATALOG.md): `catalog definition-authority`, then
+   `--apply` with the reviewed plan, then `catalog listing-refresh` against the
+   appointed Pages metadata and targets, then `catalog listing-status`.
+3. It runs `catalog inspect-definition-delivery`, the client's own read of the
+   appointed definition location. That command opens no library.
+
+The client runs with only `PATH`, the host's proxy and certificate settings,
+and a private home and temporary directory. It never receives the collector's
+database URL or tokens.
+
+A complete `released-client` run records one observation of subject
+`client:preview`. It holds:
+
+- the reader's version, tag and archive SHA-256;
+- the adopted listing revision, whether it is selected, the listing count,
+  and the carrier (`manifest` or compact/legacy);
+- the fallback code;
+- the definition location's serving status. When it is `verified`, the
+  observation also holds the timestamp version, the index SHA-256 and every
+  definition's revision. Any other status (for example `not_served` or
+  `requires_newer_portcove`) is recorded as that status, not as a failure.
+
+These cases make the run `failed`, with a `source:released-client` gap and no
+fact, so the previous observation stays current:
+
+- refused provisioning or a refused refresh (`refresh-refused`);
+- no adopted listing revision (`listing-unreadable`);
+- a reader that could not be acquired or run (revision
+  `released-client;unavailable`).
+
+An unknown is never recorded as zero. The cohort report (#9678, later phase)
+joins this observation to candidate assessment and publication.
+
 ### Upstream observations
 
 `--upstream` (with `--all`) adds the `upstream-observations` source.
@@ -989,8 +1032,10 @@ publication has been verified.
     Conflicting facts for the same candidate key are marked ambiguous. Use the
     candidate key to find the recorded tag or hold reasons in the subject's
     upstream facts. The HTML report lists route gaps and links to the JSON
-    evidence. Released-client availability, interventions, repairs, and cost
-    stay unknown until their receipts are available.
+    evidence. Released-client availability stays unknown in this window until the cohort
+    report joins the `released-client` observation (see Released client).
+    Interventions, repairs and cost stay unknown until their receipts are
+    available.
 - **Gaps:** a port is a fact only when every source serving it has completed
   with a policy for it. Otherwise the run is `partial` and the port is a gap:
   `held` (no observation source serves the port), `unobserved`

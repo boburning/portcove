@@ -10,6 +10,7 @@
 import { execFile, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -166,6 +167,10 @@ export const unsupportedSources = [
   [
     "definition-delivery",
     "Not collected; collect --all --delivery verifies the appointed definition location through Core.",
+  ],
+  [
+    "released-client",
+    "Not collected; collect --all --released-client reads the live catalog through the official released Preview.",
   ],
 ] as const;
 
@@ -338,15 +343,44 @@ export const defaultCoreBudget: CoreBudget = {
   maxBufferBytes: 16 * 1024 * 1024,
 };
 
+/**
+ * The environment a downloaded client runs with: the platform basics and the
+ * host's proxy and trust settings, never the collector's tokens or database.
+ */
+export function clientEnvironment(environment: NodeJS.ProcessEnv, root: string) {
+  return {
+    ...Object.fromEntries(
+      Object.entries(environment).filter(([name]) =>
+        /^(?:PATH|HTTPS?_PROXY|NO_PROXY|https?_proxy|no_proxy|SSL_CERT_FILE|SSL_CERT_DIR|SYSTEMROOT|SystemRoot)$/u.test(
+          name,
+        ),
+      ),
+    ),
+    TMPDIR: root,
+  };
+}
+
+/** A `portcove --json` envelope. */
+export interface CliEnvelope {
+  ok?: unknown;
+  data?: unknown;
+  error?: { code?: unknown; message?: unknown } | null;
+}
+
 async function isolatedCli(
   cli: string,
   args: string[],
   budget: CoreBudget = defaultCoreBudget,
   onOutputBytes?: (bytes: number) => void,
-) {
+  /** A caller-owned root whose library persists across commands; not removed here. */
+  sharedRoot?: string,
+  /** Run a downloaded client with only the platform basics, never the collector's credentials. */
+  minimalEnvironment = false,
+): Promise<CliEnvelope> {
   // Core refuses paths below a symlink (macOS /var, a linked TMPDIR) and diagnostics
   // would then fall back to the platform directory, so the root is a resolved real path.
-  const root = mkdtempSync(path.join(realpathSync(os.tmpdir()), "portcove-inventory-"));
+  const root =
+    sharedRoot ?? mkdtempSync(path.join(realpathSync(os.tmpdir()), "portcove-inventory-"));
   try {
     const library = path.join(root, "library");
     const home = path.join(root, "home");
@@ -361,7 +395,7 @@ async function isolatedCli(
             maxBuffer: budget.maxBufferBytes,
             windowsHide: true,
             env: {
-              ...process.env,
+              ...(minimalEnvironment ? clientEnvironment(process.env, root) : process.env),
               PORTCOVE_PREFERENCES: path.join(root, "config", "preferences.json"),
               PORTCOVE_APPLICATION_RUNTIME_LOCK: path.join(root, "config", "runtime.lock"),
               // Defence in depth on Linux and macOS: a platform-directory fallback also stays
@@ -399,16 +433,12 @@ async function isolatedCli(
         `portcove ${args[0]} output is not valid JSON (exit ${result.status}): ${result.stderr.trim().slice(0, 2000)}`,
       );
     }
-    const envelope = parsed as {
-      ok?: unknown;
-      data?: unknown;
-      error?: { code?: unknown; message?: unknown } | null;
-    };
+    const envelope = parsed as CliEnvelope;
     if (typeof envelope.ok !== "boolean" || envelope.ok !== (result.status === 0))
       throw new MaintenanceStoreError(`portcove ${args[0]} returned an inconsistent envelope`);
     return envelope;
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    if (!sharedRoot) rmSync(root, { recursive: true, force: true });
   }
 }
 
@@ -1054,6 +1084,7 @@ export interface DefinitionDeliveryInspection {
     | "unreachable"
     | "expired"
     | "verification_failed"
+    | "requires_newer_portcove"
     | "not_configured";
   reason: string | null;
   provenance: { index_sha256: string; timestamp_version: number } | null;
@@ -1069,6 +1100,7 @@ export interface DefinitionDeliveryInspection {
 
 const deliveryServing = new Set([
   "verified",
+  "requires_newer_portcove",
   "not_served",
   "incomplete",
   "unreachable",
@@ -1158,6 +1190,197 @@ export function deliveryFacts(inspection: DefinitionDeliveryInspection) {
     revision: `definition-delivery;serving=verified;index-sha256=${inspection.provenance!.index_sha256};timestamp=${inspection.provenance!.timestamp_version}`,
     facts,
     expected: facts.size,
+    gaps: [] as SourceGap[],
+  };
+}
+
+/**
+ * What the official released client reads from the live catalog (A22): the
+ * Preview the publisher selects, verified by its attestation, provisions its
+ * compiled definition authority in a fresh library, refreshes listings from
+ * the appointed location and reports what it adopted, as a real client does
+ * (docs/SIGNED-CATALOG.md, real clients).
+ */
+export interface ReleasedClientObservation {
+  reader: { version: string; tag: string; archive_sha256: string };
+  /** The first refused step of provision and refresh, or none. */
+  refresh: { ok: boolean; code: string | null; message: string | null };
+  /** `catalog listing-status` data after the refresh. */
+  listing: unknown;
+  /** `catalog inspect-definition-delivery` data: the client's own read of the
+   * appointed definition location (it opens no library). */
+  delivery: unknown;
+}
+
+/** The appointed official listing targets location, beside the metadata. */
+export const officialTargetsLocation = "https://boburning.github.io/portcove/catalog/targets/";
+
+const releasedVersion =
+  /^(?:0|[1-9]\d{0,9})\.(?:0|[1-9]\d{0,9})\.(?:0|[1-9]\d{0,9})(?:-preview\.(?:0|[1-9]\d{0,9}))?$/u;
+
+/** Runs the released client's commands in one private library, without the
+ * collector's credentials. Injected in tests. */
+export interface ReleasedClientRunner {
+  (args: string[]): Promise<CliEnvelope>;
+}
+
+/** Provision, refresh and read back through one released client. */
+export async function observeReleasedClient(
+  run: ReleasedClientRunner,
+): Promise<Omit<ReleasedClientObservation, "reader">> {
+  const refused = (envelope: CliEnvelope) => ({
+    ok: false,
+    code: typeof envelope.error?.code === "string" ? envelope.error.code : null,
+    message:
+      typeof envelope.error?.message === "string" ? envelope.error.message.slice(0, 1000) : null,
+  });
+  let refresh: ReleasedClientObservation["refresh"] = { ok: true, code: null, message: null };
+  const review = await run(["catalog", "definition-authority"]);
+  const plan = isRecord(review.data) ? review.data.expected_plan : null;
+  if (!review.ok || typeof plan !== "string" || !/^[0-9a-f]{64}$/u.test(plan))
+    refresh = review.ok
+      ? { ok: false, code: "unsupported", message: "No definition authority plan was reviewed." }
+      : refused(review);
+  else {
+    const applied = await run([
+      "catalog",
+      "definition-authority",
+      "--apply",
+      "--expected-plan",
+      plan,
+      "--yes",
+    ]);
+    if (!applied.ok) refresh = refused(applied);
+    else {
+      const refreshed = await run([
+        "catalog",
+        "listing-refresh",
+        "--metadata-base-url",
+        officialMetadataLocation,
+        "--targets-base-url",
+        officialTargetsLocation,
+      ]);
+      if (!refreshed.ok) refresh = refused(refreshed);
+    }
+  }
+  const listing = refresh.ok ? await run(["catalog", "listing-status"]) : null;
+  const delivery = await run(["catalog", "inspect-definition-delivery"]);
+  return {
+    refresh,
+    listing: listing?.ok ? listing.data : null,
+    delivery: delivery.ok ? delivery.data : null,
+  };
+}
+
+/** Acquire the official released client and read the live catalog through it. */
+export async function readReleasedClient(): Promise<ReleasedClientObservation> {
+  const { acquireScheduledCatalogReader, requireReleasedReaderReceipt } =
+    await import("./catalog-released-reader.mts");
+  const privateRoot = mkdtempSync(path.join(realpathSync(os.tmpdir()), "portcove-client-"));
+  try {
+    const readerRoot = path.join(privateRoot, "reader");
+    mkdirSync(readerRoot, { mode: 0o700 });
+    const reader = await acquireScheduledCatalogReader(readerRoot);
+    const receipt = requireReleasedReaderReceipt(reader.receipt);
+    // Acquisition writes the verified binary without execute permission; the
+    // digest is rechecked before it gains it.
+    if (sha256(readFileSync(reader.cli)) !== reader.sha256)
+      throw new MaintenanceStoreError("The released client changed after verification");
+    chmodSync(reader.cli, 0o700);
+    const library = path.join(privateRoot, "library-root");
+    mkdirSync(library, { mode: 0o700 });
+    const observed = await observeReleasedClient((args) =>
+      isolatedCli(reader.cli, args, defaultCoreBudget, undefined, library, true),
+    );
+    return {
+      reader: {
+        version: receipt.version as string,
+        tag: receipt.tag as string,
+        archive_sha256: receipt.archive_sha256 as string,
+      },
+      ...observed,
+    };
+  } finally {
+    rmSync(privateRoot, { recursive: true, force: true });
+  }
+}
+
+const clientSubject = "client:preview";
+
+/**
+ * One observation of what the released client adopted. A refused provision or
+ * refresh, or no adopted listing revision, is that run's gap: an unknown stays
+ * unknown and the last observation stays current. The definition location's
+ * serving status, including not served or requiring a newer Portcove, is part
+ * of the observation, not a failure of it.
+ */
+export function releasedClientFacts(observation: ReleasedClientObservation) {
+  const reader = observation.reader;
+  if (
+    !releasedVersion.test(reader.version) ||
+    !/^[a-f0-9]{64}$/u.test(reader.archive_sha256) ||
+    !reader.tag.endsWith(reader.version)
+  )
+    throw new MaintenanceStoreError("Unsupported released client identity");
+  const gap = (code: string, message: string) => ({
+    revision: `released-client;version=${reader.version};${code}`,
+    facts: new Map<string, unknown>(),
+    expected: null,
+    gaps: [
+      { subject_key: "source:released-client", code, message: message.slice(0, 1000) },
+    ] as SourceGap[],
+  });
+  if (!observation.refresh.ok)
+    return gap(
+      "refresh-refused",
+      `The released client refused provisioning or the live listing refresh (${observation.refresh.code ?? "unknown"}): ${observation.refresh.message ?? ""}`,
+    );
+  const listing = observation.listing;
+  if (
+    !isRecord(listing) ||
+    !Number.isSafeInteger(listing.revision) ||
+    typeof listing.selected !== "boolean" ||
+    !Number.isSafeInteger(listing.listing_count)
+  )
+    return gap("listing-unreadable", "The released client reported no adopted listing revision.");
+  const delivery = observation.delivery;
+  const manifest = isRecord(listing.listing_manifest) ? listing.listing_manifest : null;
+  const definitions = !isDeliveryInspection(delivery)
+    ? { serving: "unreadable" }
+    : delivery.serving !== "verified"
+      ? { serving: delivery.serving }
+      : {
+          serving: "verified",
+          timestamp_version: delivery.provenance!.timestamp_version,
+          index_sha256: delivery.provenance!.index_sha256,
+          revisions: Object.fromEntries(
+            delivery.definitions
+              .map((definition): [string, number] => [
+                definitionKey(definition, "released client"),
+                definition.revision,
+              ])
+              .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
+          ),
+        };
+  const payload = {
+    reader,
+    listing: {
+      revision: Number(listing.revision),
+      selected: listing.selected,
+      listing_count: Number(listing.listing_count),
+      carrier: manifest?.selected === true ? "manifest" : "compact-or-legacy",
+      fallback_code: typeof listing.fallback_code === "string" ? listing.fallback_code : null,
+    },
+    definitions,
+  };
+  const definitionsPart =
+    "timestamp_version" in definitions
+      ? `timestamp=${definitions.timestamp_version}`
+      : `definitions=${definitions.serving}`;
+  return {
+    revision: `released-client;version=${reader.version};listing=${payload.listing.revision};${definitionsPart}`,
+    facts: new Map<string, unknown>([[clientSubject, payload]]),
+    expected: 1,
     gaps: [] as SourceGap[],
   };
 }
@@ -1497,6 +1720,7 @@ export function collectionSql(input: {
     hostedIntake?: ReadonlyMap<string, string>;
     publication?: ReadonlyMap<string, string>;
     delivery?: ReadonlyMap<string, string>;
+    releasedClient?: ReadonlyMap<string, string>;
     targets?: ReadonlyMap<string, string>;
   };
   /**
@@ -1523,6 +1747,13 @@ export function collectionSql(input: {
   delivery?: {
     revision: string;
     location: string | null;
+    facts: ReadonlyMap<string, unknown>;
+    gaps: SourceGap[];
+    expected: number | null;
+  };
+  /** What the official released client adopted from the live catalog (A22). */
+  releasedClient?: {
+    revision: string;
     facts: ReadonlyMap<string, unknown>;
     gaps: SourceGap[];
     expected: number | null;
@@ -1609,6 +1840,7 @@ export function collectionSql(input: {
            ...(input.hostedIntake ? ["hosted-intake"] : []),
            ...(input.publication ? ["definition-publication"] : []),
            ...(input.delivery ? ["definition-delivery"] : []),
+           ...(input.releasedClient ? ["released-client"] : []),
            ...(input.targets ? ["core-target-routes"] : []),
          ]),
        ]
@@ -1970,6 +2202,32 @@ export function collectionSql(input: {
       input.delivery.gaps.length ? null : input.delivery.expected,
     ]);
   }
+  const clientRun = `released-client:${token}`;
+  if (input.releasedClient) {
+    if (input.mode !== "all")
+      throw new MaintenanceStoreError("Released-client collection requires --all");
+    lines.push(
+      `INSERT INTO portcove_maintenance.collection_runs (run_id, source, runner, source_revision, started_at, acquisition) VALUES
+        (${literal(clientRun)}, 'released-client', ${literal(input.runner)}, ${literal(input.releasedClient.revision)}, ${literal(input.startedAt)}, ${acquisition});`,
+    );
+    const clientFacts = new Map<string, Fact>();
+    for (const [key, payload] of input.releasedClient.facts)
+      clientFacts.set(key, {
+        digest: sha256(canonicalJson(payload)),
+        scope: { source: "released-client", verification: "released-preview", authority: "none" },
+        revision: input.releasedClient.revision,
+        payload,
+      });
+    runs.push([
+      clientRun,
+      input.releasedClient.revision,
+      input.releasedClient.gaps.length ? "failed" : "complete",
+      input.releasedClient.gaps,
+      clientFacts,
+      input.latest?.releasedClient,
+      input.releasedClient.gaps.length ? null : input.releasedClient.expected,
+    ]);
+  }
   const targetsRun = `core-target-routes:${input.cliSha256.slice(0, 12)}:${token}`;
   if (input.targets) {
     if (input.mode !== "all")
@@ -2038,6 +2296,7 @@ export function collectionSql(input: {
     [targetsRun, "core-target-routes"],
     [publicationRun, "definition-publication"],
     [deliveryRun, "definition-delivery"],
+    [clientRun, "released-client"],
     [catalogRun, "catalog-records"],
     [coreRun, coreSource],
     [issueRun, "issues-project"],
@@ -2230,6 +2489,8 @@ export async function collect(options: {
     | undefined;
   /** With `all`, also read what the appointed definition location serves, verified by Core. */
   delivery?: boolean | ((cli: string) => Promise<DefinitionDeliveryInspection>) | undefined;
+  /** With `all`, also read the live catalog through the official released client. */
+  releasedClient?: boolean | (() => Promise<ReleasedClientObservation>) | undefined;
   /**
    * `changed` (with `all` and `targets`) reuses subjects whose Core semantics and
    * catalog fact are unchanged since a recent full read; `full` (default) reads all.
@@ -2530,6 +2791,19 @@ export async function collect(options: {
         return { location: inspection.metadata_base_url, ...deliveryFacts(inspection) };
       })
     : undefined;
+  if (options.releasedClient && !options.all)
+    throw new MaintenanceStoreError("Released-client collection requires --all");
+  const clientRead = options.releasedClient
+    ? await sourceOutcome(async () =>
+        releasedClientFacts(
+          await (
+            typeof options.releasedClient === "function"
+              ? options.releasedClient
+              : readReleasedClient
+          )(),
+        ),
+      )
+    : undefined;
   const record = (baseline?: Map<string, SourceBaseline>) => {
     const members = (source: string) => baseline?.get(source)?.members ?? new Map<string, string>();
     return collectionSql({
@@ -2661,6 +2935,18 @@ export async function collect(options: {
                 },
           }
         : {}),
+      ...(clientRead
+        ? {
+            releasedClient: clientRead.ok
+              ? clientRead.value
+              : {
+                  revision: "released-client;unavailable",
+                  facts: new Map(),
+                  expected: null,
+                  gaps: [failedSource("source:released-client", clientRead.message)],
+                },
+          }
+        : {}),
       ...(baseline
         ? {
             baseline: Object.fromEntries([...baseline].map(([source, { run }]) => [source, run])),
@@ -2676,6 +2962,7 @@ export async function collect(options: {
               ...(hostedIntake ? { hostedIntake: members("hosted-intake") } : {}),
               ...(publicationRead ? { publication: members("definition-publication") } : {}),
               ...(deliveryRead ? { delivery: members("definition-delivery") } : {}),
+              ...(clientRead ? { releasedClient: members("released-client") } : {}),
               ...(targetsRead ? { targets: members("core-target-routes") } : {}),
             },
           }
@@ -2694,6 +2981,7 @@ export async function collect(options: {
     ...(hostedIntake ? ["hosted-intake"] : []),
     ...(publicationRead ? ["definition-publication"] : []),
     ...(deliveryRead ? ["definition-delivery"] : []),
+    ...(clientRead ? ["released-client"] : []),
     ...(targetsRead ? ["core-target-routes"] : []),
   ];
   // A changes-only diff is exact only against the baseline the store still holds;
@@ -2776,6 +3064,9 @@ export async function collect(options: {
       ...(hostedIntake?.failed ? ["hosted-intake"] : []),
       ...(publicationRead && !publicationRead.ok ? ["definition-publication"] : []),
       ...(deliveryRead && !deliveryRead.ok ? ["definition-delivery"] : []),
+      ...(clientRead && (!clientRead.ok || clientRead.value.gaps.length)
+        ? ["released-client"]
+        : []),
       ...(targetsRead && !targetsRead.ok ? ["core-target-routes"] : []),
     ],
     /** What the appointed location served this time; not served or an outage erases nothing. */
@@ -5013,6 +5304,9 @@ commands:
                                        on main; --delivery (with --all) adds what the appointed
                                        definition location serves, verified by Core as a client
                                        would (catalog inspect-definition-delivery);
+                                       --released-client (with --all) reads the live catalog
+                                       through the official released Preview and records the
+                                       listing revision and definitions it adopted;
                                        --reassess changed (with --all and --targets) reuses
                                        unchanged Core results under the same Core semantics
                                        after a full read within 7 days; full (default) reads all
@@ -5124,6 +5418,9 @@ export async function main(argv = process.argv.slice(2)) {
   const deliveryIndex = args.indexOf("--delivery");
   const delivery = deliveryIndex >= 0;
   if (delivery) args.splice(deliveryIndex, 1);
+  const clientIndex = args.indexOf("--released-client");
+  const releasedClient = clientIndex >= 0;
+  if (releasedClient) args.splice(clientIndex, 1);
   const publicationIndex = args.indexOf("--publication");
   const publication = publicationIndex >= 0;
   if (publication) args.splice(publicationIndex, 1);
@@ -5272,6 +5569,7 @@ export async function main(argv = process.argv.slice(2)) {
         intakeReceiptRevision,
         publication: publication || undefined,
         delivery: delivery || undefined,
+        releasedClient: releasedClient || undefined,
         targets: targets || undefined,
         reassess,
         bindCatalogDefinitions: catalogOnly,

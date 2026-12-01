@@ -1,8 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vite-plus/test";
+import { DetailPendingChangesProvider } from "../../components/detail-pending-changes";
 import type { PortStatus } from "../../types";
+import type { Organization } from "../organization/OrganizationControls";
 import type { CatalogEntry } from "./catalog-entry";
-import { ImplementationFacts } from "./GameAlternatives";
+import { GameAlternatives, ImplementationFacts } from "./GameAlternatives";
 
 const port = {
   id: "p",
@@ -28,4 +30,45 @@ it("translates implementation fact labels and keeps exact values verbatim", asyn
   } finally {
     await localization.changeLanguage("en");
   }
+});
+
+it("holds viewing another option while this page has unsaved changes", async () => {
+  const { initializeLocalization } = await import("../../localization");
+  initializeLocalization(["en-US"]);
+  const other = { ...port, id: "q", name: "Other port" } as CatalogEntry;
+  const render = (pending: number) =>
+    renderToStaticMarkup(
+      <DetailPendingChangesProvider value={pending}>
+        <GameAlternatives
+          port={port}
+          ports={[port, other]}
+          statuses={new Map()}
+          organization={{} as Organization}
+          onSelect={() => undefined}
+        />
+      </DetailPendingChangesProvider>,
+    );
+  const viewButtons = (markup: string) =>
+    [...markup.matchAll(/<button[^>]*data-detail-origin="detail:alternative:(\w)"[^>]*>/g)].map(
+      ([button, id]) => ({
+        id,
+        held: /\saria-disabled="true"/.test(button) && !/\sdisabled=""/.test(button),
+        described: /\saria-describedby="/.test(button),
+      }),
+    );
+  const idle = render(0);
+  expect(idle).not.toContain("unsaved");
+  expect(viewButtons(idle)).toEqual([
+    { id: "p", held: false, described: false },
+    { id: "q", held: false, described: false },
+  ]);
+  const pending = render(2);
+  expect(pending).toContain(
+    "Save or discard the 2 unsaved changes on this page before you view another option.",
+  );
+  // Only switching away is held; the notice explains the held control.
+  expect(viewButtons(pending)).toEqual([
+    { id: "p", held: false, described: false },
+    { id: "q", held: true, described: true },
+  ]);
 });

@@ -99,6 +99,7 @@ async function render(
   openGameFiles?: () => void,
   generation = 7,
   libraryRoot?: string,
+  onPendingChanges?: (count: number) => void,
 ) {
   vi.spyOn(desktopApi, "previewModSetupDraft").mockResolvedValue({
     order: [],
@@ -118,6 +119,7 @@ async function render(
         busy={busy}
         openGameFiles={openGameFiles}
         libraryRoot={libraryRoot}
+        onPendingChanges={onPendingChanges}
       />,
     ),
   );
@@ -2342,6 +2344,25 @@ it("keeps an installed project's staged file readable on its cover card", async 
   } finally {
     host.remove();
   }
+});
+
+it("reports the staged change count so the game page can protect it", async () => {
+  fixtureProviderMods();
+  vi.spyOn(desktopApi, "modSetups").mockResolvedValue(
+    view({
+      provider: "gamebanana",
+      inventory: { port_id: "shipwright", profiles: [linkedSetup()] } as unknown as NonNullable<
+        ModSetupsView["inventory"]
+      >,
+    }),
+  );
+  const reported = vi.fn<(count: number) => void>();
+  await render(false, undefined, 7, undefined, reported);
+  expect(reported).toHaveBeenLastCalledWith(0);
+  await act(async () =>
+    (page.getByRole("switch", { name: "hd.o2r", exact: false }).element() as HTMLElement).click(),
+  );
+  await expect.poll(() => reported.mock.lastCall?.[0]).toBe(1);
 });
 
 it("discards every staged mod change only after confirmation and opens Installed from the dock", async () => {

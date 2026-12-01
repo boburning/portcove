@@ -5,8 +5,11 @@ on:
     # Direct CI runs never produce Intel transfers; only qualification does.
     workflows: [Qualification, Release]
     types: [completed]
+  # The recovery sweep for transfers a scoped run missed. GitHub delivers this
+  # repository's schedules hours late and collapses hourly ones (#9713), so it
+  # asks for what arrives; the scoped cleanup above follows each producer run.
   schedule:
-    - cron: "43 * * * *"
+    - cron: "43 */6 * * *"
   workflow_dispatch:
     inputs:
       run_id:

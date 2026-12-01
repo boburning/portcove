@@ -1,5 +1,9 @@
 # Nightly Preview (#534, owner decision 2026-11-14). Builds, signs and publishes
-# at most one preview a day from the newest CI-green `main` commit, never from a tag.
+# a preview from the newest CI-green `main` commit, never from a tag. Since #9713
+# (owner decision 2026-12-01) `nightly-preview-due.yml` dispatches it after a
+# green CI push run on `main`; that dispatch and the daily schedule (a late
+# backstop) start a build only when the newest preview tag is at least 20 hours
+# old. A manual run (`started_by` empty) always runs.
 # The `release` environment admits this run because its ref is `main`. The
 # `nightly-X.Y.Z-preview.N` tag only names the release and the feed version stays
 # `X.Y.Z-preview.N`. Previews publish to the opt-in Preview feed and, until a
@@ -9,8 +13,13 @@ run-name: Nightly preview
 
 on:
   schedule:
-    - cron: "37 5 * * *"
+    - cron: "37 5 * * *" # backstop; arrives hours late (#9713)
   workflow_dispatch:
+    inputs:
+      started_by:
+        description: Leave empty for a manual run, which always runs. `ci-due` is set only by nightly-preview-due.yml and re-checks the 20-hour gate.
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -20,8 +29,76 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prepare:
+  # A preview is due when no `nightly-*-preview.*` tag is younger than 20 hours.
+  # The clock is the newest attempt, not the last verified delivery: `prepare`
+  # pushes the tag before anything is built, so a run that skips here, or finds
+  # no new CI-green commit, never counts, and an attempt that fails still holds
+  # automatic runs for 20 hours (re-run its failed jobs, or run by hand). The gate runs inside this run's
+  # concurrency group, so of two queued `ci-due` dispatches the second reads the
+  # first one's tag. It reads tags from the public repository without a token,
+  # inline, because this file runs from `main`'s head while the built source
+  # may be older. An unreadable or future-dated answer starts no preview: a
+  # `ci-due` run warns (the next green CI run asks again) and the schedule
+  # fails, which files the nightly failure report.
+  due:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+    steps:
+      - name: Decide whether a preview is due
+        id: due
+        env:
+          EVENT: ${{ github.event_name }}
+          STARTED_BY: ${{ inputs.started_by }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+          PERIOD_HOURS: "20"
+        run: |
+          set -euo pipefail
+          decide() {
+            echo "due=$1" >> "$GITHUB_OUTPUT"
+            echo "Preview due: $1 ($2)" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          unreadable() {
+            if [ "$EVENT" = schedule ]; then
+              echo "::error title=Preview due gate::$1; no preview starts"
+              decide false "$1"
+              exit 1
+            fi
+            echo "::warning title=Preview due gate::$1; no preview starts, the next green CI run asks again"
+            decide false "$1"
+            exit 0
+          }
+          if [ "$EVENT" = workflow_dispatch ] && [ "$STARTED_BY" != ci-due ]; then
+            decide true "a manual run always runs"
+            exit 0
+          fi
+          git init -q "$RUNNER_TEMP/gate"
+          git -C "$RUNNER_TEMP/gate" fetch -q --no-tags --depth=1 --filter=tree:0 "$REPOSITORY_URL" \
+            '+refs/tags/nightly-*:refs/tags/nightly-*' || unreadable "the nightly-* tags were unreadable"
+          newest=$(git -C "$RUNNER_TEMP/gate" for-each-ref --sort=-taggerdate --count=1 \
+            --format='%(taggerdate:unix) %(refname:short)' 'refs/tags/nightly-*-preview.*') ||
+            unreadable "the nightly-* tag dates were unreadable"
+          if [ -z "$newest" ]; then
+            decide true "no preview tag exists"
+            exit 0
+          fi
+          tagged=${newest%% *}
+          case "$tagged" in '' | *[!0-9]*) unreadable "${newest#* } has no tagger date" ;; esac
+          age=$(( $(date +%s) - tagged ))
+          if [ "$age" -lt 0 ]; then
+            unreadable "${newest#* } is dated in the future"
+          elif [ "$age" -ge $(( PERIOD_HOURS * 3600 )) ]; then
+            decide true "${newest#* } is $(( age / 3600 )) h old; period ${PERIOD_HOURS} h"
+          else
+            decide false "${newest#* } is $(( age / 3600 )) h old; period ${PERIOD_HOURS} h"
+          fi
+
+  prepare:
+    needs: due
+    if: github.ref == 'refs/heads/main' && needs.due.outputs.due == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
