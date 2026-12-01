@@ -5376,6 +5376,12 @@ void test("a selected source older than the Pages helpers publishes gh-pages as 
     writeFileSync(objects, 'if (command === "stage") {} else if (command === "readback") {}');
     assertObjectRouteRefused();
     writeFileSync(path.join(older, "scripts/catalog-pages-overlay.mts"), '"listing-objects": {}');
+    // A publisher without the manifest carrier flags is refused too.
+    assertObjectRouteRefused();
+    writeFileSync(
+      path.join(older, "scripts/listing-observation-delivery.mts"),
+      '"return-to-compact": { type: "boolean" }',
+    );
     // Branch source, pre-switch pointer: publish as before, mirror unavailable.
     const legacy = run(older, branch);
     assert.equal(legacy.status, 0, legacy.stdout);
@@ -5487,19 +5493,31 @@ void test("the owner-set listing manifest variable selects the publisher's carri
   const script = observe.run!;
   const selector = /case "\$\{LISTING_MANIFEST:-\}" in[^]*?esac/u.exec(script)?.[0];
   assert.ok(selector, "the variable is mapped before preparation runs");
-  const flags = (value: string) =>
+  // `node` stands in for the published-manifest probe: it succeeds only when
+  // the prior signed policy names the manifest.
+  const flags = (value: string, published = true, prior = "site/catalog") =>
     execFileSync(
       "bash",
       [
         "-c",
-        `set -euo pipefail; cover_options=(); LISTING_MANIFEST=${JSON.stringify(value)}\n${selector}\necho "\${cover_options[*]:-}"`,
+        `set -euo pipefail; node() { ${published ? "return 0" : "return 1"}; }; cover_options=(); PRIOR=${prior}; LISTING_MANIFEST=${JSON.stringify(value)}\n${selector}\necho "flags:\${cover_options[*]:-}"`,
       ],
       { encoding: "utf8" },
-    ).trim();
+    )
+      .split("\n")
+      .find((line) => line.startsWith("flags:"))!
+      .slice("flags:".length);
   assert.equal(flags(""), "");
   assert.equal(flags("on"), "--manifest");
   assert.equal(flags("return"), "--return-to-compact");
+  // A finished return publishes compact alone instead of failing every run.
+  assert.equal(flags("return", false), "");
+  assert.equal(flags("return", true, "none"), "");
   assert.throws(() => flags("yes"));
+  assert.match(
+    selector,
+    /publishedTargets\(process\.argv\[1\]\), "policy\/official\/catalog\.manifest\.json"/u,
+  );
   // The flags reach the publisher in the same invocation.
   assert.ok(
     script.indexOf(selector) < script.indexOf("node scripts/listing-observation-delivery.mts"),
