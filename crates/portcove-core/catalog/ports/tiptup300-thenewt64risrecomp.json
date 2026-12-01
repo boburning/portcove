@@ -11,7 +11,17 @@
       "format_version": 1,
       "id": "the-new-tetris",
       "evidence_urls": ["https://github.com/Tiptup300/TheNewT64risRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "the-new-tetris-nintendo-64-usa-v1-0",
+          "title": "The New Tetris (Nintendo 64, USA v1.0)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/Tiptup300/TheNewT64risRecomp/blob/ca5684346275e8cad26cae32f28e531ae529be05/README.md#L34",
+            "https://github.com/chris-gilmore/tnt-splat/blob/97340d27c9cb3db1fbb0a5fb6e3ad6492caacc75/README.md#L32-L36"
+          ]
+        }
+      ]
     },
     "original_game_title": "The New Tetris",
     "artwork": {

@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "quake",
       "evidence_urls": ["https://github.com/QW-Group/ezquake-source"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "quake-pc",
+          "title": "Quake (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/QW-Group/ezquake-source/blob/26d112126fca74dd9d4f3e56da5f06c5cb616101/README.md#L43-L46"
+          ]
+        }
+      ]
     },
     "original_game_title": "Quake"
   }

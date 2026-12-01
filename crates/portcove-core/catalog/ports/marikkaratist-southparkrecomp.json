@@ -11,7 +11,16 @@
       "format_version": 1,
       "id": "south-park",
       "evidence_urls": ["https://github.com/marikkaratist/SouthParkRecomp"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "south-park-nintendo-64-usa-ndte-rev-0",
+          "title": "South Park (Nintendo 64, USA NDTE rev. 0)",
+          "system": "nintendo-64",
+          "evidence_urls": [
+            "https://github.com/marikkaratist/SouthParkRecomp/blob/7091a80e3b5efacd674e0738d7f11f337cef2bcd/README.md#L42-L48"
+          ]
+        }
+      ]
     },
     "original_game_title": "South Park",
     "artwork": {

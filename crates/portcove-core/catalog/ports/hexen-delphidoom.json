@@ -11,7 +11,26 @@
       "format_version": 1,
       "id": "hexen",
       "evidence_urls": ["https://github.com/jval1972/DelphiDoom"],
-      "source_editions": []
+      "source_editions": [
+        {
+          "id": "hexen-pc",
+          "title": "Hexen (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Hexen/d_main.pas#L1179-L1185",
+            "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Hexen/d_main.pas#L1212-L1230"
+          ]
+        },
+        {
+          "id": "hexen-demo-pc",
+          "title": "Hexen Demo (PC)",
+          "system": "pc",
+          "evidence_urls": [
+            "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Hexen/d_main.pas#L1179-L1185",
+            "https://github.com/jval1972/DelphiDoom/blob/b21973d3be50311d5623ddc5516a3b275bd0a47b/Hexen/d_main.pas#L1212-L1230"
+          ]
+        }
+      ]
     },
     "original_game_title": "Hexen"
   },
