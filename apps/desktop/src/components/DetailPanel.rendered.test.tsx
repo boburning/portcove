@@ -7,7 +7,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { InstallRecord, PortDefinition, PortStatus, SourceInspectionReport } from "../types";
-import { DetailPanel, InstallationVersionSummary } from "./DetailPanel";
+import { DetailPanel, InstallationVersionSummary, PendingChangeReview } from "./DetailPanel";
 import { ReleaseWithdrawalBadge, ReleaseWithdrawalNotice } from "./ReleaseWithdrawal";
 import { currentCatalogPort } from "../catalog-test-fixtures";
 import {
@@ -2616,4 +2616,27 @@ it("shows only exact installed and recommended distribution withdrawal", () => {
   expect(both).toContain("keep your installed copy and its saves");
   expect(both).toContain("Wait for a compatible release");
   expect(both).toContain("Review rollback");
+});
+
+it("counts mod changes staged before any mod setup is applied", async () => {
+  const { initializeLocalization } = await import("../localization");
+  initializeLocalization(["en-US"]);
+  const review = (modChanges: number) =>
+    renderToStaticMarkup(
+      <PendingChangeReview
+        settings={[]}
+        modPlay={undefined}
+        modChanges={modChanges}
+        modsDocked={false}
+        busy={false}
+        reviewMods={vi.fn()}
+        reviewSettings={vi.fn()}
+      />,
+    );
+  expect(review(0)).toBe("");
+  const pending = review(2);
+  expect(pending).toContain("Review 2 changes");
+  expect(pending).toContain("Mods · 2 changes");
+  // Without an applied setup there is no busy mod state to hold the review.
+  expect(pending).not.toMatch(/<button[^>]*\sdisabled=""/);
 });

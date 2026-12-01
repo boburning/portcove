@@ -1065,7 +1065,7 @@ function DetailHeroPrimaryAction({
   );
 }
 
-function PendingChangeReview({
+export function PendingChangeReview({
   settings,
   modPlay,
   modChanges,

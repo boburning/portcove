@@ -364,7 +364,7 @@ export default interface Resources {
       "unconfirmed": "Portcove couldn’t confirm that your choice was saved. Refresh choices to check."
     },
     "installations": {
-      "label": "This game's options",
+      "label": "This game’s options",
       "location": "Location: <path/>",
       "option": {
         "downloadedSetup": "{{name}} · Setup downloaded",

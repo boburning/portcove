@@ -1229,7 +1229,7 @@ dialog keeps its own (#5058 S3, S4). Retain ambiguous/unsupported and
 unknown evidence in existing review treatments. Detail/setup completion uses the
 shared primary/recovery and focus contracts. Save drafts during normal navigation;
 opening another destination must not imply cancellation or task completion.
-A game with several ports shows a labelled This game's options selector on its
+A game with several ports shows a labelled This game’s options selector on its
 own row after the header actions, so reading and focus order follow the layout.
 Each option names its port and state (managed or external with its version, setup
 downloaded, not installed, or unavailable) and marks the preferred option; the
