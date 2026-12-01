@@ -13,23 +13,10 @@ export function discoveryGitHubScope(
 ): GitHubClientOptions & { failedReads: Map<string, GitHubRequestPolicy>; allowMutations: true } {
   if (!token)
     throw new GitHubApiError("credential_unavailable", "Explicit discovery credential is required");
-  let probe = false;
-  const scope: GitHubClientOptions & {
-    failedReads: Map<string, GitHubRequestPolicy>;
-    allowMutations: true;
-  } = {
-    ...options,
-    credential: { kind: "explicit", token },
-    deadline: budget.deadline,
-    maxBytes: 2 * 1024 * 1024,
-    headers: { accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
-    requestTimeoutMs: 20_000,
-    deferral: budget.deferral,
-    failedReads: new Map(),
-    allowMutations: true,
-    async reserve(request) {
-      const graphql = request.url.pathname === "/graphql",
-        quotaProbe = probe;
+  const reserveRequest =
+    (quotaProbe: boolean): NonNullable<GitHubClientOptions["reserve"]> =>
+    async (request) => {
+      const graphql = request.url.pathname === "/graphql";
       if (quotaProbe) budget.admitQuotaProbe();
       else {
         await budget.admit(1, 1, request.signal);
@@ -93,7 +80,21 @@ export function discoveryGitHubScope(
           if (until > budget.now()) budget.retainBackoff(new Date(until).toISOString());
         },
       };
-    },
+    };
+  const scope: GitHubClientOptions & {
+    failedReads: Map<string, GitHubRequestPolicy>;
+    allowMutations: true;
+  } = {
+    ...options,
+    credential: { kind: "explicit", token },
+    deadline: budget.deadline,
+    maxBytes: 2 * 1024 * 1024,
+    headers: { accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+    requestTimeoutMs: 20_000,
+    deferral: budget.deferral,
+    failedReads: new Map(),
+    allowMutations: true,
+    reserve: reserveRequest(false),
     observe(attempt) {
       if (attempt.logicalRequest.admissionSettled)
         void budget.track(attempt.logicalRequest.admissionSettled);
@@ -104,55 +105,51 @@ export function discoveryGitHubScope(
       const sdk = await createGitHubClient({
         ...scope,
         maxBytes: 16384,
+        reserve: reserveRequest(true),
         ...(signal
           ? { signal: scope.signal ? AbortSignal.any([scope.signal, signal]) : signal }
           : {}),
       });
-      probe = true;
-      try {
-        for (let observation = 0; observation < 2; observation++) {
-          const response = await sdk.request("GET /rate_limit", {
-            headers: {
-              accept: "application/vnd.github+json",
-              "X-GitHub-Api-Version": "2022-11-28",
-            },
-            request: { portcove: { replay: "once", attempts: 0 } },
-          });
-          const data: unknown = response.data;
-          if (!isRecord(data) || !isRecord(data.resources))
+      for (let observation = 0; observation < 2; observation++) {
+        const response = await sdk.request("GET /rate_limit", {
+          headers: {
+            accept: "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+          },
+          request: { portcove: { replay: "once", attempts: 0 } },
+        });
+        const data: unknown = response.data;
+        if (!isRecord(data) || !isRecord(data.resources))
+          throw new Error("Incomplete provider quota observation");
+        const resources = data.resources;
+        const quotas = ["core", "graphql", "search"].map((resource) => {
+          const value = resources[resource];
+          if (
+            !isRecord(value) ||
+            !Number.isSafeInteger(value.remaining) ||
+            Number(value.remaining) < 0 ||
+            !Number.isSafeInteger(value.limit) ||
+            Number(value.limit) < Number(value.remaining) ||
+            !Number.isSafeInteger(value.reset) ||
+            Number(value.reset) <= 0 ||
+            Number(value.reset) > 8_640_000_000_000
+          )
             throw new Error("Incomplete provider quota observation");
-          const resources = data.resources;
-          const quotas = ["core", "graphql", "search"].map((resource) => {
-            const value = resources[resource];
-            if (
-              !isRecord(value) ||
-              !Number.isSafeInteger(value.remaining) ||
-              Number(value.remaining) < 0 ||
-              !Number.isSafeInteger(value.limit) ||
-              Number(value.limit) < Number(value.remaining) ||
-              !Number.isSafeInteger(value.reset) ||
-              Number(value.reset) <= 0 ||
-              Number(value.reset) > 8_640_000_000_000
-            )
-              throw new Error("Incomplete provider quota observation");
-            return {
-              resource,
-              remaining: Number(value.remaining),
-              resetAt: new Date(Number(value.reset) * 1000).toISOString(),
-            };
-          });
-          if (quotas.some((quota) => Date.parse(quota.resetAt) <= budget.now())) continue;
-          for (const quota of quotas)
-            budget.observeProvider(quota, source, quota.resource === "core");
-          return;
-        }
-        throw new GitHubApiError(
-          "quota_stale",
-          "Provider quota observation remains stale after its bounded refresh",
-        );
-      } finally {
-        probe = false;
+          return {
+            resource,
+            remaining: Number(value.remaining),
+            resetAt: new Date(Number(value.reset) * 1000).toISOString(),
+          };
+        });
+        if (quotas.some((quota) => Date.parse(quota.resetAt) <= budget.now())) continue;
+        for (const quota of quotas)
+          budget.observeProvider(quota, source, quota.resource === "core");
+        return;
       }
+      throw new GitHubApiError(
+        "quota_stale",
+        "Provider quota observation remains stale after its bounded refresh",
+      );
     });
   });
   return scope;

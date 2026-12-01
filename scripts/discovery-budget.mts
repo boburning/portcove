@@ -291,7 +291,12 @@ export class DiscoveryBudget {
     const quota = source
       ? this.usage.provider_sources?.[source]?.[resource]
       : this.usage.provider_quotas?.[resource];
-    if (!quota || Date.parse(quota.resetAt) <= this.now()) {
+    if (quota && Date.parse(quota.resetAt) <= this.now())
+      throw new GitHubApiError(
+        "quota_unknown",
+        `GitHub ${resource} capacity unknown because the last quota observation expired before admission`,
+      );
+    if (!quota) {
       if (required)
         throw new GitHubApiError(
           "quota_unknown",
