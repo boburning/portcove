@@ -52,10 +52,12 @@ required to merge.
   · [Backport qualification](https://github.com/boburning/portcove/pull/3948)
   · [Dependency workflow](https://github.com/boburning/portcove/issues/1372)
 
-The narrow glob 13.0.6 and minimatch 10.2.6 security overrides remain in policy.
-The pinned Renovate 44.156.3 tooling client still declares those versions.
-The localization CLI consumes glob 14 and minimatch 11 directly. Validate the
-applicable overrides in each generated tooling-client graph.
+The workspace signing cache now uses make-fetch-happen 16.0.2 and cacache
+21.0.2, whose published dependencies select glob 14 directly. The workspace
+localization CLI also consumes glob 14 and minimatch 11. The development glob
+regression exercises both installed consumers. The separate Renovate tooling
+client still declares glob 13.0.6 and minimatch 10.2.6 and retains its own
+security overrides.
 
 Root pnpm `patches/*.patch` changes, including removal, select the complete UI
 suite. Their bytes also invalidate format, UI and release evidence fingerprints.
