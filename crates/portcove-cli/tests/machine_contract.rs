@@ -43,6 +43,9 @@ mod folder_setup;
 #[path = "machine_contract/ready_notices.rs"]
 mod ready_notices;
 
+#[path = "machine_contract/listing_runtime_requirements.rs"]
+mod listing_runtime_requirements;
+
 // Built only with this crate's `qualification-fixtures` feature; hosted CI
 // runs it in a dedicated step (`fast-rust-quality`), so Core's production
 // configuration keeps its ordinary test and clippy coverage.

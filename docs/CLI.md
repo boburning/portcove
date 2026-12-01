@@ -822,6 +822,19 @@ and SHA-256. The machine names the system the header is built for when it is
 not the format's desktop host, such as `macho-ios-arm64`,
 `elf64-android-arm64`, `elf64-unknown-x86-64` or `pe-xbox-x86-64`
 ([platform-true machines](CATALOG.md#platform-true-player-machines)).
+A Windows desktop player (`pe-<arch>` with no system) also has
+`runtime_requirements`: the Microsoft runtimes Core's `windows_runtime`
+assessment reads from the package, with
+`inspection` (`complete`, `partial`, `unreadable` or `not_windows_program`)
+and `requirements`, each with `runtime` (`visual_cpp_2015_or_later`,
+`visual_cpp_2013`, `visual_cpp_2012`, `visual_cpp_2010`, `directx_june_2010`
+or `dotnet`), the program's `architecture` when assessed, and its evidence:
+`files`, the runtime DLLs the player or a DLL shipped beside it imports and the
+package does not ship, or the `framework` its `.runtimeconfig.json` names. Only
+a `complete` inspection with no requirements means none is required; `partial`
+lists real requirements and leaves others unknown. No host is asked, so it
+carries no presence or download link. Other players omit the field. It is
+additive and decides nothing about catalog, install or launch.
 It runs before opening a library, executes nothing and grants no release or
 launch authority. `scripts/listing-package-facts.mts` uses it
 ([CATALOG](CATALOG.md#generated-user-selected-registration)).
