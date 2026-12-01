@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vite-plus/test";
 import expected from "../../../../../scripts/fixtures/game-first-catalog-relationships.json";
 import embedded from "../../../../../crates/portcove-core/catalog/catalog.json";
-import directory from "../../../../../crates/portcove-core/catalog/listings.json";
+import directoryJson from "../../../../../crates/portcove-core/catalog/listings.json?raw";
 import definitionIndex from "../../../../../release/catalog-publication/bundle/definitions/index.json";
 import type { CatalogDocument, CatalogListingDocument, PortDefinition } from "../../types";
 import { catalogEntries } from "./catalog-entry";
@@ -10,7 +10,8 @@ import { filterCommands } from "../../components/CommandPalette";
 import { gameGroupId, gameGroupTitle, groupCatalog } from "./original-game";
 
 const canonicalDefinitions = embedded as unknown as CatalogDocument;
-const canonicalDirectory = directory as unknown as CatalogListingDocument;
+// Load the production fixture without inferring a type for every listing.
+const canonicalDirectory = JSON.parse(directoryJson) as CatalogListingDocument;
 const entries = catalogEntries(canonicalDefinitions, canonicalDirectory, [], []);
 const groups = groupCatalog(entries);
 // Frozen independently reviewed relationships, never generated from the tested output.
@@ -144,7 +145,7 @@ it.each(Object.entries(reviewed))(
 it("projects authored managed identities through strict definitions as well as listings", () => {
   for (const expected of Object.values(reviewed).flat()) {
     const port = embedded.ports.find(({ id }) => id === expected);
-    const listing = directory.listings.find(({ id }) => id === expected);
+    const listing = canonicalDirectory.listings.find(({ id }) => id === expected);
     expect(listing?.original_game).toBeDefined();
     expect(port?.presentation?.original_game ?? listing!.original_game).toEqual(
       listing!.original_game,

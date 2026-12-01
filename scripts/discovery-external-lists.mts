@@ -511,25 +511,152 @@ export function parseFindsFeed(text: string): ParsedExternalList {
   return collect(rows, unlinked);
 }
 
-/** portsdr.com: one generated page whose `port-card` articles each hold a Repository link. */
-export function parsePortsdrPage(text: string): ParsedExternalList {
-  bounded(text, externalLeadLists[1].cap, "portsdr page");
-  const opened = text.match(/<article\b[^>]*\bclass="port-card"/gu) ?? [];
-  const cards = [
-    ...text.matchAll(/<article\b[^>]*\bclass="port-card"[^>]*>([\s\S]*?)<\/article>/gu),
-  ];
-  if (!cards.length || cards.length !== opened.length)
-    throw new Error("Incomplete or unsupported portsdr card set");
-  let unlinked = 0;
-  const rows: { url: string; title: string }[] = [];
-  for (const card of cards) {
-    const body = card[1]!;
-    const links = [...body.matchAll(/<a\s+href="([^"]*)"[^>]*>\s*Repository\s*<\/a>/gu)];
-    if (links.length > 1) throw new Error("Ambiguous portsdr repository link");
-    const title = body.match(/<h3>([\s\S]*?)<\/h3>/u)?.[1] ?? "";
-    if (!links.length) unlinked++;
-    else rows.push({ url: entity(links[0]![1]!), title: entity(title.replace(/<[^>]*>/gu, "")) });
+function portsdrAttributes(markup: string) {
+  const attributes = new Map<string, string>();
+  const attribute =
+    /[\t\n\f\r ]+([^\t\n\f\r "'<>/=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r "'=<>]+)))?/uy;
+  let offset = 0;
+  while (offset < markup.length) {
+    attribute.lastIndex = offset;
+    const match = attribute.exec(markup);
+    if (!match) {
+      if (!/^[\t\n\f\r ]*$/u.test(markup.slice(offset)))
+        throw new Error("Invalid portsdr attribute");
+      break;
+    }
+    const [, name, quoted, singleQuoted, unquoted] = match;
+    const key = name!.toLowerCase();
+    if (attributes.has(key)) throw new Error("Ambiguous portsdr attribute");
+    attributes.set(key, quoted ?? singleQuoted ?? unquoted ?? "");
+    offset = attribute.lastIndex;
   }
+  return attributes;
+}
+
+const portsdrRawText = new Set([
+  "script",
+  "style",
+  "title",
+  "textarea",
+  "iframe",
+  "xmp",
+  "noembed",
+  "noframes",
+  "noscript",
+]);
+
+/** Read marked PortsDR article cards. The live collection route requires a complete document. */
+export function parsePortsdrPage(text: string, requirePage = false): ParsedExternalList {
+  bounded(text, externalLeadLists[1].cap, "portsdr page");
+  const incomplete = "Incomplete or unsupported portsdr card set";
+  // HTML tag boundaries and case folding use ASCII, not Unicode whitespace or folding.
+  const tags =
+    /<!--[\s\S]*?(?:-->|$)|<!doctype[\t\n\f\r ]+html[\t\n\f\r ]*>|<(\/?)([a-z][\w:-]*)(?=[\t\n\f\r />])((?:[^"'<>]|"[^"]*"|'[^']*')*)>|<(?=\/?[a-z]|[!?])/gi;
+  const rows: { url: string; title: string }[] = [];
+  let unlinked = 0;
+  let cards = 0;
+  let completePage = false;
+  let currentLayout = false;
+  let templates = 0;
+  let card:
+    | {
+        marked: boolean;
+        heading?: number;
+        title?: string;
+        anchor?: { end: number; markup: string };
+        repositorySeen?: boolean;
+        url?: string;
+      }
+    | undefined;
+
+  for (let token = tags.exec(text); token; token = tags.exec(text)) {
+    // A malformed tag start must stop the scan before another tag inside it is counted.
+    if (token[0] === "<") throw new Error(incomplete);
+    if (token[0].startsWith("<!--")) {
+      if (!token[0].endsWith("-->")) throw new Error(incomplete);
+      continue;
+    }
+    if (token[1] === undefined) continue;
+    const closing = token[1] === "/";
+    const name = token[2]!.toLowerCase();
+    const markup = token[3]!;
+    if (!closing && name === "plaintext") throw new Error(incomplete);
+    if (!closing && portsdrRawText.has(name)) {
+      const close = new RegExp(`</${name}[\\t\\n\\f\\r ]*>`, "gi");
+      close.lastIndex = tags.lastIndex;
+      const end = close.exec(text);
+      if (!end) throw new Error(incomplete);
+      if (name === "script") {
+        // A nested script marker in escaped script data can make this close literal text.
+        const content = text.slice(tags.lastIndex, end.index);
+        const escapeStart = content.indexOf("<!--");
+        if (escapeStart !== -1 && /<script(?=[\t\n\f\r />])/i.test(content.slice(escapeStart)))
+          throw new Error(incomplete);
+      }
+      tags.lastIndex = close.lastIndex;
+      continue;
+    }
+    if (name === "template") {
+      templates += closing ? -1 : 1;
+      if (templates < 0) throw new Error(incomplete);
+      continue;
+    }
+    if (templates) continue;
+
+    if (name === "html" && closing && /^[\t\n\f\r ]*$/u.test(text.slice(tags.lastIndex)))
+      completePage = true;
+    if (name === "article") {
+      if (!closing) {
+        if (card) throw new Error(incomplete);
+        const attrs = portsdrAttributes(markup);
+        const current = attrs.has("data-port-card");
+        const legacy = attrs
+          .get("class")
+          ?.split(/[\t\n\f\r ]+/u)
+          .includes("port-card");
+        currentLayout ||= current;
+        card = { marked: current || !!legacy };
+      } else {
+        if (!card) throw new Error(incomplete);
+        if (card.marked) {
+          if (card.title === undefined || card.heading !== undefined || card.anchor)
+            throw new Error(incomplete);
+          cards++;
+          if (!card.url) unlinked++;
+          else rows.push({ url: entity(card.url), title: card.title });
+        }
+        card = undefined;
+      }
+    } else if (card?.marked && name === "h3") {
+      if (!closing) {
+        if (card.heading !== undefined || card.title !== undefined) throw new Error(incomplete);
+        card.heading = tags.lastIndex;
+      } else {
+        if (card.heading === undefined) throw new Error(incomplete);
+        card.title = entity(text.slice(card.heading, token.index).replace(/<[^>]*>/gu, ""));
+        delete card.heading;
+      }
+    } else if (card?.marked && name === "a") {
+      if (!closing) {
+        if (card.anchor) throw new Error(incomplete);
+        card.anchor = { end: tags.lastIndex, markup };
+      } else {
+        if (!card.anchor) throw new Error(incomplete);
+        if (
+          /^[\t\n\f\r ]*Repository[\t\n\f\r ]*$/i.test(text.slice(card.anchor.end, token.index))
+        ) {
+          if (card.repositorySeen) throw new Error("Ambiguous portsdr repository link");
+          card.repositorySeen = true;
+          const url = portsdrAttributes(card.anchor.markup).get("href");
+          if (url !== undefined) card.url = url;
+        }
+        delete card.anchor;
+      }
+    }
+  }
+
+  if (!cards || card || templates || ((requirePage || currentLayout) && !completePage))
+    throw new Error(incomplete);
   return collect(rows, unlinked);
 }
 
@@ -792,7 +919,7 @@ export function parseExternalList(id: string, text: string): ParsedExternalList 
   if (list.format === "portmaster-json") return parsePortMasterIndex(text);
   if (list.format === "osgc-yaml") return parseOsgcGames(text);
   if (list.format === "finds-json") return parseFindsFeed(text);
-  if (list.format === "portsdr-html") return parsePortsdrPage(text);
+  if (list.format === "portsdr-html") return parsePortsdrPage(text, true);
   return parseAlexbeavCatalog(text);
 }
 

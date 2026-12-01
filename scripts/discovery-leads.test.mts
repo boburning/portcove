@@ -1050,6 +1050,83 @@ const portsdr = (links: (string | null)[]) =>
         `<article class="port-card" data-updated-at="${now}"><div class="port-content"><h3>Card &amp; ${i}</h3>${link ? `<div class="port-links"><a href="https://example.org/site">Project Website</a><a href="${link}" target="_blank" rel="noopener">Repository</a></div>` : ""}</div></article>`,
     )
     .join("")}</main></html>`;
+void test("PortsDR reads complete current cards and ignores inert content", () => {
+  const wrap = (body: string) => `<html><body>${body}</body></html>`;
+  const linked =
+    '<article class="grid" data-port-card><h3 class="title">Modern &amp; Port</h3><a class="repository" href="https://github.com/fixture/modern/releases">Repository</a></article>';
+  const unlinked = '<article data-port-card><h3 class="title">Offline</h3></article>';
+  const inert =
+    '<article data-port-card><h3>Example</h3><a href="https://github.com/fixture/example">Repository</a></article>';
+  const hidden = `<!--${inert}--><script>${JSON.stringify(inert)}</script><textarea>${inert}</textarea><template><template>${inert}</template></template><div data-example='${inert}'></div>`;
+  const result = parseExternalList("portsdr", wrap(hidden + linked + unlinked));
+  assert.deepEqual(
+    result.entries.map(({ url, title }) => [url, title]),
+    [["https://github.com/fixture/modern", "Modern & Port"]],
+  );
+  assert.equal(result.unlinked, 1);
+});
+
+void test("PortsDR leaves the prior observation in place on incomplete or ambiguous markup", () => {
+  const document = portsdr(["https://github.com/fixture/legacy"]);
+  const card = document.replace("<html><main>", "").replace("</main></html>", "");
+  assert.equal(parsePortsdrPage(card).entries.length, 1);
+  assert.throws(() => parseExternalList("portsdr", card), /Incomplete/u);
+  assert.throws(
+    () => parseExternalList("portsdr", document.replace("</article>", "")),
+    /Incomplete/u,
+  );
+  assert.throws(
+    () => parseExternalList("portsdr", document.replace("</article>", "<!--</article>")),
+    /Incomplete/u,
+  );
+  assert.throws(
+    () => parseExternalList("portsdr", document.replace("<main>", "<main><plaintext>")),
+    /Incomplete/u,
+  );
+  assert.throws(
+    () => parseExternalList("portsdr", `<html><div data-broken='${card}</html>`),
+    /Incomplete/u,
+  );
+  assert.throws(
+    () =>
+      parseExternalList("portsdr", `<html><script><!--<script></script>${card}</script></html>`),
+    /Incomplete/u,
+  );
+  for (const fakeClose of ["</script\u00a0>", "</\u017fcript>"]) {
+    assert.throws(
+      () => parseExternalList("portsdr", `<html><script>${fakeClose}${card}</script></html>`),
+      /Incomplete/u,
+    );
+  }
+  assert.throws(
+    () =>
+      parseExternalList(
+        "portsdr",
+        document.replace('class="port-card"', 'class="other\u00a0port-card"'),
+      ),
+    /Incomplete/u,
+  );
+  assert.throws(
+    () =>
+      parseExternalList(
+        "portsdr",
+        document.replace('class="port-card"', 'class="port-card" / unknown'),
+      ),
+    /Invalid portsdr attribute/u,
+  );
+  assert.throws(
+    () =>
+      parseExternalList(
+        "portsdr",
+        document.replace(
+          "</article>",
+          '<a href="https://github.com/fixture/other">Repository</a></article>',
+        ),
+      ),
+    /Ambiguous portsdr repository/u,
+  );
+});
+
 const alexbeav = (repos: (string | null)[]) =>
   `window.CATALOG_OWNER = { owner: "fixture", repository: "catalog" };\n\nwindow.CATALOG_GAMES = [\n${repos
     .map(
