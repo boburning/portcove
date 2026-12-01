@@ -128,7 +128,7 @@ jobs:
   deb:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -138,8 +138,8 @@ jobs:
           name: linux-native-packages
           path: target/release/bundle
       - name: Install DEB runtime prerequisites
-        timeout-minutes: 15
-        run: ./scripts/install-linux-desktop-prerequisites.sh --prefer-archive-mirror
+        timeout-minutes: 30
+        run: ./scripts/install-linux-desktop-prerequisites.sh --install-timeout-seconds=600 --prefer-archive-mirror
       - name: Verify installed DEB ownership guidance
         run: ./scripts/test-linux-package-ownership.sh deb
       - name: Retain bounded DEB ownership evidence
