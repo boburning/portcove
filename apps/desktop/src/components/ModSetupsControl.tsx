@@ -791,10 +791,16 @@ function ModSetupInventoryContents({
               browsing={browsing}
               onBrowse={() => selectBrowse(true)}
               onShowInstalled={() => selectBrowse(false)}
-              onDiscard={() => {
-                setDraft(emptyModDraft);
-                setupHeading.current?.focus();
-              }}
+              // A receipt means these changes are already committed and awaiting
+              // readback, so "nothing has been applied" would not be true.
+              onDiscard={
+                draft.receipt
+                  ? undefined
+                  : () => {
+                      setDraft(emptyModDraft);
+                      setupHeading.current?.focus();
+                    }
+              }
               onBusyChange={setBrowserBusy}
               onReviewChange={setDraftReview}
               draft={draft}

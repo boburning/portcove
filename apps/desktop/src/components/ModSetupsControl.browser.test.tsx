@@ -2369,6 +2369,24 @@ it("discards every staged mod change only after confirmation and opens Installed
   expect(dock()?.textContent).toContain("Discard 1 pending change? Nothing has been applied.");
   await act(async () => button(host, "Keep changes").click());
   await expect.poll(() => dock()?.textContent).toContain("1 pending change");
+  // Opening Review ends a pending confirmation; it does not come back afterwards.
+  await act(async () => button(host, "Discard").click());
+  await act(async () => button(host, "Review changes").click());
+  expect(dock()?.textContent).not.toContain("Discard");
+  await act(async () => button(host, "Review changes").click());
+  await expect.poll(() => dock()?.textContent).toContain("1 pending change");
+  expect(dock()?.textContent).not.toContain("Discard 1 pending change?");
+  // Undoing the last change also ends it, so the next change starts fresh.
+  await act(async () => button(host, "Discard").click());
+  await act(async () =>
+    (page.getByRole("switch", { name: "hd.o2r", exact: false }).element() as HTMLElement).click(),
+  );
+  await expect.poll(() => dock()).toBeNull();
+  await act(async () =>
+    (page.getByRole("switch", { name: "hd.o2r", exact: false }).element() as HTMLElement).click(),
+  );
+  await expect.poll(() => dock()?.textContent).toContain("1 pending change");
+  expect(dock()?.textContent).not.toContain("Discard 1 pending change?");
   await act(async () => button(host, "Discard").click());
   await act(async () => button(host, "Discard all").click());
   await expect.poll(() => dock()).toBeNull();

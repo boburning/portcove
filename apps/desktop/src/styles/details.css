@@ -564,6 +564,12 @@
     padding: var(--space-3) var(--space-4);
   }
 
+  /* Expanded, the scope list scrolls inside the bar instead of covering the section. */
+  .detail-staged-review[open] > ul {
+    max-block-size: min(40vh, 18rem);
+    overflow-y: auto;
+  }
+
   .detail-staged-note {
     color: var(--color-text-muted);
     font-size: var(--text-xs);
@@ -726,5 +732,12 @@
     min-inline-size: 0;
     min-block-size: 3rem;
     font-size: var(--text-md);
+  }
+}
+
+@layer components {
+  /* Revealed targets stop below the sticky staged-changes bar. */
+  .workspace-main:has(.detail-staged-changes:not(:empty)) {
+    scroll-padding-block-start: calc(var(--space-12) + var(--space-4));
   }
 }

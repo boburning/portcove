@@ -515,6 +515,7 @@ export function ModProviderBrowser(props: Props) {
         failure={failure}
         showInstalled={browsing ? onShowInstalled : undefined}
         discard={onDiscard}
+        draft={draft}
       />
       <ProviderCatalogRegion
         source={source}
@@ -599,6 +600,7 @@ function ProviderReviewHeader({
   failure,
   showInstalled,
   discard,
+  draft,
 }: {
   count: number;
   working: ProviderWork | undefined;
@@ -612,15 +614,21 @@ function ProviderReviewHeader({
   showInstalled?: (() => void) | undefined;
   /** Drops every staged change after an inline confirmation. */
   discard?: (() => void) | undefined;
+  /** The current staged draft; a discard confirmation applies only to it. */
+  draft: ModDraft;
 }) {
   const { t } = useAppTranslation("gameSettings");
-  const [confirming, setConfirming] = useState(false);
+  // The confirmation belongs to the exact draft it was asked about: any edit,
+  // including undoing to nothing, ends it, and opening Review clears it.
+  const [confirmingFor, setConfirmingFor] = useState<ModDraft>();
+  const asking = confirmingFor === draft && count > 0 && !review;
+  const setConfirming = (value: boolean) => setConfirmingFor(value ? draft : undefined);
   const discardButton = useRef<HTMLButtonElement>(null);
   const keepButton = useRef<HTMLButtonElement>(null);
   // Discard is replaced by the confirmation; keep focus on its safe choice.
   useEffect(() => {
-    if (confirming) keepButton.current?.focus();
-  }, [confirming]);
+    if (asking) keepButton.current?.focus();
+  }, [asking]);
   const locked = disabled || Boolean(working);
   return (
     <>
@@ -628,11 +636,11 @@ function ProviderReviewHeader({
         <ModReviewDock>
           <Icon glyph={Layers} />
           <span role="status" className="mod-review-dock-count">
-            {confirming
+            {asking
               ? t("mods.workspace.discardConfirm", { count })
               : t("mods.workspace.pendingCount", { count })}
           </span>
-          {confirming ? (
+          {asking ? (
             <>
               <Button
                 variant="destructive"
@@ -679,7 +687,10 @@ function ProviderReviewHeader({
             disabled={disabled || Boolean(working)}
             aria-expanded={review}
             aria-controls={review ? reviewId : undefined}
-            onClick={toggleReview}
+            onClick={() => {
+              setConfirming(false);
+              toggleReview();
+            }}
           >
             {t("mods.workspace.review")}
           </Button>

@@ -902,7 +902,7 @@ export default interface Resources {
     "changeReview": {
       "mods_one": "Mods · {{count}} change",
       "mods_other": "Mods · {{count}} changes",
-      "notApplied": "Nothing is applied until you review it.",
+      "notApplied": "Nothing is applied until you review and apply it.",
       "open_one": "Review {{count}} change",
       "open_other": "Review {{count}} changes",
       "settings_one": "Game settings · {{count}} change",

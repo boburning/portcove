@@ -20,7 +20,7 @@ export function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
         className,
       )}
     >
-      <SwitchPrimitive.Thumb className="block size-4 rounded-full bg-pc-muted-foreground shadow-sm transition-transform duration-(--duration-normal) ease-(--ease-standard) group-data-checked/switch:translate-x-4 group-data-checked/switch:bg-pc-selection-foreground motion-reduce:transition-none rtl:group-data-checked/switch:-translate-x-4" />
+      <SwitchPrimitive.Thumb className="block size-4 rounded-full bg-pc-muted-foreground shadow-sm transition-transform duration-(--duration-normal) ease-(--ease-standard) group-data-checked/switch:translate-x-4 group-data-checked/switch:bg-pc-selection-foreground motion-reduce:transition-none rtl:group-data-checked/switch:-translate-x-4 forced-colors:border forced-colors:border-[CanvasText] forced-colors:group-data-checked/switch:bg-[Highlight]" />
     </SwitchPrimitive.Root>
   );
 }
