@@ -41752,6 +41752,105 @@
           }
         ]
       },
+      "ProviderListing": {
+        "description": "Optional provider claims for catalog presentation. Missing metrics stay unknown.",
+        "properties": {
+          "artwork": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "created_at": {
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "description": {
+            "description": "The provider's short plain-text summary, when it supplies one. Absent\nstays absent; Portcove never writes or infers one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "downloads": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "likes": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ratings": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "categories",
+          "artwork",
+          "created_at",
+          "downloads",
+          "likes",
+          "ratings"
+        ],
+        "type": "object"
+      },
+      "ProviderListingSnapshot": {
+        "description": "The provider's presentation of one project, as last observed by Core.",
+        "properties": {
+          "listing": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ProviderListing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "observed_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "project": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "project",
+          "name",
+          "observed_at"
+        ],
+        "type": "object"
+      },
       "ProviderPackageRef": {
         "additionalProperties": false,
         "description": "A provider's own coordinates. Provider IDs never double as native loader IDs.",
@@ -42134,6 +42233,13 @@
           "string",
           "null"
         ]
+      },
+      "provider_listings": {
+        "description": "What the provider last said about the projects behind installed provider\npackages (name, artwork, categories). Presentation only; a package with\nno entry keeps its own identity.",
+        "items": {
+          "$ref": "#/$defs/ProviderListingSnapshot"
+        },
+        "type": "array"
       },
       "providers": {
         "description": "Reviewed provider choices when the game offers more than one.",

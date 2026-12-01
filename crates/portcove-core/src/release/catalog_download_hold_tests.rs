@@ -125,10 +125,7 @@ fn rules(value: serde_json::Value) -> EffectiveRestrictions {
 
 /// The selection every client made before listing rules reached it: the
 /// first published release of the channel in this namespace and stream.
-fn previous_selection<'a>(
-    releases: &'a [GithubRelease],
-    channel: ReleaseChannel,
-) -> Option<&'a str> {
+fn previous_selection(releases: &[GithubRelease], channel: ReleaseChannel) -> Option<&str> {
     crate::release::select_channel_candidate(
         releases,
         channel,

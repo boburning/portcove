@@ -6865,6 +6865,12 @@ export interface OutputModSetupsView {
    */
   provider: string | null;
   /**
+   * What the provider last said about the projects behind installed provider
+   * packages (name, artwork, categories). Presentation only; a package with
+   * no entry keeps its own identity.
+   */
+  provider_listings?: ProviderListingSnapshot[];
+  /**
    * Reviewed provider choices when the game offers more than one.
    */
   providers?: string[];
@@ -6923,6 +6929,34 @@ export interface ProviderAutoUpdateCheck {
    * None means a current observation offered no update.
    */
   result: ProviderAutoUpdateOutcome | null;
+  [k: string]: unknown;
+}
+/**
+ * The provider's presentation of one project, as last observed by Core.
+ */
+export interface ProviderListingSnapshot {
+  listing?: ProviderListing | null;
+  name: string;
+  observed_at: number;
+  project: string;
+  provider: string;
+  [k: string]: unknown;
+}
+/**
+ * Optional provider claims for catalog presentation. Missing metrics stay unknown.
+ */
+export interface ProviderListing {
+  artwork: string | null;
+  categories: string[];
+  created_at: number | null;
+  /**
+   * The provider's short plain-text summary, when it supplies one. Absent
+   * stays absent; Portcove never writes or infers one.
+   */
+  description?: string | null;
+  downloads: number | null;
+  likes: number | null;
+  ratings: number | null;
   [k: string]: unknown;
 }
 export interface OutputModdbFileNotices {
@@ -7770,23 +7804,6 @@ export interface ThunderstoreDependency {
   namespace: string;
   package: string;
   version: string;
-  [k: string]: unknown;
-}
-/**
- * Optional provider claims for catalog presentation. Missing metrics stay unknown.
- */
-export interface ProviderListing {
-  artwork: string | null;
-  categories: string[];
-  created_at: number | null;
-  /**
-   * The provider's short plain-text summary, when it supplies one. Absent
-   * stays absent; Portcove never writes or infers one.
-   */
-  description?: string | null;
-  downloads: number | null;
-  likes: number | null;
-  ratings: number | null;
   [k: string]: unknown;
 }
 /**
