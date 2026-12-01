@@ -3034,9 +3034,9 @@ function SelectedPortPanel({
     <DetailPanel
       backLabel={backLabel}
       managementSupplement={managementSupplement}
+      gameOptions={implementationControl}
       favoriteControl={
         <>
-          {implementationControl}
           <FavoriteGameButton
             favorites={favorites}
             organization={organization}

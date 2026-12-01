@@ -198,6 +198,7 @@ type AsyncAction = () => void | Promise<unknown>;
 interface DetailPanelProps {
   backLabel?: string | undefined;
   favoriteControl?: ReactNode;
+  gameOptions?: ReactNode;
   managementSupplement?: ReactNode;
   opening?: DetailOpening | undefined;
   extraFiles?: ReactNode;
@@ -407,6 +408,7 @@ export function DetailPanel(props: DetailPanelProps) {
     <DetailBody
       backLabel={props.backLabel}
       favoriteControl={props.favoriteControl}
+      gameOptions={props.gameOptions}
       managementSupplement={props.managementSupplement}
       state={state}
       opening={props.opening}
@@ -549,6 +551,7 @@ function detailBodyAvailability(
 type DetailBodyModel = {
   backLabel?: string | undefined;
   favoriteControl?: ReactNode;
+  gameOptions?: ReactNode;
   managementSupplement?: ReactNode;
   state: DetailState;
   opening?: DetailOpening | undefined;
@@ -776,6 +779,7 @@ function DetailBody(model: DetailBodyModel) {
       <DetailLayout
         backLabel={model.backLabel}
         favoriteControl={model.favoriteControl}
+        gameOptions={model.gameOptions}
         managementSupplement={model.managementSupplement}
         // Before installation, checking setup availability belongs with setup in Game files.
         supplementSection={model.installed || external ? undefined : "files"}
@@ -865,6 +869,8 @@ function DetailBody(model: DetailBodyModel) {
             key={modsKey}
             settings={settingsDrafts}
             modPlay={modsAvailable ? modPlay : undefined}
+            // Counted even before a mod setup is applied, like the switch hold.
+            modChanges={modsAvailable ? modDraftCount : 0}
             // The Mods section docks its own staged changes.
             modsDocked={selected === "mods"}
             busy={Boolean(busy)}
@@ -1059,9 +1065,10 @@ function DetailHeroPrimaryAction({
   );
 }
 
-function PendingChangeReview({
+export function PendingChangeReview({
   settings,
   modPlay,
+  modChanges,
   modsDocked,
   busy,
   reviewMods,
@@ -1069,6 +1076,7 @@ function PendingChangeReview({
 }: {
   settings: readonly SettingsDraftSummary[];
   modPlay: ModPlayState | undefined;
+  modChanges: number;
   modsDocked: boolean;
   busy: boolean;
   reviewMods: () => void;
@@ -1077,7 +1085,7 @@ function PendingChangeReview({
   const { t } = useAppTranslation("detail");
   const disclosure = useRef<HTMLDetailsElement>(null);
   const settingsCount = settings.reduce((sum, file) => sum + file.count, 0);
-  const count = settingsCount + (modPlay?.pending ?? 0);
+  const count = settingsCount + modChanges;
   // On Mods with only mod changes, that section's own dock is the entrance.
   if (!count || (modsDocked && !settingsCount)) return null;
   const choose = (open: () => void) => {
@@ -1092,16 +1100,16 @@ function PendingChangeReview({
         <span className="detail-staged-note">{t("changeReview.notApplied")}</span>
       </summary>
       <ul className="m-0 grid list-none gap-1 px-2 pb-2">
-        {!!modPlay?.pending && (
+        {modChanges > 0 && (
           <li>
             <Button
               type="button"
               variant="ghost"
               data-focusable
-              disabled={busy || (modPlay.busy && !modPlay.review?.open)}
+              disabled={busy || (modPlay?.busy && !modPlay.review?.open)}
               onClick={() => choose(reviewMods)}
             >
-              {t("changeReview.mods", { count: modPlay.pending })}
+              {t("changeReview.mods", { count: modChanges })}
             </Button>
           </li>
         )}
