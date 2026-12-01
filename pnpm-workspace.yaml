@@ -20,7 +20,7 @@ catalog:
 overrides:
   # Matches cacache's glob ^13 request (via @sigstore/sign) and lifts it past
   # GHSA-3g3m-2fjr-6pw4; retire once cacache requests glob >=14.0.2.
-  "glob@13.0.6": 14.0.6
+  "glob@13.0.6": 14.0.7
   vite@*: "catalog:"
   vitest@*: "catalog:"
 peerDependencyRules:
