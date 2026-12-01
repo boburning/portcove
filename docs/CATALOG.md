@@ -3867,7 +3867,10 @@ repository's own catalog names only known dimensions. Omit the field when the
 failure is not a material playing failure, such as a failed setup step, a refused
 update or replay-harness timing on one host. Because signed catalog updates may
 not rewrite existing qualification records, a dimension added to an existing
-record reaches clients with an application release or a new record.
+record reaches clients with an application release or a new record. Once a record
+ships in a release, treat its dimension as frozen for signed delivery: clients
+compare their own embedded records exactly and refuse a catalog that changes one,
+so record a re-review as a new record instead.
 
 Recommendations treat each such record as a material regression of the port on
 that platform

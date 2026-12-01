@@ -164,8 +164,9 @@ pub(crate) fn qualification_regressions(
     if !offers_edition || !port.platforms.contains(&platform) {
         return Vec::new();
     }
-    // One regression per ID, from the earliest record that yields it, so two
-    // records of one failure never make it ambiguous and uncorrectable.
+    // One regression per ID, from the latest record that yields it, so two
+    // records of one failure never make it ambiguous and uncorrectable, and a
+    // later reproduction is not hidden by a correction of an earlier one.
     let mut regressions = std::collections::BTreeMap::<String, RecommendationRegression>::new();
     let candidates = catalog
         .qualification
@@ -227,7 +228,7 @@ pub(crate) fn qualification_regressions(
         regressions
             .entry(regression.id.clone())
             .and_modify(|kept| {
-                if regression.observed_at < kept.observed_at {
+                if regression.observed_at > kept.observed_at {
                     *kept = regression.clone();
                 }
             })
@@ -376,7 +377,7 @@ mod tests {
         // Replay-harness timing failures on one host are not reviewed as a
         // playing failure, so they stay a qualification fact only.
         assert!(regressions("snap64-recomp", windows).is_empty());
-        // Two records of one failure collapse to the earliest, never an
+        // Two records of one failure collapse to the latest, never an
         // ambiguous pair that no correction could clear.
         let mut doubled = source.unwrap().clone();
         let copy = doubled
@@ -402,7 +403,7 @@ mod tests {
         assert_eq!(collapsed.len(), 1);
         assert_eq!(
             collapsed[0].observed_at,
-            u64::try_from(copy.observed_at).unwrap()
+            u64::try_from(copy.observed_at + 10).unwrap()
         );
         // Without a reviewed dimension, or with one this reader does not know,
         // the failure stays a qualification fact and is never a regression.

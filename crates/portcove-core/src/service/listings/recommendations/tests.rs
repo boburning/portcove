@@ -1387,6 +1387,18 @@ async fn reviewed_known_failures_withhold_a_default_until_an_observed_correction
         assert!(!candidate.recommendation_eligible);
         scope = Some(candidate.scope);
     }
+    // Derived known failures are never written to retained history.
+    let library_id = f.service.library.identity().unwrap();
+    let history = f
+        .preferences
+        .recommendation_history_for(&library_id, &[], Some("dr-mario-64"))
+        .unwrap();
+    assert!(
+        history
+            .regressions
+            .iter()
+            .all(|regression| !regression.id.starts_with("portcove-known-failure:"))
+    );
     // A verified stability observation in play that fixes it clears it on
     // every device, including one that compared before.
     let scope = scope.unwrap();

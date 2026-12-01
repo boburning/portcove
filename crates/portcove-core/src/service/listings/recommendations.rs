@@ -583,6 +583,7 @@ impl PortcoveService {
             evaluated_at,
             &candidates,
             &history.regressions,
+            &known_failures,
             &history.corrections,
             &rows,
             history_available,

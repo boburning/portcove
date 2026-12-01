@@ -290,7 +290,8 @@ material playing regression, like an observed gameplay or stability failure rate
 0–2. Core scopes it to the compared game edition, the port, its route and source
 profile, and the platform, with ID
 `portcove-known-failure:<port>:<check version>:<artifact digest>:<dimension>`.
-Several records yielding one ID become one regression, from the earliest record.
+Several records yielding one ID become one regression, from the latest record, so a
+later reproduction is never hidden by a correction of an earlier one.
 The originally failing artifact is kept as provenance, and the regression applies
 to every artifact of the port: a newer download alone never clears it. Gameplay
 and stability are platform-level, so a failure Portcove reproduced on one host
