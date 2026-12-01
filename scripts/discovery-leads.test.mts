@@ -1084,6 +1084,29 @@ void test("PortsDR leaves the prior observation in place on incomplete or ambigu
     /Incomplete/u,
   );
   assert.throws(
+    () => parseExternalList("portsdr", `<html><div data-broken='${card}</html>`),
+    /Incomplete/u,
+  );
+  assert.throws(
+    () =>
+      parseExternalList("portsdr", `<html><script><!--<script></script>${card}</script></html>`),
+    /Incomplete/u,
+  );
+  for (const fakeClose of ["</script\u00a0>", "</\u017fcript>"]) {
+    assert.throws(
+      () => parseExternalList("portsdr", `<html><script>${fakeClose}${card}</script></html>`),
+      /Incomplete/u,
+    );
+  }
+  assert.throws(
+    () =>
+      parseExternalList(
+        "portsdr",
+        document.replace('class="port-card"', 'class="other\u00a0port-card"'),
+      ),
+    /Incomplete/u,
+  );
+  assert.throws(
     () =>
       parseExternalList(
         "portsdr",

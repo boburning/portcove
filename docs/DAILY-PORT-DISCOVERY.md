@@ -562,13 +562,16 @@ successful clock; an expired entry is not evidence of project deletion.
 `collect` first reads four public curated lists through the bounded discovery
 transport: the Decomp Buddy finds feed
 (`https://tanookistudios.com/decomp-buddy/finds.json`, 8 MiB cap), portsdr.com
-(`port-card` Repository links, 4 MiB cap) and the Alexbeav PS1 catalog
+(Repository links in `data-port-card` articles or legacy `port-card` articles,
+4 MiB cap) and the Alexbeav PS1 catalog
 (`catalog-data.js`, read as text and never executed, 1 MiB cap), and RecompSoftware's
 `data/projects/games.json` (8 MiB cap). RecompSoftware first resolves `main` to
 an immutable commit, then reads that exact revision; its successful clock retains
 the source URL, revision and SHA-256 of received content. Decomp Buddy's
 published catalog is read too, but it leaves out projects without a desktop
-download, so the finds feed and the two original lists stay inputs.
+download, so the finds feed and the two original lists stay inputs. PortsDR
+requires a complete page before it replaces the retained observation. Cards
+without a Repository link count as unlinked.
 
 Further structured sources follow the same contract (shapes verified live on
 2026-11-23; each feed answers conditional requests):

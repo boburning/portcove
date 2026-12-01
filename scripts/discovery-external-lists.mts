@@ -513,13 +513,15 @@ export function parseFindsFeed(text: string): ParsedExternalList {
 
 function portsdrAttributes(markup: string) {
   const attributes = new Map<string, string>();
-  const attribute = /\s+([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))?/uy;
+  const attribute =
+    /[\t\n\f\r ]+([^\t\n\f\r "'<>/=]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r "'=<>]+)))?/uy;
   let offset = 0;
   while (offset < markup.length) {
     attribute.lastIndex = offset;
     const match = attribute.exec(markup);
     if (!match) {
-      if (markup.slice(offset).trim()) throw new Error("Invalid portsdr attribute");
+      if (!/^[\t\n\f\r ]*$/u.test(markup.slice(offset)))
+        throw new Error("Invalid portsdr attribute");
       break;
     }
     const [, name, quoted, singleQuoted, unquoted] = match;
@@ -547,8 +549,9 @@ const portsdrRawText = new Set([
 export function parsePortsdrPage(text: string, requirePage = false): ParsedExternalList {
   bounded(text, externalLeadLists[1].cap, "portsdr page");
   const incomplete = "Incomplete or unsupported portsdr card set";
+  // HTML tag boundaries and case folding use ASCII, not Unicode whitespace or folding.
   const tags =
-    /<!--[\s\S]*?(?:-->|$)|<(\/?)([a-z][\w:-]*)(?=[\s/>])((?:[^"'<>]|"[^"]*"|'[^']*')*)>/giu;
+    /<!--[\s\S]*?(?:-->|$)|<!doctype[\t\n\f\r ]+html[\t\n\f\r ]*>|<(\/?)([a-z][\w:-]*)(?=[\t\n\f\r />])((?:[^"'<>]|"[^"]*"|'[^']*')*)>|<(?=\/?[a-z]|[!?])/gi;
   const rows: { url: string; title: string }[] = [];
   let unlinked = 0;
   let cards = 0;
@@ -567,18 +570,29 @@ export function parsePortsdrPage(text: string, requirePage = false): ParsedExter
     | undefined;
 
   for (let token = tags.exec(text); token; token = tags.exec(text)) {
+    // A malformed tag start must stop the scan before another tag inside it is counted.
+    if (token[0] === "<") throw new Error(incomplete);
     if (token[0].startsWith("<!--")) {
       if (!token[0].endsWith("-->")) throw new Error(incomplete);
       continue;
     }
+    if (token[1] === undefined) continue;
     const closing = token[1] === "/";
     const name = token[2]!.toLowerCase();
     const markup = token[3]!;
     if (!closing && name === "plaintext") throw new Error(incomplete);
     if (!closing && portsdrRawText.has(name)) {
-      const close = new RegExp(`</${name}\\s*>`, "giu");
+      const close = new RegExp(`</${name}[\\t\\n\\f\\r ]*>`, "gi");
       close.lastIndex = tags.lastIndex;
-      if (!close.exec(text)) throw new Error(incomplete);
+      const end = close.exec(text);
+      if (!end) throw new Error(incomplete);
+      if (name === "script") {
+        // A nested script marker in escaped script data can make this close literal text.
+        const content = text.slice(tags.lastIndex, end.index);
+        const escapeStart = content.indexOf("<!--");
+        if (escapeStart !== -1 && /<script(?=[\t\n\f\r />])/i.test(content.slice(escapeStart)))
+          throw new Error(incomplete);
+      }
       tags.lastIndex = close.lastIndex;
       continue;
     }
@@ -589,13 +603,17 @@ export function parsePortsdrPage(text: string, requirePage = false): ParsedExter
     }
     if (templates) continue;
 
-    if (name === "html" && closing && !text.slice(tags.lastIndex).trim()) completePage = true;
+    if (name === "html" && closing && /^[\t\n\f\r ]*$/u.test(text.slice(tags.lastIndex)))
+      completePage = true;
     if (name === "article") {
       if (!closing) {
         if (card) throw new Error(incomplete);
         const attrs = portsdrAttributes(markup);
         const current = attrs.has("data-port-card");
-        const legacy = attrs.get("class")?.split(/\s+/u).includes("port-card");
+        const legacy = attrs
+          .get("class")
+          ?.split(/[\t\n\f\r ]+/u)
+          .includes("port-card");
         currentLayout ||= current;
         card = { marked: current || !!legacy };
       } else {
@@ -616,7 +634,7 @@ export function parsePortsdrPage(text: string, requirePage = false): ParsedExter
       } else {
         if (card.heading === undefined) throw new Error(incomplete);
         card.title = entity(text.slice(card.heading, token.index).replace(/<[^>]*>/gu, ""));
-        card.heading = undefined;
+        delete card.heading;
       }
     } else if (card?.marked && name === "a") {
       if (!closing) {
@@ -624,12 +642,15 @@ export function parsePortsdrPage(text: string, requirePage = false): ParsedExter
         card.anchor = { end: tags.lastIndex, markup };
       } else {
         if (!card.anchor) throw new Error(incomplete);
-        if (/^\s*Repository\s*$/iu.test(text.slice(card.anchor.end, token.index))) {
+        if (
+          /^[\t\n\f\r ]*Repository[\t\n\f\r ]*$/i.test(text.slice(card.anchor.end, token.index))
+        ) {
           if (card.repositorySeen) throw new Error("Ambiguous portsdr repository link");
           card.repositorySeen = true;
-          card.url = portsdrAttributes(card.anchor.markup).get("href");
+          const url = portsdrAttributes(card.anchor.markup).get("href");
+          if (url !== undefined) card.url = url;
         }
-        card.anchor = undefined;
+        delete card.anchor;
       }
     }
   }
