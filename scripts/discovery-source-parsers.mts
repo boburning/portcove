@@ -1,4 +1,5 @@
 import { isRecord } from "./runtime-values.mts";
+import { portRepositoryIds } from "./roadmap-issue.mts";
 import {
   bounded,
   externalLocation,
@@ -398,4 +399,75 @@ export function parseRecompendiumCatalog(textValue: string): ParsedExternalList 
     };
   });
   return group(rows);
+}
+
+/** The repository whose `[Port]` issues are Portcove's own port index. */
+export const portIssueRepository = "boburning/portcove";
+/**
+ * Portcove's open `[Port]` issues (`portcove-port-issues`), as read by
+ * discovery: `{ issues: [{ number, title, author, author_type,
+ * author_association, body }] }`. Only issues filed by the repository owner or
+ * by this repository's own Actions bot count; anyone can open an issue, so no
+ * other author is read. Each counted issue names exactly one GitHub upstream
+ * in its `portcove-upstream` marker and may state the repository's immutable ID.
+ */
+export function parsePortIssues(textValue: string): ParsedExternalList {
+  bounded(textValue, 64 * 1024 * 1024, "Portcove port issues");
+  const value = json(textValue, "Portcove port issues");
+  if (!isRecord(value) || !Array.isArray(value.issues))
+    throw new Error("Unsupported Portcove port issue shape");
+  let excluded = 0;
+  const numbers = new Set<number>();
+  const rows: Parameters<typeof group>[0] = [];
+  for (const issue of value.issues) {
+    if (
+      !isRecord(issue) ||
+      !Number.isSafeInteger(issue.number) ||
+      Number(issue.number) <= 0 ||
+      typeof issue.title !== "string" ||
+      typeof issue.body !== "string"
+    )
+      throw new Error("Malformed Portcove port issue");
+    if (numbers.has(Number(issue.number))) throw new Error("Portcove port issue repeated");
+    numbers.add(Number(issue.number));
+    if (!/^\[Port\]\s/u.test(issue.title)) continue;
+    const trusted =
+      (issue.author_association === "OWNER" && issue.author_type === "User") ||
+      (issue.author === "github-actions[bot]" && issue.author_type === "Bot");
+    const upstreams = [...issue.body.matchAll(/<!--\s*portcove-upstream:\s*([^\s>]+)\s*-->/gu)].map(
+      (match) => match[1]!,
+    );
+    // The same reading hosted intake's identity guard uses, inline IDs included.
+    const stated = portRepositoryIds(issue.body);
+    const location = upstreams.length === 1 ? externalLocation(upstreams[0]!) : null;
+    if (
+      !trusted ||
+      new Set(upstreams).size !== 1 ||
+      location?.host !== "github" ||
+      location.url !== upstreams[0] ||
+      stated.length > 1 ||
+      !stated.every((id) => Number.isSafeInteger(id) && id > 0)
+    ) {
+      excluded++;
+      continue;
+    }
+    const title = issue.title.replace(/^\[Port\]\s*/u, "");
+    rows.push({
+      url: upstreams[0],
+      title,
+      claim: sourceEntry({
+        id: claimId(`issue-${Number(issue.number)}`),
+        subject: title,
+        category: "",
+        method: "",
+        status: "open",
+        targets: [],
+        needs_original: null,
+        latest_release: null,
+        relation: "implementation",
+        ...(stated.length ? { repository_id: stated[0]! } : {}),
+      }),
+    });
+  }
+  return group(rows, { excluded });
 }

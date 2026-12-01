@@ -262,7 +262,8 @@ jobs:
           if [ ! -f "$listing_objects" ] ||
             ! grep -qF 'command === "stage"' "$listing_objects" ||
             ! grep -qF 'command === "readback"' "$listing_objects" ||
-            ! grep -qF '"listing-objects":' scripts/catalog-pages-overlay.mts; then
+            ! grep -qF '"listing-objects":' scripts/catalog-pages-overlay.mts ||
+            ! grep -qF '"return-to-compact"' scripts/listing-observation-delivery.mts; then
             echo "::error::Wait for a CI-green main commit that supports listing-object staging, overlay and readback"
             exit 1
           fi
@@ -342,6 +343,10 @@ jobs:
           PORTCOVE_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
           PORTCOVE_SCHEDULED_MEDIA_PROVIDER_CHECKPOINT: ${{ github.workspace }}/work/catalog-media-provider
           PORTCOVE_SCHEDULED_MEDIA_CACHE_FAILED: ${{ steps.media-clock.outcome != 'success' }}
+          # Owner-set repository variable (docs/SIGNED-CATALOG.md, "Listing
+          # manifest activation"): unset keeps compact alone, `on` publishes the
+          # chunked manifest beside it, `return` drops a published manifest.
+          LISTING_MANIFEST: ${{ vars.PORTCOVE_LISTING_MANIFEST }}
         run: |
           set -euo pipefail
           if [ -n "$PORTCOVE_COVER_REVIEW_PACKET$PORTCOVE_COVER_REVIEW_SHA256$PORTCOVE_COVER_REVIEW_PREIMAGES" ] &&
@@ -356,6 +361,20 @@ jobs:
           if [ "$ACTIVATE_LANDSCAPE_COVERS" = true ]; then cover_options+=(--activate-landscape-covers); fi
           if [ "$ACTIVATE_PROJECT_POPULARITY" = true ]; then cover_options+=(--activate-project-popularity); fi
           if [ "$ACTIVATE_UPSTREAM_MOD_SUPPORT" = true ]; then cover_options+=(--activate-upstream-mod-support); fi
+          case "${LISTING_MANIFEST:-}" in
+            "") ;;
+            on) cover_options+=(--manifest) ;;
+            return)
+              # A finished return must not stop later runs (and with them
+              # timestamp renewal): return only while a manifest is published.
+              if [ "$PRIOR" != none ] && node --input-type=module -e 'const { publishedTargets } = await import("./scripts/catalog-publish.mts"); process.exit(Object.hasOwn(publishedTargets(process.argv[1]), "policy/official/catalog.manifest.json") ? 0 : 1)' "$PRIOR"; then
+                cover_options+=(--return-to-compact)
+              else
+                echo "::notice::No listing manifest is published; the return is complete. Unset PORTCOVE_LISTING_MANIFEST."
+              fi
+              ;;
+            *) echo "::error::PORTCOVE_LISTING_MANIFEST must be unset, on or return"; exit 1 ;;
+          esac
           node scripts/listing-observation-delivery.mts \
             --bundle release/catalog-publication/bundle \
             --canonical crates/portcove-core/catalog/listings.json \
