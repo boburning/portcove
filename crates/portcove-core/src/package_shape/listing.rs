@@ -720,8 +720,8 @@ mod tests {
         let listed = [
             "Game/build-info.json",
             "Game/data/deep/release-profile.json",
-            "Game/game.toml",
             "Game/Game.execution.json",
+            "Game/game.toml",
             "Game/manifest.toml",
             "Game/package-manifest.json",
             "Game/portcove-setup.json",
