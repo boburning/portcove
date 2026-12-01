@@ -572,15 +572,12 @@ install, and the reverse (`service/user_selected.rs`). So each installation
 has exactly one owner.
 
 **Players who already registered a copy.** Promotion changes the definition
-under an existing registration. Read from `service/user_selected.rs`
-(`check_user_selected_retained_runtime`): a registration on a port that is
-not a user-selected listing is checked against
-`port.release.user_prepared[platform]` of the _current_ definition. A
-generated `native-portable` record has no `user_prepared` contract, so the
-check reads as refusing with "retained selected runtime has no platform
-contract". Where that refusal surfaces (launch, status, verification) is
-UNKNOWN; slice 5a proves it with a test before any promotion is published.
-The required behaviour: an existing registration keeps launching from its
+under an existing registration. Settled by slice 5a's tests
+([#9749](https://github.com/boburning/portcove/issues/9749)): status, launch
+and relink pass `check_user_selected_retained_runtime` the catalog retained
+with the registration, not the current one, so the refusal this section
+expected does not occur. The required behaviour, which those tests hold: an
+existing registration keeps launching from its
 retained contract (the contract stored with the registration, as a managed
 install keeps its retained definition), keeps the player as replacement
 owner, and is never converted to a managed install. Its files and persistent
@@ -596,6 +593,10 @@ the generated registration back (or nothing, where none fits). For players:
   and per-version data, and keeps launching and rolling back to retained
   versions; no update is offered while no managed definition exists;
 - removal uses the existing removal review;
+- where no definition fits and the game leaves the catalog, the same holds
+  from the saved contracts: rollback to versions already retained on disk,
+  removal review, and an update check that answers "no update" (owner
+  decision on [#9749](https://github.com/boburning/portcove/issues/9749));
 - if the identity is promoted again later, the next managed definition is at
   a higher revision and its pins must equal the retained identities (library
   schema 36), so a re-promotion can never repin different bytes.
@@ -604,6 +605,19 @@ Slice 5a's acceptance is an upgraded library: a library with a registration
 and one with a managed install, both made on the current preview, still
 launch after promotion and after demotion, with saves and other files in and
 outside the game folder byte-identical.
+
+**How generation demotes.** Generation never demotes a managed identity by
+publishing an availability-only policy decision. Slice 5a measured why: under
+an admitted availability-only decision, a retained managed identity's launch
+is refused (`publisher_scope_required`), and a library that established scoped
+launch checks refuses that decision as a downgrade and keeps offering the
+managed definition. A demoted identity keeps its managed grant with the
+affected artifacts omitted (withdrawal by omission, slice 8), or receives a
+`Revoked` decision for a dangerous release. Slices 5 and 8 hold this
+constraint. Separately, a version installed under `accepted_uploaders` is
+re-checked against the current definition, so demotion to a route without the
+list holds its rollback; no generated record uses the list, so this stays
+latent.
 
 The generated record has:
 
@@ -1776,8 +1790,9 @@ required). That repository setting is the owner's step, needed before slice
 - Previews 13 and 14 skip a refused schema-4 entry per identity in
   scheduled refresh (read from their tagged `definition_refresh.rs`); slice
   4's test confirms it, including a manual refresh of that one game.
-- Where the refusal of an existing registration after promotion surfaces
-  (`check_user_selected_retained_runtime`): UNKNOWN until slice 5a's test.
+- Settled by slice 5a: an existing registration keeps launching after
+  promotion and demotion; no refusal surfaces
+  (`check_user_selected_retained_runtime` reads the retained catalog).
 - False-positive rate of the prohibition phrases over READMEs and notices:
   UNKNOWN until slice 1's report.
 - Whether a library that admitted an omitted artifact derives lost future

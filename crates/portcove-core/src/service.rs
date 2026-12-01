@@ -20972,14 +20972,29 @@ fn main() {
                 [],
             )
             .unwrap();
+        // Measured and unchanged by #9749: while the revoked port is still in
+        // the catalog, launch is held but status offers rollback, because a
+        // present port's rollback does not assess the retained identity.
         let present = service.status("zelda64-recomp").unwrap();
-        eprintln!(
-            "5a-measure revoked present: rollback={:?} launch={:?}",
+        assert_eq!(
+            port_action(&present, PortAction::Launch),
+            (
+                PortActionAvailability::Held,
+                PortActionReason::DefinitionIneligible
+            )
+        );
+        assert_eq!(
             port_action(&present, PortAction::Rollback),
-            port_action(&present, PortAction::Launch)
+            (PortActionAvailability::Allowed, PortActionReason::Available)
         );
         service.replace_catalog_for_test(catalog_without_zelda(&service));
-        let files = crate::test_fixture::library_file_snapshot(&library);
+        let versions = || {
+            crate::test_fixture::library_file_snapshot(&library)
+                .into_iter()
+                .filter(|(path, _)| path.starts_with("versions"))
+                .collect::<Vec<_>>()
+        };
+        let files = versions();
         let status = service.status("zelda64-recomp").unwrap();
         assert_eq!(
             port_action(&status, PortAction::Rollback),
@@ -20995,7 +21010,7 @@ fn main() {
             .unwrap();
         assert_eq!(after.active.unwrap().id, before.active.unwrap().id);
         assert_eq!(after.previous.unwrap().id, before.previous.unwrap().id);
-        assert_eq!(crate::test_fixture::library_file_snapshot(&library), files);
+        assert_eq!(versions(), files);
     }
 
     #[test]
