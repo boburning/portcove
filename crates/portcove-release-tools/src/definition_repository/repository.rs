@@ -684,8 +684,8 @@ struct HistoricalRevisionFloors {
     listing_revisions: BTreeMap<u64, String>,
     legacy_listing: Option<(super::history_checkpoint::ListingFloor, Vec<u8>)>,
     compact_listing: Option<super::history_checkpoint::ListingFloor>,
-    /// The newest chunked-manifest floor (phase 2). Manifest bodies are never
-    /// pruned, so the floor ledger does not describe them.
+    /// The newest chunked-manifest floor (phase 2). Superseded manifest bodies
+    /// are windowed and ledgered like compact; the newest stays served.
     manifest_listing: Option<super::history_checkpoint::ListingFloor>,
     cover_history: HistoricalCoverFloor,
     /// Published listing-floor ledger, consulted only for a listing body that
@@ -730,8 +730,9 @@ impl HistoricalRevisionFloors {
             let digest = hex::encode(&identity.hashes.sha256);
             let path = format!("targets/{digest}.{}", target.raw());
             let listing = bundle::is_listing_carrier(target.raw());
-            // Only the two body carriers are pruned and described by the ledger.
-            let ledgered = portcove_listing_carrier::is_listing_target(target.raw());
+            // Every listing carrier's bodies (legacy, compact and the manifest)
+            // are pruned by the body window and described by the ledger.
+            let ledgered = listing;
             if listing {
                 let latest = self
                     .latest_named
@@ -917,6 +918,8 @@ from a pinned publication (docs/RELEASING.md) before publishing"
         for (target, revision) in &self.ledger_floors {
             let served = if target == portcove_listing_carrier::COMPACT_TARGET {
                 self.compact_listing.as_ref().map(|floor| floor.revision)
+            } else if target == portcove_listing_carrier::manifest::MANIFEST_TARGET {
+                self.manifest_listing.as_ref().map(|floor| floor.revision)
             } else {
                 self.legacy_listing
                     .as_ref()

@@ -789,3 +789,64 @@ void test("listing object staging carries new objects and readback names every o
     /differs from its report/u,
   );
 });
+
+void test("superseded manifest bodies are windowed like compact, and its policy entry is read", () => {
+  const manifest = "policy/official/catalog.manifest.json";
+  const named = (revision: number) => ({
+    sha256: sha(body(revision)),
+    length: body(revision).length,
+  });
+  // Compact 3 stays unchanged while manifests 10, 12 and 14 follow it.
+  const history = new Map(
+    [10, 12, 14, 16].map((revision, index) => [
+      index + 1,
+      new Map([
+        [compact, named(3)],
+        [manifest, named(revision)],
+      ]),
+    ]),
+  );
+  const ledger = [
+    entry(1, 3, compact),
+    ...[10, 12, 14].map((revision, index) => entry(index + 1, revision, manifest)),
+  ];
+  const servedBodies = new Map(
+    [[compact, 3], ...[10, 12, 14].map((revision) => [manifest, revision] as const)].map(
+      ([target, revision]) => [
+        bodyPath(target as string, sha(body(revision as number))),
+        {
+          sha256: sha(body(revision as number)),
+          bytes: Buffer.byteLength(body(revision as number)),
+        },
+      ],
+    ),
+  );
+  const plan = planBodyWindow({
+    policies: history,
+    previous: 3,
+    pins: [],
+    publishedLedger: ledger,
+    nextLedger: [...ledger, entry(4, 16, manifest)],
+    served: servedBodies,
+    historyMode: false,
+  });
+  assert.equal(plan.refused, null);
+  assert.deepEqual(
+    plan.prune.map(({ path: name }) => name).sort(),
+    [10, 12].map((revision) => bodyPath(manifest, sha(body(revision)))).sort(),
+  );
+  assert.ok(plan.keep.has(bodyPath(manifest, sha(body(14)))));
+  assert.ok(plan.keep.has(bodyPath(compact, sha(body(3)))));
+  // A ledger entry for the manifest target parses.
+  assert.equal(parseLedger(Buffer.from(ledgerBytes(ledger))).length, 4);
+  // The policy reader names the manifest target with the body carriers.
+  const listings = policyListings({
+    signed: {
+      targets: {
+        [manifest]: { length: 5, hashes: { sha256: sha("x") } },
+        "policy/official/other.json": { length: 2, hashes: { sha256: sha("{}") } },
+      },
+    },
+  });
+  assert.deepEqual([...listings.keys()], [manifest]);
+});
