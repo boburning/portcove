@@ -1,5 +1,11 @@
 # GUI competitive review
 
+> Current-landscape note — December 1, 2026: the
+> [December 1 competitive landscape refresh](#competitive-landscape-refresh--2026-12-01)
+> supersedes the Quiver-only baselines below for current comparisons. It covers
+> Quiver Launcher 4.0.0, RecompLauncher 0.90 Beta 70 and Decomp Buddy 0.34.5.
+> Earlier sections remain dated history.
+
 > Current-contract note — November 4, 2026: this is the retained September 1
 > assessment. Its implemented-polish list records that historical baseline,
 > including the former slash shortcut and Update Center wording. Current search
@@ -231,3 +237,184 @@ outcomes, and end-to-end availability phases. Catalog entries, source tests, and
 completed internal issues are evidence inputs, not proof that a new player can
 get a game running or preserve progress more easily. Claims remain bounded to
 the exact builds, tasks, environments, and evidence categories observed.
+
+## Competitive landscape refresh — 2026-12-01
+
+This refresh replaces the Quiver-only baselines above for current comparisons.
+It is a source, release and public-catalog review. No competitor or Portcove
+build was installed or run. No gameplay, save-load, controller, packaging or
+usability result is claimed for any product. Rows marked _not found_ come from
+targeted source searches, so they are not proof that a feature is absent.
+
+### Inspected revisions
+
+| Product         | Release inspected                                      | Release commit | License and model                                                                                   |
+| --------------- | ------------------------------------------------------ | -------------- | --------------------------------------------------------------------------------------------------- |
+| Portcove        | Nightly Preview `nightly-0.1.0-preview.27` (Nov 30)    | `24b4eb4462`   | MIT/Apache-2.0. No account, no telemetry. Main inspected at `c87598f76a`.                           |
+| Quiver Launcher | `v4.0.0` (Dec 1; first stable of the rebuilt app)      | `a242f39772`   | BSL 1.1, each version MIT one year after release. Optional account. Usage data **on by default**.   |
+| RecompLauncher  | `v0.90.0-beta.70` (Nov 28; every release a prerelease) | `ba3954c28d`   | GPL-3.0. Optional account for cloud saves and play time. Usage stats only after a first-run prompt. |
+| Decomp Buddy    | `v0.34.5` (Nov 29)                                     | `7b91318a6b`   | GPL-3.0. No account. Optional bring-your-own-key AI. Mirrors every listed download.                 |
+
+Portcove has no stable or beta release. Its 28 Nightly Previews ship Windows
+x86-64, Linux x86-64 AppImage and universal macOS desktops, plus CLI archives
+for Windows, Linux and both macOS architectures. The initial Public beta
+targets Windows x86-64 only ([#921](https://github.com/boburning/portcove/issues/921)).
+
+### Normalized catalog counts
+
+Snapshots were taken on December 1, 2026 from each product's public catalog:
+Portcove `crates/portcove-core/catalog/{catalog,listings}.json` at `c87598f76a`,
+the paginated `api.quiverlauncher.com/api/v1/apps` API (28 pages, complete),
+`recomplauncher.com/pc-catalog.json` and `tanookistudios.com/decomp-buddy/catalog.json`.
+
+| Measure                                     | Portcove                                                                                                                           | Quiver 4                                          | RecompLauncher                                        | Decomp Buddy                                           |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------ |
+| Entries                                     | 3,152 listings; 512 definitions                                                                                                    | 2,766 (2,503 ports, plus games, tools, emulators) | 2,284                                                 | 5,308                                                  |
+| Distinct original games                     | 2,235 listed; 437 with a definition                                                                                                | 1,852 game IDs                                    | 1,771 game names                                      | 4,599 titles                                           |
+| Installed by the launcher                   | 357 managed definitions (317 games): 171 portable packages, 119 PSX recompilations, 44 portable recompilations and 23 other routes | Release download for 2,758 entries                | Release download for 2,257 entries                    | A published plan for all 5,308                         |
+| Registration only (player prepares runtime) | 155 generated user-prepared routes                                                                                                 | Add any program or folder                         | Adopt an existing install                             | Not found                                              |
+| Prepares the player's own game files        | Per definition source profiles; 201 with a game source and 102 with BIOS                                                           | `setupFiles` on 439 entries                       | Easy Setup on 624 (345 by developer, 279 by launcher) | Easy Setup on 2,070                                    |
+| Recent intake                               | Reviewed admission                                                                                                                 | Not measured                                      | 1,467 added since November 1                          | 2,751 listed since November 1; 892 uploaded by its bot |
+
+Competitor counts are listing entries, not verified playable integrations.
+Many recent competitor additions are automated, and Quiver labels 1,798 entries
+as AI-generated or AI-assisted. Portcove's 357 managed definitions are the only
+figure here that implies Portcove-reviewed package identity, setup and launch
+contracts. Even so, they are Cataloged, not Supported. Their legacy tested-platform
+arrays cover 53 Windows x86-64 definitions.
+
+### Feature matrix
+
+Portcove status: **Preview** means it is available in `nightly-0.1.0-preview.27`.
+**Scoped** means available only for the named ports or contracts. **Open** means
+it is planned on the named issue. The competitor columns record what their
+inspected source implements.
+
+| Capability                            | Portcove                                                                                                        | Quiver 4.0.0                                                   | RecompLauncher beta 70                                              | Decomp Buddy 0.34.5                                |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------- |
+| Download integrity                    | Preview: reviewed SHA-256 identity and signed catalog metadata (TUF)                                            | Checksums recorded by the site; updates offered after 48 hours | GitHub asset digest                                                 | Own malware-scanned mirror plus checksum           |
+| Staged, atomic update                 | Preview: staged activation, journaled recovery                                                                  | Not found                                                      | `swap.rs` stages and sets aside the old files                       | Not inspected in depth                             |
+| Rollback and retained versions        | Preview: retained builds; Default keeps up to 16                                                                | Older release install; no rollback found                       | Side-by-side versions                                               | Keep the last 1–2 versions; one-click roll back    |
+| Automatic save backup before update   | Preview for 267 Portcove-managed save roots; skipped for `external-user-owned`                                  | Before update, uninstall and after play                        | Before every update                                                 | Before every update                                |
+| Save locations covered                | Declared persistent paths                                                                                       | Catalog paths, player choice and paths observed while running  | Developer manifest, catalog or player choice                        | Plan facts taken from each project's README        |
+| Cross-device saves                    | Scoped: one contract (Ship of Harkinian 9.3.1), file and folder transport                                       | Account cloud and any sync folder for all backed-up apps       | Account cloud (5 copies, 300 MB)                                    | Not found                                          |
+| Reproducible mod profiles             | Preview: immutable revisions bound to build, originals, mods and saves; 5 ports declare a loader                | Not found                                                      | Not found                                                           | Not found                                          |
+| GameBanana / Thunderstore             | Scoped: 2 provider-bound ports                                                                                  | Both, 21 entries declare mods                                  | GameBanana                                                          | Thunderstore                                       |
+| Find originals in Steam, GOG or Epic  | Store-location suggestions open ([#6361](https://github.com/boburning/portcove/issues/6361))                    | Not found                                                      | Emulator folders and Steam adoption                                 | Steam, GOG and Epic                                |
+| Import another launcher               | Preview: GitHub Launcher and **Quiver 3.5.1** formats                                                           | Quiver 3 importer                                              | Steam and other-launcher adoption                                   | Not found                                          |
+| `recomplauncher.json` setup manifest  | Reads `start.program` as a launch-target hint only (`setup_discovery.rs`)                                       | Consumes arguments, environment, settings and prepare          | Defines the format and schema                                       | Not found                                          |
+| Controller TV / Big Picture mode      | Missing; spatial gamepad navigation in the ordinary window                                                      | TV mode, automatic in Steam Deck Game Mode                     | Big Picture mode                                                    | Big Picture mode                                   |
+| Add to Steam                          | Preview: Add or Repair; Remove is open ([#292](https://github.com/boburning/portcove/issues/292))               | Yes, with artwork; Proton on Linux                             | Keep Steam in sync                                                  | Install to Steam                                   |
+| Windows builds on Linux (Wine/Proton) | Not offered                                                                                                     | Yes                                                            | Yes                                                                 | Yes                                                |
+| Packages                              | Windows installer, AppImage, macOS DMG                                                                          | Windows portable, AppImage, Flatpak, DMG, Android APK          | Windows setup, AppImage, deb, Arch, Nix, Flatpak                    | Windows, AppImage, deb, signed and notarized macOS |
+| Linux ARM64                           | Missing                                                                                                         | Listed for v3; not checked for 4.0.0                           | Not found                                                           | 289 entries target Linux ARM                       |
+| Languages                             | English and Spanish                                                                                             | 10                                                             | 22 locale files                                                     | 6                                                  |
+| Play time, player reports             | Open ([#521](https://github.com/boburning/portcove/issues/521)); feedback forms only                            | Reports and reviews                                            | Play time, reports, achievements                                    | How It Runs reports                                |
+| Public automation contract            | Preview: versioned CLI JSON, capabilities, typed errors, progress events and idempotent operations              | `--launch <app>` shortcut entry                                | `--play <id>`; sandboxed `.rlplugin` pages                          | `cli.js` install, run and update                   |
+| Frontend integration                  | Playnite `.pext` with install, play and removal ([#910](https://github.com/boburning/portcove/issues/910) open) | Not found                                                      | LaunchBox metadata reader; shortcuts usable by RetroBat or Playnite | Not found                                          |
+| Telemetry and accounts                | None                                                                                                            | On by default; optional account sync                           | Opt-in prompt; optional account; sponsor slots                      | None by default                                    |
+
+### What holds up as a differentiator
+
+1. **Reproducible setups.** No competitor binds a setup to an exact build,
+   originals, mod package closure and save group. It is real and available in
+   Preview, but only five ports declare a loader and only two bind a mod
+   provider. Its value depends on growing that coverage.
+2. **A public lifecycle engine.** Portcove is the only product with a versioned,
+   machine-readable contract that another frontend can rely on, and the only one
+   with a working Playnite lifecycle plugin. Competitors expose a launch argument
+   at most.
+3. **Local-first trust without a service.** No account, no telemetry and a
+   permissive license now contrast with Quiver 4 (BSL, usage data on by
+   default) and RecompLauncher (account features, sponsor slots). Signed
+   catalog delivery and reviewed artifact identity are stronger than the
+   competitors' checksum models, but players cannot see this yet.
+4. **Recovery depth.** Journaled recovery, retained builds and pre-change
+   snapshots exceed Quiver 4. They now match RecompLauncher's atomic swap and
+   Decomp Buddy's roll back only in edge cases such as interruption and data
+   preservation. The visible gap has narrowed to a one-click roll back.
+
+### Where Portcove is behind
+
+1. **No public beta or stable release.** Every competitor ships tagged builds
+   that players update daily. Quiver reached 4.0.0 stable on December 1.
+2. **Save protection coverage.** Competitors back up saves for any app with a
+   declared or observed path and sync them through an account or any folder.
+   Portcove skips automatic snapshots for `external-user-owned` saves (90 of 357
+   managed definitions). Portable saves cover one contract.
+3. **Couch and Steam Deck.** All three competitors have a controller TV mode.
+   Quiver turns it on automatically in Game Mode and ships a Flatpak. Portcove
+   has no TV mode or Flatpak, and its Deck work is a 1.0 item.
+4. **Managed breadth.** 357 managed definitions against two to five thousand
+   one-click entries elsewhere. Portcove's listings close the discovery gap but
+   not the install gap.
+5. **Linux reach.** There is no Wine or Proton route, no Flatpak and no ARM64 build.
+   Linux application qualification is deferred beyond the first beta.
+6. **Localization and community signal.** Portcove has two languages and no
+   player reports or play time.
+7. **Cost of change.** Portcove's repository holds roughly 0.57 million Rust lines and
+   135,000 Markdown lines, against roughly 80,000 total source lines for Quiver 4.
+   Many beta gates are evidence and ceremony steps, not player-visible behavior.
+
+### Assumptions that did not hold
+
+- _Quiver is the reference competitor._ RecompLauncher and Decomp Buddy now
+  match or exceed it on catalog size and setup automation. Comparisons and
+  [#1042](https://github.com/boburning/portcove/issues/1042) need all three.
+- _Competitors lack integrity and recovery._ Quiver records checksums and holds
+  updates for 48 hours, RecompLauncher swaps updates atomically, and Decomp Buddy
+  rolls back. Portcove's lead is depth, not presence.
+- _The Quiver importer covers Quiver users._ The reader targets the Quiver
+  3.5.1 `apps.json` format. Quiver 4 stores `library.json` and `installs.json`
+  ([#249](https://github.com/boburning/portcove/issues/249)).
+- _Catalog size measures preference._ Most competitor growth since October is
+  automated intake. Neither side's count measures playable, maintained
+  integrations.
+- _The September Quiver catalog (165 entries) describes Quiver._ That repository
+  is deprecated. The live API lists 2,766 entries.
+
+### Positioning
+
+Portcove should be the **dependable, local-first package manager and
+lifecycle engine for native ports**. Its Desktop must be good enough to be
+chosen on its own. Two consequences follow:
+
+- Compete on what keeps working after the first play: safe updates, one-click
+  roll back, protected saves on every managed game, and recoverable modded
+  setups. Do not compete on raw listing counts, AI recommendations, social
+  features, hosted saves or binary mirrors.
+- Treat the CLI contract and Playnite plugin as an ecosystem product.
+  Generic documented mechanisms (CLI JSON, Steam shortcuts, desktop entries)
+  serve other frontends. A thin MCP adapter adds nothing the JSON CLI lacks
+  today, so [#1500](https://github.com/boburning/portcove/issues/1500) stays
+  deferred.
+
+### Roadmap dispositions
+
+The live Project owns priority and timing. These are recommendations recorded
+on the owning issues, not field changes.
+
+| Finding                                                   | Classification        | Owner                                                                                                                                                                        |
+| --------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ship the Windows beta                                     | Essential parity      | [#921](https://github.com/boburning/portcove/issues/921), [#534](https://github.com/boburning/portcove/issues/534). Owner question: decouple protected catalog canaries      |
+| Snapshot saves for every managed game with declared paths | Essential parity      | [#4879](https://github.com/boburning/portcove/issues/4879)                                                                                                                   |
+| Read Quiver 4 libraries                                   | Competitive advantage | [#249](https://github.com/boburning/portcove/issues/249)                                                                                                                     |
+| Translate `recomplauncher.json` into reviewed facts       | Ecosystem advantage   | [#9504](https://github.com/boburning/portcove/issues/9504)                                                                                                                   |
+| Controller TV mode and Flatpak for Deck                   | Essential parity      | [#214](https://github.com/boburning/portcove/issues/214), [#213](https://github.com/boburning/portcove/issues/213)                                                           |
+| Broaden portable saves by data, not new mechanisms        | Competitive advantage | [#252](https://github.com/boburning/portcove/issues/252), [#253](https://github.com/boburning/portcove/issues/253)                                                           |
+| Grow reproducible profiles past five ports                | Competitive advantage | [#250](https://github.com/boburning/portcove/issues/250), [#262](https://github.com/boburning/portcove/issues/262)                                                           |
+| Compare against all three exact releases                  | Quality improvement   | [#1042](https://github.com/boburning/portcove/issues/1042)                                                                                                                   |
+| Playnite user-ready lifecycle                             | Ecosystem advantage   | [#910](https://github.com/boburning/portcove/issues/910)                                                                                                                     |
+| Local play time                                           | Optional enhancement  | [#521](https://github.com/boburning/portcove/issues/521)                                                                                                                     |
+| Saved and shared queries; evidence browsing               | Optional enhancement  | [#1554](https://github.com/boburning/portcove/issues/1554), [#1555](https://github.com/boburning/portcove/issues/1555)                                                       |
+| MCP adapter, update relay, Android                        | Non-goal for now      | [#1500](https://github.com/boburning/portcove/issues/1500), [#41](https://github.com/boburning/portcove/issues/41), [#410](https://github.com/boburning/portcove/issues/410) |
+| Hosted artifact mirror for the public                     | Owner question        | [#1306](https://github.com/boburning/portcove/issues/1306)                                                                                                                   |
+
+### Limitations
+
+Competitor capabilities come from source and documentation at the pinned
+release commits. Competitor catalog counts come from live APIs on December 1,
+2026 and will change. Portcove counts come from the inspected main revision.
+Codebase sizes are line counts of tracked `.rs`, `.ts`, `.tsx`, `.js`, `.mts`
+and `.md` files, excluding dependencies, and include tests and generated files.
+No row establishes that a feature works on a given device or for a given game.
