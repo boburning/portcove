@@ -4651,12 +4651,24 @@ fn cps2_release(id: u64, tag: &str, prerelease: bool, names: &[&str]) -> Value {
 #[tokio::test]
 async fn a_cps2_row_with_a_definition_never_recommends_a_held_overlay() {
     // #9627: listing rules now reach selection for rows with a definition.
+    // #9702: the listing recommends Stable since upstream's v2.0.0.
     let (_temporary, mut service, _request) = fixture();
     service.catalog = Catalog::embedded().unwrap();
     let id = "cps2recomp-street-fighter-alpha";
     assert!(service.catalog.port(id).is_ok());
     let github = GithubFixture::for_repository("tmcleroy/cps2recomp", archive(), None, None);
     *github.releases.lock().unwrap() = vec![
+        cps2_release(
+            9,
+            "v2.0.0",
+            false,
+            &[
+                "CPS2Recomp-windows-x64.zip",
+                "CPS2Recomp-linux-x64.tar.gz",
+                "CPS2Recomp-macos-x64.zip",
+                "CPS2Recomp-macos-arm64.zip",
+            ],
+        ),
         cps2_release(
             8,
             "test-2026-11-28-windows",
@@ -4680,7 +4692,7 @@ async fn a_cps2_row_with_a_definition_never_recommends_a_held_overlay() {
         .await
         .unwrap();
     assert!(options.allowed, "{:?}", options.reason);
-    assert_eq!(options.selected_release_id, Some(7.into()));
+    assert_eq!(options.selected_release_id, Some(9.into()));
     let held: Vec<_> = options
         .releases
         .iter()
@@ -4694,6 +4706,7 @@ async fn a_cps2_row_with_a_definition_never_recommends_a_held_overlay() {
     assert_eq!(
         held,
         [
+            ("v2.0.0", None),
             (
                 "test-2026-11-28-windows",
                 Some(crate::acquisition_restriction::DownloadHoldExtent::Releases)

@@ -11,7 +11,7 @@
     "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
     "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ffight/README.md",
     "issue_number": 7385,
-    "recommended_download_channel": "beta",
+    "recommended_download_channel": "stable",
     "restrictions": [
       {
         "id": "upstream-overlay-test-builds",
@@ -61,9 +61,7 @@
           "instruction": "Choose Play in CPS-2 Recomp. On desktop, a frontend can call the collection launcher with two arguments, `--play` and `ffight`. Open the launcher without arguments to change the ROM folder or settings."
         }
       ],
-      "warnings": [
-        "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
-      ],
+      "warnings": ["Individual gameplay and save restoration are unverified."],
       "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ffight/README.md",
       "references": [
         {

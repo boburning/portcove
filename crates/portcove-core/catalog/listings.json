@@ -38314,7 +38314,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -38369,7 +38369,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then avsp. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then avsp. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -38377,7 +38377,7 @@
           }
         ],
         "warnings": [
-          "This is upstream beta software. Upstream reports only scripted first-stage play and no human play observation for this newer beat-em-up.",
+          "Upstream reports only scripted first-stage play and no human play observation for this newer beat-em-up.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -38438,7 +38438,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -38493,7 +38493,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then dino. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then dino. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -38501,7 +38501,7 @@
           }
         ],
         "warnings": [
-          "This is upstream beta software. Upstream reports only scripted first-stage play and no human play/audio observation for this newer beat-em-up.",
+          "Upstream reports only scripted first-stage play and no human play/audio observation for this newer beat-em-up.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -38562,7 +38562,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -38617,7 +38617,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then msh. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then msh. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -38625,7 +38625,7 @@
           }
         ],
         "warnings": [
-          "This is beta software. The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
+          "The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -38686,7 +38686,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -38741,7 +38741,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then sfa. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then sfa. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -38749,7 +38749,7 @@
           }
         ],
         "warnings": [
-          "This is beta software. The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
+          "The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -38810,7 +38810,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -38865,7 +38865,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then sfa2. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then sfa2. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -38873,7 +38873,7 @@
           }
         ],
         "warnings": [
-          "This is beta software. The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
+          "The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -38933,7 +38933,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -38988,7 +38988,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then pocket_fighter. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then pocket_fighter. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -38996,7 +38996,7 @@
           }
         ],
         "warnings": [
-          "This is beta software. The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
+          "The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -39057,7 +39057,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -39112,7 +39112,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then puzzle_fighter. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then puzzle_fighter. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -39120,7 +39120,7 @@
           }
         ],
         "warnings": [
-          "This is beta software. The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
+          "The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -39181,7 +39181,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -39236,7 +39236,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then vhunt2. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then vhunt2. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -39244,7 +39244,7 @@
           }
         ],
         "warnings": [
-          "This is beta software. The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
+          "The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -39305,7 +39305,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -39360,7 +39360,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then vampire_savior. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then vampire_savior. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -39368,7 +39368,7 @@
           }
         ],
         "warnings": [
-          "This is beta software. The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
+          "The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -39429,7 +39429,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -39484,7 +39484,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then vsav2. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then vsav2. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -39492,7 +39492,7 @@
           }
         ],
         "warnings": [
-          "This is beta software. The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
+          "The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -39553,7 +39553,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -39608,7 +39608,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then vsav_definitive. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then vsav_definitive. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -39616,7 +39616,7 @@
           }
         ],
         "warnings": [
-          "This is upstream beta software. Upstream says the three imported characters have not been played by hand and lists missing Donovan stage/music.",
+          "Upstream says the three imported characters have not been played by hand and lists missing Donovan stage/music.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -39658,7 +39658,7 @@
         "macos-aarch64"
       ],
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -39713,7 +39713,7 @@
           },
           {
             "title": "Prepare the shared launcher and this game",
-            "instruction": "Extract the complete official Preview package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then xmvsf. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
+            "instruction": "Extract the complete official package for your system: CPS2Recomp-windows-x64.zip, CPS2Recomp-linux-x86_64.tar.gz, or the universal CPS2Recomp-macOS.zip with CPS-2 Recomp.app. Keep cps2recomp-launcher (cps2recomp-launcher.exe on Windows), every game program and all packaged companions together. Run the upstream launcher deliberately, choose your ROM folder or this game’s exact set, then finish its settings before registering the player. Register the launcher for your system with the CPS2Recomp folder as working directory: cps2recomp-launcher.exe on Windows or cps2recomp-launcher on Linux. On macOS, register CPS-2 Recomp.app/Contents/MacOS/cps2recomp-launcher with Contents/MacOS as working directory. Enter two literal argument lines: --play then xmvsf. The launcher owns this game’s configuration and child programs; do not register a source archive, update manifest or arbitrary other game executable."
           },
           {
             "title": "Add the game and manage updates",
@@ -39721,7 +39721,7 @@
           }
         ],
         "warnings": [
-          "This is beta software. The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
+          "The project reports fighting-game and scripted checks; Portcove has not confirmed gameplay or saving from those reports.",
           "Close all games and launchers before copying settings, save states, board memory, custom colours, scores, soundtrack files and logs.",
           "The launcher offers the initial copy to portable mode; Portcove does not move that data. Removing portable.txt changes where future sessions store data without moving existing files. Keep both locations and the working game version until the replacement works. Save-state compatibility and importing existing data have not been confirmed."
         ],
@@ -41791,7 +41791,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/cybots/README.md",
       "issue_number": 7380,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -41855,7 +41855,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/cybots/README.md",
         "references": [
@@ -42995,7 +42995,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/dstlk/README.md",
       "issue_number": 7377,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -43059,7 +43059,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/dstlk/README.md",
         "references": [
@@ -48267,7 +48267,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/dimahoo/README.md",
       "issue_number": 7388,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -48331,7 +48331,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/dimahoo/README.md",
         "references": [
@@ -60239,7 +60239,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ffight/README.md",
       "issue_number": 7385,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -60303,7 +60303,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ffight/README.md",
         "references": [
@@ -63757,7 +63757,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ghouls/README.md",
       "issue_number": 7386,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -63821,7 +63821,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ghouls/README.md",
         "references": [
@@ -63925,7 +63925,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/gigawing/README.md",
       "issue_number": 7387,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -63989,7 +63989,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/gigawing/README.md",
         "references": [
@@ -72312,7 +72312,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/hsf2/README.md",
       "issue_number": 7371,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -72376,7 +72376,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/hsf2/README.md",
         "references": [
@@ -86594,7 +86594,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/mshvsf/README.md",
       "issue_number": 7378,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -86658,7 +86658,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/mshvsf/README.md",
         "references": [
@@ -86923,7 +86923,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/mvsc/README.md",
       "issue_number": 7376,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -86987,7 +86987,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/mvsc/README.md",
         "references": [
@@ -98976,7 +98976,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/nwarr/README.md",
       "issue_number": 7379,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -99040,7 +99040,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/nwarr/README.md",
         "references": [
@@ -112208,7 +112208,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/progear/README.md",
       "issue_number": 7389,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -112272,7 +112272,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/progear/README.md",
         "references": [
@@ -135497,7 +135497,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sfa3/README.md",
       "issue_number": 7373,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -135561,7 +135561,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sfa3/README.md",
         "references": [
@@ -135808,7 +135808,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sf2ce/README.md",
       "issue_number": 7381,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -135872,7 +135872,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sf2ce/README.md",
         "references": [
@@ -135929,7 +135929,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sf2hf/README.md",
       "issue_number": 7384,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -135993,7 +135993,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sf2hf/README.md",
         "references": [
@@ -136050,7 +136050,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sf2/README.md",
       "issue_number": 7382,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -136114,7 +136114,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sf2/README.md",
         "references": [
@@ -136344,7 +136344,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sfz2al/README.md",
       "issue_number": 7374,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -136408,7 +136408,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/sfz2al/README.md",
         "references": [
@@ -139511,7 +139511,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ssf2/README.md",
       "issue_number": 7370,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -139575,7 +139575,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ssf2/README.md",
         "references": [
@@ -139671,7 +139671,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ssf2t/README.md",
       "issue_number": 7372,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -139735,7 +139735,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/ssf2t/README.md",
         "references": [
@@ -146453,7 +146453,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/punisher/README.md",
       "issue_number": 7383,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -146517,7 +146517,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/punisher/README.md",
         "references": [
@@ -163624,7 +163624,7 @@
       "release_url": "https://github.com/tmcleroy/cps2recomp/releases/tag/v1.6.0-beta.2",
       "setup_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/xmcota/README.md",
       "issue_number": 7375,
-      "recommended_download_channel": "beta",
+      "recommended_download_channel": "stable",
       "download_block_reason": "This CPS-2 Recomp test build needs an existing copy. Choose a full collection release for a new setup.",
       "restrictions": [
         {
@@ -163688,7 +163688,7 @@
           }
         ],
         "warnings": [
-          "This upstream package is a prerelease. Portcove has package evidence for this version. Individual gameplay and save restoration are unverified."
+          "Individual gameplay and save restoration are unverified."
         ],
         "help_url": "https://github.com/tmcleroy/cps2recomp/blob/0c6d4182dd41635d129a8243264d5580dfaf8a2c/games/xmcota/README.md",
         "references": [
