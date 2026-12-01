@@ -32,6 +32,8 @@ export interface ExternalSourceEntry {
   channel?: string;
   /** The distribution's pinned version, tag or commit of the upstream. */
   pinned?: string | null;
+  /** The immutable repository ID the source states for this claim. */
+  repository_id?: number;
   fingerprint: string;
 }
 /** Repository hosts with provider resolution, and `web` for any other official URL. */
@@ -255,6 +257,8 @@ export function validClaimExtensions(row: Record<string, unknown>) {
         Number(row.progress_band) >= 0 &&
         Number(row.progress_band) <= 10)) &&
     (row.channel === undefined || (typeof row.channel === "string" && listId.test(row.channel))) &&
+    (row.repository_id === undefined ||
+      (Number.isSafeInteger(row.repository_id) && Number(row.repository_id) > 0)) &&
     (row.pinned === undefined ||
       row.pinned === null ||
       (typeof row.pinned === "string" && row.pinned.length <= 256))
