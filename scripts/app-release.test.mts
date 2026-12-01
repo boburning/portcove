@@ -1625,22 +1625,44 @@ void test("a failed attempt holds automatic previews for 20 hours; a manual run 
   assert.deepEqual(await automatic(), ["due=true", "due=true", "due=true"]);
 });
 
-void test("the dispatcher reports the newest failed CI-started nightly by run ID (#9713)", async () => {
+void test("the dispatcher reports every unrecovered failed CI-started nightly that did work (#9713)", async () => {
   const dispatcher = await readWorkflow("nightly-preview-due.yml");
-  const script = dispatcher.jobs.dispatch!.steps![0]!.with!.script;
+  const step = dispatcher.jobs.dispatch!.steps![0]!;
+  assert.equal(step.env?.REPORT_WINDOW_HOURS, "48");
+  const script = step.with!.script;
   assert.ok(typeof script === "string");
   const execute = new Script(`(async () => {\n${script}\n})()`);
   const bot = { login: "github-actions[bot]" };
   const person = { login: "boburning" };
-  const nightlyRun = (id: number, conclusion: string, actor = bot) => ({
-    id,
+  type Run = {
+    id: number;
+    run_number: number;
+    conclusion: string;
+    actor: { login: string };
+    event: string;
+    status: string;
+    path: string;
+    head_repository: { full_name: string };
+    head_branch: string;
+  };
+  const nightlyRun = (
+    number: number,
+    conclusion: string,
+    actor = bot,
+    event = "workflow_dispatch",
+  ): Run => ({
+    id: 46700000000 + number,
+    run_number: number,
     conclusion,
     actor,
+    event,
+    status: "completed",
     path: ".github/workflows/nightly-preview.yml",
     head_repository: { full_name: "boburning/portcove" },
     head_branch: "main",
   });
-  const replay = async (runs: unknown[] | Error) => {
+  // `prepare` conclusion per run number; absent means the run has no jobs.
+  const replay = async (runs: Run[] | Error, prepare: Record<number, string>) => {
     const dispatched: unknown[] = [];
     const warnings: string[] = [];
     const queries: unknown[] = [];
@@ -1651,10 +1673,26 @@ void test("the dispatcher reports the newest failed CI-started nightly by run ID
             listWorkflowRuns: (query: unknown) => {
               queries.push(query);
               if (runs instanceof Error) return Promise.reject(runs);
-              return Promise.resolve({ data: { workflow_runs: runs } });
+              // GitHub lists the newest first.
+              const newestFirst = [...runs].sort((a, b) => b.run_number - a.run_number);
+              return Promise.resolve({
+                data: { total_count: runs.length, workflow_runs: newestFirst },
+              });
             },
-            createWorkflowDispatch: (request: unknown) => {
-              dispatched.push(request);
+            listJobsForWorkflowRun: (request: { run_id: number }) => {
+              const number = request.run_id - 46700000000;
+              const conclusion = prepare[number];
+              const jobs =
+                conclusion === undefined
+                  ? []
+                  : [
+                      { name: "due", conclusion: "success" },
+                      { name: "prepare", conclusion },
+                    ];
+              return Promise.resolve({ data: { total_count: jobs.length, jobs } });
+            },
+            createWorkflowDispatch: (request: { inputs: { run_id: string } }) => {
+              dispatched.push(Number(request.inputs.run_id) - 46700000000);
               return Promise.resolve({});
             },
           },
@@ -1662,45 +1700,74 @@ void test("the dispatcher reports the newest failed CI-started nightly by run ID
       },
       context: { repo: { owner: "boburning", repo: "portcove" } },
       core: { info: () => {}, warning: (message: string) => warnings.push(message) },
+      process: { env: { REPORT_WINDOW_HOURS: step.env?.REPORT_WINDOW_HOURS } },
     });
     // Objects built inside the script's context compare across realms as JSON.
     const plain = (value: unknown[]) => JSON.parse(JSON.stringify(value)) as unknown[];
     return { dispatched: plain(dispatched), warnings, queries: plain(queries) };
   };
-  // The newest completed job-token nightly failed: it is reported once per CI completion.
-  const failed = await replay([nightlyRun(30, "failure"), nightlyRun(20, "failure")]);
-  assert.deepEqual(failed.dispatched, [
-    {
-      owner: "boburning",
-      repo: "portcove",
-      workflow_id: "nightly-failure-report.yml",
-      ref: "main",
-      inputs: { run_id: "30" },
-    },
-  ]);
-  assert.deepEqual(failed.queries, [
-    {
-      owner: "boburning",
-      repo: "portcove",
-      workflow_id: "nightly-preview.yml",
-      branch: "main",
-      event: "workflow_dispatch",
-      status: "completed",
-      per_page: 30,
-    },
-  ]);
-  for (const conclusion of ["cancelled", "timed_out", "startup_failure"])
-    assert.equal((await replay([nightlyRun(31, conclusion)])).dispatched.length, 1, conclusion);
-  // A success, including a run its own gate skipped, and a person's manual run
-  // (reported through `workflow_run`) are not reported here.
+
+  // The race: two dispatches while due; A tags and fails, queued B reads A's tag
+  // and succeeds with everything skipped. B must not hide A.
+  const race = await replay([nightlyRun(20, "failure"), nightlyRun(21, "success")], {
+    20: "success",
+    21: "skipped",
+  });
+  assert.deepEqual(race.warnings, []);
+  assert.deepEqual(race.dispatched, [20]);
+  const [query] = race.queries as Array<Record<string, unknown>>;
+  assert.equal(query!.workflow_id, "nightly-preview.yml");
+  assert.equal(query!.branch, "main");
+  assert.equal(query!.per_page, 100);
+  assert.equal(query!.event, undefined, "later runs of any event count as recovery");
+  assert.match(String(query!.created), /^>=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u);
+  const since = Date.parse(String(query!.created).slice(2));
+  assert.ok(Math.abs(Date.now() - since - 48 * 3600 * 1000) < 60_000);
+  // A failed `prepare` is work too; every failing conclusion is reported.
+  for (const conclusion of ["failure", "cancelled", "timed_out", "startup_failure"])
+    assert.deepEqual(
+      (await replay([nightlyRun(22, conclusion)], { 22: "failure" })).dispatched,
+      [22],
+      conclusion,
+    );
+  // A real successful later run of any kind (here a person's manual run, or a
+  // scheduled one) means a person recovered: no more dispatches.
+  for (const later of [
+    nightlyRun(31, "success", person),
+    nightlyRun(31, "success", bot, "schedule"),
+  ])
+    assert.deepEqual(
+      (await replay([nightlyRun(30, "failure"), later], { 30: "success", 31: "success" }))
+        .dispatched,
+      [],
+    );
+  // Two failed runs in the window are both reported, oldest first.
   assert.deepEqual(
-    (await replay([nightlyRun(32, "success"), nightlyRun(20, "failure")])).dispatched,
+    (
+      await replay([nightlyRun(40, "failure"), nightlyRun(41, "timed_out")], {
+        40: "success",
+        41: "failure",
+      })
+    ).dispatched,
+    [40, 41],
+  );
+  // A pending run GitHub replaced (cancelled, no jobs) and a run whose gate
+  // skipped `prepare` did no work and are never reported.
+  assert.deepEqual((await replay([nightlyRun(50, "cancelled")], {})).dispatched, []);
+  assert.deepEqual((await replay([nightlyRun(51, "failure")], { 51: "skipped" })).dispatched, []);
+  // A person's or the schedule's failed run is reported through `workflow_run`.
+  assert.deepEqual(
+    (await replay([nightlyRun(60, "failure", person)], { 60: "success" })).dispatched,
     [],
   );
-  assert.deepEqual((await replay([nightlyRun(33, "failure", person)])).dispatched, []);
-  assert.deepEqual((await replay([])).dispatched, []);
+  assert.deepEqual(
+    (await replay([nightlyRun(61, "failure", bot, "schedule")], { 61: "success" })).dispatched,
+    [],
+  );
+  assert.deepEqual((await replay([nightlyRun(62, "success")], { 62: "success" })).dispatched, []);
+  assert.deepEqual((await replay([], {})).dispatched, []);
   // An unreadable API only warns: the dispatcher continues to its due check.
-  const unreadable = await replay(new Error("502"));
+  const unreadable = await replay(new Error("502"), {});
   assert.deepEqual(unreadable.dispatched, []);
   assert.equal(unreadable.warnings.length, 1);
 });

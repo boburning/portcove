@@ -143,12 +143,32 @@ A `ci-due` run is started with the job token, so its completion raises no
 `workflow_run`. Two consequences:
 
 - **Failure reporting.** On every admitted green `CI` run, the dispatcher
-  reads the newest completed nightly that `github-actions[bot]` dispatched. If
-  it concluded `failure`, `cancelled`, `timed_out` or `startup_failure`, the
-  dispatcher dispatches the failure reporter with that run ID. The reporter's
-  markers keep this to one issue per run however many `CI` runs repeat it. A run
-  its own gate skipped concludes `success` and is never reported. A read or
-  dispatch failure only warns, so the report waits for the next green `CI` run.
+  reads the nightly runs created in the last 48 hours (`REPORT_WINDOW_HOURS`).
+  It dispatches the failure reporter with the run ID of each run that meets
+  all of these:
+  - `github-actions[bot]` dispatched it;
+  - it concluded `failure`, `cancelled`, `timed_out` or `startup_failure`;
+  - its `prepare` job ran (was not skipped);
+  - no later nightly run of any kind, nor a later attempt of itself, succeeded
+    with `prepare` run.
+
+  What follows from these rules:
+  - **No masking.** A newer run that its own gate skipped also concludes
+    `success`, but it cannot hide an earlier failure. This happens when two
+    green `CI` runs dispatch at nearly the same time: the first tags and fails,
+    and the queued second reads that tag and skips.
+  - **Replaced runs are not reported.** A pending `ci-due` run that GitHub
+    replaced in the concurrency group ends `cancelled` with no jobs, so it is
+    not a failure.
+  - **Repeat bound.** The reporter is dispatched again on each green `CI` run
+    until a later real success exists or the run leaves the window. Its markers
+    keep that to one issue per run.
+  - **Read failures.** A failed read or dispatch only warns; the report then
+    waits for the next green `CI` run.
+  - **Re-run race.** If a person starts a re-run between the dispatcher's read
+    and the reporter's read, that reporter run fails red: it refuses a run that
+    is no longer completed. The next green `CI` run reads again.
+
 - **Reconcile.** No `workflow_run` reconcile follows it. Under the GitHub
   Actions source its own `pages` job deploys. When that job fails, or under the
   branch source, the next producer run's reconcile (or the six-hourly

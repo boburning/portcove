@@ -46,38 +46,82 @@ jobs:
     steps:
       # A nightly this workflow dispatched runs as `github-actions[bot]`, and its
       # completion raises no `workflow_run`, so the failure reporter never sees
-      # it. Each admitted CI completion therefore reports the newest completed
-      # job-token nightly that did not succeed; the reporter's markers keep that
-      # to one issue per run. A run the nightly's own gate skipped succeeds and
-      # is never reported. Any read or dispatch failure only warns.
-      - name: Report a failed CI-started nightly
+      # it. Each admitted CI completion therefore reads every nightly run created
+      # in the last REPORT_WINDOW_HOURS and dispatches the reporter for each
+      # job-token run that:
+      # (a) completed without success;
+      # (b) did work: its `prepare` job ran, which excludes a pending run GitHub
+      #     replaced (no jobs) and one its own gate skipped;
+      # (c) has no later nightly run of any kind (or later attempt of itself)
+      #     that succeeded with `prepare` run.
+      # A newer gate-skipped success therefore cannot hide an earlier failure, and
+      # dispatches stop once a person recovers. The reporter's markers keep
+      # repeats to one issue per run. Any read or dispatch failure only warns.
+      - name: Report failed CI-started nightlies
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          REPORT_WINDOW_HOURS: "48"
         with:
           retries: 0
           debug: false
           script: |
             try {
               const { owner, repo } = context.repo;
+              const hours = Number(process.env.REPORT_WINDOW_HOURS);
+              if (!Number.isSafeInteger(hours) || hours < 1) throw new Error("REPORT_WINDOW_HOURS must be a whole number of hours");
+              const since = new Date(Date.now() - hours * 3600 * 1000).toISOString().replace(/\.\d{3}Z$/u, "Z");
               const { data } = await github.rest.actions.listWorkflowRuns({
                 owner, repo, workflow_id: "nightly-preview.yml", branch: "main",
-                event: "workflow_dispatch", status: "completed", per_page: 30,
+                created: `>=${since}`, per_page: 100,
               });
-              const latest = (data.workflow_runs ?? []).find((run) =>
-                run.actor?.login === "github-actions[bot]" &&
+              const runs = (data.workflow_runs ?? []).filter((run) =>
                 run.path === ".github/workflows/nightly-preview.yml" &&
                 run.head_repository?.full_name === `${owner}/${repo}` &&
                 run.head_branch === "main");
-              if (!latest) {
-                core.info("No completed CI-started nightly in the newest 30 dispatched runs");
-              } else if (!["failure", "cancelled", "timed_out", "startup_failure"].includes(latest.conclusion)) {
-                core.info(`Newest CI-started nightly ${latest.id} concluded ${latest.conclusion}`);
-              } else {
+              if (typeof data.total_count === "number" && data.total_count > (data.workflow_runs ?? []).length)
+                core.warning(`Read ${data.workflow_runs.length} of ${data.total_count} nightly runs from the last ${hours} hours`);
+              const worked = new Map();
+              const didWork = async (run) => {
+                if (!worked.has(run.id)) {
+                  const { data: listed } = await github.rest.actions.listJobsForWorkflowRun({
+                    owner, repo, run_id: run.id, filter: "latest", per_page: 100,
+                  });
+                  const prepare = (listed.jobs ?? []).find((job) => job.name === "prepare");
+                  worked.set(run.id, Boolean(prepare) && prepare.conclusion !== "skipped");
+                }
+                return worked.get(run.id);
+              };
+              const failed = ["failure", "cancelled", "timed_out", "startup_failure"];
+              const candidates = runs
+                .filter((run) => run.actor?.login === "github-actions[bot]" &&
+                  run.event === "workflow_dispatch" && run.status === "completed" &&
+                  failed.includes(run.conclusion))
+                .sort((left, right) => left.run_number - right.run_number);
+              let reported = 0;
+              for (const run of candidates) {
+                if (!(await didWork(run))) {
+                  core.info(`Nightly run ${run.id} (${run.conclusion}) started no preparation`);
+                  continue;
+                }
+                let recovered = false;
+                for (const later of runs)
+                  if (later.run_number > run.run_number && later.status === "completed" &&
+                      later.conclusion === "success" && await didWork(later)) {
+                    recovered = true;
+                    break;
+                  }
+                if (recovered) {
+                  core.info(`Nightly run ${run.id} (${run.conclusion}) was followed by a successful preview`);
+                  continue;
+                }
                 await github.rest.actions.createWorkflowDispatch({
                   owner, repo, workflow_id: "nightly-failure-report.yml", ref: "main",
-                  inputs: { run_id: String(latest.id) },
+                  inputs: { run_id: String(run.id) },
                 });
-                core.info(`Asked the failure reporter to report nightly run ${latest.id} (${latest.conclusion})`);
+                reported++;
+                core.info(`Asked the failure reporter to report nightly run ${run.id} (${run.conclusion})`);
               }
+              if (reported === 0) core.info(`No unrecovered failed CI-started nightly in the last ${hours} hours`);
             } catch (error) {
               core.warning(`Could not check or report CI-started nightlies: ${error?.message ?? error}`);
             }
