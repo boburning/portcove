@@ -92,6 +92,11 @@ import {
 import { isRecord, errorCode } from "./runtime-values.mts";
 import { collectSettingsSource, qualifySettingsObservation } from "./settings-qualification.mts";
 import { prepareSettingsCandidate } from "./prepare-settings-candidate.mts";
+import {
+  admissionPortIndexMaxAgeDays,
+  admissionPortIndexes,
+  admissionPortIndexUrl,
+} from "./discovery-external-lists.mts";
 import { reconcileDiscoverySnapshot } from "./discovery-reconciliation.mts";
 import type { CanonicalDiscoveryIdentity } from "./discovery-reconciliation.mts";
 import {
@@ -1479,30 +1484,76 @@ function acquireDiscoveryValidator(privateRoot: string): AcquiredReleasedReader 
   return { cli: value.cli, sha256: value.sha256, version: value.version, receipt: value.receipt };
 }
 
-/** Prepare one append-only authoring proposal from a batch of discovery selections. */
 /**
- * The curated sources a discovery candidate's retained evidence names, when
- * the handoff carries that evidence and it hashes to the candidate's digest.
- * Anything else yields none, which leaves the ordinary scope rules in force.
+ * The port indexes a discovery candidate's retained evidence names as current,
+ * when the handoff carries that evidence. The evidence must hash to the
+ * candidate's digest and name the same repository ID and path; that is
+ * integrity only. Authenticity comes from the handoff's binding to the
+ * scheduled run. Each index must be allowlisted, its latest complete read must
+ * still name the repository, and that read must be recent at preparation.
+ * Evidence without index membership yields none, which leaves the ordinary
+ * scope rules in force.
  */
-export function discoveryEvidenceCuratedSources(candidate: Record<string, unknown>): string[] {
+export function discoveryEvidencePortIndexes(
+  candidate: Record<string, unknown>,
+  now: number,
+): string[] {
   const evidence = candidate.evidence;
   if (evidence === undefined) return [];
   if (
     !isRecord(evidence) ||
     createHash("sha256").update(JSON.stringify(evidence)).digest("hex") !==
       candidate.evidence_sha256 ||
-    evidence.repository_id !== candidate.repository_id
+    evidence.repository_id !== candidate.repository_id ||
+    typeof evidence.repository !== "string" ||
+    typeof candidate.project_url !== "string" ||
+    `https://github.com/${evidence.repository}`.toLowerCase() !==
+      candidate.project_url.toLowerCase()
   )
     throw new Error("Discovery listing evidence does not match its digest or repository.");
-  const scope = evidence.scope;
-  if (!isRecord(scope) || scope.kind !== "curated-source" || !Array.isArray(scope.sources))
-    return [];
-  return scope.sources.filter(
-    (source): source is string => typeof source === "string" && source.length <= 64,
-  );
+  if (!Array.isArray(evidence.port_indexes)) return [];
+  const oldest = now - admissionPortIndexMaxAgeDays * 86400000;
+  const time = (value: unknown) => (typeof value === "string" ? Date.parse(value) : Number.NaN);
+  const current = evidence.port_indexes.flatMap((entry: unknown) => {
+    if (!isRecord(entry) || typeof entry.list !== "string") return [];
+    const observed = time(entry.observed_at);
+    const completed = time(entry.completed_at);
+    const confirmed = time(entry.confirmed_at);
+    return admissionPortIndexes.includes(entry.list) &&
+      Number.isFinite(observed) &&
+      Number.isFinite(completed) &&
+      Number.isFinite(confirmed) &&
+      observed >= completed &&
+      confirmed >= completed &&
+      confirmed >= oldest &&
+      confirmed <= now
+      ? [entry.list]
+      : [];
+  });
+  return [...new Set(current)].sort();
 }
 
+/**
+ * The public citations for an automatically scoped listing: the project, then
+ * the repository file or the live desktop release and each port index.
+ */
+function discoveryEvidenceUrls(projectUrl: string, scope: unknown) {
+  if (!isRecord(scope) || scope.state !== "eligible") return [projectUrl];
+  if (typeof scope.evidence_path === "string" && typeof scope.commit === "string")
+    return [projectUrl, `${projectUrl}/blob/${scope.commit}/${scope.evidence_path}`];
+  const release = isRecord(scope.desktop_release) ? scope.desktop_release.url : undefined;
+  const indexes = Array.isArray(scope.port_indexes)
+    ? scope.port_indexes.flatMap((id: unknown) => {
+        const url = typeof id === "string" ? admissionPortIndexUrl(id) : undefined;
+        return url ? [url] : [];
+      })
+    : [];
+  return [
+    ...new Set([projectUrl, ...(typeof release === "string" ? [release] : []), ...indexes]),
+  ].slice(0, 8);
+}
+
+/** Prepare one append-only authoring proposal from a batch of discovery selections. */
 export async function prepareDiscoveryListingAdditions(
   options: Pick<ArtworkOptions, "catalogRoot" | "outputDirectory" | "validatorCli"> & {
     handoff: unknown;
@@ -1612,7 +1663,7 @@ export async function prepareDiscoveryListingAdditions(
       repository,
       repository_id: value.repository_id,
       evidence: value.evidence_sha256,
-      curatedSources: discoveryEvidenceCuratedSources(value),
+      portIndexes: discoveryEvidencePortIndexes(value, now()),
     };
   });
   if (new Set(candidates.map(({ key }) => key)).size !== candidates.length)
@@ -1739,7 +1790,7 @@ export async function prepareDiscoveryListingAdditions(
           expectedRepositoryId: candidate.repository_id,
           route: "listing",
           ...(options.automaticScope
-            ? { discoveryScope: true, discoveryCuratedSources: candidate.curatedSources }
+            ? { discoveryScope: true, discoveryPortIndexes: candidate.portIndexes }
             : {}),
           cacheDirectory: join(root, "facts"),
         });
@@ -1781,14 +1832,7 @@ export async function prepareDiscoveryListingAdditions(
             disposition: "unresolved",
             reason:
               "Repository evidence does not establish an exact original game or source edition.",
-            evidence_urls:
-              facts.discovery_scope?.state === "eligible" &&
-              "evidence_path" in facts.discovery_scope
-                ? [
-                    projectUrl,
-                    `${projectUrl}/blob/${facts.discovery_scope.commit}/${facts.discovery_scope.evidence_path}`,
-                  ]
-                : [projectUrl],
+            evidence_urls: discoveryEvidenceUrls(projectUrl, facts.discovery_scope),
           },
           listing: {
             id: candidate.key,

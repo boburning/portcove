@@ -1282,35 +1282,65 @@ program. This rule leaves original-game identity unresolved. After admission,
 the ordinary upstream package checks and restrictions govern acquisition.
 Search hints only nominate candidates for these fresh checks.
 
-Without a manifest or the topic, membership in a maintained port index can
-establish a project-level implementation. This is policy
-`github-primary-game-scope/7`, adopted by the ports owner under owner authority
-on November 30, 2026
+When neither a manifest nor the topic rule establishes scope, two facts
+together can. This is policy `github-primary-game-scope/7`, adopted by the
+ports owner under owner authority on November 30, 2026
 ([#1422](https://github.com/boburning/portcove/issues/1422)). Policy 6 admitted
 no candidate: on November 30 it held 277 of 330 candidates for lack of
-manifest or topic evidence.
+manifest or topic evidence. Neither fact is evidence alone.
 
-- **Indexes that count alone:**
-  - the decomp-buddy lists;
-  - recompsoftware;
-  - recompendium;
-  - luxtorpeda;
-  - macsourceports;
-  - portsdr.
-- **Indexes that count only beside one of those:** an unbaked registry, because
-  it includes mobile-only source releases.
-- **Indexes that never count alone:** Open Source Game Clones, which also lists
-  games only inspired by others, and PortMaster, which targets handhelds.
-- **Where the evidence comes from:** each handoff candidate carries the
-  discovery evidence it was nominated with (`evidence`). Preparation accepts it
-  only when its SHA-256 equals the candidate's `evidence_sha256` and it names
-  the same repository ID. The admission replay receipt embeds that handoff, so
-  the replay verifies the same evidence.
-- **What preparation still checks:** the repository must still be the
-  independent, public, non-fork repository with that ID at a resolved
-  default-branch commit. ScummVM-named projects stay out of scope.
-- **What this rule does not settle:** it leaves original-game identity
-  unresolved, as the topic rule does, and it establishes no package support.
+1. **A desktop download, read live.** At preparation, the latest stable GitHub
+   release has an uploaded asset whose name marks Windows, Linux or macOS. A
+   package type that only runs on one desktop system, such as `.exe`, `.dmg`
+   or `.AppImage`, also marks it. An asset that names mobile, handheld,
+   console, VR, browser or source-only targets never counts. Examples are APK,
+   IPA, NRO, Switch, Vita, 3DS, Quest, Miyoo, Anbernic, PortMaster and PS5.
+2. **A trusted port index that currently names the project.** The index is on
+   the explicit `admissionPortIndexes` allowlist in
+   `scripts/discovery-external-lists.mts`:
+   - Decomp Buddy's published catalog;
+   - luxtorpeda;
+   - macsourceports;
+   - portsdr;
+   - recompendium;
+   - recompsoftware.
+
+   The index's most recent complete read must still name the repository. Each
+   hint records the read that last named it for each list (`list_observed`).
+   An entry the list has since dropped no longer counts, although discovery
+   keeps it as a lead. The list must have been read completely, or answered
+   as unchanged, within 14 days of preparation. Hidden and takedown claims
+   refuse the index.
+
+**Indexes that never count:** Decomp Buddy's `waiting` list holds matching ROM
+decompilations with no desktop program, and its `finds` feed holds Android-only
+ports and clones from automated search. Also excluded are decomp.fun (matching
+decompilations), unbaked (mobile-only source releases), PortMaster and the
+distribution package trees (handheld and distribution builds), and Open Source
+Game Clones (games only inspired by others).
+
+A repository with the `source-port` topic whose desktop entry does not settle
+scope falls back to this rule. The first-party mod observer never uses it.
+
+**What preparation still checks:** the repository must still be the
+independent, public, non-fork, non-mirror repository with that ID at a
+resolved default-branch commit. ScummVM-named projects stay out of scope. The
+listing cites the project, the release and each counted index. The rule leaves
+original-game identity unresolved, as the topic rule does, and establishes no
+package support.
+
+**Trust root.** Each handoff candidate carries the discovery evidence it was
+nominated with (`evidence`), including the counted indexes and their read
+clocks. Preparation refuses evidence that does not hash to the candidate's
+`evidence_sha256` or that names another repository ID or path. That check is
+integrity only. The evidence is authentic because the handoff is bound to the
+scheduled Maintenance inventory run that produced it, through the replay
+receipt that embeds it. So the scope decision trusts three things: the
+retained maintenance-store state that run read, the third-party index content
+it read, and GitHub's live release metadata. Preparation re-reads the release
+and re-checks the index read age. It does not re-read the index lists. The
+replay repeats both checks, so a replay more than 14 days after the index reads
+admits nothing.
 
 The ordinary reviewed route remains available for projects with other evidence.
 

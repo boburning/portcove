@@ -325,6 +325,11 @@ export interface ExternalHint {
   discovered_by?: string;
   first_observed_at: string;
   last_observed_at: string;
+  /**
+   * Per list: the read that last named this repository. A list's complete read
+   * no longer names it once this is older than the list's `completed_at`.
+   */
+  list_observed?: Record<string, string>;
   source_entries?: Record<string, ExternalSourceEntry[]>;
   /** One changes-only primary research handoff, acknowledged by lead-dispose. */
   source_change?: { fingerprint: string; observed_at: string };
@@ -372,6 +377,80 @@ export interface ExternalLeadState {
   hints: Record<string, ExternalHint>;
   attempts?: Record<string, ExternalListAttempt>;
   inventories?: Record<string, ExternalInventoryProgress>;
+}
+
+/**
+ * Port indexes whose current listing is admission scope evidence (policy 7),
+ * always beside a live desktop release. An explicit list, never a pattern.
+ * Left out: Decomp Buddy's `waiting` list (matching ROM decompilations with no
+ * desktop program) and `finds` feed (automated search, Android-only ports and
+ * clones), decomp.fun (matching decompilations), unbaked (mobile-only source
+ * releases), PortMaster and the distribution package trees (handheld and
+ * distribution builds) and Open Source Game Clones (games inspired by others).
+ */
+export const admissionPortIndexes: readonly string[] = [
+  "decomp-buddy-catalog",
+  "luxtorpeda",
+  "macsourceports",
+  "portsdr",
+  "recompendium",
+  "recompsoftware",
+];
+/** A list confirmed longer ago than this no longer counts for admission. */
+export const admissionPortIndexMaxAgeDays = 14;
+/** One port index whose latest complete read still names a repository. */
+export interface CurrentPortIndex {
+  list: string;
+  /** The read that last named the repository. */
+  observed_at: string;
+  /** The list's latest complete read; `observed_at` is never older. */
+  completed_at: string;
+  /** The last time the list was complete, including a read answered as unchanged. */
+  confirmed_at: string;
+}
+/** The public location that cites an admission port index. */
+export function admissionPortIndexUrl(id: string) {
+  const list = externalLeadLists.find((candidate) => candidate.id === id);
+  if (!list || !admissionPortIndexes.includes(id)) return undefined;
+  if ("url" in list) return list.url;
+  return "revision_repository" in list
+    ? `https://github.com/${list.revision_repository}`
+    : undefined;
+}
+const refusedIndexStatus = new Set(["hidden", "takedown"]);
+/**
+ * The allowlisted port indexes whose most recent complete read still names the
+ * hint's repository, without a hidden or takedown claim, and whose read is no
+ * older than the admission age. Retained membership from older reads never counts.
+ */
+export function currentPortIndexes(
+  state: ExternalLeadState | undefined,
+  key: string,
+  now: string,
+): CurrentPortIndex[] {
+  const hint = state?.hints[key];
+  if (!state || !hint || !clock(now)) return [];
+  const oldest = Date.parse(now) - admissionPortIndexMaxAgeDays * 86400000;
+  return admissionPortIndexes.flatMap((list) => {
+    const read = state.lists[list];
+    const observed = hint.list_observed?.[list];
+    if (!read || !observed || !hint.lists.includes(list)) return [];
+    const confirmed = read.unchanged_at ?? read.completed_at;
+    if (
+      Date.parse(observed) < Date.parse(read.completed_at) ||
+      Date.parse(confirmed) < oldest ||
+      Date.parse(confirmed) > Date.parse(now) ||
+      (hint.source_entries?.[list] ?? []).some((claim) =>
+        claim.status
+          .split(",")
+          .some((status) => refusedIndexStatus.has(status.trim().toLowerCase())),
+      )
+    )
+      return [];
+    return [
+      { list, observed_at: observed, completed_at: read.completed_at, confirmed_at: confirmed },
+    ];
+  });
 }
 
 /** Decomp Buddy's published finds feed: `{ updatedAt, games: [{ repo: "owner/name", title }] }`. */
@@ -776,6 +855,17 @@ export function parseExternalLeadState(value: unknown): ExternalLeadState | unde
     )
       throw new Error("Invalid retained external hint");
     if (
+      raw.list_observed !== undefined &&
+      (!isRecord(raw.list_observed) ||
+        Object.entries(raw.list_observed).some(
+          ([source, observed]) =>
+            !(raw.lists as string[]).includes(source) ||
+            !clock(observed) ||
+            Date.parse(String(observed)) > Date.parse(String(raw.last_observed_at)),
+        ))
+    )
+      throw new Error("Invalid retained external list observation");
+    if (
       raw.source_change !== undefined &&
       (!isRecord(raw.source_change) ||
         typeof raw.source_change.fingerprint !== "string" ||
@@ -1164,6 +1254,7 @@ function mergeEntries(
           title: old.title || entry.title,
           lists: [...new Set([...old.lists, id])].sort(),
           last_observed_at: observedAt,
+          list_observed: { ...old.list_observed, [id]: observedAt },
         }
       : {
           ...sourceFields,
@@ -1174,6 +1265,7 @@ function mergeEntries(
           discovered_by: id,
           first_observed_at: observedAt,
           last_observed_at: observedAt,
+          list_observed: { [id]: observedAt },
         };
   }
 }

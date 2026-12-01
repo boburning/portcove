@@ -28,7 +28,9 @@ import {
   externalListIds,
   externalRepository,
   leadPaths,
+  currentPortIndexes,
 } from "./discovery-external-lists.mts";
+import type { CurrentPortIndex } from "./discovery-external-lists.mts";
 import { discoveryGitHubScope } from "./discovery-github.mts";
 import {
   leadFamilyIds,
@@ -879,6 +881,12 @@ type ListingPreviewInput = {
   repository: string;
   lead_revision: string;
   observed_at: string;
+  /**
+   * Allowlisted port indexes whose latest complete read, at this run, still
+   * names the repository. Preparation re-checks their age and pairs them with a
+   * live desktop release; membership alone never admits.
+   */
+  port_indexes: CurrentPortIndex[];
 } & (
   | { desktop_asset_hint: true; release_id: number; release_response_sha256: string }
   | { desktop_asset_hint: false; scope: NonNullable<ReturnType<typeof listingScopeHint>> }
@@ -917,11 +925,17 @@ export function scheduledListingPreview(
         repository: lead.repository,
         lead_revision: lead.revision,
       };
+      const portIndexes = currentPortIndexes(
+        leads.external,
+        `https://github.com/${lead.repository.toLowerCase()}`,
+        runStartedAt,
+      );
       if (hint && release?.project_url === project)
         return [
           {
             ...identity,
             observed_at: hint.observed_at,
+            port_indexes: portIndexes,
             desktop_asset_hint: true as const,
             release_id: release.release_id,
             release_response_sha256: release.response_sha256,
@@ -933,6 +947,7 @@ export function scheduledListingPreview(
             {
               ...identity,
               observed_at: lead.observed_at,
+              port_indexes: portIndexes,
               desktop_asset_hint: false as const,
               scope,
             },
@@ -962,7 +977,7 @@ export function scheduledListingPreview(
       format: "portcove-discovery-listing-handoff",
       format_version: 1,
       // The evidence travels with its digest, so preparation and the admission
-      // replay can verify it and read its scope hint (curated port indexes).
+      // replay can verify it and read the port indexes current at this run.
       candidates: evidence.map(({ input, sha256: digest }) => ({
         id: `github-${input.repository_id}`,
         project_url: `https://github.com/${input.repository}`,
