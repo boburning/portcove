@@ -142,15 +142,24 @@ sooner:
 A `ci-due` run is started with the job token, so its completion raises no
 `workflow_run`. Two consequences:
 
+- **Attempt clock.** The dispatcher has its own attempt clock as well as the
+  tag gate. It dispatches nothing while any nightly it dispatched (as
+  `github-actions[bot]`) was created in the last 20 hours, whatever that run's
+  status or conclusion. A nightly that fails before `prepare` pushes its tag,
+  such as a broken script or a missing branch, therefore runs at most once per
+  20 hours. An unreadable run list dispatches nothing. A manual run always runs,
+  and the schedule passes only the tag gate.
 - **Failure reporting.** On every admitted green `CI` run, the dispatcher
   reads the nightly runs created in the last 48 hours (`REPORT_WINDOW_HOURS`).
-  It dispatches the failure reporter with the run ID of each run that meets
-  all of these:
+  The attempt clock keeps this to at most three of its own runs. It dispatches
+  the failure reporter with the run ID of each run that meets all of these:
   - `github-actions[bot]` dispatched it;
   - it concluded `failure`, `cancelled`, `timed_out` or `startup_failure`;
-  - its `prepare` job ran (was not skipped);
+  - its `prepare` job ran (was not skipped). A `startup_failure` has no jobs
+    and is reported anyway;
   - no later nightly run of any kind, nor a later attempt of itself, succeeded
-    with `prepare` run.
+    with `prepare` run. Such a run counts as recovery even when it found no new
+    commit to publish.
 
   What follows from these rules:
   - **No masking.** A newer run that its own gate skipped also concludes
@@ -161,10 +170,10 @@ A `ci-due` run is started with the job token, so its completion raises no
     replaced in the concurrency group ends `cancelled` with no jobs, so it is
     not a failure.
   - **Repeat bound.** The reporter is dispatched again on each green `CI` run
-    until a later real success exists or the run leaves the window. Its markers
-    keep that to one issue per run.
-  - **Read failures.** A failed read or dispatch only warns; the report then
-    waits for the next green `CI` run.
+    until a later real success exists or the run leaves the 48-hour window. Its
+    markers keep that to one issue per run.
+  - **Read failures.** Each candidate is handled on its own. A failed read or
+    dispatch only warns; the report then waits for the next green `CI` run.
   - **Re-run race.** If a person starts a re-run between the dispatcher's read
     and the reporter's read, that reporter run fails red: it refuses a run that
     is no longer completed. The next green `CI` run reads again.
