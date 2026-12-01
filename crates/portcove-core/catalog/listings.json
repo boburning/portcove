@@ -22332,52 +22332,6 @@
       "availability": "unknown"
     },
     {
-      "id": "animal-crossing-chrissotraidis-bellpad",
-      "name": "Animal Crossing / BellPad",
-      "original_game_title": "Animal Crossing",
-      "original_game": {
-        "format_version": 1,
-        "id": "animal-crossing",
-        "evidence_urls": [
-          "https://github.com/chrissotraidis/bellpad/blob/2487c50bacbbfd2e6f93497ec00f1307bc1f2fc7/README.md#L114-L130"
-        ],
-        "source_editions": [
-          {
-            "id": "animal-crossing-nintendo-gamecube-usa-rev0",
-            "title": "Animal Crossing (GameCube, USA GAFE01 revision 0)",
-            "system": "nintendo-gamecube",
-            "evidence_urls": [
-              "https://github.com/chrissotraidis/bellpad/blob/2487c50bacbbfd2e6f93497ec00f1307bc1f2fc7/README.md#L114-L130"
-            ]
-          }
-        ]
-      },
-      "summary": "BellPad builds for Apple devices using your own US revision 0 GameCube disc. The release contains a build recipe and checksums.",
-      "project_url": "https://github.com/chrissotraidis/bellpad",
-      "issue_number": 8756,
-      "listed_at": "2026-11-30",
-      "setup_url": "https://github.com/chrissotraidis/bellpad/blob/2487c50bacbbfd2e6f93497ec00f1307bc1f2fc7/README.md#L114-L130",
-      "download_block_reason": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
-      "restrictions": [
-        {
-          "id": "download",
-          "effect": "hold",
-          "operations": [
-            "download"
-          ],
-          "reason": "upstream-owned-route",
-          "explanation": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
-          "tracking_issue": 8756,
-          "reconsider_when": [
-            "upstream-route-change",
-            "reviewed-successor-release"
-          ]
-        }
-      ],
-      "platforms": [],
-      "availability": "unknown"
-    },
-    {
       "id": "animal-crossing-city-folk-suitcase",
       "project_url": "https://github.com/Cuyler36/suitcase",
       "name": "Animal Crossing: City Folk (Suitcase) / suitcase",
@@ -24541,54 +24495,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "asukaneo-aggro-royale-aggressive-inline",
-      "name": "Aggressive Inline / Aggro Royale",
-      "original_game_title": "Aggressive Inline",
-      "original_game": {
-        "format_version": 1,
-        "id": "aggressive-inline",
-        "evidence_urls": [
-          "https://github.com/AsukaNeo/aggro-royale/blob/a11d742d0b125beec645dad3f7a6ca95632b9b71/README.md#L17-L49"
-        ],
-        "source_editions": [
-          {
-            "id": "aggressive-inline-xbox-north-america-v1",
-            "title": "Aggressive Inline (Xbox, North America v1)",
-            "system": "xbox",
-            "evidence_urls": [
-              "https://github.com/AsukaNeo/aggro-royale/blob/a11d742d0b125beec645dad3f7a6ca95632b9b71/README.md#L17-L49"
-            ]
-          }
-        ]
-      },
-      "summary": "Upstream reports start-to-finish play in the Windows beta using your own North American Xbox copy. The optional bonus levels use separate game files.",
-      "project_url": "https://github.com/AsukaNeo/aggro-royale",
-      "issue_number": 3798,
-      "listed_at": "2026-11-30",
-      "setup_url": "https://github.com/AsukaNeo/aggro-royale/blob/a11d742d0b125beec645dad3f7a6ca95632b9b71/README.md#L17-L49",
-      "release_url": "https://github.com/AsukaNeo/aggro-royale/releases/tag/v0.9.3-beta",
-      "download_block_reason": "Verify the exact published package and its preparation of the owned game files before Portcove offers downloads.",
-      "restrictions": [
-        {
-          "id": "download",
-          "effect": "hold",
-          "operations": [
-            "download"
-          ],
-          "reason": "package-facts-unresolved",
-          "explanation": "Verify the exact published package and its preparation of the owned game files before Portcove offers downloads.",
-          "tracking_issue": 3798,
-          "reconsider_when": [
-            "publisher-checksum",
-            "reviewed-successor-release",
-            "owner-review"
-          ]
-        }
-      ],
-      "platforms": [],
-      "availability": "unknown"
     },
     {
       "id": "asura-s-wrath-asuras-wrath-recomp",
@@ -58121,52 +58027,6 @@
       }
     },
     {
-      "id": "f-zero-x-f0x",
-      "name": "F0X (PadMint)",
-      "original_game_title": "F-Zero X",
-      "original_game": {
-        "format_version": 1,
-        "id": "f-zero-x",
-        "evidence_urls": [
-          "https://github.com/chrissotraidis/f0x/blob/6ad7bba7aa48ab4ac6c10d404c80356477d72458/README.md#L69-L92"
-        ],
-        "source_editions": [
-          {
-            "id": "f-zero-x-n64-us-rev0",
-            "title": "F-Zero X (Nintendo 64, US revision 0)",
-            "system": "nintendo-64",
-            "evidence_urls": [
-              "https://github.com/chrissotraidis/f0x/blob/6ad7bba7aa48ab4ac6c10d404c80356477d72458/README.md#L69-L92"
-            ]
-          }
-        ]
-      },
-      "summary": "PadMint builds F0X for Apple devices using your own US revision 0 copy. The release contains a build recipe and checksums.",
-      "project_url": "https://github.com/chrissotraidis/f0x",
-      "issue_number": 7078,
-      "listed_at": "2026-11-30",
-      "setup_url": "https://github.com/chrissotraidis/f0x/blob/6ad7bba7aa48ab4ac6c10d404c80356477d72458/README.md#L69-L92",
-      "download_block_reason": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
-      "restrictions": [
-        {
-          "id": "download",
-          "effect": "hold",
-          "operations": [
-            "download"
-          ],
-          "reason": "upstream-owned-route",
-          "explanation": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
-          "tracking_issue": 7078,
-          "reconsider_when": [
-            "upstream-route-change",
-            "reviewed-successor-release"
-          ]
-        }
-      ],
-      "platforms": [],
-      "availability": "unknown"
-    },
-    {
       "id": "f-zero-x-n64hub",
       "name": "F-Zero X / n64hub",
       "summary": "Race in a native Windows or Linux build using your own first-revision USA F-Zero X ROM.",
@@ -59986,52 +59846,6 @@
           "-win64.zip"
         ]
       }
-    },
-    {
-      "id": "final-fantasy-crystal-chronicles-luiscota99-wiicompiled",
-      "name": "Final Fantasy Crystal Chronicles / WiiCompiled FFCC",
-      "original_game_title": "Final Fantasy Crystal Chronicles",
-      "original_game": {
-        "format_version": 1,
-        "id": "final-fantasy-crystal-chronicles",
-        "evidence_urls": [
-          "https://github.com/luiscota99/Wiicompiled/blob/35d46812ae4933aa4690c650d7b14c0b36ef2b06/README.md#L1-L26"
-        ],
-        "source_editions": [
-          {
-            "id": "final-fantasy-crystal-chronicles-gamecube-pal-gccp01",
-            "title": "Final Fantasy Crystal Chronicles (GameCube, PAL GCCP01)",
-            "system": "nintendo-gamecube",
-            "evidence_urls": [
-              "https://github.com/luiscota99/Wiicompiled/blob/35d46812ae4933aa4690c650d7b14c0b36ef2b06/README.md#L1-L26"
-            ]
-          }
-        ]
-      },
-      "summary": "This WiiCompiled branch uses your own PAL GameCube disc. Upstream shows character creation and dungeon combat. The current release contains demonstration media.",
-      "project_url": "https://github.com/luiscota99/Wiicompiled",
-      "issue_number": 8749,
-      "listed_at": "2026-11-30",
-      "setup_url": "https://github.com/luiscota99/Wiicompiled/blob/35d46812ae4933aa4690c650d7b14c0b36ef2b06/README.md#L1-L26",
-      "download_block_reason": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
-      "restrictions": [
-        {
-          "id": "download",
-          "effect": "hold",
-          "operations": [
-            "download"
-          ],
-          "reason": "upstream-owned-route",
-          "explanation": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
-          "tracking_issue": 8749,
-          "reconsider_when": [
-            "upstream-route-change",
-            "reviewed-successor-release"
-          ]
-        }
-      ],
-      "platforms": [],
-      "availability": "unknown"
     },
     {
       "id": "final-fantasy-mystic-quest-aitorcachero-recomp",
@@ -81246,52 +81060,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "leeashine-ot2-mobile-octopath-traveler-ii",
-      "name": "Octopath Traveler II / ot2-mobile",
-      "original_game_title": "Octopath Traveler II",
-      "original_game": {
-        "format_version": 1,
-        "id": "octopath-traveler-ii",
-        "evidence_urls": [
-          "https://github.com/leeashine/ot2-mobile/blob/36e1d18f30ec4a4d046ffa76a2c1f073b572576b/README.md#L3-L15"
-        ],
-        "source_editions": [
-          {
-            "id": "octopath-traveler-ii-switch-1-1-1",
-            "title": "Octopath Traveler II (Nintendo Switch, 1.1.1)",
-            "system": "nintendo-switch",
-            "evidence_urls": [
-              "https://github.com/leeashine/ot2-mobile/blob/36e1d18f30ec4a4d046ffa76a2c1f073b572576b/README.md#L3-L15"
-            ]
-          }
-        ]
-      },
-      "summary": "Upstream reports the opening, first battle and save reload on Mac. The port requires your own Nintendo Switch copy at version 1.1.1.",
-      "project_url": "https://github.com/leeashine/ot2-mobile",
-      "issue_number": 3853,
-      "listed_at": "2026-11-30",
-      "setup_url": "https://github.com/leeashine/ot2-mobile/blob/36e1d18f30ec4a4d046ffa76a2c1f073b572576b/README.md#L3-L15",
-      "download_block_reason": "The current release has no prepared player asset. Use the upstream source guide for the owned game files.",
-      "restrictions": [
-        {
-          "id": "download",
-          "effect": "hold",
-          "operations": [
-            "download"
-          ],
-          "reason": "upstream-owned-route",
-          "explanation": "The current release has no prepared player asset. Use the upstream source guide for the owned game files.",
-          "tracking_issue": 3853,
-          "reconsider_when": [
-            "upstream-route-change",
-            "reviewed-successor-release"
-          ]
-        }
-      ],
-      "platforms": [],
-      "availability": "unknown"
     },
     {
       "id": "left-4-dead-2-pc-port-xbox-360-recompilation-cyberlifeyt-left-4-dead-2-xbox-360",
@@ -107693,98 +107461,6 @@
       "availability": "unknown"
     },
     {
-      "id": "phobos665-payne-recomp",
-      "name": "Max Payne / payne-recomp",
-      "original_game_title": "Max Payne",
-      "original_game": {
-        "format_version": 1,
-        "id": "max-payne",
-        "evidence_urls": [
-          "https://github.com/phobos665/payne-recomp/blob/b9cbbc06e9a72412f1e0b96f8958783db54c765d/README.md#L3-L38"
-        ],
-        "source_editions": [
-          {
-            "id": "max-payne-xbox-pal",
-            "title": "Max Payne (Xbox, PAL)",
-            "system": "xbox",
-            "evidence_urls": [
-              "https://github.com/phobos665/payne-recomp/blob/b9cbbc06e9a72412f1e0b96f8958783db54c765d/README.md#L3-L38"
-            ]
-          }
-        ]
-      },
-      "summary": "Upstream documents Windows and Apple Silicon builds using your own PAL Xbox disc. Its test loaded all levels, with level completion and save loading still unverified.",
-      "project_url": "https://github.com/phobos665/payne-recomp",
-      "issue_number": 8892,
-      "listed_at": "2026-11-30",
-      "setup_url": "https://github.com/phobos665/payne-recomp/blob/b9cbbc06e9a72412f1e0b96f8958783db54c765d/README.md#L3-L38",
-      "download_block_reason": "The current release has no prepared player asset. Use the upstream source guide for the owned game files.",
-      "restrictions": [
-        {
-          "id": "download",
-          "effect": "hold",
-          "operations": [
-            "download"
-          ],
-          "reason": "upstream-owned-route",
-          "explanation": "The current release has no prepared player asset. Use the upstream source guide for the owned game files.",
-          "tracking_issue": 8892,
-          "reconsider_when": [
-            "upstream-route-change",
-            "reviewed-successor-release"
-          ]
-        }
-      ],
-      "platforms": [],
-      "availability": "unknown"
-    },
-    {
-      "id": "phobos665-thug-recomp",
-      "name": "Tony Hawk's Underground / thug-recomp",
-      "original_game_title": "Tony Hawk's Underground",
-      "original_game": {
-        "format_version": 1,
-        "id": "tony-hawks-underground",
-        "evidence_urls": [
-          "https://github.com/phobos665/thug-recomp/blob/168d17769435683f8401261471e7ffbd78aac3bf/README.md#L1-L20"
-        ],
-        "source_editions": [
-          {
-            "id": "tony-hawks-underground-xbox-eu",
-            "title": "Tony Hawk's Underground (Xbox, Europe)",
-            "system": "xbox",
-            "evidence_urls": [
-              "https://github.com/phobos665/thug-recomp/blob/168d17769435683f8401261471e7ffbd78aac3bf/README.md#L1-L20"
-            ]
-          }
-        ]
-      },
-      "summary": "Upstream reports story-mode play through the New Jersey opening on Apple Silicon. This route uses your own European Xbox disc.",
-      "project_url": "https://github.com/phobos665/thug-recomp",
-      "issue_number": 8933,
-      "listed_at": "2026-11-30",
-      "setup_url": "https://github.com/phobos665/thug-recomp/blob/168d17769435683f8401261471e7ffbd78aac3bf/README.md#L1-L20",
-      "download_block_reason": "The current release has no prepared player asset. Use the upstream source guide for the owned game files.",
-      "restrictions": [
-        {
-          "id": "download",
-          "effect": "hold",
-          "operations": [
-            "download"
-          ],
-          "reason": "upstream-owned-route",
-          "explanation": "The current release has no prepared player asset. Use the upstream source guide for the owned game files.",
-          "tracking_issue": 8933,
-          "reconsider_when": [
-            "upstream-route-change",
-            "reviewed-successor-release"
-          ]
-        }
-      ],
-      "platforms": [],
-      "availability": "unknown"
-    },
-    {
       "id": "phoenix-wright-ace-attorney-trilogy-nxnative-aa-port",
       "name": "Phoenix Wright: Ace Attorney Trilogy (nxnative-aa-port)",
       "summary": "Build Phoenix Wright: Ace Attorney Trilogy for Apple silicon Mac or iOS using your own Switch game and its 1.1.0 update. The project reports gameplay and a save/load fix. A complete trilogy playthrough remains unconfirmed.",
@@ -110522,52 +110198,6 @@
         "macos-x86-64",
         "macos-aarch64"
       ]
-    },
-    {
-      "id": "pokemon-stadium-annepad",
-      "name": "Pokémon Stadium / AnnePad",
-      "original_game_title": "Pokémon Stadium",
-      "original_game": {
-        "format_version": 1,
-        "id": "pokemon-stadium",
-        "evidence_urls": [
-          "https://github.com/chrissotraidis/annepad/blob/ea94dd673a1439690ada7041691c863deb9a06b7/README.md#L17-L30"
-        ],
-        "source_editions": [
-          {
-            "id": "pokemon-stadium-nintendo-64-us-v1-0",
-            "title": "Pokémon Stadium (Nintendo 64, US 1.0)",
-            "system": "nintendo-64",
-            "evidence_urls": [
-              "https://github.com/chrissotraidis/annepad/blob/ea94dd673a1439690ada7041691c863deb9a06b7/README.md#L17-L30"
-            ]
-          }
-        ]
-      },
-      "summary": "PadMint builds AnnePad for Apple devices using your own US 1.0 copy. The release contains a build recipe and checksums.",
-      "project_url": "https://github.com/chrissotraidis/annepad",
-      "issue_number": 6916,
-      "listed_at": "2026-11-30",
-      "setup_url": "https://github.com/chrissotraidis/annepad/blob/ea94dd673a1439690ada7041691c863deb9a06b7/README.md#L17-L30",
-      "download_block_reason": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
-      "restrictions": [
-        {
-          "id": "download",
-          "effect": "hold",
-          "operations": [
-            "download"
-          ],
-          "reason": "upstream-owned-route",
-          "explanation": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
-          "tracking_issue": 6916,
-          "reconsider_when": [
-            "upstream-route-change",
-            "reviewed-successor-release"
-          ]
-        }
-      ],
-      "platforms": [],
-      "availability": "unknown"
     },
     {
       "id": "pokemon-stadium-kyujo",
@@ -120708,52 +120338,6 @@
         "game_slug": "harvest-moon-animal-parade",
         "match_kind": "underlying-game"
       },
-      "platforms": [],
-      "availability": "unknown"
-    },
-    {
-      "id": "rodriggit-mt64-recomp",
-      "name": "Mario Tennis / mt64-recomp",
-      "original_game_title": "Mario Tennis",
-      "original_game": {
-        "format_version": 1,
-        "id": "mario-tennis",
-        "evidence_urls": [
-          "https://github.com/rodriggit/mt64-recomp/blob/f7d2ddb308529faa81d6263250d528c96bdd6edf/README.md#L3-L27"
-        ],
-        "source_editions": [
-          {
-            "id": "mario-tennis-nintendo-64",
-            "title": "Mario Tennis (Nintendo 64)",
-            "system": "nintendo-64",
-            "evidence_urls": [
-              "https://github.com/rodriggit/mt64-recomp/blob/f7d2ddb308529faa81d6263250d528c96bdd6edf/README.md#L3-L27"
-            ]
-          }
-        ]
-      },
-      "summary": "A native PC build for your own USA NM8E revision 0 cartridge. The published release currently contains source archives.",
-      "project_url": "https://github.com/rodriggit/mt64-recomp",
-      "issue_number": 9050,
-      "listed_at": "2026-11-30",
-      "setup_url": "https://github.com/rodriggit/mt64-recomp/blob/f7d2ddb308529faa81d6263250d528c96bdd6edf/README.md#L3-L27",
-      "download_block_reason": "The current release has no prepared player asset. Use the upstream source guide for the owned game files.",
-      "restrictions": [
-        {
-          "id": "download",
-          "effect": "hold",
-          "operations": [
-            "download"
-          ],
-          "reason": "upstream-owned-route",
-          "explanation": "The current release has no prepared player asset. Use the upstream source guide for the owned game files.",
-          "tracking_issue": 9050,
-          "reconsider_when": [
-            "upstream-route-change",
-            "reviewed-successor-release"
-          ]
-        }
-      ],
       "platforms": [],
       "availability": "unknown"
     },
@@ -145669,52 +145253,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "the-legend-of-zelda-ocarina-of-time-harkinianpad",
-      "name": "The Legend of Zelda: Ocarina of Time / HarkinianPad",
-      "original_game_title": "The Legend of Zelda: Ocarina of Time",
-      "original_game": {
-        "format_version": 1,
-        "id": "the-legend-of-zelda-ocarina-of-time",
-        "evidence_urls": [
-          "https://github.com/chrissotraidis/harkinianpad/blob/2a0525a0211d034d4fd80f3e3741f61552b11c00/README.md#L20-L46"
-        ],
-        "source_editions": [
-          {
-            "id": "the-legend-of-zelda-ocarina-of-time-nintendo-64",
-            "title": "The Legend of Zelda: Ocarina of Time (Nintendo 64)",
-            "system": "nintendo-64",
-            "evidence_urls": [
-              "https://github.com/chrissotraidis/harkinianpad/blob/2a0525a0211d034d4fd80f3e3741f61552b11c00/README.md#L20-L46"
-            ]
-          }
-        ]
-      },
-      "summary": "PadMint builds HarkinianPad for Apple devices using your own supported Nintendo 64 game. The release contains a build recipe and checksums.",
-      "project_url": "https://github.com/chrissotraidis/harkinianpad",
-      "issue_number": 6892,
-      "listed_at": "2026-11-30",
-      "setup_url": "https://github.com/chrissotraidis/harkinianpad/blob/2a0525a0211d034d4fd80f3e3741f61552b11c00/README.md#L20-L46",
-      "download_block_reason": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
-      "restrictions": [
-        {
-          "id": "download",
-          "effect": "hold",
-          "operations": [
-            "download"
-          ],
-          "reason": "upstream-owned-route",
-          "explanation": "The current release has no prepared player. Follow the upstream guide for its original game files and build requirements.",
-          "tracking_issue": 6892,
-          "reconsider_when": [
-            "upstream-route-change",
-            "reviewed-successor-release"
-          ]
-        }
-      ],
-      "platforms": [],
-      "availability": "unknown"
     },
     {
       "id": "the-legend-of-zelda-ocarina-of-time-nintendo-switch-2-ocarina-recomp",
