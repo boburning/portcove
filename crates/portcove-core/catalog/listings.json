@@ -33928,7 +33928,16 @@
         "evidence_urls": [
           "https://github.com/spacefarergames/CV64-Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "castlevania-64-nintendo-64",
+            "title": "Castlevania 64 (Nintendo 64)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/spacefarergames/CV64-Recomp/blob/7cd38d720fb1ec395c2da0ad1fb6291cad3f1f9a/README.md#L25-L37"
+            ]
+          }
+        ]
       },
       "original_game_title": "Castlevania 64",
       "artwork": {
@@ -42549,7 +42558,16 @@
         "evidence_urls": [
           "https://github.com/DankZoneStudios/CV64Recomp"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "castlevania-64-nintendo-64-north-america",
+            "title": "Castlevania 64 (Nintendo 64, North America)",
+            "system": "nintendo-64",
+            "evidence_urls": [
+              "https://github.com/DankZoneStudios/CV64Recomp/blob/0011b40965424648054be647f08ee0e62625adf0/README.md#L38-L41"
+            ]
+          }
+        ]
       },
       "original_game_title": "Castlevania 64",
       "artwork": {
@@ -150059,7 +150077,16 @@
         "evidence_urls": [
           "https://github.com/sergen213/openunderworld"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tomb-raider-underworld-windows-gog-1-1-0-0",
+            "title": "Tomb Raider: Underworld (Windows, GOG 1.1.0.0)",
+            "system": "windows",
+            "evidence_urls": [
+              "https://github.com/sergen213/openunderworld/blob/12632a1efd6ceb9817b9e452416affb6ca2a552f/README.md#L64-L66"
+            ]
+          }
+        ]
       },
       "original_game_title": "Tomb Raider: Underworld",
       "artwork": {
@@ -150908,7 +150935,24 @@
         "evidence_urls": [
           "https://github.com/GreenSwampDweller/torchlight-rekindled"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "torchlight-pc",
+            "title": "Torchlight (PC)",
+            "system": "pc",
+            "evidence_urls": [
+              "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L10-L15"
+            ]
+          },
+          {
+            "id": "torchlight-xbox-live-arcade-xbox-360",
+            "title": "Torchlight (Xbox Live Arcade, Xbox 360)",
+            "system": "xbox-360",
+            "evidence_urls": [
+              "https://github.com/GreenSwampDweller/torchlight-rekindled/blob/1e85d2f783223f1efb2f76b4a4aef2c695fb827d/README.md#L10-L15"
+            ]
+          }
+        ]
       },
       "original_game_title": "Torchlight",
       "artwork": {
@@ -153442,7 +153486,16 @@
         "evidence_urls": [
           "https://github.com/wlfn1116/OpenTyrian2000-Engaged"
         ],
-        "source_editions": []
+        "source_editions": [
+          {
+            "id": "tyrian-2000-dos",
+            "title": "Tyrian 2000 (DOS)",
+            "system": "dos",
+            "evidence_urls": [
+              "https://github.com/wlfn1116/OpenTyrian2000-Engaged/blob/ad623d38549273748ddc55b4ac8078c5003dd732/README.md#L3-L6"
+            ]
+          }
+        ]
       },
       "original_game_title": "Tyrian 2000",
       "artwork": {
