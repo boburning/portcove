@@ -12,7 +12,7 @@ import { cn } from "cn";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Radio } from "@base-ui/react/radio";
 import { controlFocus } from "./ui/control-style";
-import { ActionRow, Notice, SettingsRow } from "./ui/patterns";
+import { ActionRow, FactList, Notice, SettingsRow } from "./ui/patterns";
 import { SourceRemovalControl } from "./SourceRemoval";
 import { AutomaticSnapshotsSetting } from "./AutomaticSnapshotsSetting";
 import { DatReferenceSettings } from "./DatReferences";
@@ -2492,10 +2492,18 @@ export function LibrarySelectionCard({
   return (
     <SettingsRow className="" data-focus-group>
       <h2>Library at startup</h2>
-      <p className="m-0 text-sm text-pc-muted-foreground">Entire library · {source}</p>
-      <code className="block rounded-pc-md border border-pc-border bg-[var(--color-bg-inset)] p-3 text-xs [overflow-wrap:anywhere] text-[var(--color-text-secondary)]">
-        {selection?.root ?? "Unavailable"}
-      </code>
+      <FactList
+        facts={[
+          {
+            label: "Library folder",
+            value: selection?.root ?? "Unavailable",
+            mono: Boolean(selection?.root),
+          },
+          { label: "Selection", value: selection ? source : "Unavailable" },
+          // The choice covers the whole library, not one game's install folder.
+          ...(selection ? [{ label: "Applies to", value: "Entire library" }] : []),
+        ]}
+      />
       <p>
         Opening another library does not move your files. The library you open uses its own game
         install folder settings.
@@ -2859,8 +2867,8 @@ function StorageCard({
       )}
       {measurable ? (
         <div className="mb-[15px] grid gap-2">
-          <div className="flex items-baseline justify-between gap-3">
-            <strong className="text-xs">{formatBytes(available)} available</strong>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <strong className="storage-available">{formatBytes(available)} available</strong>
             <span className="text-xs text-pc-muted-foreground">
               {formatBytes(total)} total storage capacity
             </span>

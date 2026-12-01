@@ -57,6 +57,29 @@ export function ActionRow({ className, ...props }: ComponentProps<"div">) {
   return <div className={cn("flex min-w-0 flex-wrap items-center gap-2", className)} {...props} />;
 }
 
+/**
+ * A scannable label/value list of current facts, shown before the actions
+ * that change them. Values may be long paths; they wrap rather than overflow.
+ */
+export function FactList({
+  facts,
+  className,
+}: {
+  facts: readonly { label: ReactNode; value: ReactNode; mono?: boolean }[];
+  className?: string;
+}) {
+  return (
+    <dl data-slot="fact-list" className={cn("fact-list", className)}>
+      {facts.map(({ label, value, mono }, index) => (
+        <div key={index} className="fact-list-row">
+          <dt>{label}</dt>
+          <dd className={mono ? "fact-list-mono" : undefined}>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** A current observation with caller-owned facts/actions; never derives product state. */
 export function CurrentStateSummary({
   title,
