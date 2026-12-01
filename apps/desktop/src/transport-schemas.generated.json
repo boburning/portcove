@@ -57803,6 +57803,13 @@
               "null"
             ]
           },
+          "description": {
+            "description": "The provider's short plain-text summary, when it supplies one. Absent\nstays absent; Portcove never writes or infers one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "downloads": {
             "format": "uint64",
             "minimum": 0,
@@ -58155,6 +58162,13 @@
             "format": "int64",
             "type": [
               "integer",
+              "null"
+            ]
+          },
+          "description": {
+            "description": "The provider's short plain-text summary, when it supplies one. Absent\nstays absent; Portcove never writes or infers one.",
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -58886,6 +58900,13 @@
             "format": "int64",
             "type": [
               "integer",
+              "null"
+            ]
+          },
+          "description": {
+            "description": "The provider's short plain-text summary, when it supplies one. Absent\nstays absent; Portcove never writes or infers one.",
+            "type": [
+              "string",
               "null"
             ]
           },

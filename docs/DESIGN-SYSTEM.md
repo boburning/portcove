@@ -215,7 +215,10 @@ games with reviewed mod support, setups and mods (each setup keeps its own saves
 settings), including reviewed GameBanana installs for games with a binding. The Mods
 workspace leads with its section title, then one segmented Browse/Installed control
 beside the setup picker. Browse cover cards run artwork to the card edge; installed
-and staged-addition states share the status line above the metric and action. The
+and staged-addition states share the status line above the metric and action. A
+mod's page shows the provider's own short description under its name when the
+provider supplies one (GameBanana's `_sDescription`, or the newest active
+Thunderstore version's description) and omits it otherwise (#9743). The
 installed list shows load-order positions when order applies, a switch per mod, and
 its version and size beside (never inside) the switch's label. A closed Details disclosure per mod states its load position (when order applies), its source (the provider project, or a local file) and the native mods it requires. Edit order states how
 to move mods. Rows add visual column labels. Setup maintenance (adding a mod file,

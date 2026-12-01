@@ -423,6 +423,26 @@ it("shows a file with unconfirmed eligibility without offering Add", async () =>
   expect(planned).not.toHaveBeenCalled();
 });
 
+it("shows the provider's short description on the mod page only when it supplies one", async () => {
+  const described = mod("42", "HD Link");
+  described.listing = { ...described.listing!, description: "Sharper textures for Link." };
+  vi.spyOn(desktopApi, "modProviderCatalog").mockResolvedValue(
+    catalog([described, mod("43", "Quiet Ocean")]),
+  );
+  vi.spyOn(desktopApi, "providerProject").mockImplementation(async (_port, id) => ({
+    ...project(),
+    project: { ...project().project, project_id: id },
+  }));
+  const { host } = await render();
+
+  await page.getByRole("button", { name: /HD Link/ }).click();
+  await expect.element(page.getByText("Sharper textures for Link.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Back to mods" }).click();
+  await page.getByRole("button", { name: /Quiet Ocean/ }).click();
+  await expect.element(page.getByRole("heading", { name: "Quiet Ocean" })).toBeVisible();
+  expect(host.querySelector(".mod-project-description")).toBeNull();
+});
+
 it("offers a retry and Thunderstore's community link when the listing read is incomplete", async () => {
   const url = "https://thunderstore.io/c/zelda-64-recompiled/";
   vi.spyOn(desktopApi, "modProviderCatalog").mockRejectedValue({

@@ -88,6 +88,10 @@ pub struct ProviderFileCandidate {
 /// Optional provider claims for catalog presentation. Missing metrics stay unknown.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct ProviderListing {
+    /// The provider's short plain-text summary, when it supplies one. Absent
+    /// stays absent; Portcove never writes or infers one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     pub categories: Vec<String>,
     pub artwork: Option<String>,
     pub created_at: Option<i64>,
@@ -156,6 +160,22 @@ pub(crate) fn sanitize_text(value: &str) -> String {
         .collect::<String>()
         .trim()
         .to_owned()
+}
+
+/// A provider's prose summary, sanitized like other provider text; its line
+/// breaks and tabs become spaces so the words they separate stay apart.
+pub(crate) fn sanitize_summary(value: &str) -> String {
+    let spaced: String = value
+        .chars()
+        .map(|c| {
+            if c.is_control() && c.is_whitespace() {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    sanitize_text(&spaced)
 }
 
 pub(crate) fn numeric_id(value: &serde_json::Value) -> Option<String> {

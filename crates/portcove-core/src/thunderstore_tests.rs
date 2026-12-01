@@ -117,6 +117,35 @@ fn listings_bind_package_identity_versions_and_canonical_downloads() {
 }
 
 #[test]
+fn listing_description_comes_from_the_newest_active_version() {
+    let mut newest = version(WEB, "Owner", "Timer", "1.1.0", "2026-11-02T00:00:00Z", true);
+    newest["description"] = json!("Shows a speedrun timer");
+    let mut older = version(WEB, "Owner", "Timer", "1.0.0", "2026-11-01T00:00:00Z", true);
+    older["description"] = json!("Old summary");
+    let listing = json!([package(WEB, "Owner", "Timer", vec![newest, older])]);
+    let projects = parse_listing(&listing, "zelda-64-recompiled", WEB).unwrap();
+    assert_eq!(
+        projects[0].listing.as_ref().unwrap().description.as_deref(),
+        Some("Shows a speedrun timer")
+    );
+    let bare = json!([package(
+        WEB,
+        "Owner",
+        "Timer",
+        vec![version(
+            WEB,
+            "Owner",
+            "Timer",
+            "1.0.0",
+            "2026-11-01T00:00:00Z",
+            true
+        )]
+    )]);
+    let projects = parse_listing(&bare, "zelda-64-recompiled", WEB).unwrap();
+    assert_eq!(projects[0].listing.as_ref().unwrap().description, None);
+}
+
+#[test]
 fn incomplete_dependency_observations_make_the_version_unreadable() {
     let mut value = version(WEB, "Owner", "Timer", "1.0.0", "2026-11-01T00:00:00Z", true);
     value["dependencies"] = json!([]);

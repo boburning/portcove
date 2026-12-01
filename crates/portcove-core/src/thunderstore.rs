@@ -25,7 +25,7 @@ use crate::{
     Library, PortcoveError, ProviderFreshness, Result,
     mod_provider::{
         Observed, ProviderFileCandidate, ProviderListing, ProviderPage, ProviderProject,
-        ThunderstoreDependency, artwork_url, sanitize_text,
+        ThunderstoreDependency, artwork_url, sanitize_summary, sanitize_text,
     },
     provider_http::ProviderHttp,
 };
@@ -588,16 +588,22 @@ fn parse_package(value: &Value, community: &str, web_root: &str) -> Option<Provi
         .max_by_key(|file| file.added_at)
         .map(|file| file.file_id.clone());
     let versions = value["versions"].as_array();
-    let artwork = versions
-        .and_then(|versions| {
-            versions
-                .iter()
-                .find(|version| version["version_number"].as_str() == latest.as_deref())
-        })
-        .and_then(|version| artwork_url(version["icon"].as_str()?, ARTWORK_HOST));
+    let latest_version = versions.and_then(|versions| {
+        versions
+            .iter()
+            .find(|version| version["version_number"].as_str() == latest.as_deref())
+    });
+    let artwork =
+        latest_version.and_then(|version| artwork_url(version["icon"].as_str()?, ARTWORK_HOST));
+    // The summary of the same latest file the artwork comes from.
+    let description = latest_version
+        .and_then(|version| version["description"].as_str())
+        .map(sanitize_summary)
+        .filter(|text| !text.is_empty());
     let deprecated = crate::mod_provider::provider_status_flag(value, "is_deprecated");
     Some(ProviderProject {
         listing: Some(ProviderListing {
+            description,
             categories: value["categories"]
                 .as_array()
                 .into_iter()

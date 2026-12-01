@@ -1868,3 +1868,12 @@
     overflow-wrap: anywhere;
   }
 }
+
+@layer components {
+  .mod-project-description {
+    max-inline-size: 65ch;
+    margin: 0;
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+  }
+}

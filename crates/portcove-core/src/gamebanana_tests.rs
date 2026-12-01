@@ -40,6 +40,30 @@ fn project_json(version: &str, files: Vec<Value>) -> String {
 }
 
 #[test]
+fn project_carries_the_short_description_only_when_supplied() {
+    let mut value: Value = serde_json::from_str(&project_json("1.0", vec![file(1)])).unwrap();
+    let absent = parse_project(&value, 1, WEB).unwrap();
+    assert_eq!(absent.listing.unwrap().description, None);
+    value["_sDescription"] = json!("  3DS texture pack\u{202E} and models  ");
+    let present = parse_project(&value, 1, WEB).unwrap();
+    assert_eq!(
+        present.listing.unwrap().description.as_deref(),
+        Some("3DS texture pack and models"),
+        "bidi controls are removed and the text is trimmed"
+    );
+    value["_sDescription"] = json!("Textures\nModels");
+    let multiline = parse_project(&value, 1, WEB).unwrap();
+    assert_eq!(
+        multiline.listing.unwrap().description.as_deref(),
+        Some("Textures Models"),
+        "line breaks keep the words they separate apart"
+    );
+    value["_sDescription"] = json!("   ");
+    let blank = parse_project(&value, 1, WEB).unwrap();
+    assert_eq!(blank.listing.unwrap().description, None);
+}
+
+#[test]
 fn project_separates_project_file_version_and_claims() {
     let value: Value = serde_json::from_str(&project_json("6.0.2", vec![file(1351992)])).unwrap();
     let project = parse_project(&value, 477979, WEB).unwrap();
