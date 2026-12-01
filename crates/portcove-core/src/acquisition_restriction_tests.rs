@@ -455,7 +455,7 @@ const OPENBGI_REVIEWED_FILES: &[ReviewedFile] = &[
 ///   the bundled-fonts note for the v1.0.0 desktop archives.
 /// - OpenSpideyPS1: the two game-specific ZIP streams share a repository.
 /// - OpenBGI: the five playable Windows game editions share two engine-only v1.0 archives.
-const REVIEWED_LISTING_PERMITS: &[(&str, &[ReviewedFile])] = &[
+pub(crate) const REVIEWED_LISTING_PERMITS: &[(&str, &[ReviewedFile])] = &[
     ("arcana-alchemia-openbgi", OPENBGI_REVIEWED_FILES),
     ("haruka-ao-no-hanayome-ni-openbgi", OPENBGI_REVIEWED_FILES),
     (
