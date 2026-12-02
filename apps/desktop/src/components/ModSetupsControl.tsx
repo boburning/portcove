@@ -2251,7 +2251,7 @@ function SetupRow({
 /** Provider presentation by `provider` and project, as last recorded by Core. */
 function providerListings(view: ModSetupsView): ReadonlyMap<string, ProviderListingSnapshot> {
   return new Map(
-    (view.provider_listings ?? []).map((entry) => [
+    (view.project_listings ?? []).map((entry) => [
       JSON.stringify([entry.provider, entry.project]),
       entry,
     ]),

@@ -42381,6 +42381,13 @@
         "description": "This game has a reviewed progress contract. Runtime and save contents\nare checked again during an explicit copy.",
         "type": "boolean"
       },
+      "project_listings": {
+        "description": "What the provider last said about the projects behind installed provider\npackages (name, artwork, categories). Presentation only; a package with\nno entry keeps its own identity.",
+        "items": {
+          "$ref": "#/$defs/ProviderListingSnapshot"
+        },
+        "type": "array"
+      },
       "provider": {
         "default": null,
         "description": "The mod provider this game has a reviewed binding for (`gamebanana` or\n`thunderstore`), if any.",
@@ -42388,13 +42395,6 @@
           "string",
           "null"
         ]
-      },
-      "provider_listings": {
-        "description": "What the provider last said about the projects behind installed provider\npackages (name, artwork, categories). Presentation only; a package with\nno entry keeps its own identity.",
-        "items": {
-          "$ref": "#/$defs/ProviderListingSnapshot"
-        },
-        "type": "array"
       },
       "providers": {
         "description": "Reviewed provider choices when the game offers more than one.",

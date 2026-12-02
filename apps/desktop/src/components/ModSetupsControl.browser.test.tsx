@@ -2519,7 +2519,7 @@ it("names installed provider mods from Core's recorded listing and keeps the fil
       inventory: { port_id: "shipwright", profiles: [linkedSetup()] } as unknown as NonNullable<
         ModSetupsView["inventory"]
       >,
-      provider_listings: [
+      project_listings: [
         {
           provider: "gamebanana",
           project: "42",

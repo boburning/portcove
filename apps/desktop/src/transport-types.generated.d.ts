@@ -6871,16 +6871,16 @@ export interface OutputModSetupsView {
    */
   progress_copy_supported?: boolean;
   /**
-   * The mod provider this game has a reviewed binding for (`gamebanana` or
-   * `thunderstore`), if any.
-   */
-  provider: string | null;
-  /**
    * What the provider last said about the projects behind installed provider
    * packages (name, artwork, categories). Presentation only; a package with
    * no entry keeps its own identity.
    */
-  provider_listings?: ProviderListingSnapshot[];
+  project_listings?: ProviderListingSnapshot[];
+  /**
+   * The mod provider this game has a reviewed binding for (`gamebanana` or
+   * `thunderstore`), if any.
+   */
+  provider: string | null;
   /**
    * Reviewed provider choices when the game offers more than one.
    */
