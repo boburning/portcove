@@ -64236,6 +64236,26 @@
       "availability": "unknown"
     },
     {
+      "id": "github-7062712",
+      "name": "DrCreep",
+      "project_url": "https://github.com/segrax/DrCreep",
+      "listed_at": "2026-12-03",
+      "release_url": "https://github.com/segrax/DrCreep/releases",
+      "summary": "The Castles of Dr. Creep",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
+      "id": "github-7431427",
+      "name": "spearmint",
+      "project_url": "https://github.com/clover-moe/spearmint",
+      "listed_at": "2026-12-03",
+      "release_url": "https://github.com/clover-moe/spearmint/releases",
+      "summary": "Spearmint — an updated id Tech 3 engine for continuing the classics and creating new games.",
+      "platforms": [],
+      "availability": "unknown"
+    },
+    {
       "id": "gizcesi-opentricky",
       "name": "SSX Tricky / OpenTricky (GiZcesi)",
       "summary": "Play SSX Tricky from your own USA Xbox disc through the upstream launcher and its consented updates.",
