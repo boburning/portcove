@@ -6036,7 +6036,8 @@ provider flag, or a tag such as `-alpha`, `-rc`, `-preview` or `-nightly`. It
 verifies each archive's size and SHA-256, runs
 `portcove --json catalog inspect-listing-artifact` ([CLI](CLI.md#listing-artifact-inspection))
 and then deletes the bytes. From the archive's listing (Core's `names`) it
-records only the bundled toolchain helpers. Core's temporary workspace is inside the worker's
+records only the bundled toolchain helpers; it ignores Core's
+`manifest_like_members` nominations until design slice M2 adds facts fields. Core's temporary workspace is inside the worker's
 own scratch directory, and a timed-out run is killed, so nothing leaks. Each
 archive becomes an `exact-release-structured` fact with the player candidates
 Core found outside any tool, installer or server location. A listing whose
