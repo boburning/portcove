@@ -17,7 +17,16 @@ on:
         description: Operation to perform
         type: choice
         options:
-          [daily, status, collect-changed, report, recover, verify-recovery, recovery-full, discover]
+          [
+            daily,
+            status,
+            collect-changed,
+            report,
+            recover,
+            verify-recovery,
+            recovery-full,
+            discover,
+          ]
         default: status
 
 permissions:
