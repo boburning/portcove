@@ -54,12 +54,12 @@
   "restore_pin": null,
   "skipped": [],
   "checkpoint": {
-    "commit": "e45acd2d2f94c9b4c2f41f703a457389cdb954c9",
+    "commit": "cf1c539d954329c00784fc42d72e781c7f2f5ac2",
     "receipt": {
-      "run_id": 46785116207,
-      "artifact_id": 15558954524,
-      "name": "pages-deployed-e45acd2d2f94c9b4c2f41f703a457389cdb954c9",
-      "digest": "sha256:02fdd8b9c1e3716c09940b6976e6bf33c2b631a5e4508b321fc66dbd81d91fd6"
+      "run_id": 46787739232,
+      "artifact_id": 15560670062,
+      "name": "pages-deployed-cf1c539d954329c00784fc42d72e781c7f2f5ac2",
+      "digest": "sha256:59e41becba743ad2b7a573bcd29967a21f011ac11662aaab936870fe8a815afa"
     }
   }
 }
