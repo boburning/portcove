@@ -1329,11 +1329,14 @@ design gives it inputs and counts. It creates no new owner.
   whether Microsoft's bundles copy themselves to a protected location before
   loading DLLs (R2).
 - The root key digests to pin (R2).
-- Size bounds for signer-pinned rows (R2) and for the manifest document (M0,
-  M1).
-- Upstream adoption of `portcove-setup.json` (M0, then over time).
-- Contents of the manifest-like files observed in package shapes (M0, then a
-  family-extractor review if worthwhile).
+- Size bounds for signer-pinned rows (R2) and for the manifest document (M1;
+  M0 [measured the sizes](../qualification/setup-manifest-like-members-package-shapes-2026-12-01.md) of the 15 manifest-like files in the 40 package
+  shapes: 313 B to 73,524 B).
+- Upstream adoption of `portcove-setup.json` beyond the 40 package shapes
+  (none of those ships one, [measured by M0](../qualification/setup-manifest-like-members-package-shapes-2026-12-01.md); then over time).
+- Contents of the manifest-like files observed in package shapes (M0
+  [recorded names, sizes and SHA-256 only](../qualification/setup-manifest-like-members-package-shapes-2026-12-01.md); a family-extractor review if
+  worthwhile).
 - How often a player's account cannot approve UAC (for example a standard
   account without administrator credentials); the outcome is
   `elevation-declined` either way. Relevant only if R3 is approved later.

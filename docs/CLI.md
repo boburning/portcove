@@ -838,6 +838,18 @@ Framework program that imports only `mscoree.dll`, and an apphost with no
 `.runtimeconfig.json` beside it. No host is asked, so it
 carries no presence or download link. Other players omit the field. It is
 additive and decides nothing about catalog, install or launch.
+The inspection also lists `manifest_like_members`, in path order: each regular
+file whose base name, in any letter case and at any folder depth, is
+`portcove-setup.json`, `build-info.json`, `release-profile.json` or
+`game.toml`, ends with `.execution.json`, or contains `manifest` before a final
+`.json` or `.toml`. Files under `mods/` of the package root (the single
+top-level folder when the package has exactly one) are bundled mod metadata
+and are left out. Each has `path`, `display_path`, `size` and `sha256` of the
+whole file, hashed under the extraction's per-entry bound. A name only
+nominates a file for later review: its content is not parsed, trusted or used,
+and the list decides nothing about catalog, install or launch. Files inside
+archives nested in the package are not opened, so their names are not
+assessed. The field is additive.
 It runs before opening a library, executes nothing and grants no release or
 launch authority. `scripts/listing-package-facts.mts` uses it
 ([CATALOG](CATALOG.md#generated-user-selected-registration)).

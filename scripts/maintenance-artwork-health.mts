@@ -1,3 +1,4 @@
+import { isDailyMaintenanceEvent } from "./maintenance-daily-run.mts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -44,7 +45,6 @@ export function artworkHealthProducer(environment: NodeJS.ProcessEnv, revision: 
   const {
     GITHUB_REPOSITORY,
     GITHUB_WORKFLOW_REF,
-    GITHUB_EVENT_NAME,
     GITHUB_SHA,
     GITHUB_RUN_ID,
     GITHUB_RUN_ATTEMPT,
@@ -54,7 +54,7 @@ export function artworkHealthProducer(environment: NodeJS.ProcessEnv, revision: 
   if (
     GITHUB_REPOSITORY !== repository ||
     GITHUB_WORKFLOW_REF !== workflow ||
-    GITHUB_EVENT_NAME !== "schedule" ||
+    !isDailyMaintenanceEvent(environment) ||
     GITHUB_REF !== "refs/heads/main" ||
     GITHUB_SHA !== revision ||
     GITHUB_WORKFLOW_SHA !== revision ||

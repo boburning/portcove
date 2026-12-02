@@ -142,7 +142,9 @@ records](releases/) for frozen release evidence and the live Project for current
 
 The [September 1 GUI competitive review](GUI-COMPETITIVE-REVIEW.md) and
 [former UI implementation contract](UI-UX-IMPLEMENTATION.md) preserve historical
-provenance; their wrappers link to current design owners.
+provenance; their wrappers link to current design owners. The review's
+[December 1 landscape refresh](GUI-COMPETITIVE-REVIEW.md#competitive-landscape-refresh-2026-12-01)
+is the current comparison with Quiver Launcher, RecompLauncher and Decomp Buddy.
 
 Representative historical starting points include the
 [September 2 independent re-audit](archive/2026-09-02-comprehensive-independent-reaudit.md),

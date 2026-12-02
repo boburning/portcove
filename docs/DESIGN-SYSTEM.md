@@ -220,7 +220,12 @@ mod's page shows the provider's own short description under its name when the
 provider supplies one (GameBanana's `_sDescription`, or the newest active
 Thunderstore version's description) and omits it otherwise (#9743). The
 installed list shows load-order positions when order applies, a switch per mod, and
-its version and size beside (never inside) the switch's label. A closed Details disclosure per mod states its load position (when order applies), its source (the provider project, or a local file) and the native mods it requires. Edit order states how
+its version and size beside (never inside) the switch's label. A provider mod is
+named by its provider listing, with the listing's artwork beside the name and its
+file name first among the facts, when Core has recorded that listing. Core records
+it when it plans an install and when browsing the catalog refreshes an installed
+project (`provider-listings.json` in the port's mod store, presentation only).
+Otherwise the row keeps the file name. Search matches both. A closed Details disclosure per mod states its load position (when order applies), its source (the provider project, or a local file) and the native mods it requires. Edit order states how
 to move mods. Rows add visual column labels. Setup maintenance (adding a mod file,
 setup history, retained versions and setup copies) is grouped under Setup tools below
 the list. Staged mod changes dock to the bottom of the workspace in both views as its

@@ -1,3 +1,4 @@
+import { isDailyMaintenanceEvent } from "./maintenance-daily-run.mts";
 import { isRecord } from "./runtime-values.mts";
 
 // Shared by the executable runner and the hosted intake executor. Keep these
@@ -13,7 +14,7 @@ export interface AuditContinuation {
 
 export function assertScheduledAuditCaller(environment: NodeJS.ProcessEnv) {
   if (
-    environment.GITHUB_EVENT_NAME !== "schedule" ||
+    !isDailyMaintenanceEvent(environment) ||
     environment.GITHUB_REPOSITORY !== "boburning/portcove" ||
     environment.GITHUB_REF !== "refs/heads/main" ||
     environment.GITHUB_WORKFLOW_REF !==

@@ -160,6 +160,7 @@ mod installation_reclamation;
 mod provider_artwork;
 mod provider_http;
 mod provider_install;
+mod provider_listing_snapshots;
 mod provider_update;
 mod psx;
 mod psx_tool_artifacts;
@@ -491,6 +492,7 @@ pub use provider_browse::{ProviderBrowsePage, ProviderCatalog, ProviderProjectVi
 pub use provider_install::{
     ModSetupDraftPreview, PlanMember, ProviderInstallPlan, ProviderWrapper,
 };
+pub use provider_listing_snapshots::ProviderListingSnapshot;
 pub use provider_update::{ProviderUpdateObservation, ProviderUpdateState};
 pub use providers::CompositeReleaseProvider;
 pub use psx::PsxManagedPreparation;
