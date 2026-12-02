@@ -36,6 +36,7 @@ import {
   restartLeadSlice,
   retainLeadResults,
   selectLeadReleaseChecks,
+  leadPathConflicts,
 } from "./discovery-leads.mts";
 import type { ExternalResolution, LeadState } from "./discovery-leads.mts";
 import type { ParsedExternalList } from "./discovery-external-lists.mts";
@@ -597,6 +598,18 @@ async function readOpenIssues(host: DiscoveryCollectionHost, repository: string,
   }
   throw new Error("Open issues changed during the read; membership is unproven");
 }
+/** Records search rows refused because another retained lead ID holds their path. */
+function noteLeadPathConflicts(host: DiscoveryCollectionHost, name: string, rows: unknown) {
+  const conflicts = leadPathConflicts(host.leads, rows);
+  if (conflicts.length)
+    host.journal.notes.push({
+      phase: "lead-search",
+      status: "identity-conflict",
+      evidence: path.join(host.runDir, `${name}.json`),
+      conflicts,
+      resume: "The retained lead keeps its path until its own ID is observed again",
+    });
+}
 export async function collectExternalLeadLists(host: DiscoveryCollectionHost) {
   if (host.externalCollectionAttempted) return host.leadSummary().external;
   host.externalCollectionAttempted = true;
@@ -1018,6 +1031,7 @@ export async function searchLeadFamilies(host: DiscoveryCollectionHost) {
       order: plan.sort ? "desc" : undefined,
       page: plan.page,
     });
+    noteLeadPathConflicts(host, name, object(response.data).items);
     try {
       host.leads = acceptLeadPage(
         host.leads,
@@ -1206,6 +1220,7 @@ async function backfillLeadFamilies(host: DiscoveryCollectionHost) {
     });
     const name = `backfill-search-${++host.searches}`;
     host.save(name, { ...object(response.data), query: plan.query, page: plan.page });
+    noteLeadPathConflicts(host, name, object(response.data).items);
     try {
       host.leads = acceptBackfillPage(
         host.leads,

@@ -17,6 +17,7 @@ import {
   nextBackfillPage,
   acceptLeadPage,
   retainLeadResults,
+  leadPathConflicts,
   nextLeadPage,
   parseLeadState,
   pendingLeads,
@@ -2640,4 +2641,8 @@ void test("a search page with a reused repository path keeps the rest of the pag
   assert.equal(next.records["7"]?.repository, "ports/reused");
   assert.equal(next.records["9"], undefined);
   assert.equal(next.records["10"]?.repository, "ports/other");
+  // The refused row is named so the run can record it.
+  assert.deepEqual(leadPathConflicts(state, page), [
+    { id: 9, repository: "ports/reused", retained_id: 7 },
+  ]);
 });
