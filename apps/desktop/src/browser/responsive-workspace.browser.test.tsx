@@ -152,6 +152,7 @@ for (const theme of ["dark", "light"] as const) {
     }
   });
 
+  // Six live resizes share one case; the Mac trace outlasted the 15-second default.
   it(`preserves the ${theme} search and focus through grow, shrink and restore`, async () => {
     await page.viewport(1280, 800);
     await mount(theme);
@@ -171,7 +172,7 @@ for (const theme of ["dark", "light"] as const) {
       await expect.element(search).toHaveFocus();
       expect(getComputedStyle(workspace()).overflowY).toBe(width < 768 ? "visible" : "auto");
     }
-  });
+  }, 30_000);
 
   it(`keeps ${theme} settings readable inside the full-width scrolling workspace`, async () => {
     await page.viewport(2560, 800);
