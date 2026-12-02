@@ -850,14 +850,17 @@ mod tests {
     fn install_plans_show_the_review_runtime_note_only_when_reported() {
         let mut plan: portcove_core::InstallPlan = serde_json::from_value(serde_json::json!({
             "port_id": "fixture", "channel": "stable", "platform": "windows-x86-64",
-            "release": {"version": "v2", "asset": {"name": "game.zip", "size": 4,
-                "sha256": "a".repeat(64), "url": "https://example.invalid/game.zip"}},
+            "release": {"version": "v2", "channel": "stable", "published_at": null,
+                "asset": {"name": "game.zip", "url": "https://example.invalid/game.zip",
+                    "size": 4, "sha256": "a".repeat(64)}},
             "bundled_runtime": null, "download_bytes": 0, "action": "use_staged",
             "source_requirements": [],
-            "storage": {"library_root": "/l", "volume_available_bytes": 1,
-                "volume_total_bytes": 2, "reclaimable_bytes": 0},
-            "output_location": {"effective_output_directory": "/o", "user_data_root": "/u",
-                "selection_source": "library_default"}
+            "storage": {"library_root": "owned", "volume_total_bytes": 1024,
+                "volume_available_bytes": 1024},
+            "output_location": {"port_id": "fixture", "library_root": "owned",
+                "default_output_directory": "owned/ports", "configured_output_directory": null,
+                "effective_output_directory": "owned/ports", "selection_source": "library_default",
+                "user_data_root": "owned/user"}
         }))
         .unwrap();
         let catalog = portcove_core::Catalog::embedded().unwrap();
