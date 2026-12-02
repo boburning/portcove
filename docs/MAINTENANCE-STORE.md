@@ -1279,6 +1279,29 @@ nothing.
   disagrees. A dependency closing does not lift the hold, rewrite Project
   fields, or replace an explicit owner condition. Deferred work never uses
   dependency closure to change its authority.
+- **Dependency wake notifications (A49).** The same complete issue read also
+  records each such hold's wake state as a changes-only assessment. The subject
+  is `wake:issue:<n>:technical_hold`, and the policy is `reconsideration-wake/1`.
+  The assessment goes through the store's transition and notification guards,
+  so the changes-only digest wakes the hold's recorded owner once per change:
+  - **First reading.** It notifies only when the hold is already
+    `review-ready`. A first `waiting` or `unknown` is a quiet baseline.
+  - **Later readings.** A change of state between `waiting`, `review-ready` and
+    `unknown` notifies once. An unchanged state, or one dependency closing
+    while another stays open, notifies nothing. Each dependency's state is in
+    the explanation, not the result.
+  - **Ending.** A hold that is no longer pending ends its wake quietly
+    (`ended`). A later hold on the same issue starts afresh.
+  - **Digest line.** It names the hold's revisit authority and the dependency
+    states, and says that nothing is lifted.
+  - **Scope.** The wake never writes a reconsideration, a Project field or an
+    issue. Wake subjects are not ports in the report. `material_evidence`
+    below remains report-only.
+  - **Known double notification.** A dependency that closes while the issue
+    inventory is being read can disagree with its blocked issue's edge for one
+    run (`unknown`). The owner then receives two notifications for one change,
+    for example `waiting` → `unknown` → `review-ready`. A partial or failed
+    read records no wake at all.
 - The collection receipt includes a derived `backlog_lifecycle` summary when
   the configured Project identity is known. The report uses complete repository
   issue coverage and their memberships in that Project. It distinguishes neutral
@@ -1981,11 +2004,17 @@ node scripts/maintenance-inventory.mts acknowledge --digest work/maintenance-dig
   notification in the collection transaction. A first assessment is a baseline,
   not a change, and an unchanged observation creates nothing. A handoff's first
   `needs-attention` transition is a change ([executor handoffs](#executor-handoffs)).
+  A hold's dependency wake (`wake:` subjects) differs. Its first reading
+  notifies only when already `review-ready`, a transition to `ended` notifies
+  nothing, and a new hold after `ended` is a baseline again (see the dependency
+  wake bullet under reconsiderations).
 - `digest` reads only pending notifications and writes `digest.json` and
   `digest.md` (format 1). It marks nothing delivered.
   - Each entry names the subject and its previous and new state, and flags a
     return to an earlier result. A handoff entry also carries its recorded
-    condition as `handoff_condition` (null for other subjects).
+    condition as `handoff_condition` (null for other subjects). A `wake:`
+    entry carries its hold's subject, kind, revisit authority and dependency
+    states as `wake` (null for other subjects).
 - The scheduled workflow's `deliver-digest` job delivers a non-empty digest
   rendered from that run's report. `scripts/maintenance-digest-delivery.mts`
   posts one comment on #4129 through the shared GitHub client with the

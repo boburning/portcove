@@ -53,6 +53,7 @@ import {
   acknowledgeDigest,
   acknowledgeRequest,
   buildDigest,
+  type DigestEntry,
   renderDigestMarkdown,
   buildReport,
   canonicalJson,
@@ -76,6 +77,8 @@ import {
   backlogLifecycleReview,
   dependencyWake,
   issueReconsiderations,
+  reconsiderationWakeSql,
+  wakeSubject,
   targetReconsiderations,
 } from "./maintenance-reconsiderations.mts";
 import { targetsDigest } from "./release-content-scan.mts";
@@ -6895,4 +6898,274 @@ void test("green main CI dispatches the daily maintenance operation only when du
   assert.equal(await inside([], 11), "true");
   // An unreadable list runs the operation: a duplicate costs time, a missed day loses it.
   assert.equal(await inside(new Error("offline"), 11), "true");
+});
+
+void test(
+  "a hold's dependency wake notifies its owner once per change and lifts nothing (A49)",
+  { skip: server.skip ?? false, timeout: 240_000 },
+  (context) => {
+    const fixture = postgresFixture(context, server.directory!);
+    const store = fixture.start("hold-wake");
+    migrate(store.owner);
+    const project = (Status: string) => [{ project_id: "P1", archived: false, fields: { Status } }];
+    const url = (number: number) => `https://github.com/boburning/portcove/issues/${number}`;
+    const ref = (number: number) => ({ number, node_id: `I${number}`, url: url(number) });
+    const issueFacts = (
+      dependency: "OPEN" | "CLOSED",
+      status = "Blocked",
+      second: "OPEN" | "CLOSED" = "CLOSED",
+      eighth: "OPEN" | "CLOSED" = "OPEN",
+    ) =>
+      new Map<string, unknown>([
+        [
+          "issue:1",
+          {
+            ...ref(1),
+            title: "Held",
+            state: "OPEN",
+            project: project(status),
+            blocked_by: [{ ...ref(2), state: dependency }],
+          },
+        ],
+        [
+          "issue:2",
+          { ...ref(2), title: "Dependency", state: dependency, project: project("Todo") },
+        ],
+        [
+          "issue:5",
+          {
+            ...ref(5),
+            title: "Held, already ready",
+            state: "OPEN",
+            project: project("Blocked"),
+            blocked_by: [{ ...ref(6), state: second }],
+          },
+        ],
+        [
+          "issue:6",
+          { ...ref(6), title: "Done dependency", state: second, project: project("Done") },
+        ],
+        [
+          "issue:7",
+          {
+            ...ref(7),
+            title: "Held on two",
+            state: "OPEN",
+            project: project("Blocked"),
+            blocked_by: [
+              { ...ref(8), state: eighth },
+              { ...ref(9), state: "OPEN" },
+            ],
+          },
+        ],
+        [
+          "issue:8",
+          { ...ref(8), title: "First dependency", state: eighth, project: project("Todo") },
+        ],
+        [
+          "issue:9",
+          { ...ref(9), title: "Second dependency", state: "OPEN", project: project("Todo") },
+        ],
+      ]);
+    let attempt = 0;
+    const collect = (facts: ReadonlyMap<string, unknown>) => {
+      attempt++;
+      runSql(
+        store.owner,
+        collectionSql({
+          mode: "all",
+          revision: "a".repeat(40),
+          cliSha256: "a".repeat(64),
+          apiSchema: 1,
+          runner: "fixture",
+          startedAt: new Date(Date.UTC(2026, 11, 2, 0, attempt)).toISOString(),
+          platform: "linux-x86-64",
+          subjects: [],
+          issues: {
+            repository: "boburning/portcove",
+            observedAt: new Date(Date.UTC(2026, 11, 2, 0, attempt)).toISOString(),
+            facts,
+            roadmapProjectId: "P1",
+          },
+          latest: { catalog: new Map(), core: new Map(), issues: new Map() },
+        }),
+      );
+      return buildDigest(store.owner).entries.filter(({ subject_key }) =>
+        subject_key.startsWith("wake:"),
+      );
+    };
+    const changes = (entries: DigestEntry[]) =>
+      entries.map(({ subject_key, previous_state, state }) => [subject_key, previous_state, state]);
+    const held = "wake:issue:1:technical_hold";
+    const ready = "wake:issue:5:technical_hold";
+
+    // First reading: a waiting hold is a quiet baseline; one already ready wakes its owner.
+    const first = collect(issueFacts("OPEN"));
+    assert.deepEqual(changes(first), [[ready, null, "review-ready"]]);
+    const markdown = renderDigestMarkdown({
+      format: "portcove-maintenance-digest",
+      format_version: 1,
+      entries: first,
+    });
+    assert.match(
+      markdown,
+      /`wake:issue:5:technical_hold`: none → review-ready; every recorded dependency is closed: review due by Project owner of issue #5 \(Status: Blocked\); nothing is lifted automatically; dependencies: #6 closed/u,
+    );
+    // Unchanged: nothing new.
+    assert.deepEqual(changes(collect(issueFacts("OPEN"))), [[ready, null, "review-ready"]]);
+    // The dependency closes: exactly one notification for the held issue.
+    assert.deepEqual(changes(collect(issueFacts("CLOSED"))), [
+      [ready, null, "review-ready"],
+      [held, "waiting", "review-ready"],
+    ]);
+    assert.equal(changes(collect(issueFacts("CLOSED"))).length, 2);
+    // It reopens: one more.
+    assert.deepEqual(changes(collect(issueFacts("OPEN"))).at(-1), [
+      held,
+      "review-ready",
+      "waiting",
+    ]);
+    // The hold itself stays pending throughout: the wake never lifts it.
+    assert.equal(
+      runSql(
+        store.owner,
+        `SELECT status FROM portcove_maintenance.reconsiderations
+          WHERE subject_key = 'issue:1' AND kind = 'technical_hold' ORDER BY created_at LIMIT 1;`,
+      ).trim(),
+      "pending",
+    );
+    // The owner lifts the hold: the wake ends quietly. A new hold whose
+    // dependency is already closed wakes the owner again.
+    const before = changes(collect(issueFacts("OPEN", "Todo"))).length;
+    assert.equal(before, 3);
+    assert.equal(
+      runSql(
+        store.owner,
+        `SELECT a.state FROM portcove_maintenance.subject_current c
+           JOIN portcove_maintenance.assessments a ON a.assessment_id = c.assessment_id
+          WHERE c.subject_key = '${held}';`,
+      ).trim(),
+      "ended",
+    );
+    assert.deepEqual(changes(collect(issueFacts("CLOSED"))).at(-1), [
+      held,
+      "ended",
+      "review-ready",
+    ]);
+    // A new hold that starts waiting after an ended one is a quiet baseline:
+    // ending and restarting adds nothing.
+    collect(issueFacts("OPEN", "Todo"));
+    assert.equal(collect(issueFacts("OPEN")).length, 4);
+    // Two dependencies: one closing while the other stays open changes nothing.
+    assert.equal(collect(issueFacts("OPEN", "Blocked", "CLOSED", "CLOSED")).length, 4);
+    // A dependency edge that disagrees with the linked issue is unknown: one notification.
+    const mismatched = issueFacts("OPEN", "Blocked", "CLOSED", "CLOSED");
+    mismatched.set("issue:1", {
+      ...(mismatched.get("issue:1") as Record<string, unknown>),
+      blocked_by: [{ ...ref(2), state: "CLOSED" }],
+    });
+    assert.deepEqual(changes(collect(mismatched)).at(-1), [held, "waiting", "unknown"]);
+    assert.equal(changes(collect(mismatched)).length, 5);
+    // Wakes are not ports in the report.
+    assert.equal(
+      runSql(
+        store.owner,
+        `SELECT count(*) FROM portcove_maintenance.subject_current WHERE starts_with(subject_key, 'wake:');`,
+      ).trim(),
+      "3",
+    );
+  },
+);
+
+void test("hold wakes are derived only for dependency-linked technical holds and name their authority (A49)", () => {
+  const project = (Status: string) => [{ project_id: "P1", archived: false, fields: { Status } }];
+  const url = (number: number) => `https://github.com/boburning/portcove/issues/${number}`;
+  const ref = (number: number) => ({ number, node_id: `I${number}`, url: url(number) });
+  const facts = new Map<string, unknown>([
+    [
+      "issue:1",
+      {
+        ...ref(1),
+        state: "OPEN",
+        project: project("Blocked"),
+        blocked_by: [{ ...ref(2), state: "CLOSED" }],
+      },
+    ],
+    ["issue:2", { ...ref(2), state: "CLOSED", project: project("Done") }],
+    // A deferral and a hold with an explicit resume condition carry no wake.
+    [
+      "issue:3",
+      {
+        ...ref(3),
+        state: "OPEN",
+        project: project("Deferred"),
+        blocked_by: [{ ...ref(2), state: "CLOSED" }],
+      },
+    ],
+    [
+      "issue:4",
+      {
+        ...ref(4),
+        state: "OPEN",
+        project: project("Blocked"),
+        blocked_by: [{ ...ref(2), state: "CLOSED" }],
+        reconsideration: { blocker: "Upstream", resume_condition: "A new release" },
+      },
+    ],
+  ]);
+  const { conditions } = issueReconsiderations(facts, "P1");
+  const [assessments] = reconsiderationWakeSql({
+    run: "issues-project:x",
+    conditions,
+    issues: facts,
+  });
+  const rows = JSON.parse(
+    /jsonb_array_elements\('(.*)'::jsonb\) d/su.exec(assessments!)![1]!.replaceAll("''", "'"),
+  ) as {
+    key: string;
+    state: string;
+    explanation: Record<string, unknown>;
+  }[];
+  assert.deepEqual(
+    rows.map(({ key, state }) => [key, state]),
+    [[wakeSubject("issue:1", "technical_hold"), "review-ready"]],
+  );
+  assert.deepEqual(rows[0]!.explanation, {
+    reconsideration_subject: "issue:1",
+    kind: "technical_hold",
+    revisit_authority: "Project owner of issue #1 (Status: Blocked)",
+    dependencies: [{ number: 2, state: "CLOSED" }],
+  });
+  // The wake never touches the reconsiderations table: it lifts nothing.
+  for (const statement of reconsiderationWakeSql({
+    run: "issues-project:x",
+    conditions,
+    issues: facts,
+  }))
+    assert.doesNotMatch(statement, /portcove_maintenance\.reconsiderations/u);
+
+  const entry = (state: string, previous: string | null): DigestEntry => ({
+    notification_key: "transition:wake:issue:1:technical_hold:2",
+    subject_key: "wake:issue:1:technical_hold",
+    sequence: 2,
+    previous_state: previous,
+    state,
+    returns_to_earlier_result: false,
+    recorded_at: "2026-12-02T00:00:00Z",
+    wake: rows[0]!.explanation,
+  });
+  const render = (entries: DigestEntry[]) =>
+    renderDigestMarkdown({ format: "portcove-maintenance-digest", format_version: 1, entries });
+  assert.match(
+    render([entry("review-ready", "waiting")]),
+    /waiting → review-ready; every recorded dependency is closed: review due by Project owner of issue #1 \(Status: Blocked\); nothing is lifted automatically; dependencies: #2 closed/u,
+  );
+  assert.match(
+    render([entry("waiting", "review-ready")]),
+    /a recorded dependency is open; Project owner of issue #1 \(Status: Blocked\) keeps the hold/u,
+  );
+  assert.match(
+    render([entry("unknown", "waiting")]),
+    /dependency readiness is unknown; Project owner of issue #1 \(Status: Blocked\) keeps the hold/u,
+  );
 });
