@@ -959,11 +959,11 @@ void test("only the maintenance run's schedule or daily dispatch resumes authori
   );
   assert.ok(isRecord(workflow) && isRecord(workflow.jobs) && isRecord(workflow.jobs.intake));
   const daily =
-    "(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.purpose == 'daily'))";
+    "(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.daily == true))";
   const gate = String(workflow.jobs.intake.if).replace(/\s+/gu, " ");
   assert.ok(
     gate.includes(
-      `(${daily} && inputs.mode == 'resume-audits' && github.workflow_ref == 'boburning/portcove/.github/workflows/maintenance-inventory.yml@refs/heads/main')`,
+      `((${daily} && inputs.mode == 'resume-audits' && github.workflow_ref == 'boburning/portcove/.github/workflows/maintenance-inventory.yml@refs/heads/main')`,
     ),
     gate,
   );
@@ -975,8 +975,23 @@ void test("only the maintenance run's schedule or daily dispatch resumes authori
     execute.env.PORTCOVE_MAINTENANCE_PURPOSE,
     `\${{ ${daily} && 'schedule' || 'intake' }}`,
   );
-  // Its own dispatch has no `purpose` input, so only the caller can set it.
+  // Only a caller sets `daily`: its own dispatch has no such input.
   assert.ok(isRecord(workflow.on) && isRecord(workflow.on.workflow_dispatch));
   assert.ok(isRecord(workflow.on.workflow_dispatch.inputs));
-  assert.equal(workflow.on.workflow_dispatch.inputs.purpose, undefined);
+  assert.equal(workflow.on.workflow_dispatch.inputs.daily, undefined);
+  assert.ok(isRecord(workflow.on.workflow_call) && isRecord(workflow.on.workflow_call.inputs));
+  assert.deepEqual(workflow.on.workflow_call.inputs.daily, { type: "boolean", default: false });
+  const caller: unknown = parse(
+    readFileSync(
+      new URL("../.github/workflows/maintenance-inventory.yml", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.ok(isRecord(caller) && isRecord(caller.jobs));
+  const callers = Object.values(caller.jobs).filter(
+    (job) => isRecord(job) && job.uses === "./.github/workflows/hosted-discovery-intake.yml",
+  );
+  assert.equal(callers.length, 1);
+  assert.ok(isRecord(callers[0]) && isRecord(callers[0].with));
+  assert.equal(callers[0].with.daily, "${{ inputs.purpose == 'daily' }}");
 });

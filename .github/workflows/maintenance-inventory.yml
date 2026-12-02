@@ -987,6 +987,7 @@ jobs:
     with:
       mode: resume-audits
       audit_continuations: ${{ needs.reconcile-intake-receipts.outputs.audit_continuations }}
+      daily: ${{ inputs.purpose == 'daily' }}
     secrets:
       PORTCOVE_ROADMAP_TOKEN: ${{ secrets.PORTCOVE_ROADMAP_TOKEN }}
       PORTCOVE_DISCOVERY_DATABASE_URL: ${{ secrets.PORTCOVE_DISCOVERY_DATABASE_URL }}
