@@ -44,6 +44,7 @@ import {
   dependencyWake,
   issueReconsiderations,
   reconsiderationSql,
+  reconsiderationWakeSql,
   targetReconsiderations,
 } from "./maintenance-reconsiderations.mts";
 import { buildUniverse, type UniverseEntry } from "./maintenance-universe.mts";
@@ -2380,14 +2381,21 @@ export function collectionSql(input: {
     if (first) lines.push(...handoffCollectionSql({ retired: true, run: first.run }));
     // Holds and deferrals follow only a complete read of their owning source.
     // Without the roadmap Project's identity no Status is attributable, so nothing changes.
-    if (input.issues && !input.issues.failure && input.issues.roadmapProjectId)
+    if (input.issues && !input.issues.failure && input.issues.roadmapProjectId) {
+      const issueConditions = issueReconsiderations(
+        input.issues.facts,
+        input.issues.roadmapProjectId,
+      );
       lines.push(
-        ...reconsiderationSql({
-          source: "issues-project",
+        ...reconsiderationSql({ source: "issues-project", run: issueRun, ...issueConditions }),
+        // A49: each hold's dependency wake, so the digest wakes its owner once per change.
+        ...reconsiderationWakeSql({
           run: issueRun,
-          ...issueReconsiderations(input.issues.facts, input.issues.roadmapProjectId),
+          conditions: issueConditions.conditions,
+          issues: input.issues.facts,
         }),
       );
+    }
     if (input.targets && !input.targets.failure)
       lines.push(
         ...reconsiderationSql({
@@ -3231,7 +3239,8 @@ const reportQuery = (
   ), assessed AS (
     SELECT c.*, split_part(c.subject_key, '@', 1) AS port_key, split_part(c.subject_key, '@', 2) AS platform
       FROM portcove_maintenance.subject_current c
-      WHERE NOT starts_with(c.subject_key, 'handoff:')
+      -- Handoffs and hold wakes (A49) are not ports.
+      WHERE NOT starts_with(c.subject_key, 'handoff:') AND NOT starts_with(c.subject_key, 'wake:')
   ), assessed_ports AS (
     SELECT DISTINCT port_key FROM assessed
   ), issue_catalog_keys AS (
@@ -5169,6 +5178,12 @@ export interface DigestEntry {
   recorded_at: string;
   /** The recorded handoff condition for a `handoff:` subject; null otherwise. */
   handoff_condition?: unknown;
+  /** A hold's revisit authority and dependency states for a `wake:` subject (A49); null otherwise. */
+  wake?: {
+    reconsideration_subject?: unknown;
+    revisit_authority?: unknown;
+    dependencies?: unknown;
+  } | null;
 }
 
 /** Pending changes-only notifications; an unchanged subject never appears here. */
@@ -5179,7 +5194,8 @@ export function buildDigest(environment: NodeJS.ProcessEnv) {
       `SELECT coalesce(json_agg(json_build_object('notification_key', n.notification_key, 'subject_key', n.subject_key,
           'sequence', t.sequence, 'previous_state', p.state, 'state', t.state,
           'returns_to_earlier_result', t.returns_to_earlier_result, 'recorded_at', t.recorded_at,
-          'handoff_condition', CASE WHEN starts_with(n.subject_key, 'handoff:') THEN a.explanation -> 'condition' END)
+          'handoff_condition', CASE WHEN starts_with(n.subject_key, 'handoff:') THEN a.explanation -> 'condition' END,
+          'wake', CASE WHEN starts_with(n.subject_key, 'wake:') THEN a.explanation END)
           ORDER BY t.recorded_at, n.subject_key COLLATE "C"), '[]')
          FROM portcove_maintenance.notifications n
          JOIN portcove_maintenance.subject_transitions t
@@ -5192,6 +5208,27 @@ export function buildDigest(environment: NodeJS.ProcessEnv) {
     "maintenance digest",
   ) as DigestEntry[];
   return { format: "portcove-maintenance-digest", format_version: 1, entries };
+}
+
+/** A hold's dependency wake (A49) names who reconsiders it and lifts nothing. */
+function wakeAction(entry: DigestEntry) {
+  if (!entry.subject_key.startsWith("wake:") || !entry.wake) return "";
+  const authority =
+    typeof entry.wake.revisit_authority === "string" ? entry.wake.revisit_authority : "its owner";
+  const dependencies = Array.isArray(entry.wake.dependencies)
+    ? entry.wake.dependencies
+        .filter(isRecord)
+        .map(
+          (dependency) => `#${String(dependency.number)} ${String(dependency.state).toLowerCase()}`,
+        )
+        .join(", ")
+    : "";
+  const summary = dependencies ? `; dependencies: ${dependencies}` : "";
+  return entry.state === "review-ready"
+    ? `; every recorded dependency is closed: review due by ${authority}; nothing is lifted automatically${summary}`
+    : entry.state === "waiting"
+      ? `; a recorded dependency is open again; ${authority} keeps the hold${summary}`
+      : `; dependency readiness is unknown; ${authority} keeps the hold${summary}`;
 }
 
 export function renderDigestMarkdown(digest: ReturnType<typeof buildDigest>) {
@@ -5207,7 +5244,7 @@ export function renderDigestMarkdown(digest: ReturnType<typeof buildDigest>) {
       handoff && entry.state === "needs-attention"
         ? `; next action: ${registered ? handoffGuidance(registered, entry.handoff_condition ?? null).action : "unregistered handoff kind"} (${routeLabel})`
         : "";
-    return `- \`${entry.subject_key}\`: ${entry.previous_state ?? "none"} → ${entry.state}${entry.returns_to_earlier_result ? " (returns to an earlier result)" : ""}${action}`;
+    return `- \`${entry.subject_key}\`: ${entry.previous_state ?? "none"} → ${entry.state}${entry.returns_to_earlier_result ? " (returns to an earlier result)" : ""}${action}${wakeAction(entry)}`;
   };
   return `${digest.entries.length} maintenance change${digest.entries.length === 1 ? "" : "s"}:\n\n${digest.entries.map(line).join("\n")}\n`;
 }

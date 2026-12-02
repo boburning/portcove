@@ -1279,6 +1279,24 @@ nothing.
   disagrees. A dependency closing does not lift the hold, rewrite Project
   fields, or replace an explicit owner condition. Deferred work never uses
   dependency closure to change its authority.
+- **Dependency wake notifications (A49).** The same complete issue read also
+  records each such hold's wake state as a changes-only assessment. The subject
+  is `wake:issue:<n>:technical_hold`, and the policy is `reconsideration-wake/1`.
+  The assessment goes through the store's transition and notification guards,
+  so the changes-only digest wakes the hold's recorded owner once per change:
+  - **First reading.** It notifies only when the hold is already
+    `review-ready`. A first `waiting` or `unknown` is a quiet baseline.
+  - **Later readings.** A change of state between `waiting`, `review-ready` and
+    `unknown` notifies once. An unchanged state, or one dependency closing
+    while another stays open, notifies nothing. Each dependency's state is in
+    the explanation, not the result.
+  - **Ending.** A hold that is no longer pending ends its wake quietly
+    (`ended`). A later hold on the same issue starts afresh.
+  - **Digest line.** It names the hold's revisit authority and the dependency
+    states, and says that nothing is lifted.
+  - **Scope.** The wake never writes a reconsideration, a Project field or an
+    issue. Wake subjects are not ports in the report. `material_evidence`
+    below remains report-only.
 - The collection receipt includes a derived `backlog_lifecycle` summary when
   the configured Project identity is known. The report uses complete repository
   issue coverage and their memberships in that Project. It distinguishes neutral

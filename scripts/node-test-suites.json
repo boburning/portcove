@@ -1755,6 +1755,7 @@
             "published maintenance report reads retained pending-to-eligible history once per candidate",
             "partial CDN windows leave prior good observations intact in the maintenance store",
             "scheduled media health retains current facts through a provider outage and unchanged replay",
+            "a hold's dependency wake notifies its owner once per change and lifts nothing (A49)",
             "upstream observations record coverage, quiet recurrence, attention and failed reads",
             "hosted intake records requests, quiet recurrence, attention, gaps and failed reads",
             "handoffs plan once, stay quiet, clear and abandon only after complete runs, and refuse stale fences",
