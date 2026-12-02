@@ -660,6 +660,7 @@ fn cps2_collection_holds_apply_only_to_the_reviewed_overlay_releases() {
             "test-2026-11-27-windows-2",
             "test-2026-11-27-windows-3",
             "test-2026-11-28-windows",
+            "test-2026-12-01-windows",
         ];
         assert_eq!(hold.scope.releases, reviewed_overlays, "{}", listing.id);
         let rules = EffectiveRestrictions::of(&catalog, &listing.id);
