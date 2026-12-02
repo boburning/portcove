@@ -207,7 +207,7 @@ it.each([
   ["a package Core did not assess", undefined],
   ["a review without a report", null],
   ["a package that needs no runtime", staged([])],
-  ["runtimes this PC already has", staged([visualCpp("present")])],
+  ["runtimes this computer already has", staged([visualCpp("present")])],
 ])("shows nothing in a review for %s", async (_name, value) => {
   await review(value);
   expect(reviewNotice()).toBeNull();
@@ -221,7 +221,7 @@ it("names one missing runtime in a review with the same Microsoft link", async (
     (paragraph) => paragraph.textContent,
   );
   expect(paragraphs).toEqual([
-    "This version most likely needs something from Microsoft that this PC doesn't have:",
+    "This version most likely needs something from Microsoft that this computer doesn't have:",
     "You can still continue. Get the listed items from Microsoft before you play.",
   ]);
   expect(reviewNotice()?.querySelector("li")?.textContent).toBe(
@@ -251,13 +251,17 @@ it("lists several missing runtimes and leaves installed ones out", async () => {
 it.each([
   ["a partial inspection", staged([], "partial")],
   ["an unreadable program", staged([], "unreadable")],
-  ["a runtime this PC could not answer about", staged([visualCpp("unknown")])],
+  ["a runtime this computer could not answer about", staged([visualCpp("unknown")])],
 ])("never presents %s as nothing needed", async (_name, value) => {
   await review(value);
   expect(reviewNotice()?.getAttribute("data-review-runtime-prerequisites")).toBe("undetermined");
-  expect(reviewNotice()?.textContent).toBe(
-    "Portcove couldn't confirm which Microsoft runtimes this version needs, or whether this PC has them.",
+  const paragraphs = [...(reviewNotice()?.querySelectorAll("p") ?? [])].map(
+    (paragraph) => paragraph.textContent,
   );
+  expect(paragraphs).toEqual([
+    "Portcove couldn't confirm which Microsoft runtimes this version needs, or whether this computer has them.",
+    "You can still continue. After this version is in use, the game's details name any runtime Portcove finds missing.",
+  ]);
   expect(reviewLinks()).toEqual([]);
 });
 
@@ -273,12 +277,12 @@ it("keeps missing runtimes from a partial inspection and says the list may be in
 it.each([
   [
     "es",
-    "Lo más probable es que esta versión necesite algo de Microsoft que este PC no tiene:",
+    "Lo más probable es que esta versión necesite algo de Microsoft que este equipo no tiene:",
     "Descargar de Microsoft",
   ],
   [
     "ar-XB",
-    "على الأرجح تحتاج هذه النسخة إلى شيء من Microsoft لا يتوفر على هذا الكمبيوتر:",
+    "على الأرجح تحتاج هذه النسخة إلى شيء من Microsoft لا يتوفر على هذا الجهاز:",
     "التنزيل من Microsoft",
   ],
 ])("presents the review notice in %s", async (locale, lead, download) => {

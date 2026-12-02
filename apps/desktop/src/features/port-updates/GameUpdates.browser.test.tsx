@@ -1224,7 +1224,7 @@ it("shows the staged update's missing Microsoft runtime with its link and keeps 
   const runtimes = dialog()?.querySelector("[data-review-runtime-prerequisites]");
   expect(runtimes?.getAttribute("data-review-runtime-prerequisites")).toBe("missing");
   expect(runtimes?.textContent).toContain(
-    "This version most likely needs something from Microsoft that this PC doesn't have:",
+    "This version most likely needs something from Microsoft that this computer doesn't have:",
   );
   expect(runtimes?.textContent).toContain(
     "Microsoft Visual C++ Redistributable (2015 or later) (x64)",

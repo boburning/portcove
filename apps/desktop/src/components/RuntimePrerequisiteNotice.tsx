@@ -169,7 +169,7 @@ function useRuntimeName() {
 
 /**
  * The runtime report an install or update review carries for the package it would
- * activate, read by Core before activation. Names each runtime this PC most likely
+ * activate, read by Core before activation. Names each runtime this computer most likely
  * lacks with Microsoft's official page. Shows nothing when Core did not assess the
  * package, when nothing is needed, or when everything needed is installed; an
  * incomplete or unanswered check is never shown as nothing needed. It is
@@ -219,7 +219,12 @@ export function ReviewRuntimeNotice({
           <p className="text-sm text-pc-muted-foreground">{t("runtimes.review.nextAction")}</p>
         </>
       ) : (
-        <p>{t("runtimes.review.undetermined")}</p>
+        <>
+          <p>{t("runtimes.review.undetermined")}</p>
+          <p className="text-sm text-pc-muted-foreground">
+            {t("runtimes.review.undeterminedNext")}
+          </p>
+        </>
       )}
     </section>
   );

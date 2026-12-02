@@ -588,10 +588,10 @@ pub(crate) fn review_runtime_prerequisites(report: &RuntimePrerequisiteReport) -
     let mut missing = report.missing().peekable();
     if missing.peek().is_none() {
         return undetermined.then(|| {
-            "Microsoft runtimes: Portcove couldn't confirm which ones this version needs, or whether this PC has them.".to_owned()
+            "Microsoft runtimes: Portcove couldn't confirm which ones this version needs, or whether this computer has them.\nYou can still continue. After this version is in use, `installation runtimes` checks again and names any runtime Portcove finds missing.".to_owned()
         });
     }
-    let mut output = "Microsoft runtimes: This version most likely needs something from Microsoft that this PC doesn't have:".to_owned();
+    let mut output = "Microsoft runtimes: This version most likely needs something from Microsoft that this computer doesn't have:".to_owned();
     for requirement in missing {
         output.push_str(&format!(
             "\n- {}\n  Download from Microsoft: {}",
@@ -824,7 +824,7 @@ mod tests {
         let one = review("complete", vec![vc("missing")]).unwrap();
         assert_eq!(
             one,
-            "Microsoft runtimes: This version most likely needs something from Microsoft that this PC doesn't have:\n\
+            "Microsoft runtimes: This version most likely needs something from Microsoft that this computer doesn't have:\n\
              - Microsoft Visual C++ Redistributable (2015 or later), x64\n  \
              Download from Microsoft: https://aka.ms/vc14/vc_redist.x64.exe\n\
              You can still continue. Get the listed items from Microsoft before you play."
@@ -836,7 +836,7 @@ mod tests {
 
         let partial = review("partial", vec![directx]).unwrap();
         assert!(partial.contains("this list may be incomplete"), "{partial}");
-        let undetermined = "Microsoft runtimes: Portcove couldn't confirm which ones this version needs, or whether this PC has them.";
+        let undetermined = "Microsoft runtimes: Portcove couldn't confirm which ones this version needs, or whether this computer has them.\nYou can still continue. After this version is in use, `installation runtimes` checks again and names any runtime Portcove finds missing.";
         for unknown in [
             review("partial", vec![]),
             review("unreadable", vec![]),

@@ -1918,7 +1918,7 @@ impl PortcoveService {
             action,
             &release,
             &crate::windows_runtime::SystemRuntimeHost,
-        )?;
+        );
         Ok((
             InstallPlan {
                 port_id: port_id.into(),
@@ -1946,28 +1946,38 @@ impl PortcoveService {
     /// activate, when that package is already on this computer: the staged copy
     /// or the retained copy the action names. A download plan has no package to
     /// read yet, so it reports nothing. Reads only local files; no request.
+    /// Information only: a host that is not Windows asks nothing, and a failed
+    /// lookup leaves the field absent instead of failing the plan.
     fn plan_runtime_prerequisites_with(
         &self,
         status: &PortStatus,
         action: InstallPlanAction,
         release: &ResolvedRelease,
         host: &dyn crate::windows_runtime::RuntimeHostFacts,
-    ) -> Result<Option<crate::RuntimePrerequisiteReport>> {
+    ) -> Option<crate::RuntimePrerequisiteReport> {
+        if !host.is_windows() {
+            return None;
+        }
         let package = match action {
             InstallPlanAction::UseStaged => status.staged.clone(),
-            InstallPlanAction::ReuseRetained => self.library.install_by_artifact(
-                &status.port_id,
-                &release.asset.sha256,
-                crate::runtime::required(self.catalog.port(&status.port_id)?, Platform::current()?)
+            InstallPlanAction::ReuseRetained => (|| {
+                self.library.install_by_artifact(
+                    &status.port_id,
+                    &release.asset.sha256,
+                    crate::runtime::required(
+                        self.catalog.port(&status.port_id)?,
+                        Platform::current()?,
+                    )
                     .as_ref(),
-            )?,
+                )
+            })()
+            .ok()
+            .flatten(),
             InstallPlanAction::AlreadyActive
             | InstallPlanAction::BlockedUnverified
             | InstallPlanAction::Download => None,
-        };
-        Ok(package.and_then(|install| {
-            crate::windows_runtime::reviewed_install_runtime_prerequisites(&install, host)
-        }))
+        }?;
+        crate::windows_runtime::reviewed_install_runtime_prerequisites(&package, host)
     }
 
     fn shared_preferences_install_root(
@@ -18107,6 +18117,74 @@ fn main() {
         );
     }
 
+    #[tokio::test]
+    async fn retained_plans_report_the_retained_package_and_a_failed_lookup_reports_nothing() {
+        use crate::windows_runtime::tests::{X64, pe};
+        use crate::{RuntimeInspection, RuntimePresence, WindowsRuntime};
+        const PORT: &str = "zelda64-recomp";
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        // v2's program is a Windows program that needs Visual C++; v1's is not a
+        // Windows program, so a report can only come from the retained v2 copy.
+        let program = pe(X64, &["vcruntime140.dll"]);
+        let retained = register_zelda_install_with_executable(&library, "v2", true, &program);
+        register_zelda_install(&library, "v1", true);
+        let service = service_with_release(library.clone(), "v2");
+        let plan = service.plan_install(PORT, None).await.unwrap();
+        assert_eq!(plan.action, InstallPlanAction::ReuseRetained);
+        #[cfg(not(windows))]
+        assert!(plan.runtime_prerequisites.is_none());
+        let status = service.status(PORT).unwrap();
+        assert_eq!(status.active.as_ref().unwrap().version, "v1");
+        let host = visual_cpp_host(false);
+        let report = service
+            .plan_runtime_prerequisites_with(
+                &status,
+                InstallPlanAction::ReuseRetained,
+                &plan.release,
+                &host,
+            )
+            .unwrap();
+        assert_eq!(report.inspection, RuntimeInspection::Complete);
+        assert_eq!(report.requirements.len(), 1);
+        assert_eq!(
+            report.requirements[0].runtime,
+            WindowsRuntime::VisualCpp2015OrLater
+        );
+        assert_eq!(report.requirements[0].presence, RuntimePresence::Missing);
+        let expected = library
+            .install_by_artifact(PORT, &plan.release.asset.sha256, None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(expected.path, retained);
+        assert_eq!(
+            crate::windows_runtime::reviewed_install_runtime_prerequisites(&expected, &host),
+            Some(report)
+        );
+
+        // A lookup that fails (here: an unknown port) leaves the field absent
+        // instead of failing the plan.
+        let mut unknown = status.clone();
+        unknown.port_id = "no-such-port".into();
+        assert!(
+            service
+                .plan_runtime_prerequisites_with(
+                    &unknown,
+                    InstallPlanAction::ReuseRetained,
+                    &plan.release,
+                    &host,
+                )
+                .is_none()
+        );
+        // The rest of the plan does not depend on the report.
+        let again = service.plan_install(PORT, None).await.unwrap();
+        assert_eq!(again.action, plan.action);
+        assert_eq!(
+            serde_json::to_value(&again.release).unwrap(),
+            serde_json::to_value(&plan.release).unwrap()
+        );
+    }
+
     /// A Windows host that reports `vcruntime140.dll` for x64 programs present or absent.
     fn visual_cpp_host(present: bool) -> crate::windows_runtime::tests::FakeHost {
         let entry = (crate::WindowsArchitecture::X64, "vcruntime140.dll");
@@ -18131,9 +18209,7 @@ fn main() {
                       release: &ResolvedRelease,
                       host: &dyn crate::windows_runtime::RuntimeHostFacts| {
             let status = service.status(PORT).unwrap();
-            service
-                .plan_runtime_prerequisites_with(&status, action, release, host)
-                .unwrap()
+            service.plan_runtime_prerequisites_with(&status, action, release, host)
         };
 
         // A download plan has no package on this computer yet: not assessed.
@@ -18232,9 +18308,7 @@ fn main() {
                       release: &ResolvedRelease,
                       host: &dyn crate::windows_runtime::RuntimeHostFacts| {
             let status = service.status(PORT).unwrap();
-            service
-                .plan_runtime_prerequisites_with(&status, action, release, host)
-                .unwrap()
+            service.plan_runtime_prerequisites_with(&status, action, release, host)
         };
 
         // The staged update ships a DLL Core cannot read: the listed runtime is
@@ -18293,7 +18367,6 @@ fn main() {
                     &update.plan.release,
                     &visual_cpp_host(false),
                 )
-                .unwrap()
                 .is_none()
         );
     }

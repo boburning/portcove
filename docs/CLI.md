@@ -2320,11 +2320,13 @@ presence, is "could not be determined".
 The field is additive: older readers ignore it, and API schema, operation events
 and review digests (`plan_sha256`) are unchanged. It is information only. It
 starts no download, verification, process or network request, and it never
-blocks or changes installation, update, activation or rollback. Human output
-adds a "Microsoft runtimes:" note after the plan only for a runtime this host
-reports missing (with its `download_page`) or for a check that could not be
-completed; nothing is printed when nothing is needed or everything needed is
-installed.
+blocks or changes installation, update, activation or rollback. A host that is
+not Windows asks nothing, and a failed lookup of the retained copy leaves the
+field absent instead of failing the plan. Human output adds a "Microsoft
+runtimes:" note after the plan only for a runtime this host reports missing
+(with its `download_page`) or for a check that could not be completed, which
+points to `installation runtimes` once the version is in use. Nothing is printed
+when nothing is needed or everything needed is installed.
 
 ### Review and recover preparation
 
