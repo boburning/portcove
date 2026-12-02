@@ -6914,6 +6914,7 @@ void test(
       dependency: "OPEN" | "CLOSED",
       status = "Blocked",
       second: "OPEN" | "CLOSED" = "CLOSED",
+      eighth: "OPEN" | "CLOSED" = "OPEN",
     ) =>
       new Map<string, unknown>([
         [
@@ -6943,6 +6944,27 @@ void test(
         [
           "issue:6",
           { ...ref(6), title: "Done dependency", state: second, project: project("Done") },
+        ],
+        [
+          "issue:7",
+          {
+            ...ref(7),
+            title: "Held on two",
+            state: "OPEN",
+            project: project("Blocked"),
+            blocked_by: [
+              { ...ref(8), state: eighth },
+              { ...ref(9), state: "OPEN" },
+            ],
+          },
+        ],
+        [
+          "issue:8",
+          { ...ref(8), title: "First dependency", state: eighth, project: project("Todo") },
+        ],
+        [
+          "issue:9",
+          { ...ref(9), title: "Second dependency", state: "OPEN", project: project("Todo") },
         ],
       ]);
     let attempt = 0;
@@ -7030,22 +7052,27 @@ void test(
       "ended",
       "review-ready",
     ]);
-    // A new hold that starts waiting after an ended one is a quiet baseline.
+    // A new hold that starts waiting after an ended one is a quiet baseline:
+    // ending and restarting adds nothing.
     collect(issueFacts("OPEN", "Todo"));
-    const quiet = changes(collect(issueFacts("OPEN")));
-    assert.ok(
-      !quiet.some(
-        ([subject, previous, state]) =>
-          subject === held && previous === "ended" && state === "waiting",
-      ),
-    );
+    assert.equal(collect(issueFacts("OPEN")).length, 4);
+    // Two dependencies: one closing while the other stays open changes nothing.
+    assert.equal(collect(issueFacts("OPEN", "Blocked", "CLOSED", "CLOSED")).length, 4);
+    // A dependency edge that disagrees with the linked issue is unknown: one notification.
+    const mismatched = issueFacts("OPEN", "Blocked", "CLOSED", "CLOSED");
+    mismatched.set("issue:1", {
+      ...(mismatched.get("issue:1") as Record<string, unknown>),
+      blocked_by: [{ ...ref(2), state: "CLOSED" }],
+    });
+    assert.deepEqual(changes(collect(mismatched)).at(-1), [held, "waiting", "unknown"]);
+    assert.equal(changes(collect(mismatched)).length, 5);
     // Wakes are not ports in the report.
     assert.equal(
       runSql(
         store.owner,
         `SELECT count(*) FROM portcove_maintenance.subject_current WHERE starts_with(subject_key, 'wake:');`,
       ).trim(),
-      "2",
+      "3",
     );
   },
 );
@@ -7135,7 +7162,7 @@ void test("hold wakes are derived only for dependency-linked technical holds and
   );
   assert.match(
     render([entry("waiting", "review-ready")]),
-    /a recorded dependency is open again; Project owner of issue #1 \(Status: Blocked\) keeps the hold/u,
+    /a recorded dependency is open; Project owner of issue #1 \(Status: Blocked\) keeps the hold/u,
   );
   assert.match(
     render([entry("unknown", "waiting")]),

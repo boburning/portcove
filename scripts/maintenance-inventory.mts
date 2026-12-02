@@ -5227,7 +5227,7 @@ function wakeAction(entry: DigestEntry) {
   return entry.state === "review-ready"
     ? `; every recorded dependency is closed: review due by ${authority}; nothing is lifted automatically${summary}`
     : entry.state === "waiting"
-      ? `; a recorded dependency is open again; ${authority} keeps the hold${summary}`
+      ? `; a recorded dependency is open; ${authority} keeps the hold${summary}`
       : `; dependency readiness is unknown; ${authority} keeps the hold${summary}`;
 }
 

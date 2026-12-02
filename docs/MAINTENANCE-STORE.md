@@ -1297,6 +1297,11 @@ nothing.
   - **Scope.** The wake never writes a reconsideration, a Project field or an
     issue. Wake subjects are not ports in the report. `material_evidence`
     below remains report-only.
+  - **Known double notification.** A dependency that closes while the issue
+    inventory is being read can disagree with its blocked issue's edge for one
+    run (`unknown`). The owner then receives two notifications for one change,
+    for example `waiting` → `unknown` → `review-ready`. A partial or failed
+    read records no wake at all.
 - The collection receipt includes a derived `backlog_lifecycle` summary when
   the configured Project identity is known. The report uses complete repository
   issue coverage and their memberships in that Project. It distinguishes neutral
@@ -1999,11 +2004,17 @@ node scripts/maintenance-inventory.mts acknowledge --digest work/maintenance-dig
   notification in the collection transaction. A first assessment is a baseline,
   not a change, and an unchanged observation creates nothing. A handoff's first
   `needs-attention` transition is a change ([executor handoffs](#executor-handoffs)).
+  A hold's dependency wake (`wake:` subjects) differs. Its first reading
+  notifies only when already `review-ready`, a transition to `ended` notifies
+  nothing, and a new hold after `ended` is a baseline again (see the dependency
+  wake bullet under reconsiderations).
 - `digest` reads only pending notifications and writes `digest.json` and
   `digest.md` (format 1). It marks nothing delivered.
   - Each entry names the subject and its previous and new state, and flags a
     return to an earlier result. A handoff entry also carries its recorded
-    condition as `handoff_condition` (null for other subjects).
+    condition as `handoff_condition` (null for other subjects). A `wake:`
+    entry carries its hold's subject, kind, revisit authority and dependency
+    states as `wake` (null for other subjects).
 - The scheduled workflow's `deliver-digest` job delivers a non-empty digest
   rendered from that run's report. `scripts/maintenance-digest-delivery.mts`
   posts one comment on #4129 through the shared GitHub client with the
