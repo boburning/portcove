@@ -4,9 +4,10 @@
 # on 2026-12-01. So a green `CI` push run on `main` dispatches
 # `maintenance-inventory.yml` with `purpose: daily` when no daily run (a
 # schedule, or an earlier `purpose: daily` dispatch) was created in the last
-# PERIOD_HOURS, whatever its status or conclusion. The workflow's daily schedule
-# remains the backstop for a day without a green push, and both share one
-# concurrency group, so they never run at once.
+# PERIOD_HOURS and did the work. The daily run re-checks the same gate in its
+# `due` job, so a late schedule after a dispatched run (or a dispatch after a
+# late schedule) stands down; the schedule remains the backstop for a day
+# without a green push, and both share one concurrency group.
 #
 # This workflow collects, signs and publishes nothing and checks out no code.
 # Only its job holds `actions: write`, to dispatch the daily operation. An
@@ -42,10 +43,14 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Dispatch the daily maintenance operation when it is due
+      # The same gate as maintenance-inventory.yml's `due` job; a test keeps
+      # the two scripts identical.
+      - name: Decide whether the daily maintenance operation is due
+        id: due
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PERIOD_HOURS: "20"
+          UNREADABLE: not-due
         with:
           retries: 0
           debug: false
@@ -54,10 +59,13 @@ jobs:
             const workflow_id = "maintenance-inventory.yml";
             const title = "Maintenance inventory / daily";
             const period = Number(process.env.PERIOD_HOURS);
+            const self = process.env.SELF_RUN_ID ? Number(process.env.SELF_RUN_ID) : null;
+            const unreadable = process.env.UNREADABLE === "due" ? "true" : "false";
+            core.setOutput("due", unreadable);
             if (!Number.isSafeInteger(period) || period < 1 || period > 24)
               throw new Error("PERIOD_HOURS must be a whole number of hours from 1 to 24");
             const since = new Date(Date.now() - period * 3600 * 1000).toISOString().replace(/\.\d{3}Z$/u, "Z");
-            let daily;
+            const worked = [];
             try {
               const { data } = await github.rest.actions.listWorkflowRuns({
                 owner, repo, workflow_id, branch: "main", created: `>=${since}`, per_page: 100,
@@ -65,19 +73,48 @@ jobs:
               const listed = data.workflow_runs ?? [];
               if (typeof data.total_count !== "number" || data.total_count > listed.length)
                 throw new Error(`read ${listed.length} of ${data.total_count} maintenance runs from the last ${period} hours`);
-              daily = listed.filter((run) =>
+              // Daily runs of this workflow on main: a schedule or a `purpose: daily`
+              // dispatch. Inside a run, only runs created before it count.
+              const daily = listed.filter((run) =>
                 run.path === ".github/workflows/maintenance-inventory.yml" &&
                 run.head_repository?.full_name === `${owner}/${repo}` &&
                 run.head_branch === "main" &&
-                (run.event === "schedule" || (run.event === "workflow_dispatch" && run.display_title === title)));
+                (run.event === "schedule" || (run.event === "workflow_dispatch" && run.display_title === title)) &&
+                (self === null || run.id < self));
+              // A run in progress holds the clock; a completed one only if it did the
+              // daily work (its `reconcile-intake-receipts` job ran), so a run that stood
+              // down as not due never holds it.
+              for (const run of daily) {
+                if (run.status !== "completed") {
+                  worked.push(run);
+                  continue;
+                }
+                const { data: jobs } = await github.rest.actions.listJobsForWorkflowRun({
+                  owner, repo, run_id: run.id, filter: "latest", per_page: 100,
+                });
+                const gate = (jobs.jobs ?? []).find((job) => job.name === "reconcile-intake-receipts");
+                if (gate && gate.conclusion !== "skipped") worked.push(run);
+              }
             } catch (error) {
-              core.warning(`Could not read recent maintenance runs; nothing is dispatched: ${error?.message ?? error}`);
+              core.warning(`Could not read recent maintenance runs; due=${unreadable}: ${error?.message ?? error}`);
               return;
             }
-            if (daily.length > 0) {
-              await core.summary.addRaw(`Daily maintenance not due: run ${daily[0].id} (${daily[0].event}) was created within ${period} h.\n`).write();
+            if (worked.length > 0) {
+              core.setOutput("due", "false");
+              await core.summary.addRaw(`Daily maintenance not due: run ${worked[0].id} (${worked[0].event}) was created within ${period} h.\n`).write();
               return;
             }
+            core.setOutput("due", "true");
+            await core.summary.addRaw(`Daily maintenance due: no daily run did the work within ${period} h.\n`).write();
+      - name: Dispatch the daily maintenance operation unless it is disabled
+        if: steps.due.outputs.due == 'true'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          retries: 0
+          debug: false
+          script: |
+            const { owner, repo } = context.repo;
+            const workflow_id = "maintenance-inventory.yml";
             const { data: state } = await github.rest.actions.getWorkflow({ owner, repo, workflow_id });
             if (state.state !== "active") {
               core.notice(`maintenance-inventory.yml is ${state.state}; nothing dispatched`);
@@ -86,4 +123,4 @@ jobs:
             await github.rest.actions.createWorkflowDispatch({
               owner, repo, workflow_id, ref: "main", inputs: { purpose: "daily" },
             });
-            await core.summary.addRaw(`Dispatched maintenance-inventory.yml (purpose: daily): no daily run was created within ${period} h.\n`).write();
+            await core.summary.addRaw("Dispatched maintenance-inventory.yml (purpose: daily).\n").write();

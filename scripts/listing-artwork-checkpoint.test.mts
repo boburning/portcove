@@ -183,6 +183,42 @@ void test("scheduled game media only reads the exact bounded main-run artifact",
     await completedAt([media], "workflow_dispatch", "Maintenance inventory / daily"),
     Date.parse(run.updated_at),
   );
+
+  // A newer daily run that stood down as not due, or was cancelled, retained
+  // nothing: the reader takes the newest daily run that kept the receipt,
+  // among at most three, and only within a day (#9713).
+  const runs = (newer: Record<string, unknown>[]) =>
+    scheduledGameMediaCompletedAt({
+      now: Date.parse("2026-11-26T13:00:00Z"),
+      transport: {
+        read: async (url) =>
+          url.includes("/workflows/")
+            ? { workflow_runs: [...newer, { ...run, display_title: "Maintenance inventory" }] }
+            : url.includes(`/runs/${run.id}/`)
+              ? { total_count: 1, artifacts: [media] }
+              : { total_count: 0, artifacts: [] },
+        download: async () => assert.fail("the inventory read downloads nothing"),
+      },
+    });
+  const later = (id: number, fields: Record<string, unknown> = {}) => ({
+    ...run,
+    id,
+    run_attempt: 1,
+    display_title: "Maintenance inventory / daily",
+    event: "workflow_dispatch",
+    updated_at: "2026-11-26T12:50:00Z",
+    ...fields,
+  });
+  assert.equal(await runs([later(4700)]), Date.parse(run.updated_at));
+  assert.equal(await runs([later(4700, { conclusion: "cancelled" })]), Date.parse(run.updated_at));
+  // Other purposes are not candidates; three daily runs without it end the search.
+  assert.equal(
+    await runs([later(4705, { display_title: "Maintenance inventory / status" }), later(4704)]),
+    Date.parse(run.updated_at),
+  );
+  assert.equal(await runs([later(4702), later(4701), later(4700)]), null);
+  // A daily run older than a day ends the search.
+  assert.equal(await runs([later(4700, { updated_at: "2026-11-25T12:00:00Z" })]), null);
 });
 const listing = {
   id: "fixture-port",

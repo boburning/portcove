@@ -695,7 +695,7 @@ void test("admission reviews carry current verifier code into an older producer 
   // A schedule or the `purpose: daily` dispatch of the maintenance run on main (#9713).
   assert.match(
     String(propose.if).replace(/\s+/gu, " "),
-    /\(github\.event\.workflow_run\.event == 'schedule' \|\| \(github\.event\.workflow_run\.event == 'workflow_dispatch' && github\.event\.workflow_run\.display_title == 'Maintenance inventory \/ daily'\)\) && github\.event\.workflow_run\.head_branch == 'main'/u,
+    /\(github\.event\.workflow_run\.event == 'schedule' \|\| \(github\.event\.workflow_run\.event == 'workflow_dispatch' && github\.event\.workflow_run\.display_title == 'Maintenance inventory \/ daily'\)\) && github\.event\.workflow_run\.path == '\.github\/workflows\/maintenance-inventory\.yml' && github\.event\.workflow_run\.head_branch == 'main'/u,
   );
   assert.equal(propose.env.CONTROLLER_SOURCE, "${{ github.workflow_sha }}");
   const writerSteps = (propose.steps as unknown[]).filter(isRecord);

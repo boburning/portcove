@@ -1670,29 +1670,47 @@ independently of the collection exit status.
 **Daily dispatch.** GitHub delivers this repository's schedules hours late,
 and on 2026-12-01 not at all ([#9713](https://github.com/boburning/portcove/issues/9713)).
 So [`maintenance-inventory-due.yml`](../.github/workflows/maintenance-inventory-due.yml)
-starts the same daily operation from green `main` CI:
+starts the same daily operation from green `main` CI, and every daily run
+re-checks that it is due:
 
-- **When.** After each green `CI` push run on `main`, it dispatches
-  `purpose: daily`. It does so only when no daily run was created in the last
-  20 hours (register DL-36), whatever that run's outcome. A daily run is a
-  schedule run, or an earlier `purpose: daily` dispatch.
-- **Unreadable or disabled.** An unreadable run list dispatches nothing. A
-  disabled workflow is a notice.
-- **Same operation.** A `purpose: daily` run is the scheduled operation. It
-  shares the schedule's concurrency group, and every gate in the workflow
-  admits both. Every consumer of a daily run's evidence admits both, through
+- **The gate.** A daily run is a schedule run, or a `purpose: daily`
+  dispatch. One gate script, kept identical in the dispatcher and in the run's
+  first job (`due`), decides whether the operation is due: no daily run that
+  did the work was created in the last 20 hours (register DL-36). A run in
+  progress holds the clock. A completed run holds it only when its
+  `reconcile-intake-receipts` job ran, so a run that stood down never does.
+  Inside a run, only earlier runs count.
+- **Dispatcher.** After each green `CI` push run on `main`, it dispatches
+  `purpose: daily` when the operation is due. An unreadable run list
+  dispatches nothing, and the schedule remains the backstop. A disabled
+  workflow is a notice.
+- **In the run.** The `due` job stands a late schedule down after a
+  dispatched run (and a dispatch down after a late schedule). Every daily gate
+  in the workflow reads its `daily` output. An unreadable run list runs the
+  operation: a duplicate costs runner time, a missed day loses a day.
+- **Same operation.** A `purpose: daily` run is the scheduled operation and
+  shares its concurrency group. Every consumer of a daily run's evidence
+  admits both, through
   [`maintenance-daily-run.mts`](../scripts/maintenance-daily-run.mts). That
   covers the artwork and game-media receipts, the discovery replay receipt,
   recovery-artifact selection, `catalog-admission.yml` and the resumption of
   owner-authorized intake audits in `hosted-discovery-intake.yml`. Each
-  consumer still requires the protected workflow on `main`.
+  consumer still requires the protected workflow on `main`. The artwork
+  readers take the newest daily run that retained their artifact, among at
+  most three of the newest 30 completed runs. A run that stood down or was
+  cancelled retains none.
+- **Who can start it.** Anyone who can dispatch workflows can start the
+  daily operation at `main`'s code, as the dispatcher does. It runs only when
+  due. Catalog admission follows a dispatched run only for this workflow's
+  path on `main`; a dispatch at a `main` tag is excluded by the
+  `Portcove main tag denial` ruleset.
 - **Other dispatches.** Any other dispatched purpose is never a daily run.
-- **Backstop.** The schedule remains the backstop for a day without a green
-  push.
 
 Manual runs default to `status`. Each purpose runs on repository `main`.
 Purpose and revision scope the concurrency groups. `daily` uses the schedule's
-group. A manual request cannot replace a pending scheduled run. PostgreSQL serializes budget admissions and
+group, so a pending schedule and a pending daily dispatch can replace each
+other; whichever runs re-checks that the operation is due. Any other manual
+request cannot replace a pending scheduled run. PostgreSQL serializes budget admissions and
 fences stale collection writes across groups. Reuse retained artifacts when
 inspecting historical executions. Before migration 0006, a historical rerun can still use the original full export path.
 

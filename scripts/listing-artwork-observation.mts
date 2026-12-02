@@ -133,14 +133,17 @@ function readReportMembers(archive: Buffer, allowedPaths?: ReadonlySet<string>) 
 
 /** Completed runs read to find the newest daily one among dispatched purposes. */
 const dailyRunPage = 30;
+/** Daily runs read, newest first, for one that retained the wanted artifact. */
+const dailyRunCandidates = 3;
 
 type ArtworkReadOptions = { transport?: ArtworkHealthTransport; now?: number };
-async function readRecentArtworkRun(options: ArtworkReadOptions) {
+async function readRecentArtworkRun(options: ArtworkReadOptions, stem: string) {
   const now = options.now ?? Date.now();
   const transport = options.transport ?? (await hostedTransport());
-  // The newest completed daily run: a schedule, or a `purpose: daily` dispatch
-  // (#9713). Other dispatched purposes in this page are skipped; when the page
-  // holds no daily run there is no recent one.
+  // The newest completed daily run that retained `stem`: a schedule, or a
+  // `purpose: daily` dispatch (#9713). Other dispatched purposes are skipped,
+  // and so is a daily run that stood down as not due, or was cancelled, and
+  // therefore retained nothing; at most `dailyRunCandidates` are read.
   const response = await transport.read(
     `${runPath}?branch=main&status=completed&per_page=${dailyRunPage}`,
   );
@@ -150,10 +153,18 @@ async function readRecentArtworkRun(options: ArtworkReadOptions) {
     response.workflow_runs.length > dailyRunPage
   )
     throw new Error("Invalid scheduled artwork run inventory");
-  const run: unknown = response.workflow_runs.find(
-    (candidate: unknown) => isRecord(candidate) && isDailyMaintenanceRun(candidate),
-  );
-  if (run === undefined) return null;
+  const candidates = response.workflow_runs
+    .filter((candidate: unknown) => isRecord(candidate) && isDailyMaintenanceRun(candidate))
+    .slice(0, dailyRunCandidates);
+  for (const candidate of candidates) {
+    const run = await readArtworkRun(candidate, transport, now);
+    if (run === "outside-window") return null;
+    if (run?.has(stem)) return run;
+  }
+  return null;
+}
+
+async function readArtworkRun(run: unknown, transport: ArtworkHealthTransport, now: number) {
   if (
     !isRecord(run) ||
     !positive(run.id) ||
@@ -183,7 +194,7 @@ async function readRecentArtworkRun(options: ArtworkReadOptions) {
     completed > now ||
     now - completed > day
   )
-    return null;
+    return "outside-window" as const;
   const { id: runId, run_attempt: runAttempt, head_sha: head } = run;
   const event = run.event as "schedule" | "workflow_dispatch";
   const artifacts = await readCompleteRunArtifactInventoryAsync((page) =>
@@ -228,8 +239,8 @@ async function readRecentArtworkRun(options: ArtworkReadOptions) {
  * completed, in milliseconds since the epoch; null when no such run completed
  * within a day. Reads only the run and artifact inventories. */
 export async function scheduledGameMediaCompletedAt(options: ArtworkReadOptions = {}) {
-  const run = await readRecentArtworkRun(options);
-  return run?.has("maintenance-game-media") ? run.completed : null;
+  const run = await readRecentArtworkRun(options, "maintenance-game-media");
+  return run ? run.completed : null;
 }
 
 /** Authenticate an existing scheduled report as observation evidence only. */
@@ -237,7 +248,7 @@ export async function readHostedArtworkHealth(
   readAncestorFile: (revision: string, file: string) => Buffer = readReviewedAncestor,
   options: ArtworkReadOptions = {},
 ) {
-  const run = await readRecentArtworkRun(options);
+  const run = await readRecentArtworkRun(options, "maintenance-report");
   if (!run) return null;
   const artifact = await run.download("maintenance-report");
   if (!artifact) return null;
@@ -370,7 +381,7 @@ export async function readHostedScheduledGameMedia(
   readAncestorFile: (revision: string, file: string) => Buffer = readReviewedAncestor,
   options: ArtworkReadOptions = {},
 ) {
-  const run = await readRecentArtworkRun(options);
+  const run = await readRecentArtworkRun(options, "maintenance-game-media");
   if (!run) return null;
   const artifact = await run.download("maintenance-game-media");
   if (!artifact) return null;

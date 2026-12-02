@@ -21,6 +21,7 @@ jobs:
       (github.event.workflow_run.event == 'schedule' ||
       (github.event.workflow_run.event == 'workflow_dispatch' &&
       github.event.workflow_run.display_title == 'Maintenance inventory / daily')) &&
+      github.event.workflow_run.path == '.github/workflows/maintenance-inventory.yml' &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.id == github.event.repository.id
     runs-on: ubuntu-latest

@@ -47,8 +47,89 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Whether this schedule or `purpose: daily` dispatch does the daily work
+  # (#9713). GitHub delivers the schedule hours late, so it often arrives after
+  # `maintenance-inventory-due.yml` already dispatched the day's run; the same
+  # gate then stands this run down. An unreadable run list runs the operation.
+  # Every daily gate below reads `needs.due.outputs.daily`.
+  due:
+    if: github.repository == 'boburning/portcove' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      daily: ${{ steps.due.outputs.due == 'true' && 'true' || 'false' }}
+    steps:
+      # The same gate as maintenance-inventory-due.yml; a test keeps the two
+      # scripts identical.
+      - name: Decide whether the daily maintenance operation is due
+        id: due
+        if: (github.event_name == 'schedule' || inputs.purpose == 'daily')
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PERIOD_HOURS: "20"
+          SELF_RUN_ID: ${{ github.run_id }}
+          UNREADABLE: due
+        with:
+          retries: 0
+          debug: false
+          script: |
+            const { owner, repo } = context.repo;
+            const workflow_id = "maintenance-inventory.yml";
+            const title = "Maintenance inventory / daily";
+            const period = Number(process.env.PERIOD_HOURS);
+            const self = process.env.SELF_RUN_ID ? Number(process.env.SELF_RUN_ID) : null;
+            const unreadable = process.env.UNREADABLE === "due" ? "true" : "false";
+            core.setOutput("due", unreadable);
+            if (!Number.isSafeInteger(period) || period < 1 || period > 24)
+              throw new Error("PERIOD_HOURS must be a whole number of hours from 1 to 24");
+            const since = new Date(Date.now() - period * 3600 * 1000).toISOString().replace(/\.\d{3}Z$/u, "Z");
+            const worked = [];
+            try {
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                owner, repo, workflow_id, branch: "main", created: `>=${since}`, per_page: 100,
+              });
+              const listed = data.workflow_runs ?? [];
+              if (typeof data.total_count !== "number" || data.total_count > listed.length)
+                throw new Error(`read ${listed.length} of ${data.total_count} maintenance runs from the last ${period} hours`);
+              // Daily runs of this workflow on main: a schedule or a `purpose: daily`
+              // dispatch. Inside a run, only runs created before it count.
+              const daily = listed.filter((run) =>
+                run.path === ".github/workflows/maintenance-inventory.yml" &&
+                run.head_repository?.full_name === `${owner}/${repo}` &&
+                run.head_branch === "main" &&
+                (run.event === "schedule" || (run.event === "workflow_dispatch" && run.display_title === title)) &&
+                (self === null || run.id < self));
+              // A run in progress holds the clock; a completed one only if it did the
+              // daily work (its `reconcile-intake-receipts` job ran), so a run that stood
+              // down as not due never holds it.
+              for (const run of daily) {
+                if (run.status !== "completed") {
+                  worked.push(run);
+                  continue;
+                }
+                const { data: jobs } = await github.rest.actions.listJobsForWorkflowRun({
+                  owner, repo, run_id: run.id, filter: "latest", per_page: 100,
+                });
+                const gate = (jobs.jobs ?? []).find((job) => job.name === "reconcile-intake-receipts");
+                if (gate && gate.conclusion !== "skipped") worked.push(run);
+              }
+            } catch (error) {
+              core.warning(`Could not read recent maintenance runs; due=${unreadable}: ${error?.message ?? error}`);
+              return;
+            }
+            if (worked.length > 0) {
+              core.setOutput("due", "false");
+              await core.summary.addRaw(`Daily maintenance not due: run ${worked[0].id} (${worked[0].event}) was created within ${period} h.\n`).write();
+              return;
+            }
+            core.setOutput("due", "true");
+            await core.summary.addRaw(`Daily maintenance due: no daily run did the work within ${period} h.\n`).write();
+
   reconcile-intake-receipts:
-    if: (github.event_name == 'schedule' || inputs.purpose == 'daily') && github.repository == 'boburning/portcove' && github.ref == 'refs/heads/main'
+    needs: due
+    if: needs.due.outputs.daily == 'true' && github.repository == 'boburning/portcove' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -97,7 +178,7 @@ jobs:
           fi
 
   collect:
-    needs: reconcile-intake-receipts
+    needs: [due, reconcile-intake-receipts]
     if: ${{ !cancelled() && github.repository == 'boburning/portcove' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
@@ -116,9 +197,11 @@ jobs:
       PORTCOVE_MAINTENANCE_RUNNER: github-actions-ubuntu-latest
       PORTCOVE_MAINTENANCE_PURPOSE: ${{ inputs.purpose != 'daily' && inputs.purpose || 'schedule' }}
       PORTCOVE_MAINTENANCE_RESOURCE_EVIDENCE: ${{ github.workspace }}/work/maintenance-report/resource.jsonl
+      # A schedule or daily dispatch that stood down as not due is not a daily run.
+      PORTCOVE_MAINTENANCE_DAILY: ${{ needs.due.outputs.daily == 'true' && 'true' || 'false' }}
     steps:
       - name: Reserve time for maintenance job output delivery
-        if: (github.event_name == 'schedule' || inputs.purpose == 'daily')
+        if: needs.due.outputs.daily == 'true'
         run: echo "PORTCOVE_GAME_MEDIA_LATEST_START=$((EPOCHSECONDS + 69 * 60))" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -148,7 +231,7 @@ jobs:
           echo "major=$major" >> "$GITHUB_OUTPUT"
       - name: Select an independently verified retained recovery artifact
         id: baseline
-        if: (github.event_name == 'schedule' || inputs.purpose == 'daily') || contains(fromJSON('["report","recover","verify-recovery"]'), inputs.purpose)
+        if: needs.due.outputs.daily == 'true' || contains(fromJSON('["report","recover","verify-recovery"]'), inputs.purpose)
         timeout-minutes: 8
         env:
           GH_TOKEN: ${{ github.token }}
@@ -164,9 +247,9 @@ jobs:
             exit "$rc"
           fi
       - uses: ./.github/actions/setup-rust
-        if: (github.event_name == 'schedule' || inputs.purpose == 'daily') || inputs.purpose == 'collect-changed'
+        if: needs.due.outputs.daily == 'true' || inputs.purpose == 'collect-changed'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        if: (github.event_name == 'schedule' || inputs.purpose == 'daily') || inputs.purpose == 'collect-changed'
+        if: needs.due.outputs.daily == 'true' || inputs.purpose == 'collect-changed'
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           # The observer builds the same debug CLI; sharing its cache adds no storage.
@@ -174,7 +257,7 @@ jobs:
           cache-on-failure: true
       - name: Build the Core CLI that assesses changed ports
         id: core-cli
-        if: (github.event_name == 'schedule' || inputs.purpose == 'daily') || inputs.purpose == 'collect-changed'
+        if: needs.due.outputs.daily == 'true' || inputs.purpose == 'collect-changed'
         timeout-minutes: 40
         env:
           # Core reports the revision its build recorded; collection binds it.
@@ -185,7 +268,7 @@ jobs:
           cargo build --locked -p portcove-cli
           printf 'build-cli\t%s\t%s\n' "$started" "$EPOCHSECONDS" >> "$PORTCOVE_STEP_TIMES"
       - name: Verify a bounded window of accepted cover and media references
-        if: (github.event_name == 'schedule' || inputs.purpose == 'daily')
+        if: needs.due.outputs.daily == 'true'
         timeout-minutes: 4
         continue-on-error: true
         run: |
@@ -212,7 +295,7 @@ jobs:
       - name: Prepare the production resource ledger
         id: migrate
         if: ${{ !cancelled() && steps.postgres.outcome == 'success' &&
-          ((github.event_name == 'schedule' || inputs.purpose == 'daily') || inputs.purpose == 'recover' || inputs.purpose == 'recovery-full') }}
+          (needs.due.outputs.daily == 'true' || inputs.purpose == 'recover' || inputs.purpose == 'recovery-full') }}
         timeout-minutes: 4
         env:
           PORTCOVE_MAINTENANCE_DATABASE_URL: ${{ secrets.PORTCOVE_DATABASE_URL }}
@@ -224,7 +307,7 @@ jobs:
           [[ "$rc" == 0 || "$rc" == 75 ]]
       - name: Collect changed sources and periodically reassess all Core subjects
         id: collect
-        if: (github.event_name == 'schedule' || inputs.purpose == 'daily') || inputs.purpose == 'collect-changed'
+        if: needs.due.outputs.daily == 'true' || inputs.purpose == 'collect-changed'
         timeout-minutes: 40
         env:
           PORTCOVE_MAINTENANCE_DATABASE_URL: ${{ secrets.PORTCOVE_DATABASE_URL }}
@@ -258,7 +341,7 @@ jobs:
           fi
           printf 'collect\t%s\t%s\n' "$started" "$EPOCHSECONDS" >> "$PORTCOVE_STEP_TIMES"
       - name: Plan executor handoffs without dispatching
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.purpose == 'daily') && steps.collect.outputs.completed == 'true' }}
+        if: ${{ !cancelled() && needs.due.outputs.daily == 'true' && steps.collect.outputs.completed == 'true' }}
         timeout-minutes: 5
         env:
           PORTCOVE_MAINTENANCE_DATABASE_URL: ${{ secrets.PORTCOVE_DATABASE_URL }}
@@ -270,7 +353,7 @@ jobs:
       - name: Start local PostgreSQL for recovery and reporting
         id: scratch
         if: ${{ !cancelled() && (steps.baseline.outputs.available == 'true' ||
-          inputs.purpose == 'recovery-full' || ((github.event_name == 'schedule' || inputs.purpose == 'daily') && steps.baseline.outcome == 'success')) }}
+          inputs.purpose == 'recovery-full' || (needs.due.outputs.daily == 'true' && steps.baseline.outcome == 'success')) }}
         run: |
           data="$RUNNER_TEMP/maintenance-data"
           socket="$RUNNER_TEMP/maintenance-socket"
@@ -290,7 +373,7 @@ jobs:
         id: backup
         if: >-
           ${{ !cancelled() && steps.scratch.outcome == 'success' &&
-            ((github.event_name == 'schedule' || inputs.purpose == 'daily') || inputs.purpose == 'recover' || inputs.purpose == 'recovery-full') }}
+            (needs.due.outputs.daily == 'true' || inputs.purpose == 'recover' || inputs.purpose == 'recovery-full') }}
         timeout-minutes: 18
         env:
           PORTCOVE_MAINTENANCE_DATABASE_URL: ${{ secrets.PORTCOVE_DATABASE_URL }}
@@ -329,7 +412,7 @@ jobs:
         if: >-
           ${{ !cancelled() && steps.scratch.outcome == 'success' &&
             (inputs.purpose == 'report' || inputs.purpose == 'verify-recovery' ||
-             ((github.event_name == 'schedule' || inputs.purpose == 'daily') && steps.backup.outputs.artifact != '')) }}
+             (needs.due.outputs.daily == 'true' && steps.backup.outputs.artifact != '')) }}
         timeout-minutes: 12
         run: |
           started=$EPOCHSECONDS
@@ -355,7 +438,7 @@ jobs:
       # an explicit unavailable state when the read fails (#2420, audit A55).
       - name: Sample hosted Actions throughput
         id: throughput
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.purpose == 'daily') }}
+        if: ${{ !cancelled() && needs.due.outputs.daily == 'true' }}
         continue-on-error: true
         timeout-minutes: 4
         env:
@@ -598,7 +681,7 @@ jobs:
           retention-days: 30
 
       - name: Check that collection kept the reconciled intake fence
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.purpose == 'daily') && steps.collect.outputs.completed == 'true' && needs.reconcile-intake-receipts.result == 'success' && needs.reconcile-intake-receipts.outputs.receipt_outcome == 'verified' }}
+        if: ${{ !cancelled() && needs.due.outputs.daily == 'true' && steps.collect.outputs.completed == 'true' && needs.reconcile-intake-receipts.result == 'success' && needs.reconcile-intake-receipts.outputs.receipt_outcome == 'verified' }}
         # The intake queue revision changes whenever an intake comment arrives, so a
         # newer revision at collection time is expected on an active queue. The
         # collector then records a partial hosted-intake run with an
@@ -618,7 +701,7 @@ jobs:
           fi
       - name: Admit the game media pass within the remaining job time
         id: game-media-window
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.purpose == 'daily') && steps.core-cli.outcome == 'success' }}
+        if: ${{ !cancelled() && needs.due.outputs.daily == 'true' && steps.core-cli.outcome == 'success' }}
         timeout-minutes: 1
         run: |
           if (( EPOCHSECONDS < PORTCOVE_GAME_MEDIA_LATEST_START )); then
@@ -650,7 +733,7 @@ jobs:
           restore-keys: maintenance-game-media-provider-main-v1-
       - name: Prepare a bounded round of due game media
         id: game-media
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.purpose == 'daily') && steps.game-media-provider.outcome == 'success' }}
+        if: ${{ !cancelled() && needs.due.outputs.daily == 'true' && steps.game-media-provider.outcome == 'success' }}
         timeout-minutes: 10
         continue-on-error: true
         env:
@@ -734,12 +817,12 @@ jobs:
           key: maintenance-game-media-main-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
   discover:
-    needs: collect
+    needs: [due, collect]
     # Deterministic discovery collection runs on its own runner after collection has
     # applied migrations, so one inaccessible source cannot suppress maintenance output.
     if: >-
       !cancelled() && github.repository == 'boburning/portcove' && github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'schedule' || inputs.purpose == 'daily') || inputs.purpose == 'discover')
+      (needs.due.outputs.daily == 'true' || inputs.purpose == 'discover')
     permissions:
       contents: read
       actions: read
@@ -857,7 +940,7 @@ jobs:
       - name: Prepare listing admission from scheduled discovery evidence
         id: listing_preview
         if: >-
-          !cancelled() && (github.event_name == 'schedule' || inputs.purpose == 'daily') &&
+          !cancelled() && needs.due.outputs.daily == 'true' &&
           steps.discover.outcome == 'success' &&
           steps.discover.outputs.listing_preview == 'true'
         # Allow the last bounded provider request, reader verification and Core inspection to finish.
@@ -874,7 +957,7 @@ jobs:
             --output-dir work/discovery-worker/listing-preview
       - name: Retain scheduled listing admission replay receipt
         if: >-
-          !cancelled() && (github.event_name == 'schedule' || inputs.purpose == 'daily') &&
+          !cancelled() && needs.due.outputs.daily == 'true' &&
           steps.listing_preview.outcome == 'success' &&
           hashFiles('work/discovery-worker/listing-preview/listing-admission-replay.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -908,9 +991,9 @@ jobs:
   # content marker instead of posting again, and acknowledgement changes only
   # notifications that are still pending. Executor dispatch stays disabled.
   deliver-digest:
-    needs: collect
+    needs: [due, collect]
     if: >-
-      !cancelled() && (github.event_name == 'schedule' || inputs.purpose == 'daily') && github.ref == 'refs/heads/main' &&
+      !cancelled() && needs.due.outputs.daily == 'true' && github.ref == 'refs/heads/main' &&
       needs.collect.outputs.report_artifact != '' && needs.collect.outputs.digest_entries != '' &&
       needs.collect.outputs.digest_entries != '0'
     permissions:
@@ -974,9 +1057,9 @@ jobs:
           echo "Digest delivered at $RECEIPT; acknowledged $(jq -r .delivered work/maintenance-delivery/acknowledge.json) notifications." >> "$GITHUB_STEP_SUMMARY"
 
   resume-intake-audits:
-    needs: [collect, reconcile-intake-receipts]
+    needs: [due, collect, reconcile-intake-receipts]
     if: >-
-      !cancelled() && (github.event_name == 'schedule' || inputs.purpose == 'daily') && github.ref == 'refs/heads/main' &&
+      !cancelled() && needs.due.outputs.daily == 'true' && github.ref == 'refs/heads/main' &&
       needs.reconcile-intake-receipts.outputs.audit_continuations != '' &&
       needs.reconcile-intake-receipts.outputs.audit_continuations != '[]'
     permissions:

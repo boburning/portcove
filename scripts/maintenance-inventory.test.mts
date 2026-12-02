@@ -376,7 +376,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.deepEqual(workflow.permissions, { contents: "read" });
   const { collect, "restore-proof": restoreProof } = workflow.jobs;
   const media = collect!.steps.find((step) => step.run?.includes("--media-image-budget-mib"))!;
-  assert.match(media.if!, /\(github\.event_name == 'schedule' \|\| inputs\.purpose == 'daily'\)/u);
+  assert.match(media.if!, /needs\.due\.outputs\.daily == 'true'/u);
   assert.deepEqual(media.env, { IGDB_CREDENTIALS: "${{ secrets.PORTCOVE_IGDB_CREDENTIALS }}" });
   // The workset bound comes from the one constant the publisher also enforces.
   assert.match(media.run!, /--media-due-limit "\$limit" --media-image-budget-mib 32/u);
@@ -437,6 +437,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.ok(collect!.steps.indexOf(mediaSave) > collect!.steps.indexOf(mediaArtifact));
   assert.match(mediaSave.if!, /steps\.game-media-report\.outcome == 'success'/u);
   assert.deepEqual(Object.keys(workflow.jobs), [
+    "due",
     "reconcile-intake-receipts",
     "collect",
     "discover",
@@ -450,10 +451,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   // the comment URL as the executor receipt.
   const delivery = workflow.jobs["deliver-digest"]!;
   assert.deepEqual(delivery.permissions, { contents: "read", issues: "write" });
-  assert.match(
-    delivery.if!,
-    /\(github\.event_name == 'schedule' \|\| inputs\.purpose == 'daily'\)/u,
-  );
+  assert.match(delivery.if!, /needs\.due\.outputs\.daily == 'true'/u);
   assert.match(delivery.if!, /needs\.collect\.outputs\.digest_entries != '0'/u);
   assert.equal(collect!.outputs?.digest_entries, "${{ steps.report.outputs.digest_entries }}");
   assert.match(
@@ -497,7 +495,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.deepEqual(discover.permissions, { contents: "read", actions: "read" });
   assert.match(
     discover.if!,
-    /\(github\.event_name == 'schedule' \|\| inputs\.purpose == 'daily'\) \|\| inputs\.purpose == 'discover'/u,
+    /needs\.due\.outputs\.daily == 'true' \|\| inputs\.purpose == 'discover'/u,
   );
   assert.ok(discover["timeout-minutes"]! > 0);
   assert.doesNotMatch(
@@ -514,10 +512,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.ok(discover.steps.indexOf(seed) < discover.steps.indexOf(discoveryStep));
   assert.equal(discoveryStep.env!.GH_TOKEN, "${{ github.token }}");
   const previewStep = discover.steps.find((step) => step.run?.includes("--discovery-listings"))!;
-  assert.match(
-    previewStep.if!,
-    /\(github\.event_name == 'schedule' \|\| inputs\.purpose == 'daily'\)/u,
-  );
+  assert.match(previewStep.if!, /needs\.due\.outputs\.daily == 'true'/u);
   assert.match(previewStep.if!, /steps.discover.outcome == 'success'/u);
   assert.match(previewStep.if!, /steps.discover.outputs.listing_preview == 'true'/u);
   assert.match(
@@ -555,7 +550,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     /Current listing preview handoff differs from the collection result/u,
   );
   const resume = workflow.jobs["resume-intake-audits"]!;
-  assert.match(resume.if!, /\(github\.event_name == 'schedule' \|\| inputs\.purpose == 'daily'\)/u);
+  assert.match(resume.if!, /needs\.due\.outputs\.daily == 'true'/u);
   assert.match(resume.if!, /audit_continuations != '\[\]'/u);
   assert.deepEqual(resume.permissions, { contents: "read", issues: "write", actions: "read" });
   assert.equal(
@@ -657,7 +652,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   const coverHealth = collect!.steps.find(
     (step) => step.name === "Verify a bounded window of accepted cover and media references",
   )!;
-  assert.equal(coverHealth.if, "(github.event_name == 'schedule' || inputs.purpose == 'daily')");
+  assert.equal(coverHealth.if, "needs.due.outputs.daily == 'true'");
   assert.equal(coverHealth.env, undefined);
   assert.match(coverHealth.run!, /env -i PATH=/u);
   assert.match(coverHealth.run!, /maintenance-artwork-health\.mts target\/debug\/portcove/u);
@@ -705,10 +700,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   )!;
   assert.ok(collect!.steps.indexOf(throughput) < collect!.steps.indexOf(evidence));
   assert.doesNotMatch(throughput.if ?? "", /steps\.backup/u);
-  assert.equal(
-    throughput.if,
-    "${{ !cancelled() && (github.event_name == 'schedule' || inputs.purpose == 'daily') }}",
-  );
+  assert.equal(throughput.if, "${{ !cancelled() && needs.due.outputs.daily == 'true' }}");
   assert.ok(throughput["timeout-minutes"]! * 60 > 200);
   assert.match(throughput.run!, /timeout 200 node scripts\/ci-health\.mts --throughput/u);
   assert.equal(throughput["continue-on-error"], true);
@@ -6662,19 +6654,31 @@ void test("a downloaded client never receives the collector's credentials", () =
   });
 });
 
-void test("green main CI dispatches the daily maintenance operation only when due (#9713)", async () => {
+void test("green main CI dispatches the daily maintenance operation only when due, and the run re-checks (#9713)", async () => {
+  type Step = {
+    id?: string;
+    if?: string;
+    uses?: string;
+    env?: Record<string, string>;
+    with: { script: string };
+  };
   const dispatcher = parse(
     readFileSync(".github/workflows/maintenance-inventory-due.yml", "utf8"),
   ) as {
     on: Record<string, unknown>;
     permissions: unknown;
     concurrency: { "cancel-in-progress": boolean };
+    jobs: Record<string, { if: string; permissions: unknown; steps: Step[] }>;
+  };
+  const workflow = parse(readFileSync(".github/workflows/maintenance-inventory.yml", "utf8")) as {
     jobs: Record<
       string,
       {
-        if: string;
-        permissions: unknown;
-        steps: { uses?: string; env?: Record<string, string>; with: { script: string } }[];
+        if?: string;
+        needs?: string | string[];
+        permissions?: unknown;
+        outputs?: Record<string, string>;
+        steps?: Step[];
       }
     >;
   };
@@ -6694,12 +6698,46 @@ void test("green main CI dispatches the daily maintenance operation only when du
     JSON.stringify(dispatcher),
     /actions\/checkout|secrets\.|\$\{\{ github\.event\.workflow_run\.[a-z_]+ \}\}/u,
   );
-  assert.equal(job.steps.length, 1);
-  const [step] = job.steps;
-  assert.match(step!.uses ?? "", /^actions\/github-script@[a-f0-9]{40}$/u);
-  assert.equal(step!.env?.PERIOD_HOURS, "20");
+  const [gate, dispatch] = job.steps;
+  assert.equal(job.steps.length, 2);
+  for (const step of job.steps)
+    assert.match(step.uses ?? "", /^actions\/github-script@[a-f0-9]{40}$/u);
+  assert.deepEqual(gate!.env, { PERIOD_HOURS: "20", UNREADABLE: "not-due" });
+  assert.equal(dispatch!.if, "steps.due.outputs.due == 'true'");
+
+  // The run's own `due` job runs the identical gate before any daily work.
+  const due = workflow.jobs.due!;
+  assert.equal(Object.keys(workflow.jobs)[0], "due");
+  assert.deepEqual(due.permissions, { actions: "read" });
+  assert.equal(due.outputs?.daily, "${{ steps.due.outputs.due == 'true' && 'true' || 'false' }}");
+  const inRun = due.steps![0]!;
+  assert.equal(inRun.if, "(github.event_name == 'schedule' || inputs.purpose == 'daily')");
+  assert.deepEqual(inRun.env, {
+    PERIOD_HOURS: "20",
+    SELF_RUN_ID: "${{ github.run_id }}",
+    UNREADABLE: "due",
+  });
+  assert.equal(inRun.with.script, gate!.with.script);
   const { dailyMaintenanceTitle } = await import("./maintenance-daily-run.mts");
-  assert.ok(step!.with.script.includes(`const title = "${dailyMaintenanceTitle}";`));
+  assert.ok(gate!.with.script.includes(`const title = "${dailyMaintenanceTitle}";`));
+  // Every job with daily work needs `due` and reads its output.
+  for (const [name, definition] of Object.entries(workflow.jobs)) {
+    const text = JSON.stringify(definition);
+    if (name === "due" || !text.includes("needs.due.outputs.daily")) continue;
+    assert.ok([definition.needs].flat().includes("due"), name);
+  }
+  for (const name of [
+    "reconcile-intake-receipts",
+    "collect",
+    "discover",
+    "deliver-digest",
+    "resume-intake-audits",
+  ])
+    assert.match(
+      JSON.stringify(workflow.jobs[name]),
+      /needs\.due\.outputs\.daily == 'true'/u,
+      name,
+    );
 
   const now = Date.now();
   const hoursAgo = (hours: number) => new Date(now - hours * 3600 * 1000).toISOString();
@@ -6710,15 +6748,23 @@ void test("green main CI dispatches the daily maintenance operation only when du
     head_branch: "main",
     event: "schedule",
     display_title: "Maintenance inventory",
+    status: "completed",
     created_at: hoursAgo(1),
     ...fields,
   });
   const execute = async (
+    step: Step,
     runs: Record<string, unknown>[] | Error,
-    options: { state?: string; total?: number } = {},
+    options: {
+      env?: Record<string, string>;
+      state?: string;
+      total?: number;
+      worked?: Record<number, string | null>;
+    } = {},
   ) => {
     const calls: { listed?: Record<string, unknown>; dispatched?: Record<string, unknown> } = {};
     const notes: string[] = [];
+    const outputs: Record<string, string> = {};
     const summary = {
       addRaw: (text: string) => (notes.push(text), summary),
       write: async () => {},
@@ -6731,6 +6777,15 @@ void test("green main CI dispatches the daily maintenance operation only when du
             if (runs instanceof Error) throw runs;
             return { data: { total_count: options.total ?? runs.length, workflow_runs: runs } };
           },
+          listJobsForWorkflowRun: async ({ run_id }: { run_id: number }) => {
+            const conclusion = options.worked?.[run_id] ?? "success";
+            return {
+              data: {
+                jobs:
+                  conclusion === null ? [] : [{ name: "reconcile-intake-receipts", conclusion }],
+              },
+            };
+          },
           getWorkflow: async () => ({ data: { state: options.state ?? "active" } }),
           createWorkflowDispatch: async (request: Record<string, unknown>) => {
             calls.dispatched = JSON.parse(JSON.stringify(request)) as Record<string, unknown>;
@@ -6740,19 +6795,31 @@ void test("green main CI dispatches the daily maintenance operation only when du
     };
     const core = {
       summary,
+      setOutput: (name: string, value: string) => (outputs[name] = value),
       warning: (text: string) => notes.push(`warning: ${text}`),
       notice: (text: string) => notes.push(`notice: ${text}`),
     };
-    await new vm.Script(`(async () => {\n${step!.with.script}\n})()`).runInNewContext({
+    await new vm.Script(`(async () => {\n${step.with.script}\n})()`).runInNewContext({
       github,
       context: { repo: { owner: "boburning", repo: "portcove" } },
       core,
-      process: { env: { PERIOD_HOURS: "20" } },
+      process: { env: options.env ?? step.env ?? {} },
       Date,
       Number,
       Error,
     });
-    return { ...calls, notes };
+    return { ...calls, notes, due: outputs.due };
+  };
+  const dispatcherDue = async (
+    runs: Record<string, unknown>[] | Error,
+    options: Parameters<typeof execute>[2] = {},
+  ) => {
+    const decided = await execute(gate!, runs, {
+      ...options,
+      env: { PERIOD_HOURS: "20", UNREADABLE: "not-due" },
+    });
+    if (decided.due !== "true") return { ...decided, dispatched: undefined };
+    return { ...decided, ...(await execute(dispatch!, [], options)) };
   };
   const daily = {
     owner: "boburning",
@@ -6762,9 +6829,9 @@ void test("green main CI dispatches the daily maintenance operation only when du
     inputs: { purpose: "daily" },
   };
 
-  // No run in the period, or only other purposes or other branches: due.
-  assert.deepEqual((await execute([])).dispatched, daily);
-  const first = await execute([]);
+  // No daily run that did the work in the period: due.
+  assert.deepEqual((await dispatcherDue([])).dispatched, daily);
+  const first = await dispatcherDue([]);
   assert.equal(first.listed?.workflow_id, "maintenance-inventory.yml");
   assert.equal(first.listed?.branch, "main");
   for (const other of [
@@ -6773,26 +6840,59 @@ void test("green main CI dispatches the daily maintenance operation only when du
     run({ head_branch: "feature" }),
     run({ path: ".github/workflows/other.yml" }),
   ])
-    assert.deepEqual((await execute([other])).dispatched, daily, JSON.stringify(other));
-  // A schedule or an earlier daily dispatch in the period, whatever its outcome: not due.
+    assert.deepEqual((await dispatcherDue([other])).dispatched, daily, JSON.stringify(other));
+  // A run that stood down (its intake job skipped) never holds the clock.
+  assert.deepEqual(
+    (await dispatcherDue([run({})], { worked: { 7: "skipped" } })).dispatched,
+    daily,
+  );
+  // A schedule or daily dispatch that did the work, whatever its outcome, or one in progress: not due.
   for (const recent of [
     run({}),
-    run({
-      event: "workflow_dispatch",
-      display_title: dailyMaintenanceTitle,
-      conclusion: "failure",
-    }),
+    run({ event: "workflow_dispatch", display_title: dailyMaintenanceTitle }),
+    run({ status: "in_progress" }),
   ])
-    assert.equal((await execute([recent])).dispatched, undefined, JSON.stringify(recent));
+    assert.equal((await dispatcherDue([recent])).dispatched, undefined, JSON.stringify(recent));
+  assert.equal(
+    (await dispatcherDue([run({})], { worked: { 7: "failure" } })).dispatched,
+    undefined,
+  );
   // An unreadable or incomplete list dispatches nothing; a disabled workflow is a notice.
-  const unreadable = await execute(new Error("offline"));
+  const unreadable = await dispatcherDue(new Error("offline"));
   assert.equal(unreadable.dispatched, undefined);
-  assert.match(unreadable.notes.join("\n"), /warning: Could not read recent maintenance runs/u);
-  assert.equal((await execute([], { total: 101 })).dispatched, undefined);
-  const disabled = await execute([], { state: "disabled_manually" });
+  assert.match(
+    unreadable.notes.join("\n"),
+    /warning: Could not read recent maintenance runs; due=false/u,
+  );
+  assert.equal((await dispatcherDue([], { total: 101 })).dispatched, undefined);
+  const disabled = await dispatcherDue([], { state: "disabled_manually" });
   assert.equal(disabled.dispatched, undefined);
   assert.match(
     disabled.notes.join("\n"),
     /notice: maintenance-inventory\.yml is disabled_manually/u,
   );
+
+  // In the run: a late schedule after a dispatched daily run stands down, and
+  // only earlier runs count, so two runs never stand each other down.
+  const inside = (
+    runs: Record<string, unknown>[] | Error,
+    self: number,
+    worked?: Record<number, string | null>,
+  ) =>
+    execute(inRun, runs, {
+      env: { PERIOD_HOURS: "20", SELF_RUN_ID: String(self), UNREADABLE: "due" },
+      ...(worked ? { worked } : {}),
+    }).then(({ due: decided }) => decided);
+  const dispatched = run({
+    id: 10,
+    event: "workflow_dispatch",
+    display_title: dailyMaintenanceTitle,
+  });
+  const schedule = run({ id: 11, status: "in_progress" });
+  assert.equal(await inside([schedule, dispatched], 11), "false");
+  assert.equal(await inside([schedule, dispatched], 10), "true");
+  assert.equal(await inside([schedule, dispatched], 11, { 10: "skipped" }), "true");
+  assert.equal(await inside([], 11), "true");
+  // An unreadable list runs the operation: a duplicate costs time, a missed day loses it.
+  assert.equal(await inside(new Error("offline"), 11), "true");
 });
