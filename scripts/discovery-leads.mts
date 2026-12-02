@@ -395,12 +395,40 @@ export function restartLeadSlice(
   delete next.slices[plan.family]!.total;
   return boundLeadState(next);
 }
+/**
+ * Rows a search page returns at a path a different retained lead ID holds.
+ * Refused pages leave them out; this names them so the run can record them.
+ */
+export function leadPathConflicts(state: LeadState, rows: unknown) {
+  const paths = new Map<string, number>();
+  for (const lead of Object.values(state.records))
+    paths.set(lead.repository.toLowerCase(), lead.id);
+  if (!Array.isArray(rows)) return [];
+  return (rows as unknown[]).flatMap((row) => {
+    if (!isRecord(row) || !Number.isSafeInteger(row.id) || typeof row.full_name !== "string")
+      return [];
+    const retained = paths.get(row.full_name.toLowerCase());
+    return retained !== undefined && retained !== Number(row.id)
+      ? [{ id: Number(row.id), repository: row.full_name, retained_id: retained }]
+      : [];
+  });
+}
+/**
+ * Retains repository search or resolution results as leads. A row whose path a
+ * different retained repository ID still holds (a renamed repository's path
+ * reused by another) throws for a single identity resolution, which records the
+ * conflict on its hint. Search and backfill pages pass `"refuse"`: that row is
+ * left out and the rest of the page is kept, so one reused path cannot fail a
+ * whole run; the caller records it (`leadPathConflicts`). The retained lead
+ * moves to its new path only if its own ID is observed again.
+ */
 export function retainLeadResults(
   state: LeadState,
   rows: unknown[],
   observedAt: string,
   evidence: string,
   family?: string,
+  pathConflicts: "throw" | "refuse" = "throw",
 ): LeadState {
   if (family !== undefined && !families.some((v) => v.id === family))
     throw new Error("Unknown discovery search family");
@@ -435,8 +463,10 @@ export function retainLeadResults(
     const relocated = old && old.repository !== raw.full_name;
     const path = repository.toLowerCase(),
       previousId = paths.get(path);
-    if (previousId !== undefined && previousId !== id)
+    if (previousId !== undefined && previousId !== id) {
+      if (pathConflicts === "refuse") continue;
       throw new Error("Lead repository identity changed");
+    }
     if (relocated) paths.delete(old.repository.toLowerCase());
     paths.set(path, id);
     const revision = `${typeof raw.pushed_at === "string" ? raw.pushed_at : "unknown"}:${typeof raw.description === "string" ? raw.description : ""}`;
@@ -622,7 +652,14 @@ function acceptSlicePage(
     throw new Error("Incomplete or malformed lead search page; retain prior continuation");
   const total = Number(response.total_count);
   const slice = structuredClone(plan.slice);
-  const next = retainLeadResults(state, response.items, observedAt, evidence, plan.family);
+  const next = retainLeadResults(
+    state,
+    response.items,
+    observedAt,
+    evidence,
+    plan.family,
+    "refuse",
+  );
   if (slice.total !== undefined && slice.total !== total)
     throw new LeadSearchChanged("Lead search count changed; retain prior continuation");
   const ids = new Set(slice.seen);
