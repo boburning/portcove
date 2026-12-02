@@ -346,6 +346,18 @@ threads-required = "num-test-threads"
 filter = 'package(portcove-core) & test(adapter::source_conversion_tests::failed_and_cancelled_conversion_retains_logs_and_reaps_owned_processes)'
 threads-required = "num-test-threads"
 
+# Design slice 11 (#9785): one scheduled check admits 34 changed signed
+# definitions through full admission, which costs about 5s of CPU each in an
+# unoptimized Core build. Measured 181s locally on Linux (2026-12-02); hosted
+# Windows has run comparable admission cases about 2x slower. The default 120s
+# cutoff would cut it before any assertion. Allow 600s, with every slot so it
+# does not contend; assertions, product deadlines and retries are unchanged.
+[[profile.default.overrides]]
+filter = 'package(portcove-core) & test(/::one_scheduled_check_admits_more_changed_definitions_than_the_daily_window$/)'
+slow-timeout = { period = "5s", terminate-after = 120, grace-period = "0s" }
+threads-required = "num-test-threads"
+success-output = "immediate"
+
 # Ordinary hosted Windows partitions use four slots and allow one automatic
 # retry. A case that passes only on retry is reported as FLAKY in the run
 # summary, the JUnit report and the case observations; a case that fails both

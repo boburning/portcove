@@ -1641,3 +1641,136 @@ async fn scheduled_refresh_with_many_changes_still_ends_at_its_deadline() {
             })
     );
 }
+
+/// Design slice 11: the daily window's 32 is no ceiling on change delivery.
+/// One scheduled check admits all 34 changed definitions through the normal
+/// admission path. The clock is paused so that unoptimized builds, where a
+/// full admission takes seconds of CPU, measure only waiting against the
+/// 120-second deadline; the deadline itself is covered by
+/// `scheduled_refresh_with_many_changes_still_ends_at_its_deadline`.
+#[tokio::test]
+async fn one_scheduled_check_admits_more_changed_definitions_than_the_daily_window() {
+    use crate::OfficialCatalogAutomaticOutcome as Outcome;
+    const CHANGED: usize = 34;
+    let _fixtures =
+        policy::provisioning::official_catalog::serialize_automatic_refresh_fixtures().await;
+    let mut scheduled = ScheduledFixture::new(CHANGED).await;
+    scheduled.publish().await;
+    tokio::time::pause();
+    let (result, reads) = scheduled.check(ObservedTransport::default()).await;
+    tokio::time::resume();
+    assert_eq!(result.outcome, Outcome::Refreshed);
+    assert_eq!(reads.len(), CHANGED);
+    assert_eq!(scheduled.revisions(), vec![Some(1); CHANGED]);
+    for id in &scheduled.ids {
+        assert!(
+            scheduled
+                .library
+                .definition_selection_status_for("official", id)
+                .unwrap()
+                .selected
+                .is_some(),
+            "{id}"
+        );
+    }
+}
+
+/// A backward policy (an older revision than the admitted one) differs from
+/// the admission, so it is classified as changed and visited first, and the
+/// existing admission checks refuse it on every check: the new order cannot
+/// roll a definition back. Each distinct refusal keeps one activity record
+/// however many checks repeat it; a different refusal and a later success
+/// are recorded as before.
+#[tokio::test]
+async fn scheduled_refresh_refuses_a_backward_policy_every_check_and_records_it_once() {
+    let _fixtures =
+        policy::provisioning::official_catalog::serialize_automatic_refresh_fixtures().await;
+    let mut scheduled = ScheduledFixture::new(3).await;
+    scheduled.publish().await;
+    scheduled.check(ObservedTransport::default()).await;
+    assert_eq!(scheduled.revisions(), vec![Some(1); 3]);
+    let position = 2;
+    let target = scheduled.ids[position].clone();
+    scheduled.policies[position]["policy_revision"] = 2.into();
+    scheduled.publish().await;
+    scheduled.check(ObservedTransport::default()).await;
+    assert_eq!(
+        admitted_policy_revision(&scheduled.library, &target),
+        Some(2)
+    );
+    let selected = |scheduled: &ScheduledFixture| {
+        scheduled
+            .library
+            .definition_selection_status_for("official", &target)
+            .unwrap()
+            .selected
+    };
+    let admitted = selected(&scheduled);
+    assert!(admitted.is_some());
+    let refusals = |scheduled: &ScheduledFixture| {
+        scheduled
+            .library
+            .activities(1_000)
+            .unwrap()
+            .into_iter()
+            .filter_map(|activity| activity.failure)
+            .filter(|failure| failure.details.get("definition_stable_id") == Some(&target))
+            .map(|failure| failure.details["definition_policy_sha256"].clone())
+            .collect::<Vec<_>>()
+    };
+    let succeeded = |scheduled: &ScheduledFixture| {
+        scheduled
+            .library
+            .activities(1_000)
+            .unwrap()
+            .iter()
+            .filter(|activity| activity.status == crate::ActivityStatus::Succeeded)
+            .count()
+    };
+    assert!(refusals(&scheduled).is_empty());
+
+    // Back to revision 1: refused on each of three checks, read first each
+    // time, never admitted, one record.
+    scheduled.policies[position]["policy_revision"] = 1.into();
+    scheduled.publish().await;
+    for check in 0..3 {
+        let (_, reads) = scheduled.check(ObservedTransport::default()).await;
+        assert_eq!(reads[0], target, "check {check}");
+        assert_eq!(
+            admitted_policy_revision(&scheduled.library, &target),
+            Some(2)
+        );
+        assert_eq!(selected(&scheduled), admitted);
+        assert_eq!(refusals(&scheduled).len(), 1, "check {check}");
+    }
+    let first_refusal = refusals(&scheduled);
+
+    // A different backward policy is a different refusal: a second record,
+    // still one per distinct refusal across checks.
+    scheduled.policies[position]["grant_id"] = "another-protected-fixture-grant".into();
+    scheduled.publish().await;
+    for check in 0..2 {
+        scheduled.check(ObservedTransport::default()).await;
+        assert_eq!(
+            admitted_policy_revision(&scheduled.library, &target),
+            Some(2)
+        );
+        let recorded = refusals(&scheduled);
+        assert_eq!(recorded.len(), 2, "check {check}");
+        assert!(recorded.contains(&first_refusal[0]));
+    }
+
+    // A forward policy is admitted and recorded as a success; the refusal
+    // records stay.
+    let before = succeeded(&scheduled);
+    scheduled.policies[position]["policy_revision"] = 3.into();
+    scheduled.publish().await;
+    let (_, reads) = scheduled.check(ObservedTransport::default()).await;
+    assert_eq!(reads[0], target);
+    assert_eq!(
+        admitted_policy_revision(&scheduled.library, &target),
+        Some(3)
+    );
+    assert!(succeeded(&scheduled) > before);
+    assert_eq!(refusals(&scheduled).len(), 2);
+}

@@ -240,7 +240,42 @@ async fn refresh<T: Transport + Send + Sync + 'static>(
     result
 }
 
+/// Admission shared by manual and scheduled refresh. A refusal names what
+/// was refused: the subject, its signed policy digest and its indexed entry
+/// digest, so a scheduled check can recognise a repeat of the same refusal.
 fn admit(
+    library: &Library,
+    stable_id: &str,
+    policy: &AuthenticatedDefinitionPublisherPolicy,
+    launch: Option<Result<launch_assessment::AuthenticatedDefinitionLaunchAssessment>>,
+    candidate: Option<&AuthenticatedDefinitionCandidate>,
+    progress: &mut Progress,
+) -> Result<DefinitionRefresh> {
+    admit_exact(library, stable_id, policy, launch, candidate, progress).map_err(|error| {
+        let entry = candidate.and_then(|candidate| {
+            let entry =
+                candidate.index().definitions().iter().find(|entry| {
+                    entry.namespace() == "official" && entry.stable_id() == stable_id
+                })?;
+            candidate
+                .index()
+                .content_digest(entry.target())
+                .map(|(sha256, _)| sha256.to_owned())
+        });
+        error
+            .detail("definition_stable_id", stable_id)
+            .detail(
+                "definition_policy_sha256",
+                policy.provenance.target_sha256.clone(),
+            )
+            .detail(
+                "definition_entry_sha256",
+                entry.unwrap_or_else(|| "none".into()),
+            )
+    })
+}
+
+fn admit_exact(
     library: &Library,
     stable_id: &str,
     policy: &AuthenticatedDefinitionPublisherPolicy,
@@ -363,14 +398,14 @@ pub(super) async fn refresh_known_official_definitions(
     let current_index = index
         .as_ref()
         .ok()
-        .map(|index| (&*index.index, index.provenance.index_sha256.as_str()));
+        .map(|index| IndexedEntries::new(&index.index, &index.provenance.index_sha256));
     let changed = |stable_id: &&str| {
         admitted.as_ref().is_some_and(|admitted| {
             changed_since_admission(
                 stable_id,
                 signed_policy.get(stable_id).map(String::as_str),
                 admitted.get(*stable_id),
-                current_index,
+                current_index.as_ref(),
             )
         })
     };
@@ -476,6 +511,7 @@ pub(super) async fn refresh_known_official_definitions(
             .map_err(|error| progress.error(error));
         verified_or_updated |=
             progress.policy_changed || progress.launch_assessment_changed || result.is_ok();
+        let activity_id = activity.id.clone();
         let result = service.finish_activity(activity, result);
         emit(operation.finished(OperationResult::from_result(&result)));
         if let Err(error) = result {
@@ -483,9 +519,42 @@ pub(super) async fn refresh_known_official_definitions(
             if error.code == crate::ErrorCode::Cancelled {
                 break;
             }
+            if let Err(error) = replace_repeated_refusal(library, &activity_id) {
+                tracing::info!(stable_id, error = %error.message, "earlier identical refusal was kept");
+            }
         }
     }
     Ok(verified_or_updated)
+}
+
+/// A subject that stays changed because this reader refuses its signed policy
+/// is visited, and refused, on every check. Keep one record of each distinct
+/// refusal: when this finished activity failed with exactly the code, message
+/// and details (subject, signed policy digest, indexed entry digest, phase) of
+/// an earlier scheduled refusal, delete that earlier terminal row, as the
+/// activity retention rule would. A different refusal, or any success, is
+/// recorded as before; nothing else is removed.
+fn replace_repeated_refusal(library: &Library, activity_id: &str) -> Result<()> {
+    library.connection()?.execute(
+        "DELETE FROM activity_history
+         WHERE id != ?1
+           AND status = 'failed'
+           AND id NOT IN (SELECT id FROM lifecycle_operations)
+           AND EXISTS (
+             SELECT 1 FROM activity_history AS current
+             WHERE current.id = ?1
+               AND current.status = 'failed'
+               AND json_extract(current.failure_json, '$.details.definition_stable_id') IS NOT NULL
+               AND current.operation = activity_history.operation
+               AND current.message IS activity_history.message
+               AND json_extract(current.failure_json, '$.code')
+                   = json_extract(activity_history.failure_json, '$.code')
+               AND json_extract(current.failure_json, '$.details')
+                   = json_extract(activity_history.failure_json, '$.details')
+           )",
+        [activity_id],
+    )?;
+    Ok(())
 }
 
 /// An exact local retry is successful only while the current repository floors
@@ -591,7 +660,7 @@ fn changed_since_admission(
     stable_id: &str,
     signed_policy_sha256: Option<&str>,
     admitted: Option<&Option<AdmittedSubject>>,
-    index: Option<(&crate::DefinitionContentIndex, &str)>,
+    index: Option<&IndexedEntries<'_>>,
 ) -> bool {
     let admitted = match admitted {
         // Never admitted here: a new policy for a known subject.
@@ -605,24 +674,46 @@ fn changed_since_admission(
     {
         return true;
     }
-    let (Some(binding), Some((index, index_sha256))) = (&admitted.binding, index) else {
+    let (Some(binding), Some(index)) = (&admitted.binding, index) else {
         return false;
     };
-    let Some(entry) = index
-        .definitions()
-        .iter()
-        .find(|entry| entry.namespace() == "official" && entry.stable_id() == stable_id)
-    else {
+    let Some((revision, entry_sha256)) = index.entries.get(stable_id) else {
         return true;
     };
-    entry.revision() != binding.definition_revision
-        || index
-            .content_digest(entry.target())
-            .is_none_or(|(sha256, _)| !sha256.eq_ignore_ascii_case(&binding.definition_sha256))
+    *revision != binding.definition_revision
+        || entry_sha256
+            .is_none_or(|sha256| !sha256.eq_ignore_ascii_case(&binding.definition_sha256))
         || binding
             .index_sha256
             .as_deref()
-            .is_some_and(|bound| !bound.eq_ignore_ascii_case(index_sha256))
+            .is_some_and(|bound| !bound.eq_ignore_ascii_case(index.index_sha256))
+}
+
+/// The official entries of the check's one verified index, read once per
+/// check: revision and entry digest by stable identity.
+struct IndexedEntries<'a> {
+    entries: std::collections::HashMap<&'a str, (u64, Option<&'a str>)>,
+    index_sha256: &'a str,
+}
+
+impl<'a> IndexedEntries<'a> {
+    fn new(index: &'a crate::DefinitionContentIndex, index_sha256: &'a str) -> Self {
+        let entries = index
+            .definitions()
+            .iter()
+            .filter(|entry| entry.namespace() == "official")
+            .map(|entry| {
+                let digest = index
+                    .content_digest(entry.target())
+                    .map(|(sha256, _)| sha256);
+                (entry.stable_id(), (entry.revision(), digest))
+            })
+            .collect();
+        Self {
+            entries,
+            index_sha256,
+        }
+    }
 }
 
 /// One scheduled pass. Subjects whose policy or indexed entry changed since
@@ -762,7 +853,8 @@ mod scheduled_subject_tests {
     fn a_change_is_what_differs_from_the_stored_admission_in_verified_metadata() {
         let current = index(CATALOG, None);
         let index_sha256 = sha(99);
-        let verified = Some((&current, index_sha256.as_str()));
+        let current = IndexedEntries::new(&current, &index_sha256);
+        let verified = Some(&current);
         let id = |n: usize| format!("subject-{n}");
         let policy = |n: usize| sha(10_000 + n);
         // Unchanged, at every one of the 1,450 subjects, compared in any case.
@@ -795,13 +887,13 @@ mod scheduled_subject_tests {
             &id(n),
             Some(&policy(n)),
             Some(&admitted(n, None)),
-            Some((&revised, index_sha256.as_str())),
+            Some(&IndexedEntries::new(&revised, &index_sha256)),
         ));
         assert!(!changed_since_admission(
             &id(n + 1),
             Some(&policy(n + 1)),
             Some(&admitted(n + 1, None)),
-            Some((&revised, index_sha256.as_str())),
+            Some(&IndexedEntries::new(&revised, &index_sha256)),
         ));
         // Removed from the index while a positive admission is retained.
         let shorter = index(n, None);
@@ -809,7 +901,7 @@ mod scheduled_subject_tests {
             &id(n),
             Some(&policy(n)),
             Some(&admitted(n, None)),
-            Some((&shorter, index_sha256.as_str())),
+            Some(&IndexedEntries::new(&shorter, &index_sha256)),
         ));
         // Decision schema 1 binds the whole index.
         assert!(changed_since_admission(
@@ -833,7 +925,7 @@ mod scheduled_subject_tests {
             &id(n),
             Some(&policy(n)),
             Some(&revoked),
-            Some((&shorter, index_sha256.as_str())),
+            Some(&IndexedEntries::new(&shorter, &index_sha256)),
         ));
         // An unreadable index leaves only the signed policy comparison.
         assert!(!changed_since_admission(

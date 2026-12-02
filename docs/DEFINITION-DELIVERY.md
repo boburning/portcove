@@ -1337,7 +1337,16 @@ stream of changes, or a subject whose new policy this reader keeps refusing,
 cannot stop the rotation; the rotation cannot delay a change by more than one
 visit. A check cut short leaves its unvisited changes classified as changed for
 the next check. Stored admissions that cannot be read leave the check as the
-plain rotation. Every visit acquires and admits exactly as before. Released
+plain rotation. A subject whose new policy this reader refuses stays changed,
+so every check visits it and the existing admission checks refuse it again (an
+older or equivocating policy never rolls a definition back). Each refusal still
+finishes its update-catalog activity as failed; its failure details name the
+subject, the signed policy digest and the indexed entry digest. When a refusal
+repeats an earlier scheduled refusal exactly (same code, message and details),
+the earlier terminal row is deleted, as activity retention would, so each
+distinct refusal keeps one current record instead of one per check and cannot
+push other history out of the 1,000 retained rows. A different refusal or a
+success is recorded as before. Every visit acquires and admits exactly as before. Released
 readers up to Preview 17 keep the 32-subject daily window for every subject.
 Unavailable policy, missing or
 unsupported payloads and replay failures leave other subjects eligible for
