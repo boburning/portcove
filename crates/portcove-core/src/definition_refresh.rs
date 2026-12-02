@@ -635,7 +635,7 @@ fn changed_since_admission(
 /// a policy this reader refuses) cannot keep others from either queue. Nothing
 /// is persisted: an interrupted pass leaves unvisited changes classified as
 /// changed for the next one. Each subject is visited at most once.
-fn scheduled_order<'a, T>(known: &'a [T], changed: impl Fn(&T) -> bool, day: u64) -> Vec<&'a T> {
+fn scheduled_order<T>(known: &[T], changed: impl Fn(&T) -> bool, day: u64) -> Vec<&T> {
     let start = rotation_start(known.len(), day);
     let (early, late) = known.split_at(start);
     let rotated = || late.iter().chain(early);
@@ -896,7 +896,7 @@ mod scheduled_subject_tests {
             }
             // Far more than 32 changes: all are in the pass, alternating with
             // the unchanged part of the day's window, each visited once.
-            let changed = |s: &usize| s % 3 == 0;
+            let changed = |s: &usize| s.is_multiple_of(3);
             let order = scheduled_order(&subjects, changed, day);
             let unchanged_window: Vec<_> = window.iter().copied().filter(|s| !changed(s)).collect();
             assert_eq!(order.len(), CATALOG.div_ceil(3) + unchanged_window.len());
@@ -979,7 +979,7 @@ mod scheduled_subject_tests {
         // One subject in seven stays changed for ever; with whole windows
         // every unchanged subject is still re-verified within two cycles,
         // and every admissible change waits at most one cycle.
-        let refused: BTreeSet<_> = (0..CATALOG).filter(|s| s % 7 == 0).collect();
+        let refused: BTreeSet<_> = (0..CATALOG).filter(|s| s.is_multiple_of(7)).collect();
         let (reverified, longest) = simulate(2 * SCHEDULED_SUBJECT_LIMIT, 4, &refused, 2 * cycle);
         assert_eq!(reverified.len() + refused.len(), CATALOG);
         assert!(longest < cycle, "{longest}");

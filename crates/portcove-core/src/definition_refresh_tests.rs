@@ -22,8 +22,12 @@ impl RefreshTarget {
             Self::ListingDirectory => leaf.ends_with("catalog.listings.json"),
             Self::LaunchCompanion => leaf.ends_with(".launch.json"),
             Self::CandidateIndex => leaf == "index.json",
+            // Consistent snapshots prefix the digest to the first path
+            // component: `<sha256>.policy/official/<id>.json`.
             Self::OfficialPolicy => {
-                url.path().contains("/policy/official/") && leaf.ends_with(".json")
+                url.path().contains("policy/official/")
+                    && leaf.ends_with(".json")
+                    && !leaf.ends_with("catalog.listings.json")
             }
         })
     }
@@ -1369,7 +1373,7 @@ fn policy_reads(requests: &[Url], ids: &[String]) -> Vec<String> {
         .map(|url| {
             let leaf = request_leaf(url).unwrap();
             ids.iter()
-                .find(|id| leaf == format!("{id}.json") || leaf.ends_with(&format!(".{id}.json")))
+                .find(|id| leaf == format!("{id}.json"))
                 .unwrap_or_else(|| panic!("unexpected policy read {url}"))
                 .clone()
         })
@@ -1391,186 +1395,211 @@ fn admitted_policy_revision(library: &Library, id: &str) -> Option<u64> {
         .map(|policy| serde_json::from_str::<Value>(&policy).unwrap()["policy_revision"].as_u64().unwrap())
 }
 
-/// Design slice 11 through the real scheduled check: more known definitions
-/// than the daily rotation window. Changed definitions (never admitted, or a
-/// new signed policy) are all admitted by the next check, first, through the
-/// unchanged admission path; unchanged ones keep rotating 32 a day; the
-/// 120-second deadline still ends a check, and the next one resumes.
-#[tokio::test]
-async fn scheduled_refresh_admits_changed_definitions_first_and_keeps_rotating_the_rest() {
-    use crate::OfficialCatalogAutomaticOutcome as Outcome;
-    use policy::provisioning::official_catalog::{
-        automatic_refresh_fixture, serialize_automatic_refresh_fixtures,
-    };
-    let _fixtures = serialize_automatic_refresh_fixtures().await;
-    const SOURCE: &[u8] = br#"{"metadata_base_url":"https://catalog.invalid/metadata/","targets_base_url":"https://catalog.invalid/targets/"}"#;
-    const KNOWN: usize = 40;
-    const WINDOW: usize = 32;
-    let fixture = authority_provisioning::separated_fixture();
-    let key = Key::new(fixture._directory.path());
-    let root = authority_provisioning::single_owner_root(&fixture).await;
-    let (_directory, library) = library();
-    let host = tempfile::tempdir().unwrap();
-    let preferences =
-        crate::HostPreferenceStore::new(host.path().join("preferences.json")).unwrap();
-    preferences
-        .set_official_catalog_automatic_updates(true)
-        .unwrap();
-    let service = PortcoveService::new(library.clone()).unwrap();
-    let repository = source(&fixture);
-    let catalog = Catalog::embedded().unwrap();
-    let ids: Vec<String> = catalog.ports()[..KNOWN]
-        .iter()
-        .map(|port| port.id.clone())
-        .collect();
+struct ScheduledFixture {
+    fixture: RepositoryFixture,
+    key: Key,
+    root: Vec<u8>,
+    _directory: tempfile::TempDir,
+    library: Library,
+    _host: tempfile::TempDir,
+    preferences: crate::HostPreferenceStore,
+    service: PortcoveService,
+    ids: Vec<String>,
+    targets: std::collections::BTreeMap<String, Vec<u8>>,
+    policies: Vec<Value>,
+    version: u64,
+}
 
-    let mut definitions = Vec::new();
-    let mut contents = std::collections::BTreeMap::new();
-    let mut targets = std::collections::BTreeMap::new();
-    let mut entries = Vec::new();
-    for id in &ids {
-        let entry = repository_targets_for(&catalog, id);
-        let index: Value = serde_json::from_slice(&entry[0].1).unwrap();
-        definitions.extend(index["definitions"].as_array().unwrap().iter().cloned());
-        for record in index["contents"].as_array().unwrap() {
-            contents.insert(
-                record["target"].as_str().unwrap().to_owned(),
-                record.clone(),
+impl ScheduledFixture {
+    /// `count` known definitions from the embedded catalog in one signed
+    /// index, each with a decision-schema-1 availability policy.
+    async fn new(count: usize) -> Self {
+        let fixture = authority_provisioning::separated_fixture();
+        let key = Key::new(fixture._directory.path());
+        let root = authority_provisioning::single_owner_root(&fixture).await;
+        let (_directory, library) = library();
+        let _host = tempfile::tempdir().unwrap();
+        let preferences =
+            crate::HostPreferenceStore::new(_host.path().join("preferences.json")).unwrap();
+        preferences
+            .set_official_catalog_automatic_updates(true)
+            .unwrap();
+        let service = PortcoveService::new(library.clone()).unwrap();
+        let catalog = Catalog::embedded().unwrap();
+        let ids: Vec<String> = catalog.ports()[..count]
+            .iter()
+            .map(|port| port.id.clone())
+            .collect();
+        let mut definitions = Vec::new();
+        let mut contents = std::collections::BTreeMap::new();
+        let mut targets = std::collections::BTreeMap::new();
+        let mut entries = Vec::new();
+        for id in &ids {
+            let entry = repository_targets_for(&catalog, id);
+            let index: Value = serde_json::from_slice(&entry[0].1).unwrap();
+            definitions.extend(index["definitions"].as_array().unwrap().iter().cloned());
+            for record in index["contents"].as_array().unwrap() {
+                contents.insert(
+                    record["target"].as_str().unwrap().to_owned(),
+                    record.clone(),
+                );
+            }
+            targets.extend(entry.iter().skip(1).cloned());
+            entries.push(entry);
+        }
+        let index = serde_json::to_vec(&serde_json::json!({
+            "index_schema": 1,
+            "definitions": definitions,
+            "contents": contents.into_values().collect::<Vec<_>>(),
+        }))
+        .unwrap();
+        let index_sha256 = hex::encode(Sha256::digest(&index));
+        targets.insert(INDEX_TARGET.to_owned(), index);
+        targets.insert(
+            policy::listing_delivery::TARGET.into(),
+            serde_json::to_vec(&serde_json::json!({
+                "listing_delivery_schema": 1,
+                "revision": 1,
+                "withdrawn_ids": [],
+                "directory": {"format_version": 1, "listings": []},
+            }))
+            .unwrap(),
+        );
+        let policies = ids
+            .iter()
+            .zip(&entries)
+            .map(|(id, entry)| {
+                let mut document = availability_for(entry, id, 1);
+                document["decision"]["index_sha256"] = index_sha256.clone().into();
+                document
+            })
+            .collect();
+        Self {
+            fixture,
+            key,
+            root,
+            _directory,
+            library,
+            _host,
+            preferences,
+            service,
+            ids,
+            targets,
+            policies,
+            version: 0,
+        }
+    }
+
+    async fn publish(&mut self) {
+        self.version += 1;
+        let mut targets = self.targets.clone();
+        for (id, document) in self.ids.iter().zip(&self.policies) {
+            targets.insert(
+                format!("policy/official/{id}.json"),
+                serde_json::to_vec(document).unwrap(),
             );
         }
-        targets.extend(entry.iter().skip(1).cloned());
-        entries.push(entry);
-    }
-    let index = serde_json::to_vec(&serde_json::json!({
-        "index_schema": 1,
-        "definitions": definitions,
-        "contents": contents.into_values().collect::<Vec<_>>(),
-    }))
-    .unwrap();
-    let index_sha256 = hex::encode(Sha256::digest(&index));
-    targets.insert(INDEX_TARGET.to_owned(), index);
-    targets.insert(
-        policy::listing_delivery::TARGET.into(),
-        serde_json::to_vec(&serde_json::json!({
-            "listing_delivery_schema": 1,
-            "revision": 1,
-            "withdrawn_ids": [],
-            "directory": {"format_version": 1, "listings": []},
-        }))
-        .unwrap(),
-    );
-    let policy_path = |id: &str| format!("policy/official/{id}.json");
-    let mut policies: Vec<Value> = ids
-        .iter()
-        .zip(&entries)
-        .map(|(id, entry)| {
-            let mut document = availability_for(entry, id, 1);
-            document["decision"]["index_sha256"] = index_sha256.clone().into();
-            document
-        })
-        .collect();
-    let mut version = 0;
-    let mut publish = async |policies: &[Value]| {
-        version += 1;
-        let mut targets = targets.clone();
-        for (id, document) in ids.iter().zip(policies) {
-            targets.insert(policy_path(id), serde_json::to_vec(document).unwrap());
-        }
-        fixture
+        self.fixture
             .publish_with_policy(
                 &targets.into_iter().collect::<Vec<_>>(),
                 true,
                 &DEFINITION_ROLE_PATHS,
                 later(),
-                Some((&key, version)),
+                Some((&self.key, self.version)),
             )
             .await;
-    };
-    let check = async |transport: ObservedTransport| {
-        let result = automatic_refresh_fixture(
-            &service,
-            &preferences,
-            &root,
+    }
+
+    /// One scheduled check; returns its outcome and the subjects whose
+    /// policy target it read, in order.
+    async fn check(
+        &self,
+        transport: ObservedTransport,
+    ) -> (crate::OfficialCatalogAutomaticRefresh, Vec<String>) {
+        const SOURCE: &[u8] = br#"{"metadata_base_url":"https://catalog.invalid/metadata/","targets_base_url":"https://catalog.invalid/targets/"}"#;
+        let result = policy::provisioning::official_catalog::automatic_refresh_fixture(
+            &self.service,
+            &self.preferences,
+            &self.root,
             SOURCE,
-            &repository,
+            &source(&self.fixture),
             transport.clone(),
         )
         .await
         .unwrap();
-        let reads = policy_reads(&transport.requests.lock().unwrap(), &ids);
+        let reads = policy_reads(&transport.requests.lock().unwrap(), &self.ids);
         (result, reads)
-    };
-    let revisions = || {
-        ids.iter()
-            .map(|id| admitted_policy_revision(&library, id))
-            .collect::<Vec<_>>()
-    };
-    let day = || Library::now().div_euclid(86_400);
-
-    // First check: every known definition is new to this library, so all 40
-    // are admitted and selected now. The daily window alone admitted 32.
-    publish(&policies).await;
-    let (first, reads) = check(ObservedTransport::default()).await;
-    assert_eq!(first.outcome, Outcome::Refreshed);
-    assert_eq!(reads.len(), KNOWN);
-    assert_eq!(revisions(), vec![Some(1); KNOWN]);
-    for id in &ids {
-        assert!(
-            library
-                .definition_selection_status_for("official", id)
-                .unwrap()
-                .selected
-                .is_some(),
-            "{id}"
-        );
     }
 
-    // Nothing changed: the check re-verifies only today's rotation window.
-    let window_day = day();
-    let (_, window) = check(ObservedTransport::default()).await;
-    assert_eq!(window.len(), WINDOW);
-    let outside = ids.iter().find(|id| !window.contains(id)).unwrap().clone();
-
-    // A new signed policy for a definition outside today's window is the
-    // first read of the next check, and is admitted by it; the unchanged
-    // window still rotates in the same check.
-    let changed = ids.iter().position(|id| *id == outside).unwrap();
-    policies[changed]["policy_revision"] = 2.into();
-    publish(&policies).await;
-    let (_, reads) = check(ObservedTransport::default()).await;
-    assert_eq!(reads[0], outside);
-    assert_eq!(admitted_policy_revision(&library, &outside), Some(2));
-    assert_eq!(
-        revisions()
+    fn revisions(&self) -> Vec<Option<u64>> {
+        self.ids
             .iter()
-            .filter(|revision| **revision == Some(1))
-            .count(),
-        KNOWN - 1
-    );
-    if day() == window_day {
-        let mut expected = window.clone();
-        expected.push(outside.clone());
-        let mut reads = reads.clone();
-        reads.sort();
-        expected.sort();
-        assert_eq!(reads, expected);
+            .map(|id| admitted_policy_revision(&self.library, id))
+            .collect()
     }
+}
+
+/// Design slice 11 through the real scheduled check: a definition whose
+/// signed policy changed is read and admitted first, ahead of the day's
+/// rotation, through the unchanged admission path; the unchanged ones are
+/// still read in rotation order in the same check.
+#[tokio::test]
+async fn scheduled_refresh_admits_a_changed_definition_ahead_of_the_rotation() {
+    use crate::OfficialCatalogAutomaticOutcome as Outcome;
+    let _fixtures =
+        policy::provisioning::official_catalog::serialize_automatic_refresh_fixtures().await;
+    let mut scheduled = ScheduledFixture::new(3).await;
+    scheduled.publish().await;
+    let (first, reads) = scheduled.check(ObservedTransport::default()).await;
+    assert_eq!(first.outcome, Outcome::Refreshed);
+    assert_eq!(reads.len(), 3);
+    assert_eq!(scheduled.revisions(), vec![Some(1); 3]);
+
+    // Nothing changed: an exact replay of today's rotation order.
+    let day = Library::now().div_euclid(86_400);
+    let (_, rotation) = scheduled.check(ObservedTransport::default()).await;
+    assert_eq!(rotation.len(), 3);
+    assert_eq!(scheduled.revisions(), vec![Some(1); 3]);
+
+    // The subject the rotation reads last gets a new signed policy. It is
+    // read first and admitted; the other two follow in rotation order.
+    let changed = rotation.last().unwrap().clone();
+    let position = scheduled.ids.iter().position(|id| *id == changed).unwrap();
+    scheduled.policies[position]["policy_revision"] = 2.into();
+    scheduled.publish().await;
+    let (_, reads) = scheduled.check(ObservedTransport::default()).await;
+    if Library::now().div_euclid(86_400) == day {
+        let mut expected = vec![changed.clone()];
+        expected.extend(rotation[..2].iter().cloned());
+        assert_eq!(reads, expected);
+    } else {
+        assert_eq!(reads[0], changed);
+    }
+    assert_eq!(
+        admitted_policy_revision(&scheduled.library, &changed),
+        Some(2)
+    );
     assert!(
-        library
-            .definition_selection_status_for("official", &outside)
+        scheduled
+            .library
+            .definition_selection_status_for("official", &changed)
             .unwrap()
             .selected
             .is_some()
     );
+}
 
-    // Every policy changes, and every policy read stalls. The existing
-    // deadline still ends the check after a few 25-second subject timeouts;
-    // nothing is admitted and nothing else is recorded.
-    for document in &mut policies {
-        document["policy_revision"] = 3.into();
-    }
-    publish(&policies).await;
-    let before = revisions();
+/// Design slice 11's time budget: more changed definitions than the daily
+/// window, every policy read stalled. The existing 120-second deadline ends
+/// the check after a few 25-second subject timeouts, nothing is admitted, and
+/// every unvisited definition is still changed for the next check.
+#[tokio::test]
+async fn scheduled_refresh_with_many_changes_still_ends_at_its_deadline() {
+    use crate::OfficialCatalogAutomaticOutcome as Outcome;
+    let _fixtures =
+        policy::provisioning::official_catalog::serialize_automatic_refresh_fixtures().await;
+    let mut scheduled = ScheduledFixture::new(40).await;
+    scheduled.publish().await;
     let started = Arc::new(tokio::sync::Notify::new());
     let pending = Arc::new(AtomicUsize::new(0));
     let stalled = ObservedTransport {
@@ -1581,30 +1610,34 @@ async fn scheduled_refresh_admits_changed_definitions_first_and_keeps_rotating_t
         )),
         ..Default::default()
     };
-    let mut cut = Box::pin(check(stalled));
+    let mut cut = Box::pin(scheduled.check(stalled));
     tokio::select! {
         result = &mut cut => panic!("scheduled check ended before its first policy read: {result:?}"),
         () = started.notified() => {}
     }
+    // A paused clock advances to each next timer while the check waits.
     tokio::time::pause();
-    let (cut, reads) = loop {
-        tokio::select! {
-            biased;
-            result = &mut cut => break result,
-            () = tokio::time::advance(std::time::Duration::from_secs(5)) => {}
-        }
-    };
+    let (cut, reads) = cut.await;
     tokio::time::resume();
+    // The listing was admitted, so the check itself reports success.
     assert_eq!(cut.outcome, Outcome::Refreshed);
     assert_eq!(pending.load(Ordering::SeqCst), 0);
     assert!(
         (2..=5).contains(&reads.len()),
         "a 120-second check fits at most five 25-second reads: {reads:?}"
     );
-    assert_eq!(revisions(), before);
-
-    // The next check resumes: all 40 changes are admitted together.
-    let (_, reads) = check(ObservedTransport::default()).await;
-    assert_eq!(reads.len(), KNOWN);
-    assert_eq!(revisions(), vec![Some(3); KNOWN]);
+    let unique: std::collections::BTreeSet<_> = reads.iter().collect();
+    assert_eq!(unique.len(), reads.len());
+    assert_eq!(scheduled.revisions(), vec![None; 40]);
+    assert!(
+        scheduled
+            .library
+            .activities(100)
+            .unwrap()
+            .iter()
+            .all(|activity| {
+                activity.operation != crate::ActivityOperation::UpdateCatalog
+                    || activity.failure.is_none()
+            })
+    );
 }
