@@ -1319,9 +1319,45 @@ definition or withdraw its scope. Each positive candidate reads only its entry
 and execution contract from the shared authenticated index. Policy, launch
 assessment and selection use the same admission transactions as the manual check.
 
-Each opportunity allows 120 seconds of network work and up to 32 known subjects.
-The starting subject changes each day, so an early deadline cannot keep the
-same later subjects waiting indefinitely. Unavailable policy, missing or
+Each opportunity allows 120 seconds of network work. A known subject is
+**changed** when the library has no admission for it, when the policy role's
+signed digest for its policy target differs from the policy bytes the library
+last admitted, or when that admitted positive decision no longer matches the
+shared verified index (its entry is absent, or its revision, entry digest or, for
+decision schema 1, the whole index digest differs). The comparison uses only the
+signed metadata and index this check has already verified, and stored admission
+rows; it reads nothing more and persists nothing. Changed subjects have no count
+bound. They alternate with the day's rotation window of up to 32 unchanged
+subjects, a changed subject first, until both are exhausted or the deadline
+ends the check. Both queues start at the subject that the day's rotation
+reaches first, and that starting subject changes each day, so an early deadline
+cannot keep the same later subjects of either queue waiting indefinitely. A
+check that completes two visits re-verifies at least one unchanged subject, so a
+stream of changes, or a subject whose new policy this reader keeps refusing,
+cannot stop the rotation; the rotation cannot delay a change by more than one
+visit. A check cut short leaves its unvisited changes classified as changed for
+the next check. Stored admissions that cannot be read leave the check as the
+plain rotation. A subject whose new policy this reader refuses stays changed,
+so every check visits it and the existing admission checks refuse it again (an
+older or equivocating policy never rolls a definition back). Each refusal still
+finishes its update-catalog activity as failed; its failure details name the
+subject, the signed policy digest, the indexed entry digest and whether a
+`manual` refresh or a `scheduled` check recorded it. When a scheduled refusal
+repeats an earlier scheduled refusal exactly (same code, message and details),
+the earlier terminal row is deleted, as activity retention would, so each
+distinct refusal keeps one scheduled record instead of one per check and cannot
+push other history out of the 1,000 retained rows. The surviving record carries
+the time of the most recent check; after a subject is refused, then admitted,
+then refused again the same way, only the latest refusal record remains. A
+player's manual refresh record is never deleted this way. A different refusal
+or a success is recorded as before. Every visit acquires and admits exactly as before. Released
+readers up to Preview 17 keep the 32-subject daily window for every subject.
+The default test run proves the uncapped order with pure tests over 1,450
+subjects and with signed checks that visit 34 changed definitions in one
+check. Full admission of 34 in one check is the ignored explicit-acceptance
+test, about three minutes in an unoptimized build:
+`cargo test -p portcove-core --lib one_scheduled_check_admits_more_changed_definitions_than_the_daily_window -- --ignored`.
+Unavailable policy, missing or
 unsupported payloads and replay failures leave other subjects eligible for
 checking. Missing policy targets do not withdraw retained authority. Exact
 settled definition replays skip a new definition activity and selection write.

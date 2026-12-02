@@ -1276,14 +1276,22 @@ receipts (4.6), so this design does not use it. The choice was the owner's
 library can admit, which needs a Core change and a new reader generation.
 The owner accepted the trade-off for the first slices (decided 2026-11-29).
 
-**How long a change takes to reach a library.** Scheduled definition
-refresh visits at most 32 definitions a day (`SCHEDULED_SUBJECT_LIMIT`,
-`definition_refresh.rs`, the same at Previews 13 to 17), so it cycles
-through 452 definitions in about 15 days and through about 1,450 in about 46. A new offer, an omission or a revocation reaches a library on that cycle
-or at a manual refresh of that game. Whether a library holding a stale
+**How long a change takes to reach a library.** Previews 13 to 17 visit at
+most 32 definitions a day in scheduled definition refresh
+(`SCHEDULED_SUBJECT_LIMIT`, `definition_refresh.rs`), so they cycle through
+452 definitions in about 15 days and through about 1,450 in about 46. Slice 11
+([#9785](https://github.com/boburning/portcove/pull/9785)) changed later
+readers: a definition whose signed policy or indexed entry differs from the
+library's admission is visited at the next scheduled check, without a count
+bound and under the existing deadline, alternating with the 32-a-day rotation
+of unchanged definitions
+([definition delivery](../DEFINITION-DELIVERY.md#exact-definition-availability-policy)).
+A new offer, an omission or a revocation therefore reaches those readers at the
+next scheduled check that has room for it, or at a manual refresh of that game.
+Whether a library holding a stale
 selection still offers an omitted file for install, or refuses it at the
 pinned-digest check, is UNKNOWN; slice 8 measures the time from publication
-to a library no longer offering the file. The 32-a-day count is an
+to a library no longer offering the file. The 32-a-day count was an
 accidental ceiling on this path (class 4,
 [11](#11-limits-this-design-adds-keeps-or-removes)); slice 11 replaces it
 before promotion is switched on.
