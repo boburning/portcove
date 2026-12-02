@@ -2170,6 +2170,12 @@ export default interface Resources {
       "nextAction": "Install the listed runtimes from Microsoft, then recheck here.",
       "present": "The checked runtimes are installed.",
       "recheck": "Recheck runtimes",
+      "review": {
+        "incomplete": "Portcove couldn't check everything, so this list may be incomplete.",
+        "missing": "This version most likely needs something from Microsoft that this PC doesn't have:",
+        "nextAction": "You can still continue. Get the listed items from Microsoft before you play.",
+        "undetermined": "Portcove couldn't confirm which Microsoft runtimes this version needs, or whether this PC has them."
+      },
       "unconfirmed": "Portcove could not confirm that all required runtimes are installed. You can recheck again.",
       "visualCpp2010": "Microsoft Visual C++ 2010 Redistributable",
       "visualCpp2012": "Microsoft Visual C++ 2012 Redistributable",

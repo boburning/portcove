@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useEffect, useState } from "react";
 import { desktopApi } from "../api";
 import { useAppTranslation } from "../localization";
@@ -59,6 +60,7 @@ function InstallationRuntimeNotice({
     report: RuntimePrerequisiteReport | null;
   } | null>(null);
   const { t } = useAppTranslation("launch");
+  const name = useRuntimeName();
   useEffect(() => {
     let current = true;
     load(portId, installId, generation).then(
@@ -83,42 +85,6 @@ function InstallationRuntimeNotice({
     report.inspection === "complete" &&
     report.requirements.length > 0 &&
     report.requirements.every((requirement) => requirement.presence === "present");
-  const name = (requirement: RuntimePrerequisite) => {
-    const framework = requirement.framework;
-    const product = (() => {
-      switch (requirement.runtime) {
-        case "visual_cpp_2015_or_later":
-          return t("runtimes.visualCpp2015OrLater");
-        case "visual_cpp_2013":
-          return t("runtimes.visualCpp2013");
-        case "visual_cpp_2012":
-          return t("runtimes.visualCpp2012");
-        case "visual_cpp_2010":
-          return t("runtimes.visualCpp2010");
-        case "directx_june_2010":
-          return t("runtimes.directxJune2010");
-        case "dotnet": {
-          const version = framework?.version ?? "";
-          switch (framework?.name) {
-            case "Microsoft.WindowsDesktop.App":
-              return t("runtimes.dotnetDesktop", { version });
-            case "Microsoft.AspNetCore.App":
-              return t("runtimes.aspnetCore", { version });
-            case "Microsoft.NETCore.App":
-              return t("runtimes.dotnetRuntime", { version });
-            default:
-              return t("runtimes.dotnetFramework", { name: framework?.name ?? "", version });
-          }
-        }
-      }
-    })();
-    return requirement.architecture
-      ? t("runtimes.item", {
-          name: product,
-          architecture: ARCHITECTURE_LABELS[requirement.architecture],
-        })
-      : product;
-  };
   return (
     <section
       role="status"
@@ -156,6 +122,105 @@ function InstallationRuntimeNotice({
       >
         {checking ? t("runtimes.checking") : t("runtimes.recheck")}
       </Button>
+    </section>
+  );
+}
+
+/** The player-facing name of a Microsoft runtime, with its architecture. */
+function useRuntimeName() {
+  const { t } = useAppTranslation("launch");
+  return (requirement: RuntimePrerequisite) => {
+    const framework = requirement.framework;
+    const product = (() => {
+      switch (requirement.runtime) {
+        case "visual_cpp_2015_or_later":
+          return t("runtimes.visualCpp2015OrLater");
+        case "visual_cpp_2013":
+          return t("runtimes.visualCpp2013");
+        case "visual_cpp_2012":
+          return t("runtimes.visualCpp2012");
+        case "visual_cpp_2010":
+          return t("runtimes.visualCpp2010");
+        case "directx_june_2010":
+          return t("runtimes.directxJune2010");
+        case "dotnet": {
+          const version = framework?.version ?? "";
+          switch (framework?.name) {
+            case "Microsoft.WindowsDesktop.App":
+              return t("runtimes.dotnetDesktop", { version });
+            case "Microsoft.AspNetCore.App":
+              return t("runtimes.aspnetCore", { version });
+            case "Microsoft.NETCore.App":
+              return t("runtimes.dotnetRuntime", { version });
+            default:
+              return t("runtimes.dotnetFramework", { name: framework?.name ?? "", version });
+          }
+        }
+      }
+    })();
+    return requirement.architecture
+      ? t("runtimes.item", {
+          name: product,
+          architecture: ARCHITECTURE_LABELS[requirement.architecture],
+        })
+      : product;
+  };
+}
+
+/**
+ * The runtime report an install or update review carries for the package it would
+ * activate, read by Core before activation. Names each runtime this PC most likely
+ * lacks with Microsoft's official page. Shows nothing when Core did not assess the
+ * package, when nothing is needed, or when everything needed is installed; an
+ * incomplete or unanswered check is never shown as nothing needed. It is
+ * information only and never changes what the review allows.
+ */
+export function ReviewRuntimeNotice({
+  report,
+  className,
+}: {
+  report?: RuntimePrerequisiteReport | null | undefined;
+  className?: string | undefined;
+}) {
+  const { t } = useAppTranslation("launch");
+  const name = useRuntimeName();
+  if (!report) return null;
+  const missing = report.requirements.filter((requirement) => requirement.presence === "missing");
+  const undetermined =
+    report.inspection === "partial" ||
+    report.inspection === "unreadable" ||
+    report.requirements.some((requirement) => requirement.presence === "unknown");
+  if (missing.length === 0 && !undetermined) return null;
+  return (
+    <section
+      aria-label={t("runtimes.label")}
+      data-review-runtime-prerequisites={missing.length ? "missing" : "undetermined"}
+      className={cn("grid gap-2 rounded-md border border-pc-border p-3", className)}
+    >
+      {missing.length ? (
+        <>
+          <p>{t("runtimes.review.missing")}</p>
+          <ul className="grid gap-1">
+            {missing.map((requirement) => (
+              <li
+                key={`${requirement.runtime}:${requirement.architecture ?? ""}:${requirement.framework?.name ?? ""}`}
+                className="flex flex-wrap items-baseline gap-x-2"
+              >
+                <span>{name(requirement)}</span>
+                <ExternalLink href={requirement.download_page}>
+                  {t("runtimes.download")}
+                </ExternalLink>
+              </li>
+            ))}
+          </ul>
+          {undetermined && (
+            <p className="text-sm text-pc-muted-foreground">{t("runtimes.review.incomplete")}</p>
+          )}
+          <p className="text-sm text-pc-muted-foreground">{t("runtimes.review.nextAction")}</p>
+        </>
+      ) : (
+        <p>{t("runtimes.review.undetermined")}</p>
+      )}
     </section>
   );
 }

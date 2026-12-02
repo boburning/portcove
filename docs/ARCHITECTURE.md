@@ -1771,6 +1771,15 @@ the same report to `dll_not_found` and `dll_init_failed` explanations while the
 session's installation is current. CLI and Desktop only present it; the report
 never blocks launch, and Core recognizes the official Microsoft download pages it
 names as reviewed links. Running Microsoft installers is outside this boundary.
+Install and update review move the same report earlier: when an `InstallPlan`
+would activate a verified package already on this computer (`use_staged` or
+`reuse_retained`), Core runs the assessment over that package's launch program
+with its folder as the installation root and this host answering presence, and
+attaches it as `runtime_prerequisites`. A download plan has no package on disk
+yet and carries none. The field is outside review digests, and it adds no
+request, download, process or consent. It never changes activation, success,
+rollback, locking or persistent data. Non-Windows hosts and non-Windows programs
+carry no report.
 The same assessment reads release packages: listing-artifact inspection runs it
 over each platform-true Windows player of the extracted, verified package, with
 the package root as the installation root and no host asked, and reports each

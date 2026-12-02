@@ -2689,7 +2689,13 @@ pub(crate) fn plan(plan: &InstallPlan, catalog: &portcove_core::Catalog) -> Stri
         plan.preservation_notices
             .iter()
             .map(|notice| format!("\n{}", clean(notice)))
-            .collect::<String>() + &plan.shared_preferences.as_ref().map(|scope| format!("\n{}\nExplicit acceptance is required. For first installation, use installation run with --acknowledge-shared-preferences and the reviewed plan SHA-256. Desktop reviewed updates ask separately. --yes alone does not accept this scope.", clean(&scope.write_scope_disclosure()))).unwrap_or_default(),
+            .collect::<String>() + &plan.shared_preferences.as_ref().map(|scope| format!("\n{}\nExplicit acceptance is required. For first installation, use installation run with --acknowledge-shared-preferences and the reviewed plan SHA-256. Desktop reviewed updates ask separately. --yes alone does not accept this scope.", clean(&scope.write_scope_disclosure()))).unwrap_or_default()
+            + &plan
+                .runtime_prerequisites
+                .as_ref()
+                .and_then(crate::human_adapters::review_runtime_prerequisites)
+                .map(|text| format!("\n{text}"))
+                .unwrap_or_default(),
     )
 }
 

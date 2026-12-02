@@ -947,6 +947,15 @@ export type OutputGameFileScanSnapshot = GameFileScanSnapshot | null;
 export type GameFileScanFreshness = "inputs_match" | "inputs_changed";
 export type SourceDiscoveryLimit = "entries" | "depth" | "file_size" | "hash_bytes" | "candidates";
 export type InstallPlanAction = "already_active" | "use_staged" | "reuse_retained" | "blocked_unverified" | "download";
+export type RuntimeHostCheck = "checked" | "not_windows";
+export type RuntimeInspection = "complete" | "partial" | "not_windows_program" | "unreadable";
+export type WindowsArchitecture = "x86" | "x64" | "arm64";
+export type RuntimePresence = "present" | "missing" | "unknown";
+export type WindowsRuntime =
+  | ("visual_cpp_2013" | "visual_cpp_2012" | "visual_cpp_2010")
+  | "visual_cpp_2015_or_later"
+  | "directx_june_2010"
+  | "dotnet";
 export type SourceRequirementRole = "game_source" | "bios";
 export type GameSettingChange =
   | {
@@ -1010,15 +1019,6 @@ export type JakModsProjectKind = "open_goal_build" | "external";
 export type OutputLaunchRequest = LaunchSessionView | null;
 export type LaunchSessionOutcome = "succeeded" | "failed" | "cancelled";
 export type LaunchSessionPhase = "preparing" | "spawning" | "running" | "collecting" | "recovering";
-export type RuntimeHostCheck = "checked" | "not_windows";
-export type RuntimeInspection = "complete" | "partial" | "not_windows_program" | "unreadable";
-export type WindowsArchitecture = "x86" | "x64" | "arm64";
-export type RuntimePresence = "present" | "missing" | "unknown";
-export type WindowsRuntime =
-  | ("visual_cpp_2013" | "visual_cpp_2012" | "visual_cpp_2010")
-  | "visual_cpp_2015_or_later"
-  | "directx_june_2010"
-  | "dotnet";
 export type LauncherAppsRootOrigin = "settings" | "default" | "override" | "unresolved";
 export type LauncherEntryStatus =
   | "ready-to-review"
@@ -5284,6 +5284,16 @@ export interface InstallPlan {
   port_id: string;
   preservation_notices?: string[];
   release: ResolvedRelease;
+  /**
+   * Microsoft runtimes the program of the verified package this plan would
+   * activate most likely needs, and whether this Windows host has them. Read
+   * before activation only when that package is already on this computer (a
+   * staged or retained copy). Absent when it was not assessed: a download
+   * plan, a non-Windows host or a program that is not a Windows program.
+   * Informational: outside review digests, and it never blocks or changes
+   * installation or activation.
+   */
+  runtime_prerequisites?: RuntimePrerequisiteReport | null;
   shared_preferences?: ManagedSharedPreferencesReview | null;
   source_requirements: InstallSourceRequirement[];
   storage: StorageSummary;
@@ -5291,6 +5301,54 @@ export interface InstallPlan {
    * Execution's temporary free-space floor, not a final installed-size estimate.
    */
   temporary_space?: InstallSpaceRequirement | null;
+  [k: string]: unknown;
+}
+/**
+ * Microsoft runtimes the active installation's launch program most likely
+ * needs. Derived on request; nothing is stored.
+ */
+export interface RuntimePrerequisiteReport {
+  host: RuntimeHostCheck;
+  inspection: RuntimeInspection;
+  requirements: RuntimePrerequisite[];
+  [k: string]: unknown;
+}
+export interface RuntimePrerequisite {
+  /**
+   * Architecture of the launch program; absent for an architecture Portcove
+   * does not assess.
+   */
+  architecture?: WindowsArchitecture | null;
+  /**
+   * Microsoft's official download page for this runtime.
+   */
+  download_page: string;
+  /**
+   * Lowercase runtime DLL names the game imports and does not ship.
+   */
+  files?: string[];
+  framework?: DotnetFramework | null;
+  /**
+   * The part of `files` this host reports absent.
+   */
+  missing_files?: string[];
+  presence: RuntimePresence;
+  runtime: WindowsRuntime;
+  [k: string]: unknown;
+}
+export interface DotnetFramework {
+  /**
+   * Shared framework name, e.g. `Microsoft.WindowsDesktop.App`.
+   */
+  name: string;
+  /**
+   * The program's declared roll-forward policy; absent means `Minor`.
+   */
+  roll_forward?: string | null;
+  /**
+   * Version the program was built against.
+   */
+  version: string;
   [k: string]: unknown;
 }
 /**
@@ -5873,54 +5931,6 @@ export interface ExitExplanation {
    */
   raw_code: string;
   table_version: number;
-  [k: string]: unknown;
-}
-/**
- * Microsoft runtimes the active installation's launch program most likely
- * needs. Derived on request; nothing is stored.
- */
-export interface RuntimePrerequisiteReport {
-  host: RuntimeHostCheck;
-  inspection: RuntimeInspection;
-  requirements: RuntimePrerequisite[];
-  [k: string]: unknown;
-}
-export interface RuntimePrerequisite {
-  /**
-   * Architecture of the launch program; absent for an architecture Portcove
-   * does not assess.
-   */
-  architecture?: WindowsArchitecture | null;
-  /**
-   * Microsoft's official download page for this runtime.
-   */
-  download_page: string;
-  /**
-   * Lowercase runtime DLL names the game imports and does not ship.
-   */
-  files?: string[];
-  framework?: DotnetFramework | null;
-  /**
-   * The part of `files` this host reports absent.
-   */
-  missing_files?: string[];
-  presence: RuntimePresence;
-  runtime: WindowsRuntime;
-  [k: string]: unknown;
-}
-export interface DotnetFramework {
-  /**
-   * Shared framework name, e.g. `Microsoft.WindowsDesktop.App`.
-   */
-  name: string;
-  /**
-   * The program's declared roll-forward policy; absent means `Minor`.
-   */
-  roll_forward?: string | null;
-  /**
-   * Version the program was built against.
-   */
-  version: string;
   [k: string]: unknown;
 }
 export interface OutputLauncherLibraryInventory {

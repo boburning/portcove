@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { desktopApi } from "../api";
 import type { PortStatus, RuntimePrerequisiteReport } from "../types";
-import { RuntimePrerequisiteNotice } from "./RuntimePrerequisiteNotice";
+import { ReviewRuntimeNotice, RuntimePrerequisiteNotice } from "./RuntimePrerequisiteNotice";
 import { captureParityState } from "../../test/parity-capture";
 import { browserFixture } from "../../test/browser-fixture";
 import "../styles/index.css";
@@ -169,4 +169,128 @@ it("never shows a report for an installation that is no longer current", async (
   await show(load, { active: { id: "i2" } } as unknown as PortStatus);
   await act(async () => resolveFirst(report("missing")));
   expect(notice()).toBeNull();
+});
+
+const VC_X64 = "https://aka.ms/vc14/vc_redist.x64.exe";
+type Requirement = RuntimePrerequisiteReport["requirements"][number];
+const visualCpp = (presence: Requirement["presence"]): Requirement => ({
+  runtime: "visual_cpp_2015_or_later",
+  architecture: "x64",
+  presence,
+  files: ["vcruntime140.dll"],
+  ...(presence === "missing" ? { missing_files: ["vcruntime140.dll"] } : {}),
+  download_page: VC_X64,
+});
+const directx: Requirement = {
+  runtime: "directx_june_2010",
+  architecture: "x86",
+  presence: "missing",
+  files: ["d3dx9_43.dll"],
+  missing_files: ["d3dx9_43.dll"],
+  download_page: DIRECTX,
+};
+const staged = (
+  requirements: Requirement[],
+  inspection: RuntimePrerequisiteReport["inspection"] = "complete",
+): RuntimePrerequisiteReport => ({ inspection, host: "checked", requirements });
+
+async function review(value: RuntimePrerequisiteReport | null | undefined) {
+  await act(async () => {
+    await root.rerender(<ReviewRuntimeNotice report={value} />);
+  });
+}
+const reviewNotice = () => document.body.querySelector("[data-review-runtime-prerequisites]");
+const reviewLinks = () =>
+  [...(reviewNotice()?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href"));
+
+it.each([
+  ["a package Core did not assess", undefined],
+  ["a review without a report", null],
+  ["a package that needs no runtime", staged([])],
+  ["runtimes this PC already has", staged([visualCpp("present")])],
+])("shows nothing in a review for %s", async (_name, value) => {
+  await review(value);
+  expect(reviewNotice()).toBeNull();
+});
+
+it("names one missing runtime in a review with the same Microsoft link", async () => {
+  await review(staged([visualCpp("missing")]));
+  expect(reviewNotice()?.getAttribute("data-review-runtime-prerequisites")).toBe("missing");
+  expect(reviewNotice()?.getAttribute("aria-label")).toBe("Microsoft runtimes");
+  const paragraphs = [...(reviewNotice()?.querySelectorAll("p") ?? [])].map(
+    (paragraph) => paragraph.textContent,
+  );
+  expect(paragraphs).toEqual([
+    "This version most likely needs something from Microsoft that this PC doesn't have:",
+    "You can still continue. Get the listed items from Microsoft before you play.",
+  ]);
+  expect(reviewNotice()?.querySelector("li")?.textContent).toBe(
+    "Microsoft Visual C++ Redistributable (2015 or later) (x64)Download from Microsoft",
+  );
+  expect(reviewLinks()).toEqual([VC_X64]);
+  // Information only: the notice offers no action of its own.
+  expect(reviewNotice()?.querySelector("button")).toBeNull();
+});
+
+it("lists several missing runtimes and leaves installed ones out", async () => {
+  const open = vi.spyOn(desktopApi, "openExternalUrl").mockResolvedValue(undefined);
+  await review(
+    staged([visualCpp("missing"), directx, { ...visualCpp("present"), architecture: "x86" }]),
+  );
+  const items = [...(reviewNotice()?.querySelectorAll("li") ?? [])].map((item) => item.textContent);
+  expect(items).toEqual([
+    "Microsoft Visual C++ Redistributable (2015 or later) (x64)Download from Microsoft",
+    "DirectX End-User Runtime (June 2010) (x86)Download from Microsoft",
+  ]);
+  expect(reviewLinks()).toEqual([VC_X64, DIRECTX]);
+  expect(reviewNotice()?.textContent).not.toContain("incomplete");
+  await act(async () => reviewNotice()?.querySelectorAll("a").item(1).click());
+  expect(open).toHaveBeenCalledWith(DIRECTX);
+});
+
+it.each([
+  ["a partial inspection", staged([], "partial")],
+  ["an unreadable program", staged([], "unreadable")],
+  ["a runtime this PC could not answer about", staged([visualCpp("unknown")])],
+])("never presents %s as nothing needed", async (_name, value) => {
+  await review(value);
+  expect(reviewNotice()?.getAttribute("data-review-runtime-prerequisites")).toBe("undetermined");
+  expect(reviewNotice()?.textContent).toBe(
+    "Portcove couldn't confirm which Microsoft runtimes this version needs, or whether this PC has them.",
+  );
+  expect(reviewLinks()).toEqual([]);
+});
+
+it("keeps missing runtimes from a partial inspection and says the list may be incomplete", async () => {
+  await review(staged([directx], "partial"));
+  expect(reviewNotice()?.getAttribute("data-review-runtime-prerequisites")).toBe("missing");
+  expect(reviewNotice()?.textContent).toContain(
+    "Portcove couldn't check everything, so this list may be incomplete.",
+  );
+  expect(reviewLinks()).toEqual([DIRECTX]);
+});
+
+it.each([
+  [
+    "es",
+    "Lo más probable es que esta versión necesite algo de Microsoft que este PC no tiene:",
+    "Descargar de Microsoft",
+  ],
+  [
+    "ar-XB",
+    "على الأرجح تحتاج هذه النسخة إلى شيء من Microsoft لا يتوفر على هذا الكمبيوتر:",
+    "التنزيل من Microsoft",
+  ],
+])("presents the review notice in %s", async (locale, lead, download) => {
+  const { initializeLocalization } = await import("../localization");
+  const localization = initializeLocalization(["en-US"]);
+  try {
+    await localization.changeLanguage(locale);
+    await review(staged([visualCpp("missing")]));
+    expect(reviewNotice()?.querySelector("p")?.textContent).toBe(lead);
+    expect(reviewNotice()?.querySelector("a")?.textContent).toBe(download);
+    expect(reviewLinks()).toEqual([VC_X64]);
+  } finally {
+    await localization.changeLanguage("en");
+  }
 });

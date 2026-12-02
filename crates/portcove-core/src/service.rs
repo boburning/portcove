@@ -1913,6 +1913,12 @@ impl PortcoveService {
         } else {
             None
         };
+        let runtime_prerequisites = self.plan_runtime_prerequisites_with(
+            &status,
+            action,
+            &release,
+            &crate::windows_runtime::SystemRuntimeHost,
+        )?;
         Ok((
             InstallPlan {
                 port_id: port_id.into(),
@@ -1930,9 +1936,38 @@ impl PortcoveService {
                 output_location,
                 preservation_notices,
                 shared_preferences,
+                runtime_prerequisites,
             },
             resolution,
         ))
+    }
+
+    /// The runtime report for the verified package a plan with `action` would
+    /// activate, when that package is already on this computer: the staged copy
+    /// or the retained copy the action names. A download plan has no package to
+    /// read yet, so it reports nothing. Reads only local files; no request.
+    fn plan_runtime_prerequisites_with(
+        &self,
+        status: &PortStatus,
+        action: InstallPlanAction,
+        release: &ResolvedRelease,
+        host: &dyn crate::windows_runtime::RuntimeHostFacts,
+    ) -> Result<Option<crate::RuntimePrerequisiteReport>> {
+        let package = match action {
+            InstallPlanAction::UseStaged => status.staged.clone(),
+            InstallPlanAction::ReuseRetained => self.library.install_by_artifact(
+                &status.port_id,
+                &release.asset.sha256,
+                crate::runtime::required(self.catalog.port(&status.port_id)?, Platform::current()?)
+                    .as_ref(),
+            )?,
+            InstallPlanAction::AlreadyActive
+            | InstallPlanAction::BlockedUnverified
+            | InstallPlanAction::Download => None,
+        };
+        Ok(package.and_then(|install| {
+            crate::windows_runtime::reviewed_install_runtime_prerequisites(&install, host)
+        }))
     }
 
     fn shared_preferences_install_root(
@@ -18068,6 +18103,197 @@ fn main() {
                 .status("zelda64-recomp", ReleaseChannel::Stable)
                 .unwrap()
                 .active
+                .is_none()
+        );
+    }
+
+    /// A Windows host that reports `vcruntime140.dll` for x64 programs present or absent.
+    fn visual_cpp_host(present: bool) -> crate::windows_runtime::tests::FakeHost {
+        let entry = (crate::WindowsArchitecture::X64, "vcruntime140.dll");
+        let mut host = crate::windows_runtime::tests::FakeHost::default();
+        if present {
+            host.present.insert(entry);
+        } else {
+            host.absent.insert(entry);
+        }
+        host
+    }
+
+    #[tokio::test]
+    async fn install_and_update_plans_report_runtimes_of_the_package_they_would_activate() {
+        use crate::windows_runtime::tests::{X64, pe};
+        use crate::{RuntimeHostCheck, RuntimeInspection, RuntimePresence, WindowsRuntime};
+        const PORT: &str = "zelda64-recomp";
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        let service = service_with_release(library.clone(), "v2");
+        let report = |action,
+                      release: &ResolvedRelease,
+                      host: &dyn crate::windows_runtime::RuntimeHostFacts| {
+            let status = service.status(PORT).unwrap();
+            service
+                .plan_runtime_prerequisites_with(&status, action, release, host)
+                .unwrap()
+        };
+
+        // A download plan has no package on this computer yet: not assessed.
+        let download = service.plan_install(PORT, None).await.unwrap();
+        assert_eq!(download.action, InstallPlanAction::Download);
+        assert!(download.runtime_prerequisites.is_none());
+        assert!(
+            report(
+                InstallPlanAction::Download,
+                &download.release,
+                &visual_cpp_host(false)
+            )
+            .is_none()
+        );
+
+        // First install that would activate a staged, verified package.
+        let program = pe(X64, &["vcruntime140.dll", "kernel32.dll"]);
+        register_zelda_install_with_executable(&library, "v2", false, &program);
+        let install = service.plan_install(PORT, None).await.unwrap();
+        assert_eq!(install.action, InstallPlanAction::UseStaged);
+        // The plan's own report comes from this host: only Windows answers.
+        #[cfg(not(windows))]
+        assert!(install.runtime_prerequisites.is_none());
+        #[cfg(windows)]
+        {
+            let real = install.runtime_prerequisites.as_ref().unwrap();
+            assert_eq!(real.inspection, RuntimeInspection::Complete);
+            assert_eq!(real.host, RuntimeHostCheck::Checked);
+            assert_eq!(
+                real.requirements[0].runtime,
+                WindowsRuntime::VisualCpp2015OrLater
+            );
+        }
+        let reviewed = service.plan_game_install(PORT).await.unwrap();
+        assert_eq!(
+            reviewed.plan.runtime_prerequisites,
+            install.runtime_prerequisites
+        );
+        let missing = report(
+            InstallPlanAction::UseStaged,
+            &install.release,
+            &visual_cpp_host(false),
+        )
+        .unwrap();
+        assert_eq!(missing.inspection, RuntimeInspection::Complete);
+        assert_eq!(missing.host, RuntimeHostCheck::Checked);
+        assert_eq!(missing.requirements.len(), 1);
+        let requirement = &missing.requirements[0];
+        assert_eq!(requirement.runtime, WindowsRuntime::VisualCpp2015OrLater);
+        assert_eq!(requirement.presence, RuntimePresence::Missing);
+        assert_eq!(requirement.missing_files, ["vcruntime140.dll"]);
+        // The same reviewed Microsoft link the installed-game notice names.
+        assert_eq!(
+            requirement.download_page,
+            "https://aka.ms/vc14/vc_redist.x64.exe"
+        );
+        assert!(crate::is_official_download_page(&requirement.download_page));
+        let present = report(
+            InstallPlanAction::UseStaged,
+            &install.release,
+            &visual_cpp_host(true),
+        )
+        .unwrap();
+        assert_eq!(present.requirements[0].presence, RuntimePresence::Present);
+        assert_eq!(present.missing().count(), 0);
+        let not_windows = crate::windows_runtime::tests::FakeHost {
+            not_windows: true,
+            ..Default::default()
+        };
+        assert!(report(InstallPlanAction::UseStaged, &install.release, &not_windows).is_none());
+        // The review digest never depends on what this host reports.
+        assert_eq!(
+            service.plan_game_install(PORT).await.unwrap().plan_sha256,
+            reviewed.plan_sha256
+        );
+        assert!(
+            library
+                .status(PORT, ReleaseChannel::Stable)
+                .unwrap()
+                .active
+                .is_none()
+        );
+        assert!(library.activities(50).unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn update_plans_keep_partial_and_non_windows_packages_honest() {
+        use crate::windows_runtime::tests::{X64, pe};
+        use crate::{RuntimeInspection, RuntimePresence};
+        const PORT: &str = "zelda64-recomp";
+        let temporary = tempfile::tempdir().unwrap();
+        let library = Library::open(temporary.path().join("library")).unwrap();
+        register_zelda_install(&library, "v1", true);
+        let service = service_with_release(library.clone(), "v2");
+        let report = |action,
+                      release: &ResolvedRelease,
+                      host: &dyn crate::windows_runtime::RuntimeHostFacts| {
+            let status = service.status(PORT).unwrap();
+            service
+                .plan_runtime_prerequisites_with(&status, action, release, host)
+                .unwrap()
+        };
+
+        // The staged update ships a DLL Core cannot read: the listed runtime is
+        // real and others are unknown, so the report stays partial.
+        let program = pe(X64, &["vcruntime140.dll", "engine.dll"]);
+        register_zelda_install_with_executable(&library, "v2", false, &program);
+        let update = service.plan_game_update(PORT, true).await.unwrap();
+        assert_eq!(update.plan.action, InstallPlanAction::UseStaged);
+        #[cfg(not(windows))]
+        assert!(update.plan.runtime_prerequisites.is_none());
+        #[cfg(windows)]
+        assert_eq!(
+            update
+                .plan
+                .runtime_prerequisites
+                .as_ref()
+                .map(|report| report.inspection),
+            Some(RuntimeInspection::Partial)
+        );
+        let partial = report(
+            InstallPlanAction::UseStaged,
+            &update.plan.release,
+            &visual_cpp_host(false),
+        )
+        .unwrap();
+        assert_eq!(partial.inspection, RuntimeInspection::Partial);
+        assert_eq!(partial.requirements[0].presence, RuntimePresence::Missing);
+        // Unknown presence is never turned into missing or present.
+        let unknown = report(
+            InstallPlanAction::UseStaged,
+            &update.plan.release,
+            &crate::windows_runtime::tests::FakeHost::default(),
+        )
+        .unwrap();
+        assert_eq!(unknown.requirements[0].presence, RuntimePresence::Unknown);
+        assert_eq!(unknown.missing().count(), 0);
+        let status = service.status(PORT).unwrap();
+        assert_eq!(status.active.unwrap().version, "v1");
+        assert_eq!(status.staged.unwrap().version, "v2");
+
+        // A package whose program is not a Windows program reports nothing.
+        let other = tempfile::tempdir().unwrap();
+        let library = Library::open(other.path().join("library")).unwrap();
+        register_zelda_install(&library, "v1", true);
+        register_zelda_install(&library, "v2", false);
+        let service = service_with_release(library.clone(), "v2");
+        let update = service.plan_game_update(PORT, true).await.unwrap();
+        assert_eq!(update.plan.action, InstallPlanAction::UseStaged);
+        assert!(update.plan.runtime_prerequisites.is_none());
+        let status = service.status(PORT).unwrap();
+        assert!(
+            service
+                .plan_runtime_prerequisites_with(
+                    &status,
+                    InstallPlanAction::UseStaged,
+                    &update.plan.release,
+                    &visual_cpp_host(false),
+                )
+                .unwrap()
                 .is_none()
         );
     }

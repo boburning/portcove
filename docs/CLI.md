@@ -2300,6 +2300,32 @@ v14 architecture, `download_page` identifies Microsoft's matching installer.
 The player opens the link and runs the installer in Windows, then uses Recheck
 from the same installation in Desktop.
 
+#### Before activation, in install and update review
+
+`plan` and `installation plan` can carry the same report as
+`runtime_prerequisites` on the install plan, and so can the update review's
+`plan` (`GameUpdatePlan`) that Desktop presents. `plan PORT_ID` for a game with
+a staged update shows the update's report. Core adds it only when the plan
+would activate a verified package that is already on this computer: a staged
+copy (`use_staged`) or a retained copy (`reuse_retained`). Core reads that
+package's launch program with the same assessment and bounds, using the
+package's folder as the installation root, and asks this host about presence.
+It is absent when it was not assessed: a `download` plan (the package is not on
+this computer yet; the report above applies after installation), an
+`already_active` or `blocked_unverified` plan, a host that is not Windows, or a
+program that is not a Windows program. An absent field is not "nothing needed".
+A present report with a `partial` or `unreadable` inspection, or an `unknown`
+presence, is "could not be determined".
+
+The field is additive: older readers ignore it, and API schema, operation events
+and review digests (`plan_sha256`) are unchanged. It is information only. It
+starts no download, verification, process or network request, and it never
+blocks or changes installation, update, activation or rollback. Human output
+adds a "Microsoft runtimes:" note after the plan only for a runtime this host
+reports missing (with its `download_page`) or for a check that could not be
+completed; nothing is printed when nothing is needed or everything needed is
+installed.
+
 ### Review and recover preparation
 
 API schema 84 adds optional IGDB game-image metadata, `logo` / `key_art` media roles

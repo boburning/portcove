@@ -2490,6 +2490,15 @@ pub struct InstallPlan {
     pub preservation_notices: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_preferences: Option<ManagedSharedPreferencesReview>,
+    /// Microsoft runtimes the program of the verified package this plan would
+    /// activate most likely needs, and whether this Windows host has them. Read
+    /// before activation only when that package is already on this computer (a
+    /// staged or retained copy). Absent when it was not assessed: a download
+    /// plan, a non-Windows host or a program that is not a Windows program.
+    /// Informational: outside review digests, and it never blocks or changes
+    /// installation or activation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runtime_prerequisites: Option<crate::RuntimePrerequisiteReport>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
