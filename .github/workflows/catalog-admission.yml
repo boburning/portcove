@@ -18,7 +18,9 @@ jobs:
     if: >-
       vars.PORTCOVE_CATALOG_ADMISSION_ENABLED == 'true' &&
       github.repository == 'boburning/portcove' && github.ref == 'refs/heads/main' &&
-      github.event.workflow_run.event == 'schedule' &&
+      (github.event.workflow_run.event == 'schedule' ||
+      (github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.display_title == 'Maintenance inventory / daily')) &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.id == github.event.repository.id
     runs-on: ubuntu-latest

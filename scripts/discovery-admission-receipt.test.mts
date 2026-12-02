@@ -692,6 +692,11 @@ void test("admission reviews carry current verifier code into an older producer 
   assert.ok(isRecord(workflow) && isRecord(workflow.jobs) && isRecord(workflow.jobs.review));
   const propose = workflow.jobs.propose;
   assert.ok(isRecord(propose) && isRecord(propose.env) && Array.isArray(propose.steps));
+  // A schedule or the `purpose: daily` dispatch of the maintenance run on main (#9713).
+  assert.match(
+    String(propose.if).replace(/\s+/gu, " "),
+    /\(github\.event\.workflow_run\.event == 'schedule' \|\| \(github\.event\.workflow_run\.event == 'workflow_dispatch' && github\.event\.workflow_run\.display_title == 'Maintenance inventory \/ daily'\)\) && github\.event\.workflow_run\.head_branch == 'main'/u,
+  );
   assert.equal(propose.env.CONTROLLER_SOURCE, "${{ github.workflow_sha }}");
   const writerSteps = (propose.steps as unknown[]).filter(isRecord);
   const prepare = writerSteps.find(({ name }) => name === "Prepare the trusted proposal writer");
@@ -943,4 +948,35 @@ void test("a purpose-daily dispatch is the daily maintenance run; no other dispa
     () => assertScheduledAuditCaller({ ...caller, GITHUB_EVENT_NAME: "workflow_dispatch" }),
     /protected maintenance schedule/u,
   );
+});
+
+void test("only the maintenance run's schedule or daily dispatch resumes authorized intake audits (#9713)", () => {
+  const workflow: unknown = parse(
+    readFileSync(
+      new URL("../.github/workflows/hosted-discovery-intake.yml", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.ok(isRecord(workflow) && isRecord(workflow.jobs) && isRecord(workflow.jobs.intake));
+  const daily =
+    "(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.purpose == 'daily'))";
+  const gate = String(workflow.jobs.intake.if).replace(/\s+/gu, " ");
+  assert.ok(
+    gate.includes(
+      `(${daily} && inputs.mode == 'resume-audits' && github.workflow_ref == 'boburning/portcove/.github/workflows/maintenance-inventory.yml@refs/heads/main')`,
+    ),
+    gate,
+  );
+  const steps = (workflow.jobs.intake.steps as unknown[]).filter(isRecord);
+  const execute = steps.find(({ id }) => id === "execute");
+  assert.ok(isRecord(execute?.env));
+  assert.equal(execute.env.PORTCOVE_MAINTENANCE_DAILY, `\${{ ${daily} && 'true' || 'false' }}`);
+  assert.equal(
+    execute.env.PORTCOVE_MAINTENANCE_PURPOSE,
+    `\${{ ${daily} && 'schedule' || 'intake' }}`,
+  );
+  // Its own dispatch has no `purpose` input, so only the caller can set it.
+  assert.ok(isRecord(workflow.on) && isRecord(workflow.on.workflow_dispatch));
+  assert.ok(isRecord(workflow.on.workflow_dispatch.inputs));
+  assert.equal(workflow.on.workflow_dispatch.inputs.purpose, undefined);
 });

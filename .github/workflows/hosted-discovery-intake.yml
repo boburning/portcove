@@ -72,7 +72,7 @@ jobs:
     if: >-
       github.event_name != 'pull_request' &&
       github.repository == 'boburning/portcove' &&
-      ((github.event_name == 'schedule' && inputs.mode == 'resume-audits' &&
+      ((github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.purpose == 'daily')) && inputs.mode == 'resume-audits' &&
       github.workflow_ref == 'boburning/portcove/.github/workflows/maintenance-inventory.yml@refs/heads/main') ||
       (github.actor == 'boburning' && (github.event_name == 'workflow_dispatch' ||
       (github.event.issue.number == 177 &&
@@ -116,7 +116,10 @@ jobs:
           REPOSITORY_TOKEN: ${{ github.token }}
           PORTCOVE_DISCOVERY_DATABASE_URL: ${{ github.ref_name == github.event.repository.default_branch && inputs.mode != 'probe' && secrets.PORTCOVE_DISCOVERY_DATABASE_URL || '' }}
           PORTCOVE_NEON_METER_TOKEN: ${{ github.ref_name == github.event.repository.default_branch && inputs.mode != 'probe' && secrets.PORTCOVE_NEON_METER_TOKEN || '' }}
-          PORTCOVE_MAINTENANCE_PURPOSE: ${{ github.event_name == 'schedule' && 'schedule' || 'intake' }}
+          PORTCOVE_MAINTENANCE_PURPOSE: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.purpose == 'daily')) && 'schedule' || 'intake' }}
+          # The caller's daily run (#9713): a schedule, or maintenance-inventory's
+          # `purpose: daily` dispatch. This workflow's own dispatch has no `purpose`.
+          PORTCOVE_MAINTENANCE_DAILY: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.event.inputs.purpose == 'daily')) && 'true' || 'false' }}
           HOSTED_INTAKE_MODE: ${{ inputs.mode }}
           HOSTED_INTAKE_AUDIT_CONTINUATIONS: ${{ inputs.audit_continuations }}
           HOSTED_INTAKE_AUDIT_REQUEST: ${{ inputs.audit_request }}

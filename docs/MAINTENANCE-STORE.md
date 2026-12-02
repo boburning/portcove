@@ -1683,8 +1683,9 @@ starts the same daily operation from green `main` CI:
   admits both. Every consumer of a daily run's evidence admits both, through
   [`maintenance-daily-run.mts`](../scripts/maintenance-daily-run.mts). That
   covers the artwork and game-media receipts, the discovery replay receipt,
-  recovery-artifact selection and the resumption of owner-authorized intake
-  audits. Each consumer still requires the protected workflow on `main`.
+  recovery-artifact selection, `catalog-admission.yml` and the resumption of
+  owner-authorized intake audits in `hosted-discovery-intake.yml`. Each
+  consumer still requires the protected workflow on `main`.
 - **Other dispatches.** Any other dispatched purpose is never a daily run.
 - **Backstop.** The schedule remains the backstop for a day without a green
   push.
