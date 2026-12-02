@@ -1,3 +1,4 @@
+import { isDailyMaintenanceRun } from "./maintenance-daily-run.mts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { crc32, inflateRawSync } from "node:zlib";
@@ -130,27 +131,35 @@ function readReportMembers(archive: Buffer, allowedPaths?: ReadonlySet<string>) 
   return { read, has: (name: string) => entries.some((entry) => entry.name === name) };
 }
 
+/** Completed runs read to find the newest daily one among dispatched purposes. */
+const dailyRunPage = 30;
+
 type ArtworkReadOptions = { transport?: ArtworkHealthTransport; now?: number };
 async function readRecentArtworkRun(options: ArtworkReadOptions) {
   const now = options.now ?? Date.now();
   const transport = options.transport ?? (await hostedTransport());
+  // The newest completed daily run: a schedule, or a `purpose: daily` dispatch
+  // (#9713). Other dispatched purposes in this page are skipped; when the page
+  // holds no daily run there is no recent one.
   const response = await transport.read(
-    `${runPath}?event=schedule&branch=main&status=completed&per_page=1`,
+    `${runPath}?branch=main&status=completed&per_page=${dailyRunPage}`,
   );
   if (
     !isRecord(response) ||
     !Array.isArray(response.workflow_runs) ||
-    response.workflow_runs.length > 1
+    response.workflow_runs.length > dailyRunPage
   )
     throw new Error("Invalid scheduled artwork run inventory");
-  const run: unknown = response.workflow_runs[0];
+  const run: unknown = response.workflow_runs.find(
+    (candidate: unknown) => isRecord(candidate) && isDailyMaintenanceRun(candidate),
+  );
   if (run === undefined) return null;
   if (
     !isRecord(run) ||
     !positive(run.id) ||
     !positive(run.run_attempt) ||
     run.path !== workflow ||
-    run.event !== "schedule" ||
+    !isDailyMaintenanceRun(run) ||
     run.head_branch !== "main" ||
     run.status !== "completed" ||
     !isRecord(run.head_repository) ||
@@ -176,6 +185,7 @@ async function readRecentArtworkRun(options: ArtworkReadOptions) {
   )
     return null;
   const { id: runId, run_attempt: runAttempt, head_sha: head } = run;
+  const event = run.event as "schedule" | "workflow_dispatch";
   const artifacts = await readCompleteRunArtifactInventoryAsync((page) =>
     transport.read(`${prefix}/runs/${runId}/artifacts?per_page=100&page=${page}`),
   );
@@ -211,7 +221,7 @@ async function readRecentArtworkRun(options: ArtworkReadOptions) {
     artifacts.artifacts.some(
       (row) => row.name === `${stem}-${runId}-${runAttempt}` && row.expired === false,
     );
-  return { runId, runAttempt, head, started, completed, download, has };
+  return { runId, runAttempt, head, event, started, completed, download, has };
 }
 
 /** When the newest scheduled artwork run that retained a game-media receipt
@@ -243,7 +253,7 @@ export async function readHostedArtworkHealth(
     !isRecord(recorded.run) ||
     recorded.run.id !== runId ||
     recorded.run.attempt !== runAttempt ||
-    recorded.run.event !== "schedule" ||
+    recorded.run.event !== run.event ||
     recorded.run.head_sha !== run.head ||
     !isRecord(recorded.outcomes) ||
     recorded.outcomes.collect !== "success" ||
@@ -258,7 +268,8 @@ export async function readHostedArtworkHealth(
     {
       GITHUB_REPOSITORY: repository,
       GITHUB_WORKFLOW_REF: `${repository}/${workflow}@refs/heads/main`,
-      GITHUB_EVENT_NAME: "schedule",
+      GITHUB_EVENT_NAME: run.event,
+      PORTCOVE_MAINTENANCE_DAILY: "true",
       GITHUB_SHA: run.head,
       GITHUB_WORKFLOW_SHA: run.head,
       GITHUB_RUN_ID: String(runId),

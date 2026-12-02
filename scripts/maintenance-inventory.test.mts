@@ -363,6 +363,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.deepEqual(workflow.on.schedule, [{ cron: "47 4 * * *" }]);
   assert.equal(workflow.on.workflow_dispatch.inputs.purpose.default, "status");
   assert.deepEqual(workflow.on.workflow_dispatch.inputs.purpose.options, [
+    "daily",
     "status",
     "collect-changed",
     "report",
@@ -375,7 +376,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.deepEqual(workflow.permissions, { contents: "read" });
   const { collect, "restore-proof": restoreProof } = workflow.jobs;
   const media = collect!.steps.find((step) => step.run?.includes("--media-image-budget-mib"))!;
-  assert.match(media.if!, /github.event_name == 'schedule'/u);
+  assert.match(media.if!, /\(github\.event_name == 'schedule' \|\| inputs\.purpose == 'daily'\)/u);
   assert.deepEqual(media.env, { IGDB_CREDENTIALS: "${{ secrets.PORTCOVE_IGDB_CREDENTIALS }}" });
   // The workset bound comes from the one constant the publisher also enforces.
   assert.match(media.run!, /--media-due-limit "\$limit" --media-image-budget-mib 32/u);
@@ -449,7 +450,10 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   // the comment URL as the executor receipt.
   const delivery = workflow.jobs["deliver-digest"]!;
   assert.deepEqual(delivery.permissions, { contents: "read", issues: "write" });
-  assert.match(delivery.if!, /github\.event_name == 'schedule'/u);
+  assert.match(
+    delivery.if!,
+    /\(github\.event_name == 'schedule' \|\| inputs\.purpose == 'daily'\)/u,
+  );
   assert.match(delivery.if!, /needs\.collect\.outputs\.digest_entries != '0'/u);
   assert.equal(collect!.outputs?.digest_entries, "${{ steps.report.outputs.digest_entries }}");
   assert.match(
@@ -491,7 +495,10 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   // holds no Roadmap or intake credential.
   const discover = workflow.jobs.discover!;
   assert.deepEqual(discover.permissions, { contents: "read", actions: "read" });
-  assert.match(discover.if!, /github.event_name == 'schedule' \|\| inputs.purpose == 'discover'/u);
+  assert.match(
+    discover.if!,
+    /\(github\.event_name == 'schedule' \|\| inputs\.purpose == 'daily'\) \|\| inputs\.purpose == 'discover'/u,
+  );
   assert.ok(discover["timeout-minutes"]! > 0);
   assert.doesNotMatch(
     JSON.stringify(discover),
@@ -507,7 +514,10 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.ok(discover.steps.indexOf(seed) < discover.steps.indexOf(discoveryStep));
   assert.equal(discoveryStep.env!.GH_TOKEN, "${{ github.token }}");
   const previewStep = discover.steps.find((step) => step.run?.includes("--discovery-listings"))!;
-  assert.match(previewStep.if!, /github.event_name == 'schedule'/u);
+  assert.match(
+    previewStep.if!,
+    /\(github\.event_name == 'schedule' \|\| inputs\.purpose == 'daily'\)/u,
+  );
   assert.match(previewStep.if!, /steps.discover.outcome == 'success'/u);
   assert.match(previewStep.if!, /steps.discover.outputs.listing_preview == 'true'/u);
   assert.match(
@@ -545,7 +555,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     /Current listing preview handoff differs from the collection result/u,
   );
   const resume = workflow.jobs["resume-intake-audits"]!;
-  assert.match(resume.if!, /github.event_name == 'schedule'/u);
+  assert.match(resume.if!, /\(github\.event_name == 'schedule' \|\| inputs\.purpose == 'daily'\)/u);
   assert.match(resume.if!, /audit_continuations != '\[\]'/u);
   assert.deepEqual(resume.permissions, { contents: "read", issues: "write", actions: "read" });
   assert.equal(
@@ -647,7 +657,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   const coverHealth = collect!.steps.find(
     (step) => step.name === "Verify a bounded window of accepted cover and media references",
   )!;
-  assert.equal(coverHealth.if, "github.event_name == 'schedule'");
+  assert.equal(coverHealth.if, "(github.event_name == 'schedule' || inputs.purpose == 'daily')");
   assert.equal(coverHealth.env, undefined);
   assert.match(coverHealth.run!, /env -i PATH=/u);
   assert.match(coverHealth.run!, /maintenance-artwork-health\.mts target\/debug\/portcove/u);
@@ -695,7 +705,10 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   )!;
   assert.ok(collect!.steps.indexOf(throughput) < collect!.steps.indexOf(evidence));
   assert.doesNotMatch(throughput.if ?? "", /steps\.backup/u);
-  assert.equal(throughput.if, "${{ !cancelled() && github.event_name == 'schedule' }}");
+  assert.equal(
+    throughput.if,
+    "${{ !cancelled() && (github.event_name == 'schedule' || inputs.purpose == 'daily') }}",
+  );
   assert.ok(throughput["timeout-minutes"]! * 60 > 200);
   assert.match(throughput.run!, /timeout 200 node scripts\/ci-health\.mts --throughput/u);
   assert.equal(throughput["continue-on-error"], true);
@@ -5868,6 +5881,24 @@ void test("scheduled artwork health binds exact current references and keeps una
   assert.throws(() =>
     artworkHealthProducer({ ...environment, GITHUB_EVENT_NAME: "workflow_dispatch" }, revision),
   );
+  // The `purpose: daily` dispatch is the same appointed run (#9713).
+  assert.deepEqual(
+    artworkHealthProducer(
+      {
+        ...environment,
+        GITHUB_EVENT_NAME: "workflow_dispatch",
+        PORTCOVE_MAINTENANCE_DAILY: "true",
+      },
+      revision,
+    ),
+    producer,
+  );
+  assert.throws(() =>
+    artworkHealthProducer(
+      { ...environment, GITHUB_EVENT_NAME: "push", PORTCOVE_MAINTENANCE_DAILY: "true" },
+      revision,
+    ),
+  );
   assert.throws(() =>
     artworkHealthProducer({ ...environment, GITHUB_WORKFLOW_REF: "another-workflow" }, revision),
   );
@@ -6629,4 +6660,139 @@ void test("a downloaded client never receives the collector's credentials", () =
     SSL_CERT_FILE: "/etc/ca.pem",
     TMPDIR: "/private/root",
   });
+});
+
+void test("green main CI dispatches the daily maintenance operation only when due (#9713)", async () => {
+  const dispatcher = parse(
+    readFileSync(".github/workflows/maintenance-inventory-due.yml", "utf8"),
+  ) as {
+    on: Record<string, unknown>;
+    permissions: unknown;
+    concurrency: { "cancel-in-progress": boolean };
+    jobs: Record<
+      string,
+      {
+        if: string;
+        permissions: unknown;
+        steps: { uses?: string; env?: Record<string, string>; with: { script: string } }[];
+      }
+    >;
+  };
+  assert.deepEqual(dispatcher.on, {
+    workflow_run: { workflows: ["CI"], types: ["completed"], branches: ["main"] },
+  });
+  assert.deepEqual(dispatcher.permissions, {});
+  assert.equal(dispatcher.concurrency["cancel-in-progress"], false);
+  assert.deepEqual(Object.keys(dispatcher.jobs), ["dispatch"]);
+  const job = dispatcher.jobs.dispatch!;
+  assert.equal(
+    job.if.replace(/\s+/gu, " ").trim(),
+    "github.repository == 'boburning/portcove' && github.ref == 'refs/heads/main' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository",
+  );
+  assert.deepEqual(job.permissions, { actions: "write" });
+  assert.doesNotMatch(
+    JSON.stringify(dispatcher),
+    /actions\/checkout|secrets\.|\$\{\{ github\.event\.workflow_run\.[a-z_]+ \}\}/u,
+  );
+  assert.equal(job.steps.length, 1);
+  const [step] = job.steps;
+  assert.match(step!.uses ?? "", /^actions\/github-script@[a-f0-9]{40}$/u);
+  assert.equal(step!.env?.PERIOD_HOURS, "20");
+  const { dailyMaintenanceTitle } = await import("./maintenance-daily-run.mts");
+  assert.ok(step!.with.script.includes(`const title = "${dailyMaintenanceTitle}";`));
+
+  const now = Date.now();
+  const hoursAgo = (hours: number) => new Date(now - hours * 3600 * 1000).toISOString();
+  const run = (fields: Record<string, unknown>) => ({
+    id: 7,
+    path: ".github/workflows/maintenance-inventory.yml",
+    head_repository: { full_name: "boburning/portcove" },
+    head_branch: "main",
+    event: "schedule",
+    display_title: "Maintenance inventory",
+    created_at: hoursAgo(1),
+    ...fields,
+  });
+  const execute = async (
+    runs: Record<string, unknown>[] | Error,
+    options: { state?: string; total?: number } = {},
+  ) => {
+    const calls: { listed?: Record<string, unknown>; dispatched?: Record<string, unknown> } = {};
+    const notes: string[] = [];
+    const summary = {
+      addRaw: (text: string) => (notes.push(text), summary),
+      write: async () => {},
+    };
+    const github = {
+      rest: {
+        actions: {
+          listWorkflowRuns: async (request: Record<string, unknown>) => {
+            calls.listed = JSON.parse(JSON.stringify(request)) as Record<string, unknown>;
+            if (runs instanceof Error) throw runs;
+            return { data: { total_count: options.total ?? runs.length, workflow_runs: runs } };
+          },
+          getWorkflow: async () => ({ data: { state: options.state ?? "active" } }),
+          createWorkflowDispatch: async (request: Record<string, unknown>) => {
+            calls.dispatched = JSON.parse(JSON.stringify(request)) as Record<string, unknown>;
+          },
+        },
+      },
+    };
+    const core = {
+      summary,
+      warning: (text: string) => notes.push(`warning: ${text}`),
+      notice: (text: string) => notes.push(`notice: ${text}`),
+    };
+    await new vm.Script(`(async () => {\n${step!.with.script}\n})()`).runInNewContext({
+      github,
+      context: { repo: { owner: "boburning", repo: "portcove" } },
+      core,
+      process: { env: { PERIOD_HOURS: "20" } },
+      Date,
+      Number,
+      Error,
+    });
+    return { ...calls, notes };
+  };
+  const daily = {
+    owner: "boburning",
+    repo: "portcove",
+    workflow_id: "maintenance-inventory.yml",
+    ref: "main",
+    inputs: { purpose: "daily" },
+  };
+
+  // No run in the period, or only other purposes or other branches: due.
+  assert.deepEqual((await execute([])).dispatched, daily);
+  const first = await execute([]);
+  assert.equal(first.listed?.workflow_id, "maintenance-inventory.yml");
+  assert.equal(first.listed?.branch, "main");
+  for (const other of [
+    run({ event: "workflow_dispatch", display_title: "Maintenance inventory / status" }),
+    run({ event: "workflow_dispatch", display_title: "Maintenance inventory / discover" }),
+    run({ head_branch: "feature" }),
+    run({ path: ".github/workflows/other.yml" }),
+  ])
+    assert.deepEqual((await execute([other])).dispatched, daily, JSON.stringify(other));
+  // A schedule or an earlier daily dispatch in the period, whatever its outcome: not due.
+  for (const recent of [
+    run({}),
+    run({
+      event: "workflow_dispatch",
+      display_title: dailyMaintenanceTitle,
+      conclusion: "failure",
+    }),
+  ])
+    assert.equal((await execute([recent])).dispatched, undefined, JSON.stringify(recent));
+  // An unreadable or incomplete list dispatches nothing; a disabled workflow is a notice.
+  const unreadable = await execute(new Error("offline"));
+  assert.equal(unreadable.dispatched, undefined);
+  assert.match(unreadable.notes.join("\n"), /warning: Could not read recent maintenance runs/u);
+  assert.equal((await execute([], { total: 101 })).dispatched, undefined);
+  const disabled = await execute([], { state: "disabled_manually" });
+  assert.equal(disabled.dispatched, undefined);
+  assert.match(
+    disabled.notes.join("\n"),
+    /notice: maintenance-inventory\.yml is disabled_manually/u,
+  );
 });
