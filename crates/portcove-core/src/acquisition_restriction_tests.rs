@@ -633,10 +633,14 @@ fn has_cps2_overlay_hold(listing: &crate::PortListing) -> bool {
             .any(|restriction| restriction.id == "upstream-overlay-test-builds")
 }
 
+/// The held tags themselves come from the catalog: a reviewed "hold this tag"
+/// data change needs no edit here. The test proves the shape of the hold and
+/// that Core holds exactly the tags it names.
 #[test]
 fn cps2_collection_holds_apply_only_to_the_reviewed_overlay_releases() {
     let catalog = Catalog::embedded().unwrap();
     let mut affected = 0;
+    let mut collection_scope: Option<&RestrictionScope> = None;
     for listing in catalog
         .listings()
         .iter()
@@ -647,22 +651,38 @@ fn cps2_collection_holds_apply_only_to_the_reviewed_overlay_releases() {
         let [hold] = listing.restrictions.as_slice() else {
             panic!("{}: expected one overlay hold", listing.id);
         };
-        let reviewed_overlays = [
-            "test-2026-11-19-windows",
-            "test-2026-11-19-windows-2",
-            "test-2026-11-19-windows-3",
-            "test-2026-11-22-windows",
-            "test-2026-11-22-windows-2",
-            "test-2026-11-22-windows-3",
-            "test-2026-11-26-windows",
-            "test-2026-11-26-windows-2",
-            "test-2026-11-27-windows",
-            "test-2026-11-27-windows-2",
-            "test-2026-11-27-windows-3",
-            "test-2026-11-28-windows",
-            "test-2026-12-01-windows",
-        ];
-        assert_eq!(hold.scope.releases, reviewed_overlays, "{}", listing.id);
+        assert_eq!(hold.effect, RestrictionEffect::Hold, "{}", listing.id);
+        assert_eq!(
+            hold.operations,
+            BTreeSet::from([RestrictedOperation::Download]),
+            "{}",
+            listing.id
+        );
+        assert_eq!(
+            hold.reason,
+            Some(RestrictionReason::NoUsefulRoute),
+            "{}",
+            listing.id
+        );
+        assert!(hold.tracking_issue.is_some(), "{}", listing.id);
+        // Exact releases only: no platform, artifact, input or component
+        // dimension widens or narrows the hold.
+        let reviewed_overlays = &hold.scope.releases;
+        assert!(!reviewed_overlays.is_empty(), "{}", listing.id);
+        assert_eq!(
+            hold.scope,
+            RestrictionScope {
+                releases: reviewed_overlays.clone(),
+                ..RestrictionScope::default()
+            },
+            "{}",
+            listing.id
+        );
+        // One upstream: every listing names the same held tags.
+        match collection_scope {
+            None => collection_scope = Some(&hold.scope),
+            Some(first) => assert_eq!(&hold.scope, first, "{}", listing.id),
+        }
         let rules = EffectiveRestrictions::of(&catalog, &listing.id);
         let offer = |tag| {
             RestrictionSubject::deferred(RestrictedOperation::Download)
@@ -674,7 +694,10 @@ fn cps2_collection_holds_apply_only_to_the_reviewed_overlay_releases() {
                 })
         };
         for tag in reviewed_overlays {
-            let requested = offer(tag);
+            // Upstream names its overlay test builds `test-<date>-<platform>`
+            // with an optional `-<n>` suffix; full releases are `v` versions.
+            assert!(tag.starts_with("test-"), "{} {tag}", listing.id);
+            let requested = offer(tag.as_str());
             assert!(rules.evaluate(&requested).is_held(), "{} {tag}", listing.id);
             assert!(
                 rules.evaluate(&requested.final_check()).is_held(),
@@ -682,9 +705,15 @@ fn cps2_collection_holds_apply_only_to_the_reviewed_overlay_releases() {
                 listing.id
             );
         }
+        // Full releases and the test builds whose text allows a fresh folder
+        // stay offered. Holding one of these must change this test knowingly.
         for tag in [
+            "v1.5.0",
             "v1.6.0-beta.2",
+            "v1.6.0-beta.6",
             "v1.6.0-beta.7",
+            "v2.0.0",
+            "v2.1.0",
             "test-2026-11-18-windows",
             "test-2026-11-18-windows-2",
             "test-2026-11-23-windows",
