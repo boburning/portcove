@@ -59,9 +59,6 @@
         "id": "download",
         "effect": "hold",
         "operations": ["download"],
-        "scope": {
-          "platforms": ["windows-x86-64"]
-        },
         "reason": "package-facts-unresolved",
         "explanation": "Portcove can’t download the Windows installer because its contents haven’t been checked. Download it from the project’s release page instead.",
         "tracking_issue": 6131,
