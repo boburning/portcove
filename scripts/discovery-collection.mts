@@ -1035,6 +1035,7 @@ export async function searchLeadFamilies(host: DiscoveryCollectionHost) {
         host.journal.started_at,
         path.join(host.runDir, `${name}.json`),
         plan.family,
+        "refuse",
       );
       host.leads = restartLeadSlice(host.leads, plan, errorMessage(error));
       host.leadFamilies.add(plan.family);
@@ -1226,6 +1227,7 @@ async function backfillLeadFamilies(host: DiscoveryCollectionHost) {
           host.journal.started_at,
           path.join(host.runDir, `${name}.json`),
           plan.family,
+          "refuse",
         );
       host.leads = skipBackfillWindow(
         host.leads,

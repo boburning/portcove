@@ -540,17 +540,17 @@ void test("query overlap deduplicates IDs, preserves disposition and requeues sa
   assert.deepEqual(renamed.records["1"]?.aliases, ["ports/game-1"]);
   assert.equal(renamed.records["1"]?.status, "pending", "renew primary evidence after transfer");
   assert.equal(state.records["1"]?.status, "held", "previous state is immutable");
-  assert.throws(
-    () =>
-      acceptLeadPage(
-        state,
-        nextLeadPage(state, now),
-        page([item(2, "ports/game-1")]),
-        now,
-        "replaced",
-      ),
-    /identity changed/,
+  // A reused path with a different ID refuses the identity join: the page keeps
+  // its other rows and the retained lead is unchanged, without failing the run.
+  const replaced = acceptLeadPage(
+    state,
+    nextLeadPage(state, now),
+    page([item(2, "ports/game-1")]),
+    now,
+    "replaced",
   );
+  assert.equal(replaced.records["2"], undefined);
+  assert.deepEqual(replaced.records["1"], state.records["1"]);
 });
 void test("old state migration and provider search ceiling remain bounded and truthful", () => {
   const state = parseLeadState(undefined);
@@ -2621,4 +2621,23 @@ void test("framework discovery rotates within one run and isolates a reused repo
   assert.equal(persisted.records["99"]?.url, "https://github.com/fork-owner/port-120");
   assert.deepEqual(persisted.records["121"]?.framework_forks, ["n64recomp"]);
   assert.equal(persisted.records["122"]?.status, "pending");
+});
+
+void test("a search page with a reused repository path keeps the rest of the page", () => {
+  const at = "2026-12-01T23:40:00.000Z";
+  // Repository 7 held ports/reused; repository 9 now answers at that path.
+  const state = retainLeadResults(
+    parseLeadState(undefined),
+    [item(7, "ports/reused")],
+    at,
+    "search",
+  );
+  const page = [item(9, "ports/reused"), item(10, "ports/other")];
+  // A single identity resolution still reports the conflict.
+  assert.throws(() => retainLeadResults(state, page, at, "search"), /identity changed/u);
+  // A search page refuses only the conflicting row.
+  const next = retainLeadResults(state, page, at, "search", undefined, "refuse");
+  assert.equal(next.records["7"]?.repository, "ports/reused");
+  assert.equal(next.records["9"], undefined);
+  assert.equal(next.records["10"]?.repository, "ports/other");
 });
