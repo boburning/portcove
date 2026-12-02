@@ -642,7 +642,13 @@ jobs:
           if previous_backup:
               age = datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(previous_backup)
               lines += ["", f"Previous independently verified recovery point {previous_backup} ({age.total_seconds() / 3600:.1f} hours old)."]
+          # A schedule or daily dispatch that stood down as not due recovers nothing (#9713).
+          stood_down = (os.environ["PORTCOVE_MAINTENANCE_PURPOSE"] == "schedule"
+                        and os.environ["PORTCOVE_MAINTENANCE_DAILY"] != "true")
+          if stood_down:
+              lines += ["", "Daily maintenance stood down: another daily run did the work within 20 hours."]
           if (os.environ["PORTCOVE_MAINTENANCE_PURPOSE"] in {"schedule", "recover", "recovery-full"}
+                  and not stood_down
                   and not current_backup and (not previous_backup or age.total_seconds() > 86400)):
               print("::warning title=Maintenance recovery point overdue::Recovery remains pending. See the resource and backup evidence.")
           resource_log = work / "maintenance-report/resource.jsonl"
