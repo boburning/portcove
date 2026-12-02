@@ -24485,7 +24485,7 @@
         ],
         "source_editions": []
       },
-      "download_block_reason": "Portcove can’t download the Windows installer yet because its contents haven’t been checked. Download it from the project’s release page instead.",
+      "download_block_reason": "Portcove can’t download the Windows installer because its contents haven’t been checked. Download it from the project’s release page instead.",
       "restrictions": [
         {
           "id": "download",
@@ -24499,7 +24499,7 @@
             ]
           },
           "reason": "package-facts-unresolved",
-          "explanation": "Portcove can’t download the Windows installer yet because its contents haven’t been checked. Download it from the project’s release page instead.",
+          "explanation": "Portcove can’t download the Windows installer because its contents haven’t been checked. Download it from the project’s release page instead.",
           "tracking_issue": 6131,
           "reconsider_when": [
             "clean-upstream-package",
