@@ -338,6 +338,14 @@
       "requires_qualification_fixtures": true
     },
     {
+      "source": "crates/portcove-core/src/definition_refresh_tests.rs",
+      "test": "one_scheduled_check_admits_more_changed_definitions_than_the_daily_window",
+      "reason": "explicit acceptance: 34 full signed admissions in one scheduled check, about 3 minutes unoptimized; run as docs/DEFINITION-DELIVERY.md states",
+      "package": "portcove-core",
+      "platforms": ["linux", "darwin", "win32"],
+      "category": "explicit-acceptance"
+    },
+    {
       "source": "crates/portcove-core/src/jakmods_tests.rs",
       "test": "real_before_and_served_feed_addition_appears_only_for_jak1",
       "reason": "requires the two retained upstream JakMods feed snapshots for the explicit replay in docs/CLI.md",

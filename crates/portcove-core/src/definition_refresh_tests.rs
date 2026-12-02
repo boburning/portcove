@@ -1299,7 +1299,10 @@ async fn record_the_same_newer_engine_refusal(
                 .selected
                 .is_none()
         );
-        (failure.code, failure.message, failure.details)
+        // Identical refusal; only the recorded trigger differs.
+        let mut details = failure.details;
+        let trigger = details.remove("definition_refresh_trigger").unwrap();
+        (failure.code, failure.message, details, trigger)
     };
 
     let fixture = authority_provisioning::separated_fixture();
@@ -1362,7 +1365,12 @@ async fn record_the_same_newer_engine_refusal(
     )
     .await
     .unwrap();
-    assert_eq!(recorded(&library), manual);
+    let scheduled = recorded(&library);
+    assert_eq!(manual.3, "manual");
+    assert_eq!(scheduled.3, "scheduled");
+    assert_eq!(scheduled.0, manual.0);
+    assert_eq!(scheduled.1, manual.1);
+    assert_eq!(scheduled.2, manual.2);
 }
 
 /// The subjects whose signed policy target was read, in request order.
@@ -1649,6 +1657,7 @@ async fn scheduled_refresh_with_many_changes_still_ends_at_its_deadline() {
 /// 120-second deadline; the deadline itself is covered by
 /// `scheduled_refresh_with_many_changes_still_ends_at_its_deadline`.
 #[tokio::test]
+#[ignore = "explicit acceptance: 34 full signed admissions in one scheduled check, about 3 minutes unoptimized; run as docs/DEFINITION-DELIVERY.md states"]
 async fn one_scheduled_check_admits_more_changed_definitions_than_the_daily_window() {
     use crate::OfficialCatalogAutomaticOutcome as Outcome;
     const CHANGED: usize = 34;
@@ -1707,7 +1716,9 @@ async fn scheduled_refresh_refuses_a_backward_policy_every_check_and_records_it_
     };
     let admitted = selected(&scheduled);
     assert!(admitted.is_some());
-    let refusals = |scheduled: &ScheduledFixture| {
+    // Refusal records for the target by trigger, newest first: the signed
+    // policy digest each names. Every one is the existing replay refusal.
+    let records = |scheduled: &ScheduledFixture, trigger: &str| {
         scheduled
             .library
             .activities(1_000)
@@ -1715,9 +1726,19 @@ async fn scheduled_refresh_refuses_a_backward_policy_every_check_and_records_it_
             .into_iter()
             .filter_map(|activity| activity.failure)
             .filter(|failure| failure.details.get("definition_stable_id") == Some(&target))
-            .map(|failure| failure.details["definition_policy_sha256"].clone())
+            .filter(|failure| failure.details["definition_refresh_trigger"] == trigger)
+            .map(|failure| {
+                assert_eq!(failure.code, ErrorCode::Verification);
+                assert_eq!(failure.message, "publisher grant replay or equivocation");
+                assert_eq!(
+                    failure.details["definition_refresh_phase"],
+                    "policy_admission"
+                );
+                failure.details["definition_policy_sha256"].clone()
+            })
             .collect::<Vec<_>>()
     };
+    let refusals = |scheduled: &ScheduledFixture| records(scheduled, "scheduled");
     let succeeded = |scheduled: &ScheduledFixture| {
         scheduled
             .library
@@ -1742,6 +1763,24 @@ async fn scheduled_refresh_refuses_a_backward_policy_every_check_and_records_it_
         );
         assert_eq!(selected(&scheduled), admitted);
         assert_eq!(refusals(&scheduled).len(), 1, "check {check}");
+        if check == 0 {
+            // A player's manual refresh of the same game, refused the same
+            // way, records the same failure with the manual trigger. It is
+            // never replaced by a scheduled check.
+            let connection = scheduled.library.connection().unwrap();
+            let changed = connection
+                .execute(
+                    "INSERT INTO activity_history(id,operation,target_kind,target_id,status,message,started_at,finished_at,failure_json)
+                     SELECT 'manual-refusal-fixture',operation,target_kind,target_id,status,message,started_at-1,finished_at,
+                            json_set(failure_json,'$.details.definition_refresh_trigger','manual')
+                     FROM activity_history
+                     WHERE status='failed' AND json_extract(failure_json,'$.details.definition_stable_id')=?1",
+                    [&target],
+                )
+                .unwrap();
+            assert_eq!(changed, 1);
+        }
+        assert_eq!(records(&scheduled, "manual").len(), 1, "check {check}");
     }
     let first_refusal = refusals(&scheduled);
 
@@ -1773,4 +1812,44 @@ async fn scheduled_refresh_refuses_a_backward_policy_every_check_and_records_it_
     );
     assert!(succeeded(&scheduled) > before);
     assert_eq!(refusals(&scheduled).len(), 2);
+
+    // Refused, admitted, then refused again the same way: only the latest
+    // record of that refusal remains, and it is the newest row.
+    scheduled.policies[position]["policy_revision"] = 1.into();
+    scheduled.policies[position]["grant_id"] = "protected-fixture-availability".into();
+    scheduled.publish().await;
+    scheduled.check(ObservedTransport::default()).await;
+    assert_eq!(
+        admitted_policy_revision(&scheduled.library, &target),
+        Some(3)
+    );
+    let recorded = refusals(&scheduled);
+    assert_eq!(recorded.len(), 2);
+    assert_eq!(recorded[0], first_refusal[0]);
+    assert_eq!(records(&scheduled, "manual").len(), 1);
+}
+
+/// The default-run proof that the daily window does not bound change
+/// delivery through the real entry point: 34 never-admitted definitions are
+/// all read in one scheduled check. The shared index read is refused, so each
+/// visit stops after its signed policy read and nothing is admitted; the full
+/// admission of more than 32 in one check is the explicit
+/// `one_scheduled_check_admits_more_changed_definitions_than_the_daily_window`.
+#[tokio::test]
+async fn one_scheduled_check_visits_more_changed_definitions_than_the_daily_window() {
+    const CHANGED: usize = 34;
+    let _fixtures =
+        policy::provisioning::official_catalog::serialize_automatic_refresh_fixtures().await;
+    let mut scheduled = ScheduledFixture::new(CHANGED).await;
+    scheduled.publish().await;
+    let (_, reads) = scheduled
+        .check(ObservedTransport {
+            refuse_candidate: true,
+            ..Default::default()
+        })
+        .await;
+    assert_eq!(reads.len(), CHANGED);
+    let unique: std::collections::BTreeSet<_> = reads.iter().collect();
+    assert_eq!(unique.len(), CHANGED);
+    assert_eq!(scheduled.revisions(), vec![None; CHANGED]);
 }

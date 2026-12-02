@@ -1341,13 +1341,22 @@ plain rotation. A subject whose new policy this reader refuses stays changed,
 so every check visits it and the existing admission checks refuse it again (an
 older or equivocating policy never rolls a definition back). Each refusal still
 finishes its update-catalog activity as failed; its failure details name the
-subject, the signed policy digest and the indexed entry digest. When a refusal
+subject, the signed policy digest, the indexed entry digest and whether a
+`manual` refresh or a `scheduled` check recorded it. When a scheduled refusal
 repeats an earlier scheduled refusal exactly (same code, message and details),
 the earlier terminal row is deleted, as activity retention would, so each
-distinct refusal keeps one current record instead of one per check and cannot
-push other history out of the 1,000 retained rows. A different refusal or a
-success is recorded as before. Every visit acquires and admits exactly as before. Released
+distinct refusal keeps one scheduled record instead of one per check and cannot
+push other history out of the 1,000 retained rows. The surviving record carries
+the time of the most recent check; after a subject is refused, then admitted,
+then refused again the same way, only the latest refusal record remains. A
+player's manual refresh record is never deleted this way. A different refusal
+or a success is recorded as before. Every visit acquires and admits exactly as before. Released
 readers up to Preview 17 keep the 32-subject daily window for every subject.
+The default test run proves the uncapped order with pure tests over 1,450
+subjects and with signed checks that visit 34 changed definitions in one
+check. Full admission of 34 in one check is the ignored explicit-acceptance
+test, about three minutes in an unoptimized build:
+`cargo test -p portcove-core --lib one_scheduled_check_admits_more_changed_definitions_than_the_daily_window -- --ignored`.
 Unavailable policy, missing or
 unsupported payloads and replay failures leave other subjects eligible for
 checking. Missing policy targets do not withdraw retained authority. Exact

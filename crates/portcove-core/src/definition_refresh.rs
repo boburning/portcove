@@ -234,7 +234,7 @@ async fn refresh<T: Transport + Send + Sync + 'static>(
             "definition refresh acquisition timed out",
         ))
     })
-    .map_err(|error| progress.error(error));
+    .map_err(|error| progress.error(error).detail(REFRESH_TRIGGER, "manual"));
     let result = service.finish_activity(activity, result);
     emit(operation.finished(OperationResult::from_result(&result)));
     result
@@ -508,7 +508,11 @@ pub(super) async fn refresh_known_official_definitions(
                     &mut progress,
                 )
             })
-            .map_err(|error| progress.error(error));
+            .map_err(|error| {
+                progress
+                    .error(error)
+                    .detail(REFRESH_TRIGGER, SCHEDULED_TRIGGER)
+            });
         verified_or_updated |=
             progress.policy_changed || progress.launch_assessment_changed || result.is_ok();
         let activity_id = activity.id.clone();
@@ -527,13 +531,20 @@ pub(super) async fn refresh_known_official_definitions(
     Ok(verified_or_updated)
 }
 
+/// Which refresh recorded a failure: a player's `manual` refresh or a
+/// `scheduled` check. Only scheduled records are ever replaced.
+const REFRESH_TRIGGER: &str = "definition_refresh_trigger";
+const SCHEDULED_TRIGGER: &str = "scheduled";
+
 /// A subject that stays changed because this reader refuses its signed policy
-/// is visited, and refused, on every check. Keep one record of each distinct
-/// refusal: when this finished activity failed with exactly the code, message
-/// and details (subject, signed policy digest, indexed entry digest, phase) of
-/// an earlier scheduled refusal, delete that earlier terminal row, as the
-/// activity retention rule would. A different refusal, or any success, is
-/// recorded as before; nothing else is removed.
+/// is visited, and refused, on every scheduled check. Keep one scheduled
+/// record of each distinct refusal: when this finished scheduled activity
+/// failed with exactly the code, message and details (trigger, subject, signed
+/// policy digest, indexed entry digest, phase) of an earlier scheduled
+/// refusal, delete that earlier terminal row, as the activity retention rule
+/// would. The surviving row carries the latest check's time. A manual
+/// refresh's record is never deleted and never matches (its trigger differs).
+/// A different refusal, or any success, is recorded as before.
 fn replace_repeated_refusal(library: &Library, activity_id: &str) -> Result<()> {
     library.connection()?.execute(
         "DELETE FROM activity_history
@@ -545,6 +556,7 @@ fn replace_repeated_refusal(library: &Library, activity_id: &str) -> Result<()> 
              WHERE current.id = ?1
                AND current.status = 'failed'
                AND json_extract(current.failure_json, '$.details.definition_stable_id') IS NOT NULL
+               AND json_extract(current.failure_json, '$.details.definition_refresh_trigger') = ?2
                AND current.operation = activity_history.operation
                AND current.message IS activity_history.message
                AND json_extract(current.failure_json, '$.code')
@@ -552,7 +564,7 @@ fn replace_repeated_refusal(library: &Library, activity_id: &str) -> Result<()> 
                AND json_extract(current.failure_json, '$.details')
                    = json_extract(activity_history.failure_json, '$.details')
            )",
-        [activity_id],
+        rusqlite::params![activity_id, SCHEDULED_TRIGGER],
     )?;
     Ok(())
 }
