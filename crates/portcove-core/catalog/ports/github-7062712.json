@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "github-7062712",
+    "origin": {
+      "project_url": "https://github.com/segrax/DrCreep",
+      "repository": {
+        "host": "github.com",
+        "id": "7062712"
+      }
+    },
+    "decisions": []
+  },
+  "original_game_review": {
+    "disposition": "unresolved",
+    "reason": "Repository evidence does not establish an exact original game or source edition.",
+    "evidence_urls": [
+      "https://github.com/segrax/DrCreep",
+      "https://github.com/segrax/DrCreep/releases/tag/1.3",
+      "https://www.macsourceports.com/meta.json"
+    ]
+  },
+  "listing": {
+    "id": "github-7062712",
+    "name": "DrCreep",
+    "project_url": "https://github.com/segrax/DrCreep",
+    "listed_at": "2026-12-03",
+    "release_url": "https://github.com/segrax/DrCreep/releases",
+    "summary": "The Castles of Dr. Creep"
+  }
+}

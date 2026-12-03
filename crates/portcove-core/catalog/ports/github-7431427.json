@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "upstream_lineage": {
+    "format_version": 1,
+    "target_key": "github-7431427",
+    "origin": {
+      "project_url": "https://github.com/clover-moe/spearmint",
+      "repository": {
+        "host": "github.com",
+        "id": "7431427"
+      }
+    },
+    "decisions": []
+  },
+  "original_game_review": {
+    "disposition": "unresolved",
+    "reason": "Repository evidence does not establish an exact original game or source edition.",
+    "evidence_urls": [
+      "https://github.com/clover-moe/spearmint",
+      "https://github.com/clover-moe/spearmint/releases/tag/release-1.0.3",
+      "https://recompendium.com/unricopie/catalogo.json"
+    ]
+  },
+  "listing": {
+    "id": "github-7431427",
+    "name": "spearmint",
+    "project_url": "https://github.com/clover-moe/spearmint",
+    "listed_at": "2026-12-03",
+    "release_url": "https://github.com/clover-moe/spearmint/releases",
+    "summary": "Spearmint — an updated id Tech 3 engine for continuing the classics and creating new games."
+  }
+}
