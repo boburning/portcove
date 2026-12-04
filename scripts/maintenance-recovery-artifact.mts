@@ -132,7 +132,9 @@ async function selectBackup(destination: string) {
     typeof run.created_at === "string" &&
     Number.isFinite(Date.parse(run.created_at)) &&
     typeof run.display_title === "string" &&
-    /^Maintenance inventory(?: \/ (?:schedule|recover|recovery-full))?$/u.test(run.display_title)
+    /^Maintenance inventory(?: \/ (?:schedule|daily|recover|recovery-full))?$/u.test(
+      run.display_title,
+    )
       ? [{ id, created: Date.parse(run.created_at) }]
       : [],
   );

@@ -53,6 +53,7 @@ import {
   acknowledgeDigest,
   acknowledgeRequest,
   buildDigest,
+  type DigestEntry,
   renderDigestMarkdown,
   buildReport,
   canonicalJson,
@@ -76,6 +77,8 @@ import {
   backlogLifecycleReview,
   dependencyWake,
   issueReconsiderations,
+  reconsiderationWakeSql,
+  wakeSubject,
   targetReconsiderations,
 } from "./maintenance-reconsiderations.mts";
 import { targetsDigest } from "./release-content-scan.mts";
@@ -363,6 +366,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.deepEqual(workflow.on.schedule, [{ cron: "47 4 * * *" }]);
   assert.equal(workflow.on.workflow_dispatch.inputs.purpose.default, "status");
   assert.deepEqual(workflow.on.workflow_dispatch.inputs.purpose.options, [
+    "daily",
     "status",
     "collect-changed",
     "report",
@@ -375,7 +379,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.deepEqual(workflow.permissions, { contents: "read" });
   const { collect, "restore-proof": restoreProof } = workflow.jobs;
   const media = collect!.steps.find((step) => step.run?.includes("--media-image-budget-mib"))!;
-  assert.match(media.if!, /github.event_name == 'schedule'/u);
+  assert.match(media.if!, /needs\.due\.outputs\.daily == 'true'/u);
   assert.deepEqual(media.env, { IGDB_CREDENTIALS: "${{ secrets.PORTCOVE_IGDB_CREDENTIALS }}" });
   // The workset bound comes from the one constant the publisher also enforces.
   assert.match(media.run!, /--media-due-limit "\$limit" --media-image-budget-mib 32/u);
@@ -436,6 +440,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.ok(collect!.steps.indexOf(mediaSave) > collect!.steps.indexOf(mediaArtifact));
   assert.match(mediaSave.if!, /steps\.game-media-report\.outcome == 'success'/u);
   assert.deepEqual(Object.keys(workflow.jobs), [
+    "due",
     "reconcile-intake-receipts",
     "collect",
     "discover",
@@ -449,7 +454,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   // the comment URL as the executor receipt.
   const delivery = workflow.jobs["deliver-digest"]!;
   assert.deepEqual(delivery.permissions, { contents: "read", issues: "write" });
-  assert.match(delivery.if!, /github\.event_name == 'schedule'/u);
+  assert.match(delivery.if!, /needs\.due\.outputs\.daily == 'true'/u);
   assert.match(delivery.if!, /needs\.collect\.outputs\.digest_entries != '0'/u);
   assert.equal(collect!.outputs?.digest_entries, "${{ steps.report.outputs.digest_entries }}");
   assert.match(
@@ -491,7 +496,10 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   // holds no Roadmap or intake credential.
   const discover = workflow.jobs.discover!;
   assert.deepEqual(discover.permissions, { contents: "read", actions: "read" });
-  assert.match(discover.if!, /github.event_name == 'schedule' \|\| inputs.purpose == 'discover'/u);
+  assert.match(
+    discover.if!,
+    /needs\.due\.outputs\.daily == 'true' \|\| inputs\.purpose == 'discover'/u,
+  );
   assert.ok(discover["timeout-minutes"]! > 0);
   assert.doesNotMatch(
     JSON.stringify(discover),
@@ -507,7 +515,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   assert.ok(discover.steps.indexOf(seed) < discover.steps.indexOf(discoveryStep));
   assert.equal(discoveryStep.env!.GH_TOKEN, "${{ github.token }}");
   const previewStep = discover.steps.find((step) => step.run?.includes("--discovery-listings"))!;
-  assert.match(previewStep.if!, /github.event_name == 'schedule'/u);
+  assert.match(previewStep.if!, /needs\.due\.outputs\.daily == 'true'/u);
   assert.match(previewStep.if!, /steps.discover.outcome == 'success'/u);
   assert.match(previewStep.if!, /steps.discover.outputs.listing_preview == 'true'/u);
   assert.match(
@@ -545,7 +553,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
     /Current listing preview handoff differs from the collection result/u,
   );
   const resume = workflow.jobs["resume-intake-audits"]!;
-  assert.match(resume.if!, /github.event_name == 'schedule'/u);
+  assert.match(resume.if!, /needs\.due\.outputs\.daily == 'true'/u);
   assert.match(resume.if!, /audit_continuations != '\[\]'/u);
   assert.deepEqual(resume.permissions, { contents: "read", issues: "write", actions: "read" });
   assert.equal(
@@ -647,7 +655,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   const coverHealth = collect!.steps.find(
     (step) => step.name === "Verify a bounded window of accepted cover and media references",
   )!;
-  assert.equal(coverHealth.if, "github.event_name == 'schedule'");
+  assert.equal(coverHealth.if, "needs.due.outputs.daily == 'true'");
   assert.equal(coverHealth.env, undefined);
   assert.match(coverHealth.run!, /env -i PATH=/u);
   assert.match(coverHealth.run!, /maintenance-artwork-health\.mts target\/debug\/portcove/u);
@@ -695,7 +703,7 @@ void test("the hosted workflow runs daily on main with least privilege and a rea
   )!;
   assert.ok(collect!.steps.indexOf(throughput) < collect!.steps.indexOf(evidence));
   assert.doesNotMatch(throughput.if ?? "", /steps\.backup/u);
-  assert.equal(throughput.if, "${{ !cancelled() && github.event_name == 'schedule' }}");
+  assert.equal(throughput.if, "${{ !cancelled() && needs.due.outputs.daily == 'true' }}");
   assert.ok(throughput["timeout-minutes"]! * 60 > 200);
   assert.match(throughput.run!, /timeout 200 node scripts\/ci-health\.mts --throughput/u);
   assert.equal(throughput["continue-on-error"], true);
@@ -5868,6 +5876,24 @@ void test("scheduled artwork health binds exact current references and keeps una
   assert.throws(() =>
     artworkHealthProducer({ ...environment, GITHUB_EVENT_NAME: "workflow_dispatch" }, revision),
   );
+  // The `purpose: daily` dispatch is the same appointed run (#9713).
+  assert.deepEqual(
+    artworkHealthProducer(
+      {
+        ...environment,
+        GITHUB_EVENT_NAME: "workflow_dispatch",
+        PORTCOVE_MAINTENANCE_DAILY: "true",
+      },
+      revision,
+    ),
+    producer,
+  );
+  assert.throws(() =>
+    artworkHealthProducer(
+      { ...environment, GITHUB_EVENT_NAME: "push", PORTCOVE_MAINTENANCE_DAILY: "true" },
+      revision,
+    ),
+  );
   assert.throws(() =>
     artworkHealthProducer({ ...environment, GITHUB_WORKFLOW_REF: "another-workflow" }, revision),
   );
@@ -6629,4 +6655,517 @@ void test("a downloaded client never receives the collector's credentials", () =
     SSL_CERT_FILE: "/etc/ca.pem",
     TMPDIR: "/private/root",
   });
+});
+
+void test("green main CI dispatches the daily maintenance operation only when due, and the run re-checks (#9713)", async () => {
+  type Step = {
+    id?: string;
+    if?: string;
+    uses?: string;
+    env?: Record<string, string>;
+    with: { script: string };
+  };
+  const dispatcher = parse(
+    readFileSync(".github/workflows/maintenance-inventory-due.yml", "utf8"),
+  ) as {
+    on: Record<string, unknown>;
+    permissions: unknown;
+    concurrency: { "cancel-in-progress": boolean };
+    jobs: Record<string, { if: string; permissions: unknown; steps: Step[] }>;
+  };
+  const workflow = parse(readFileSync(".github/workflows/maintenance-inventory.yml", "utf8")) as {
+    jobs: Record<
+      string,
+      {
+        if?: string;
+        needs?: string | string[];
+        permissions?: unknown;
+        outputs?: Record<string, string>;
+        steps?: Step[];
+      }
+    >;
+  };
+  assert.deepEqual(dispatcher.on, {
+    workflow_run: { workflows: ["CI"], types: ["completed"], branches: ["main"] },
+  });
+  assert.deepEqual(dispatcher.permissions, {});
+  assert.equal(dispatcher.concurrency["cancel-in-progress"], false);
+  assert.deepEqual(Object.keys(dispatcher.jobs), ["dispatch"]);
+  const job = dispatcher.jobs.dispatch!;
+  assert.equal(
+    job.if.replace(/\s+/gu, " ").trim(),
+    "github.repository == 'boburning/portcove' && github.ref == 'refs/heads/main' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository",
+  );
+  assert.deepEqual(job.permissions, { actions: "write" });
+  assert.doesNotMatch(
+    JSON.stringify(dispatcher),
+    /actions\/checkout|secrets\.|\$\{\{ github\.event\.workflow_run\.[a-z_]+ \}\}/u,
+  );
+  const [gate, dispatch] = job.steps;
+  assert.equal(job.steps.length, 2);
+  for (const step of job.steps)
+    assert.match(step.uses ?? "", /^actions\/github-script@[a-f0-9]{40}$/u);
+  assert.deepEqual(gate!.env, { PERIOD_HOURS: "20", UNREADABLE: "not-due" });
+  assert.equal(dispatch!.if, "steps.due.outputs.due == 'true'");
+
+  // The run's own `due` job runs the identical gate before any daily work.
+  const due = workflow.jobs.due!;
+  assert.equal(Object.keys(workflow.jobs)[0], "due");
+  assert.deepEqual(due.permissions, { actions: "read" });
+  assert.equal(due.outputs?.daily, "${{ steps.due.outputs.due == 'true' && 'true' || 'false' }}");
+  const inRun = due.steps![0]!;
+  assert.equal(inRun.if, "(github.event_name == 'schedule' || inputs.purpose == 'daily')");
+  assert.deepEqual(inRun.env, {
+    PERIOD_HOURS: "20",
+    SELF_RUN_ID: "${{ github.run_id }}",
+    UNREADABLE: "due",
+  });
+  assert.equal(inRun.with.script, gate!.with.script);
+  const { dailyMaintenanceTitle } = await import("./maintenance-daily-run.mts");
+  assert.ok(gate!.with.script.includes(`const title = "${dailyMaintenanceTitle}";`));
+  // Every job with daily work needs `due` and reads its output.
+  for (const [name, definition] of Object.entries(workflow.jobs)) {
+    const text = JSON.stringify(definition);
+    if (name === "due" || !text.includes("needs.due.outputs.daily")) continue;
+    assert.ok([definition.needs].flat().includes("due"), name);
+  }
+  for (const name of [
+    "reconcile-intake-receipts",
+    "collect",
+    "discover",
+    "deliver-digest",
+    "resume-intake-audits",
+  ])
+    assert.match(
+      JSON.stringify(workflow.jobs[name]),
+      /needs\.due\.outputs\.daily == 'true'/u,
+      name,
+    );
+
+  const now = Date.now();
+  const hoursAgo = (hours: number) => new Date(now - hours * 3600 * 1000).toISOString();
+  const run = (fields: Record<string, unknown>) => ({
+    id: 7,
+    path: ".github/workflows/maintenance-inventory.yml",
+    head_repository: { full_name: "boburning/portcove" },
+    head_branch: "main",
+    event: "schedule",
+    display_title: "Maintenance inventory",
+    status: "completed",
+    created_at: hoursAgo(1),
+    ...fields,
+  });
+  const execute = async (
+    step: Step,
+    runs: Record<string, unknown>[] | Error,
+    options: {
+      env?: Record<string, string>;
+      state?: string;
+      total?: number;
+      worked?: Record<number, string | null>;
+    } = {},
+  ) => {
+    const calls: { listed?: Record<string, unknown>; dispatched?: Record<string, unknown> } = {};
+    const notes: string[] = [];
+    const outputs: Record<string, string> = {};
+    const summary = {
+      addRaw: (text: string) => (notes.push(text), summary),
+      write: async () => {},
+    };
+    const github = {
+      rest: {
+        actions: {
+          listWorkflowRuns: async (request: Record<string, unknown>) => {
+            calls.listed = JSON.parse(JSON.stringify(request)) as Record<string, unknown>;
+            if (runs instanceof Error) throw runs;
+            return { data: { total_count: options.total ?? runs.length, workflow_runs: runs } };
+          },
+          listJobsForWorkflowRun: async ({ run_id }: { run_id: number }) => {
+            const conclusion = options.worked?.[run_id] ?? "success";
+            return {
+              data: {
+                jobs:
+                  conclusion === null ? [] : [{ name: "reconcile-intake-receipts", conclusion }],
+              },
+            };
+          },
+          getWorkflow: async () => ({ data: { state: options.state ?? "active" } }),
+          createWorkflowDispatch: async (request: Record<string, unknown>) => {
+            calls.dispatched = JSON.parse(JSON.stringify(request)) as Record<string, unknown>;
+          },
+        },
+      },
+    };
+    const core = {
+      summary,
+      setOutput: (name: string, value: string) => (outputs[name] = value),
+      warning: (text: string) => notes.push(`warning: ${text}`),
+      notice: (text: string) => notes.push(`notice: ${text}`),
+    };
+    await new vm.Script(`(async () => {\n${step.with.script}\n})()`).runInNewContext({
+      github,
+      context: { repo: { owner: "boburning", repo: "portcove" } },
+      core,
+      process: { env: options.env ?? step.env ?? {} },
+      Date,
+      Number,
+      Error,
+    });
+    return { ...calls, notes, due: outputs.due };
+  };
+  const dispatcherDue = async (
+    runs: Record<string, unknown>[] | Error,
+    options: Parameters<typeof execute>[2] = {},
+  ) => {
+    const decided = await execute(gate!, runs, {
+      ...options,
+      env: { PERIOD_HOURS: "20", UNREADABLE: "not-due" },
+    });
+    if (decided.due !== "true") return { ...decided, dispatched: undefined };
+    return { ...decided, ...(await execute(dispatch!, [], options)) };
+  };
+  const daily = {
+    owner: "boburning",
+    repo: "portcove",
+    workflow_id: "maintenance-inventory.yml",
+    ref: "main",
+    inputs: { purpose: "daily" },
+  };
+
+  // No daily run that did the work in the period: due.
+  assert.deepEqual((await dispatcherDue([])).dispatched, daily);
+  const first = await dispatcherDue([]);
+  assert.equal(first.listed?.workflow_id, "maintenance-inventory.yml");
+  assert.equal(first.listed?.branch, "main");
+  for (const other of [
+    run({ event: "workflow_dispatch", display_title: "Maintenance inventory / status" }),
+    run({ event: "workflow_dispatch", display_title: "Maintenance inventory / discover" }),
+    run({ head_branch: "feature" }),
+    run({ path: ".github/workflows/other.yml" }),
+  ])
+    assert.deepEqual((await dispatcherDue([other])).dispatched, daily, JSON.stringify(other));
+  // A run that stood down (its intake job skipped) never holds the clock.
+  assert.deepEqual(
+    (await dispatcherDue([run({})], { worked: { 7: "skipped" } })).dispatched,
+    daily,
+  );
+  // A schedule or daily dispatch that did the work, whatever its outcome, or one in progress: not due.
+  for (const recent of [
+    run({}),
+    run({ event: "workflow_dispatch", display_title: dailyMaintenanceTitle }),
+    run({ status: "in_progress" }),
+  ])
+    assert.equal((await dispatcherDue([recent])).dispatched, undefined, JSON.stringify(recent));
+  assert.equal(
+    (await dispatcherDue([run({})], { worked: { 7: "failure" } })).dispatched,
+    undefined,
+  );
+  // An unreadable or incomplete list dispatches nothing; a disabled workflow is a notice.
+  const unreadable = await dispatcherDue(new Error("offline"));
+  assert.equal(unreadable.dispatched, undefined);
+  assert.match(
+    unreadable.notes.join("\n"),
+    /warning: Could not read recent maintenance runs; due=false/u,
+  );
+  assert.equal((await dispatcherDue([], { total: 101 })).dispatched, undefined);
+  const disabled = await dispatcherDue([], { state: "disabled_manually" });
+  assert.equal(disabled.dispatched, undefined);
+  assert.match(
+    disabled.notes.join("\n"),
+    /notice: maintenance-inventory\.yml is disabled_manually/u,
+  );
+
+  // In the run: a late schedule after a dispatched daily run stands down, and
+  // only earlier runs count, so two runs never stand each other down.
+  const inside = (
+    runs: Record<string, unknown>[] | Error,
+    self: number,
+    worked?: Record<number, string | null>,
+  ) =>
+    execute(inRun, runs, {
+      env: { PERIOD_HOURS: "20", SELF_RUN_ID: String(self), UNREADABLE: "due" },
+      ...(worked ? { worked } : {}),
+    }).then(({ due: decided }) => decided);
+  const dispatched = run({
+    id: 10,
+    event: "workflow_dispatch",
+    display_title: dailyMaintenanceTitle,
+  });
+  const schedule = run({ id: 11, status: "in_progress" });
+  assert.equal(await inside([schedule, dispatched], 11), "false");
+  assert.equal(await inside([schedule, dispatched], 10), "true");
+  assert.equal(await inside([schedule, dispatched], 11, { 10: "skipped" }), "true");
+  assert.equal(await inside([], 11), "true");
+  // An unreadable list runs the operation: a duplicate costs time, a missed day loses it.
+  assert.equal(await inside(new Error("offline"), 11), "true");
+});
+
+void test(
+  "a hold's dependency wake notifies its owner once per change and lifts nothing (A49)",
+  { skip: server.skip ?? false, timeout: 240_000 },
+  (context) => {
+    const fixture = postgresFixture(context, server.directory!);
+    const store = fixture.start("hold-wake");
+    migrate(store.owner);
+    const project = (Status: string) => [{ project_id: "P1", archived: false, fields: { Status } }];
+    const url = (number: number) => `https://github.com/boburning/portcove/issues/${number}`;
+    const ref = (number: number) => ({ number, node_id: `I${number}`, url: url(number) });
+    const issueFacts = (
+      dependency: "OPEN" | "CLOSED",
+      status = "Blocked",
+      second: "OPEN" | "CLOSED" = "CLOSED",
+      eighth: "OPEN" | "CLOSED" = "OPEN",
+    ) =>
+      new Map<string, unknown>([
+        [
+          "issue:1",
+          {
+            ...ref(1),
+            title: "Held",
+            state: "OPEN",
+            project: project(status),
+            blocked_by: [{ ...ref(2), state: dependency }],
+          },
+        ],
+        [
+          "issue:2",
+          { ...ref(2), title: "Dependency", state: dependency, project: project("Todo") },
+        ],
+        [
+          "issue:5",
+          {
+            ...ref(5),
+            title: "Held, already ready",
+            state: "OPEN",
+            project: project("Blocked"),
+            blocked_by: [{ ...ref(6), state: second }],
+          },
+        ],
+        [
+          "issue:6",
+          { ...ref(6), title: "Done dependency", state: second, project: project("Done") },
+        ],
+        [
+          "issue:7",
+          {
+            ...ref(7),
+            title: "Held on two",
+            state: "OPEN",
+            project: project("Blocked"),
+            blocked_by: [
+              { ...ref(8), state: eighth },
+              { ...ref(9), state: "OPEN" },
+            ],
+          },
+        ],
+        [
+          "issue:8",
+          { ...ref(8), title: "First dependency", state: eighth, project: project("Todo") },
+        ],
+        [
+          "issue:9",
+          { ...ref(9), title: "Second dependency", state: "OPEN", project: project("Todo") },
+        ],
+      ]);
+    let attempt = 0;
+    const collect = (facts: ReadonlyMap<string, unknown>) => {
+      attempt++;
+      runSql(
+        store.owner,
+        collectionSql({
+          mode: "all",
+          revision: "a".repeat(40),
+          cliSha256: "a".repeat(64),
+          apiSchema: 1,
+          runner: "fixture",
+          startedAt: new Date(Date.UTC(2026, 11, 2, 0, attempt)).toISOString(),
+          platform: "linux-x86-64",
+          subjects: [],
+          issues: {
+            repository: "boburning/portcove",
+            observedAt: new Date(Date.UTC(2026, 11, 2, 0, attempt)).toISOString(),
+            facts,
+            roadmapProjectId: "P1",
+          },
+          latest: { catalog: new Map(), core: new Map(), issues: new Map() },
+        }),
+      );
+      return buildDigest(store.owner).entries.filter(({ subject_key }) =>
+        subject_key.startsWith("wake:"),
+      );
+    };
+    const changes = (entries: DigestEntry[]) =>
+      entries.map(({ subject_key, previous_state, state }) => [subject_key, previous_state, state]);
+    const held = "wake:issue:1:technical_hold";
+    const ready = "wake:issue:5:technical_hold";
+
+    // First reading: a waiting hold is a quiet baseline; one already ready wakes its owner.
+    const first = collect(issueFacts("OPEN"));
+    assert.deepEqual(changes(first), [[ready, null, "review-ready"]]);
+    const markdown = renderDigestMarkdown({
+      format: "portcove-maintenance-digest",
+      format_version: 1,
+      entries: first,
+    });
+    assert.match(
+      markdown,
+      /`wake:issue:5:technical_hold`: none → review-ready; every recorded dependency is closed: review due by Project owner of issue #5 \(Status: Blocked\); nothing is lifted automatically; dependencies: #6 closed/u,
+    );
+    // Unchanged: nothing new.
+    assert.deepEqual(changes(collect(issueFacts("OPEN"))), [[ready, null, "review-ready"]]);
+    // The dependency closes: exactly one notification for the held issue.
+    assert.deepEqual(changes(collect(issueFacts("CLOSED"))), [
+      [ready, null, "review-ready"],
+      [held, "waiting", "review-ready"],
+    ]);
+    assert.equal(changes(collect(issueFacts("CLOSED"))).length, 2);
+    // It reopens: one more.
+    assert.deepEqual(changes(collect(issueFacts("OPEN"))).at(-1), [
+      held,
+      "review-ready",
+      "waiting",
+    ]);
+    // The hold itself stays pending throughout: the wake never lifts it.
+    assert.equal(
+      runSql(
+        store.owner,
+        `SELECT status FROM portcove_maintenance.reconsiderations
+          WHERE subject_key = 'issue:1' AND kind = 'technical_hold' ORDER BY created_at LIMIT 1;`,
+      ).trim(),
+      "pending",
+    );
+    // The owner lifts the hold: the wake ends quietly. A new hold whose
+    // dependency is already closed wakes the owner again.
+    const before = changes(collect(issueFacts("OPEN", "Todo"))).length;
+    assert.equal(before, 3);
+    assert.equal(
+      runSql(
+        store.owner,
+        `SELECT a.state FROM portcove_maintenance.subject_current c
+           JOIN portcove_maintenance.assessments a ON a.assessment_id = c.assessment_id
+          WHERE c.subject_key = '${held}';`,
+      ).trim(),
+      "ended",
+    );
+    assert.deepEqual(changes(collect(issueFacts("CLOSED"))).at(-1), [
+      held,
+      "ended",
+      "review-ready",
+    ]);
+    // A new hold that starts waiting after an ended one is a quiet baseline:
+    // ending and restarting adds nothing.
+    collect(issueFacts("OPEN", "Todo"));
+    assert.equal(collect(issueFacts("OPEN")).length, 4);
+    // Two dependencies: one closing while the other stays open changes nothing.
+    assert.equal(collect(issueFacts("OPEN", "Blocked", "CLOSED", "CLOSED")).length, 4);
+    // A dependency edge that disagrees with the linked issue is unknown: one notification.
+    const mismatched = issueFacts("OPEN", "Blocked", "CLOSED", "CLOSED");
+    mismatched.set("issue:1", {
+      ...(mismatched.get("issue:1") as Record<string, unknown>),
+      blocked_by: [{ ...ref(2), state: "CLOSED" }],
+    });
+    assert.deepEqual(changes(collect(mismatched)).at(-1), [held, "waiting", "unknown"]);
+    assert.equal(changes(collect(mismatched)).length, 5);
+    // Wakes are not ports in the report.
+    assert.equal(
+      runSql(
+        store.owner,
+        `SELECT count(*) FROM portcove_maintenance.subject_current WHERE starts_with(subject_key, 'wake:');`,
+      ).trim(),
+      "3",
+    );
+  },
+);
+
+void test("hold wakes are derived only for dependency-linked technical holds and name their authority (A49)", () => {
+  const project = (Status: string) => [{ project_id: "P1", archived: false, fields: { Status } }];
+  const url = (number: number) => `https://github.com/boburning/portcove/issues/${number}`;
+  const ref = (number: number) => ({ number, node_id: `I${number}`, url: url(number) });
+  const facts = new Map<string, unknown>([
+    [
+      "issue:1",
+      {
+        ...ref(1),
+        state: "OPEN",
+        project: project("Blocked"),
+        blocked_by: [{ ...ref(2), state: "CLOSED" }],
+      },
+    ],
+    ["issue:2", { ...ref(2), state: "CLOSED", project: project("Done") }],
+    // A deferral and a hold with an explicit resume condition carry no wake.
+    [
+      "issue:3",
+      {
+        ...ref(3),
+        state: "OPEN",
+        project: project("Deferred"),
+        blocked_by: [{ ...ref(2), state: "CLOSED" }],
+      },
+    ],
+    [
+      "issue:4",
+      {
+        ...ref(4),
+        state: "OPEN",
+        project: project("Blocked"),
+        blocked_by: [{ ...ref(2), state: "CLOSED" }],
+        reconsideration: { blocker: "Upstream", resume_condition: "A new release" },
+      },
+    ],
+  ]);
+  const { conditions } = issueReconsiderations(facts, "P1");
+  const [assessments] = reconsiderationWakeSql({
+    run: "issues-project:x",
+    conditions,
+    issues: facts,
+  });
+  const rows = JSON.parse(
+    /jsonb_array_elements\('(.*)'::jsonb\) d/su.exec(assessments!)![1]!.replaceAll("''", "'"),
+  ) as {
+    key: string;
+    state: string;
+    explanation: Record<string, unknown>;
+  }[];
+  assert.deepEqual(
+    rows.map(({ key, state }) => [key, state]),
+    [[wakeSubject("issue:1", "technical_hold"), "review-ready"]],
+  );
+  assert.deepEqual(rows[0]!.explanation, {
+    reconsideration_subject: "issue:1",
+    kind: "technical_hold",
+    revisit_authority: "Project owner of issue #1 (Status: Blocked)",
+    dependencies: [{ number: 2, state: "CLOSED" }],
+  });
+  // The wake never touches the reconsiderations table: it lifts nothing.
+  for (const statement of reconsiderationWakeSql({
+    run: "issues-project:x",
+    conditions,
+    issues: facts,
+  }))
+    assert.doesNotMatch(statement, /portcove_maintenance\.reconsiderations/u);
+
+  const entry = (state: string, previous: string | null): DigestEntry => ({
+    notification_key: "transition:wake:issue:1:technical_hold:2",
+    subject_key: "wake:issue:1:technical_hold",
+    sequence: 2,
+    previous_state: previous,
+    state,
+    returns_to_earlier_result: false,
+    recorded_at: "2026-12-02T00:00:00Z",
+    wake: rows[0]!.explanation,
+  });
+  const render = (entries: DigestEntry[]) =>
+    renderDigestMarkdown({ format: "portcove-maintenance-digest", format_version: 1, entries });
+  assert.match(
+    render([entry("review-ready", "waiting")]),
+    /waiting → review-ready; every recorded dependency is closed: review due by Project owner of issue #1 \(Status: Blocked\); nothing is lifted automatically; dependencies: #2 closed/u,
+  );
+  assert.match(
+    render([entry("waiting", "review-ready")]),
+    /a recorded dependency is open; Project owner of issue #1 \(Status: Blocked\) keeps the hold/u,
+  );
+  assert.match(
+    render([entry("unknown", "waiting")]),
+    /dependency readiness is unknown; Project owner of issue #1 \(Status: Blocked\) keeps the hold/u,
+  );
 });

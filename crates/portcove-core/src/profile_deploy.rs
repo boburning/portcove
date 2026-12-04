@@ -2900,6 +2900,11 @@ pub struct ModSetupsView {
     /// are checked again during an explicit copy.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub progress_copy_supported: bool,
+    /// What the provider last said about the projects behind installed provider
+    /// packages (name, artwork, categories). Presentation only; a package with
+    /// no entry keeps its own identity.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub project_listings: Vec<crate::ProviderListingSnapshot>,
 }
 
 impl ModSetupsView {
@@ -2931,6 +2936,7 @@ impl ModSetupsView {
             applied_package_count: None,
             current_install_id: None,
             progress_copy_supported: false,
+            project_listings: Vec::new(),
         }
     }
 }
@@ -3035,7 +3041,10 @@ impl PortcoveService {
             .transpose()?;
         let last_checks = crate::provider_auto_update::last_checks(&layout, &inventory);
         let (provider, providers) = provider_browse_choices(Some(port));
+        let project_listings =
+            crate::provider_listing_snapshots::for_inventory(&layout, &inventory);
         Ok(ModSetupsView {
+            project_listings,
             github_release_url,
             github_native_import_offered,
             external_mod_portals,

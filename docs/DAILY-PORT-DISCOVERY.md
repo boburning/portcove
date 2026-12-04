@@ -991,7 +991,9 @@ completeness claim. Weekly canonical rechecks and manual focused sweeps remain
 necessary for old, unindexed, deleted or inaccessible upstreams. A renamed or
 transferred repository keeps one immutable GitHub ID, retains its old locations,
 and returns to primary review. A reused path with a different ID refuses an
-identity join.
+identity join. A search or backfill page leaves that row out and keeps the rest
+of the page, so one reused path cannot fail a run. A single hint resolution
+records it as a conflict.
 
 Intake additionally compares the researched immutable repository ID with fresh
 open/closed owners, retained repository aliases and reviewed catalog lineage.

@@ -1777,7 +1777,11 @@ the package root as the installation root and no host asked, and reports each
 player's `runtime_requirements` (runtime, architecture and the imported DLL
 names or `.runtimeconfig.json` framework read as evidence). It carries no
 presence and no link, a partial inspection stays partial, and nothing reads it
-for catalog, install or launch decisions.
+for catalog, install or launch decisions. The same inspection nominates
+package files whose names look like setup manifests (`manifest_like_members`:
+path, size and SHA-256, outside the package root's `mods/`). It hashes them
+only; nothing parses or uses their content until a reviewed reader exists
+([design slice M0](design/VENDOR-RUNTIMES-AND-SETUP-MANIFESTS.md#12-mergeable-slices)).
 
 API schema 51 exposes one core-owned activity feed. Core reads every current,
 failed-needs-attention, and lifecycle-recovery-owned row from the same SQLite

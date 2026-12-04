@@ -46,6 +46,9 @@ mod ready_notices;
 #[path = "machine_contract/listing_runtime_requirements.rs"]
 mod listing_runtime_requirements;
 
+#[path = "machine_contract/listing_manifest_like_members.rs"]
+mod listing_manifest_like_members;
+
 // Built only with this crate's `qualification-fixtures` feature; hosted CI
 // runs it in a dedicated step (`fast-rust-quality`), so Core's production
 // configuration keeps its ordinary test and clippy coverage.

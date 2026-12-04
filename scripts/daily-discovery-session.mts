@@ -726,6 +726,8 @@ export class DiscoverySession {
       rows,
       this.journal.started_at,
       path.join(this.runDir, `lead-search-${this.searches}.json`),
+      undefined,
+      "refuse",
     );
     this.journal.notes.push({
       source: "primary-leads",

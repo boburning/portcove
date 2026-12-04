@@ -591,6 +591,12 @@ impl PortcoveService {
                 vec![(project, file)]
             }
         };
+        // Presentation for the installed rows; never part of the plan or its digest.
+        crate::provider_listing_snapshots::record(
+            &Layout::for_user(&self.library.user_dir(port_id)),
+            projects.iter().map(|(project, _)| project),
+            crate::Library::now(),
+        );
         if mode == ProviderInstallMode::Automatic
             && current
                 .packages

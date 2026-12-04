@@ -377,3 +377,123 @@ export function reconsiderationSql(input: {
                             AND p.kind = d.kind AND p.condition = d.condition);`,
   ];
 }
+
+/** Policy of the dependency wake assessments (#9530 A49). */
+export const wakePolicyVersion = "reconsideration-wake/1";
+
+/** The changes-only subject that carries one hold's dependency wake. */
+export const wakeSubject = (subject_key: string, kind: string) => `wake:${subject_key}:${kind}`;
+
+const sha256 = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+
+/**
+ * Records each pending, dependency-linked technical hold's wake state from a
+ * complete issue read as a changes-only assessment, so the digest wakes the
+ * hold's recorded owner exactly once per change:
+ *
+ * - A first reading (or a new hold after an ended one) notifies only when it
+ *   is already `review-ready`; a later change of state (`waiting`,
+ *   `review-ready`, `unknown`) notifies once.
+ * - Each dependency's own state is in the explanation, not the result, so a
+ *   dependency closing while another stays open changes nothing.
+ * - A hold that is no longer pending ends its wake subject quietly (`ended`), so
+ *   a later hold on the same issue starts afresh.
+ *
+ * It never resolves, lifts or edits a hold: the notification names the hold's
+ * revisit authority and changes no authority.
+ */
+export function reconsiderationWakeSql(input: {
+  run: string;
+  conditions: readonly DesiredReconsideration[];
+  issues: ReadonlyMap<string, unknown>;
+}): string[] {
+  const rows = input.conditions.flatMap((entry) => {
+    if (entry.kind !== "technical_hold") return [];
+    const wake = dependencyWake(
+      entry.condition,
+      input.issues.get(entry.subject_key),
+      input.issues,
+      true,
+    );
+    if (wake === null) return [];
+    const refs = Array.isArray(entry.condition.dependency_refs)
+      ? (entry.condition.dependency_refs as { number: number }[])
+      : [];
+    const dependencies = refs.map(({ number }) => {
+      const linked = input.issues.get(`issue:${number}`) as { state?: unknown } | undefined;
+      return { number, state: typeof linked?.state === "string" ? linked.state : "unknown" };
+    });
+    const key = wakeSubject(entry.subject_key, entry.kind);
+    return [
+      {
+        key,
+        state: wake,
+        input_digest: sha256({ key, condition: entry.condition, wake, dependencies }),
+        result_digest: sha256({ key, state: wake }),
+        explanation: {
+          reconsideration_subject: entry.subject_key,
+          kind: entry.kind,
+          revisit_authority: entry.revisit_authority,
+          dependencies,
+        },
+      },
+    ];
+  });
+  const target = `WITH desired AS (
+    SELECT d ->> 'key' AS key, d ->> 'state' AS state, d ->> 'input_digest' AS input_digest,
+           d ->> 'result_digest' AS result_digest, d -> 'explanation' AS explanation
+      FROM jsonb_array_elements(${literal(JSON.stringify(rows))}::jsonb) d
+  ),
+  target AS (
+    SELECT key, state, input_digest, result_digest, explanation FROM desired
+    UNION ALL
+    SELECT c.subject_key, 'ended',
+           encode(sha256(convert_to('ended' || E'\\t' || c.subject_key, 'UTF8')), 'hex'),
+           encode(sha256(convert_to('ended' || E'\\t' || c.subject_key, 'UTF8')), 'hex'),
+           jsonb_build_object('reconsideration_subject', a.explanation -> 'reconsideration_subject',
+                              'kind', a.explanation -> 'kind')
+      FROM portcove_maintenance.subject_current c
+      JOIN portcove_maintenance.assessments a ON a.assessment_id = c.assessment_id
+     WHERE starts_with(c.subject_key, 'wake:') AND a.state <> 'ended'
+       AND c.subject_key NOT IN (SELECT key FROM desired)
+  )`;
+  const policy = literal(wakePolicyVersion);
+  const run = literal(input.run);
+  return [
+    `${target}
+INSERT INTO portcove_maintenance.assessments (subject_key, policy_version, input_digest, state, result_digest, explanation, assessed_at, run_id)
+  SELECT key, ${policy}, input_digest, state, result_digest, explanation, statement_timestamp(), ${run}
+    FROM target
+  ON CONFLICT (subject_key, policy_version, input_digest) DO NOTHING;`,
+    `${target}
+INSERT INTO portcove_maintenance.subject_transitions (subject_key, sequence, assessment_id, verified_run_id)
+  SELECT a.subject_key, coalesce(c.sequence, 0) + 1, a.assessment_id, ${run}
+    FROM target t
+    JOIN portcove_maintenance.assessments a
+      ON a.subject_key = t.key AND a.policy_version = ${policy} AND a.input_digest = t.input_digest
+    LEFT JOIN portcove_maintenance.subject_current c ON c.subject_key = t.key
+   WHERE c.result_digest IS DISTINCT FROM a.result_digest;`,
+    // An unchanged state is still verified by this complete read, quietly.
+    `${target}
+SELECT portcove_maintenance.verify_current(a.assessment_id, ${run})
+    FROM target t
+    JOIN portcove_maintenance.assessments a
+      ON a.subject_key = t.key AND a.policy_version = ${policy} AND a.input_digest = t.input_digest
+    JOIN portcove_maintenance.subject_current c ON c.subject_key = t.key
+   WHERE c.result_digest = a.result_digest
+     AND (c.applicable_assessment_id <> a.assessment_id OR c.verified_run_id IS DISTINCT FROM ${run});`,
+    `INSERT INTO portcove_maintenance.notifications (notification_key, subject_key, transition_sequence, created_at)
+  SELECT 'transition:' || regexp_replace(t.subject_key, '[^A-Za-z0-9._:-]', '.', 'g') || ':' || t.sequence,
+         t.subject_key, t.sequence, statement_timestamp()
+    FROM portcove_maintenance.subject_transitions t
+    JOIN portcove_maintenance.subject_current c ON c.subject_key = t.subject_key AND c.sequence = t.sequence
+    JOIN portcove_maintenance.assessments a ON a.assessment_id = t.assessment_id
+    LEFT JOIN portcove_maintenance.subject_transitions pt
+      ON pt.subject_key = t.subject_key AND pt.sequence = t.sequence - 1
+    LEFT JOIN portcove_maintenance.assessments pa ON pa.assessment_id = pt.assessment_id
+   WHERE starts_with(t.subject_key, 'wake:') AND a.state <> 'ended'
+     -- A first reading, or a new hold after an ended one, notifies only when ready.
+     AND ((pa.state IS NOT NULL AND pa.state <> 'ended') OR a.state = 'review-ready')
+  ON CONFLICT (notification_key) DO NOTHING;`,
+  ];
+}

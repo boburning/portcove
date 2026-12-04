@@ -1279,6 +1279,29 @@ nothing.
   disagrees. A dependency closing does not lift the hold, rewrite Project
   fields, or replace an explicit owner condition. Deferred work never uses
   dependency closure to change its authority.
+- **Dependency wake notifications (A49).** The same complete issue read also
+  records each such hold's wake state as a changes-only assessment. The subject
+  is `wake:issue:<n>:technical_hold`, and the policy is `reconsideration-wake/1`.
+  The assessment goes through the store's transition and notification guards,
+  so the changes-only digest wakes the hold's recorded owner once per change:
+  - **First reading.** It notifies only when the hold is already
+    `review-ready`. A first `waiting` or `unknown` is a quiet baseline.
+  - **Later readings.** A change of state between `waiting`, `review-ready` and
+    `unknown` notifies once. An unchanged state, or one dependency closing
+    while another stays open, notifies nothing. Each dependency's state is in
+    the explanation, not the result.
+  - **Ending.** A hold that is no longer pending ends its wake quietly
+    (`ended`). A later hold on the same issue starts afresh.
+  - **Digest line.** It names the hold's revisit authority and the dependency
+    states, and says that nothing is lifted.
+  - **Scope.** The wake never writes a reconsideration, a Project field or an
+    issue. Wake subjects are not ports in the report. `material_evidence`
+    below remains report-only.
+  - **Known double notification.** A dependency that closes while the issue
+    inventory is being read can disagree with its blocked issue's edge for one
+    run (`unknown`). The owner then receives two notifications for one change,
+    for example `waiting` → `unknown` → `review-ready`. A partial or failed
+    read records no wake at all.
 - The collection receipt includes a derived `backlog_lifecycle` summary when
   the configured Project identity is known. The report uses complete repository
   issue coverage and their memberships in that Project. It distinguishes neutral
@@ -1667,14 +1690,56 @@ intake observation still fails the run. A failed
 source preserves its last verified data. The backup checks the committed store
 independently of the collection exit status.
 
+**Daily dispatch.** GitHub delivers this repository's schedules hours late,
+and on 2026-12-01 not at all ([#9713](https://github.com/boburning/portcove/issues/9713)).
+So [`maintenance-inventory-due.yml`](../.github/workflows/maintenance-inventory-due.yml)
+starts the same daily operation from green `main` CI, and every daily run
+re-checks that it is due:
+
+- **The gate.** A daily run is a schedule run, or a `purpose: daily`
+  dispatch. One gate script, kept identical in the dispatcher and in the run's
+  first job (`due`), decides whether the operation is due: no daily run that
+  did the work was created in the last 20 hours (register DL-36). A run in
+  progress holds the clock. A completed run holds it only when its
+  `reconcile-intake-receipts` job ran, so a run that stood down never does.
+  Inside a run, only earlier runs count.
+- **Dispatcher.** After each green `CI` push run on `main`, it dispatches
+  `purpose: daily` when the operation is due. An unreadable run list
+  dispatches nothing, and the schedule remains the backstop. A disabled
+  workflow is a notice.
+- **In the run.** The `due` job stands a late schedule down after a
+  dispatched run (and a dispatch down after a late schedule). Every daily gate
+  in the workflow reads its `daily` output. An unreadable run list runs the
+  operation: a duplicate costs runner time, a missed day loses a day.
+- **Same operation.** A `purpose: daily` run is the scheduled operation and
+  shares its concurrency group. Every consumer of a daily run's evidence
+  admits both, through
+  [`maintenance-daily-run.mts`](../scripts/maintenance-daily-run.mts). That
+  covers the artwork and game-media receipts, the discovery replay receipt,
+  recovery-artifact selection, `catalog-admission.yml` and the resumption of
+  owner-authorized intake audits in `hosted-discovery-intake.yml`. Each
+  consumer still requires the protected workflow on `main`. The artwork
+  readers take the newest daily run that retained their artifact, among at
+  most three of the newest 30 completed runs. A run that stood down or was
+  cancelled retains none.
+- **Who can start it.** Anyone who can dispatch workflows can start the
+  daily operation at `main`'s code, as the dispatcher does. It runs only when
+  due. Catalog admission follows a dispatched run only for this workflow's
+  path on `main`; a dispatch at a `main` tag is excluded by the
+  `Portcove main tag denial` ruleset.
+- **Other dispatches.** Any other dispatched purpose is never a daily run.
+
 Manual runs default to `status`. Each purpose runs on repository `main`.
-Purpose and revision scope the concurrency groups. A manual request cannot
-replace a pending scheduled run. PostgreSQL serializes budget admissions and
+Purpose and revision scope the concurrency groups. `daily` uses the schedule's
+group, so a pending schedule and a pending daily dispatch can replace each
+other; whichever runs re-checks that the operation is due. Any other manual
+request cannot replace a pending scheduled run. PostgreSQL serializes budget admissions and
 fences stale collection writes across groups. Reuse retained artifacts when
 inspecting historical executions. Before migration 0006, a historical rerun can still use the original full export path.
 
 | Purpose           | Work                                                                                                                                |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `daily`           | The scheduled daily operation, dispatched by `maintenance-inventory-due.yml` when it is due.                                        |
 | `status`          | Record the provider reading and exercise bounded admission with a migration-status query.                                           |
 | `collect-changed` | Read only pinned catalog and Core facts with selective reassessment. Leave external sources, reports and recovery to the daily run. |
 | `report`          | Restore a retained, independently verified backup and render its report and digest on local PostgreSQL.                             |
@@ -1939,11 +2004,17 @@ node scripts/maintenance-inventory.mts acknowledge --digest work/maintenance-dig
   notification in the collection transaction. A first assessment is a baseline,
   not a change, and an unchanged observation creates nothing. A handoff's first
   `needs-attention` transition is a change ([executor handoffs](#executor-handoffs)).
+  A hold's dependency wake (`wake:` subjects) differs. Its first reading
+  notifies only when already `review-ready`, a transition to `ended` notifies
+  nothing, and a new hold after `ended` is a baseline again (see the dependency
+  wake bullet under reconsiderations).
 - `digest` reads only pending notifications and writes `digest.json` and
   `digest.md` (format 1). It marks nothing delivered.
   - Each entry names the subject and its previous and new state, and flags a
     return to an earlier result. A handoff entry also carries its recorded
-    condition as `handoff_condition` (null for other subjects).
+    condition as `handoff_condition` (null for other subjects). A `wake:`
+    entry carries its hold's subject, kind, revisit authority and dependency
+    states as `wake` (null for other subjects).
 - The scheduled workflow's `deliver-digest` job delivers a non-empty digest
   rendered from that run's report. `scripts/maintenance-digest-delivery.mts`
   posts one comment on #4129 through the shared GitHub client with the

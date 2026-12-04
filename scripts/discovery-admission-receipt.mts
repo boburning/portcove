@@ -1,3 +1,4 @@
+import { isDailyMaintenanceEvent, isDailyMaintenanceRun } from "./maintenance-daily-run.mts";
 import { createHash } from "node:crypto";
 import { crc32, inflateRawSync } from "node:zlib";
 import { inspectBoundedZip } from "./bounded-zip.mts";
@@ -46,7 +47,7 @@ export function scheduledDiscoveryReplayReceipt(
   if (!report.admission) return null;
   const head = context.GITHUB_SHA ?? "";
   if (
-    context.GITHUB_EVENT_NAME !== "schedule" ||
+    !isDailyMaintenanceEvent(context) ||
     context.GITHUB_REPOSITORY !== repository ||
     context.GITHUB_WORKFLOW_REF !== `${repository}/${workflowPath}@refs/heads/main` ||
     context.GITHUB_WORKFLOW_SHA !== head ||
@@ -133,7 +134,7 @@ export async function verifyScheduledDiscoveryReplay(
     source.workflow_id !== workflowId ||
     source.path !== workflowPath ||
     source.status !== "completed" ||
-    source.event !== "schedule" ||
+    !isDailyMaintenanceRun(source) ||
     source.head_branch !== "main" ||
     !isRecord(source.repository) ||
     source.repository.id !== repositoryId ||

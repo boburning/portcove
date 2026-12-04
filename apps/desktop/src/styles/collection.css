@@ -1352,6 +1352,33 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The provider's artwork, when Core recorded it for this installed project. */
+  .mod-package-art {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 3rem;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+  }
+
+  .mod-package-art > img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .mod-package-row:has(.mod-package-art) .mod-package-facts {
+    padding-inline-start: calc(2.5rem + 3rem + 2 * var(--space-3));
+  }
+
+  .mod-package-file {
+    overflow-wrap: anywhere;
+  }
+
   .mod-setup-select,
   .mod-catalog-refresh {
     margin-inline-start: auto;

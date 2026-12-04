@@ -14,6 +14,8 @@ import {
   scheduledDiscoveryReplayReceipt,
   verifyScheduledDiscoveryReplay,
 } from "./discovery-admission-receipt.mts";
+import { assertScheduledAuditCaller } from "./hosted-discovery-intake-audits.mts";
+import { isDailyMaintenanceEvent, isDailyMaintenanceRun } from "./maintenance-daily-run.mts";
 import {
   catalogAdmissionGitHub,
   checkCatalogAdmissionBranchFence,
@@ -226,6 +228,7 @@ function fixture() {
     path: workflow,
     status: "completed",
     event: "schedule",
+    display_title: "Maintenance inventory",
     conclusion: "failure",
     head_branch: "main",
     head_sha: sourceRevision,
@@ -381,6 +384,13 @@ void test("retained format-one replay receipts still bind their original handoff
 void test("refuses incomplete or mismatched origin and artifact evidence", async () => {
   const cases: [RegExp, (input: ReturnType<typeof fixture>) => void][] = [
     [/completed scheduled/u, ({ runRecord }) => (runRecord.event = "workflow_dispatch")],
+    [
+      /completed scheduled/u,
+      ({ runRecord }) => {
+        runRecord.event = "workflow_dispatch";
+        runRecord.display_title = "Maintenance inventory / discover";
+      },
+    ],
     [/completed scheduled/u, ({ runRecord }) => (runRecord.head_repository.id = 1)],
     [/enumeration is incomplete/u, ({ jobs }) => (jobs.total_count = 101)],
     [/successful scheduled discovery/u, ({ discover }) => (discover.run_attempt = 1)],
@@ -682,6 +692,11 @@ void test("admission reviews carry current verifier code into an older producer 
   assert.ok(isRecord(workflow) && isRecord(workflow.jobs) && isRecord(workflow.jobs.review));
   const propose = workflow.jobs.propose;
   assert.ok(isRecord(propose) && isRecord(propose.env) && Array.isArray(propose.steps));
+  // A schedule or the `purpose: daily` dispatch of the maintenance run on main (#9713).
+  assert.match(
+    String(propose.if).replace(/\s+/gu, " "),
+    /\(github\.event\.workflow_run\.event == 'schedule' \|\| \(github\.event\.workflow_run\.event == 'workflow_dispatch' && github\.event\.workflow_run\.display_title == 'Maintenance inventory \/ daily'\)\) && github\.event\.workflow_run\.path == '\.github\/workflows\/maintenance-inventory\.yml' && github\.event\.workflow_run\.head_branch == 'main'/u,
+  );
   assert.equal(propose.env.CONTROLLER_SOURCE, "${{ github.workflow_sha }}");
   const writerSteps = (propose.steps as unknown[]).filter(isRecord);
   const prepare = writerSteps.find(({ name }) => name === "Prepare the trusted proposal writer");
@@ -879,4 +894,104 @@ void test("proposal gate follows a numeric repository page without changing its 
   );
   assert.equal(value, "An open catalog admission proposal is still in review.");
   assert.equal(pages, 2);
+});
+
+void test("a purpose-daily dispatch is the daily maintenance run; no other dispatch is (#9713)", async () => {
+  const daily = { GITHUB_EVENT_NAME: "workflow_dispatch", PORTCOVE_MAINTENANCE_DAILY: "true" };
+  assert.equal(isDailyMaintenanceEvent({ GITHUB_EVENT_NAME: "schedule" }), true);
+  assert.equal(isDailyMaintenanceEvent(daily), true);
+  assert.equal(isDailyMaintenanceEvent({ GITHUB_EVENT_NAME: "workflow_dispatch" }), false);
+  assert.equal(isDailyMaintenanceEvent({ ...daily, GITHUB_EVENT_NAME: "push" }), false);
+  assert.equal(isDailyMaintenanceEvent({ ...daily, PORTCOVE_MAINTENANCE_DAILY: "false" }), false);
+  assert.equal(isDailyMaintenanceRun({ event: "schedule" }), true);
+  assert.equal(
+    isDailyMaintenanceRun({
+      event: "workflow_dispatch",
+      display_title: "Maintenance inventory / daily",
+    }),
+    true,
+  );
+  for (const run of [
+    { event: "workflow_dispatch", display_title: "Maintenance inventory / status" },
+    { event: "workflow_dispatch", display_title: "Maintenance inventory / daily " },
+    { event: "push", display_title: "Maintenance inventory / daily" },
+  ])
+    assert.equal(isDailyMaintenanceRun(run), false, JSON.stringify(run));
+
+  // The producer, the consumer and owner-authorized audit resumption admit it.
+  const dailyContext = { ...context, ...daily };
+  assert.ok(scheduledDiscoveryReplayReceipt(report, handoff, dailyContext));
+  assert.throws(
+    () =>
+      scheduledDiscoveryReplayReceipt(report, handoff, {
+        ...context,
+        GITHUB_EVENT_NAME: "workflow_dispatch",
+      }),
+    /approved read-only producer/u,
+  );
+  const dispatched = fixture();
+  dispatched.runRecord.event = "workflow_dispatch";
+  dispatched.runRecord.display_title = "Maintenance inventory / daily";
+  assert.equal(
+    (await verifyScheduledDiscoveryReplay(`${run}/${attempt}`, dispatched.read)).revision,
+    sourceRevision,
+  );
+  const caller = {
+    GITHUB_REPOSITORY: "boburning/portcove",
+    GITHUB_REF: "refs/heads/main",
+    GITHUB_WORKFLOW_REF:
+      "boburning/portcove/.github/workflows/maintenance-inventory.yml@refs/heads/main",
+  };
+  assertScheduledAuditCaller({ ...caller, GITHUB_EVENT_NAME: "schedule" });
+  assertScheduledAuditCaller({ ...caller, ...daily });
+  assert.throws(
+    () => assertScheduledAuditCaller({ ...caller, GITHUB_EVENT_NAME: "workflow_dispatch" }),
+    /protected maintenance schedule/u,
+  );
+});
+
+void test("only the maintenance run's schedule or daily dispatch resumes authorized intake audits (#9713)", () => {
+  const workflow: unknown = parse(
+    readFileSync(
+      new URL("../.github/workflows/hosted-discovery-intake.yml", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.ok(isRecord(workflow) && isRecord(workflow.jobs) && isRecord(workflow.jobs.intake));
+  const daily =
+    "(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.daily == true))";
+  const gate = String(workflow.jobs.intake.if).replace(/\s+/gu, " ");
+  assert.ok(
+    gate.includes(
+      `((${daily} && inputs.mode == 'resume-audits' && github.workflow_ref == 'boburning/portcove/.github/workflows/maintenance-inventory.yml@refs/heads/main')`,
+    ),
+    gate,
+  );
+  const steps = (workflow.jobs.intake.steps as unknown[]).filter(isRecord);
+  const execute = steps.find(({ id }) => id === "execute");
+  assert.ok(isRecord(execute?.env));
+  assert.equal(execute.env.PORTCOVE_MAINTENANCE_DAILY, `\${{ ${daily} && 'true' || 'false' }}`);
+  assert.equal(
+    execute.env.PORTCOVE_MAINTENANCE_PURPOSE,
+    `\${{ ${daily} && 'schedule' || 'intake' }}`,
+  );
+  // Only a caller sets `daily`: its own dispatch has no such input.
+  assert.ok(isRecord(workflow.on) && isRecord(workflow.on.workflow_dispatch));
+  assert.ok(isRecord(workflow.on.workflow_dispatch.inputs));
+  assert.equal(workflow.on.workflow_dispatch.inputs.daily, undefined);
+  assert.ok(isRecord(workflow.on.workflow_call) && isRecord(workflow.on.workflow_call.inputs));
+  assert.deepEqual(workflow.on.workflow_call.inputs.daily, { type: "boolean", default: false });
+  const caller: unknown = parse(
+    readFileSync(
+      new URL("../.github/workflows/maintenance-inventory.yml", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.ok(isRecord(caller) && isRecord(caller.jobs));
+  const callers = Object.values(caller.jobs).filter(
+    (job) => isRecord(job) && job.uses === "./.github/workflows/hosted-discovery-intake.yml",
+  );
+  assert.equal(callers.length, 1);
+  assert.ok(isRecord(callers[0]) && isRecord(callers[0].with));
+  assert.equal(callers[0].with.daily, "${{ inputs.purpose == 'daily' }}");
 });
