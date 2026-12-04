@@ -28,6 +28,6 @@ peerDependencyRules:
     vite: "*"
     vitest: "*"
 patchedDependencies:
-  "@sigstore/sign@5.1.0": patches/@sigstore__sign@5.1.0.patch
+  "@sigstore/sign@5.1.1": patches/@sigstore__sign@5.1.1.patch
   # Release the rejected listen() callback across 2.x; changed patch context still fails.
   "@tauri-apps/api@>=2.12.4 <3": patches/tauri-apps-api-listen-callback-cleanup.patch
