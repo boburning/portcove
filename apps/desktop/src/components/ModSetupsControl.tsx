@@ -1877,16 +1877,40 @@ function browseModSetupPackages(
   };
 }
 
+function InstalledModPackageControl({
+  checked,
+  disabled,
+  onCheckedChange,
+  children,
+}: {
+  checked: boolean;
+  disabled: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <label
+      htmlFor={id}
+      className="mod-package-name flex items-center gap-3 text-sm [overflow-wrap:anywhere]"
+    >
+      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
+      {children}
+    </label>
+  );
+}
+
 function InstalledModPackageName({
   item,
   listing,
   generation,
+  t,
 }: {
   item: ResolvedPackage;
   listing: ReturnType<typeof listingFor>;
   generation: number;
+  t: TFunction<"gameSettings">;
 }) {
-  const { t } = useAppTranslation("gameSettings");
   return (
     <>
       {listing && <InstalledModArt listing={listing} generation={generation} />}
@@ -1912,12 +1936,13 @@ function InstalledModPackageFacts({
   item,
   listing,
   order,
+  t,
 }: {
   item: ResolvedPackage;
   listing: ReturnType<typeof listingFor>;
   order: { position: number; total: number } | undefined;
+  t: TFunction<"gameSettings">;
 }) {
-  const { t } = useAppTranslation("gameSettings");
   return (
     <>
       <span className="mod-package-facts">
@@ -1978,11 +2003,12 @@ function InstalledModPackageFacts({
 function ModPackageChangeStatus({
   pending,
   moved,
+  t,
 }: {
   pending: ModDraft["packages"][number] | undefined;
   moved: boolean;
+  t: TFunction<"gameSettings">;
 }) {
-  const { t } = useAppTranslation("gameSettings");
   return (
     <>
       {pending && (
@@ -2023,7 +2049,6 @@ function ModSetupPackages({
   orderSupported: boolean;
 }) {
   const { t } = useAppTranslation("gameSettings");
-  const packageControlId = useId();
   const [choice, setChoice] = useState<{ nativeId: string; revision: number }>();
   const [editOrder, setEditOrder] = useState(false);
   const [query, setQuery] = useState("");
@@ -2131,25 +2156,22 @@ function ModSetupPackages({
                     </span>
                   )}
                   <div className="mod-package-main">
-                    <label
-                      htmlFor={`${packageControlId}-${index}`}
-                      className="mod-package-name flex items-center gap-3 text-sm [overflow-wrap:anywhere]"
+                    <InstalledModPackageControl
+                      checked={pending?.enabled ?? item.enabled}
+                      disabled={disabled || pending?.enabled === null || editOrder}
+                      onCheckedChange={(value) =>
+                        queueEdit(item.native_id, value === item.enabled ? undefined : value)
+                      }
                     >
-                      <Switch
-                        id={`${packageControlId}-${index}`}
-                        checked={pending?.enabled ?? item.enabled}
-                        disabled={disabled || pending?.enabled === null || editOrder}
-                        onCheckedChange={(value) =>
-                          queueEdit(item.native_id, value === item.enabled ? undefined : value)
-                        }
-                      />
                       <InstalledModPackageName
                         item={item}
                         listing={listing}
                         generation={generation}
+                        t={t}
                       />
-                    </label>
+                    </InstalledModPackageControl>
                     <InstalledModPackageFacts
+                      t={t}
                       item={item}
                       listing={listing}
                       order={
@@ -2159,7 +2181,7 @@ function ModSetupPackages({
                       }
                     />
                   </div>
-                  <ModPackageChangeStatus pending={pending} moved={moved} />
+                  <ModPackageChangeStatus pending={pending} moved={moved} t={t} />
                   {editOrder ? (
                     <ActionRow>
                       <Button
