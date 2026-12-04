@@ -573,6 +573,40 @@ pub(crate) fn runtime_prerequisites(report: Option<&RuntimePrerequisiteReport>) 
     output
 }
 
+/// The runtime report an install or update review carries for the package it
+/// would activate. Nothing is said when nothing is needed or everything needed
+/// is installed; an incomplete or unanswered check is never called "nothing
+/// needed". Information only: it never changes what the review allows.
+pub(crate) fn review_runtime_prerequisites(report: &RuntimePrerequisiteReport) -> Option<String> {
+    let undetermined = matches!(
+        report.inspection,
+        RuntimeInspection::Partial | RuntimeInspection::Unreadable
+    ) || report
+        .requirements
+        .iter()
+        .any(|requirement| requirement.presence == RuntimePresence::Unknown);
+    let mut missing = report.missing().peekable();
+    if missing.peek().is_none() {
+        return undetermined.then(|| {
+            "Microsoft runtimes: Portcove couldn't confirm which ones this version needs, or whether this computer has them.\nYou can still continue. After this version is in use, `installation runtimes` checks again and names any runtime Portcove finds missing.".to_owned()
+        });
+    }
+    let mut output = "Microsoft runtimes: This version most likely needs something from Microsoft that this computer doesn't have:".to_owned();
+    for requirement in missing {
+        output.push_str(&format!(
+            "\n- {}\n  Download from Microsoft: {}",
+            runtime_name(requirement),
+            human::clean(&requirement.download_page)
+        ));
+    }
+    if undetermined {
+        output.push_str("\nPortcove couldn't check everything, so this list may be incomplete.");
+    }
+    output
+        .push_str("\nYou can still continue. Get the listed items from Microsoft before you play.");
+    Some(output)
+}
+
 /// Adapt a small, closed set of CLI-owned usage messages without changing the
 /// Core failure report used by JSON, JSONL, retained activity, or exit mapping.
 pub(crate) fn error(command: &str, error: &PortcoveError, technical: bool) -> String {
@@ -766,6 +800,85 @@ mod tests {
         assert!(
             !launch_record(Some(&view(&failed)), "r", None, false).contains("Microsoft runtimes")
         );
+    }
+
+    #[test]
+    fn review_runtime_notes_name_missing_runtimes_and_never_call_unknown_nothing_needed() {
+        let vc = |presence: &str| {
+            serde_json::json!({"runtime": "visual_cpp_2015_or_later", "architecture": "x64",
+                "presence": presence, "files": ["vcruntime140.dll"],
+                "download_page": "https://aka.ms/vc14/vc_redist.x64.exe"})
+        };
+        let directx = serde_json::json!({"runtime": "directx_june_2010", "architecture": "x86",
+            "presence": "missing", "files": ["d3dx9_43.dll"], "missing_files": ["d3dx9_43.dll"],
+            "download_page": portcove_core::DIRECTX_DOWNLOAD_PAGE});
+        let review = |inspection: &str, requirements: Vec<serde_json::Value>| {
+            review_runtime_prerequisites(&runtime_report(serde_json::json!({
+                "inspection": inspection, "host": "checked", "requirements": requirements
+            })))
+        };
+        // Nothing needed, or everything needed installed: nothing to say.
+        assert_eq!(review("complete", vec![]), None);
+        assert_eq!(review("complete", vec![vc("present")]), None);
+
+        let one = review("complete", vec![vc("missing")]).unwrap();
+        assert_eq!(
+            one,
+            "Microsoft runtimes: This version most likely needs something from Microsoft that this computer doesn't have:\n\
+             - Microsoft Visual C++ Redistributable (2015 or later), x64\n  \
+             Download from Microsoft: https://aka.ms/vc14/vc_redist.x64.exe\n\
+             You can still continue. Get the listed items from Microsoft before you play."
+        );
+        let several = review("complete", vec![vc("missing"), directx.clone()]).unwrap();
+        assert!(several.contains("DirectX End-User Runtime (June 2010), x86"));
+        assert!(several.contains(portcove_core::DIRECTX_DOWNLOAD_PAGE));
+        assert!(!several.contains("incomplete"));
+
+        let partial = review("partial", vec![directx]).unwrap();
+        assert!(partial.contains("this list may be incomplete"), "{partial}");
+        let undetermined = "Microsoft runtimes: Portcove couldn't confirm which ones this version needs, or whether this computer has them.\nYou can still continue. After this version is in use, `installation runtimes` checks again and names any runtime Portcove finds missing.";
+        for unknown in [
+            review("partial", vec![]),
+            review("unreadable", vec![]),
+            review("complete", vec![vc("unknown")]),
+        ] {
+            assert_eq!(unknown.as_deref(), Some(undetermined));
+        }
+    }
+
+    #[test]
+    fn install_plans_show_the_review_runtime_note_only_when_reported() {
+        let mut plan: portcove_core::InstallPlan = serde_json::from_value(serde_json::json!({
+            "port_id": "fixture", "channel": "stable", "platform": "windows-x86-64",
+            "release": {"version": "v2", "channel": "stable", "published_at": null,
+                "asset": {"name": "game.zip", "url": "https://example.invalid/game.zip",
+                    "size": 4, "sha256": "a".repeat(64)}},
+            "bundled_runtime": null, "download_bytes": 0, "action": "use_staged",
+            "source_requirements": [],
+            "storage": {"library_root": "owned", "volume_total_bytes": 1024,
+                "volume_available_bytes": 1024},
+            "output_location": {"port_id": "fixture", "library_root": "owned",
+                "default_output_directory": "owned/ports", "configured_output_directory": null,
+                "effective_output_directory": "owned/ports", "selection_source": "library_default",
+                "user_data_root": "owned/user"}
+        }))
+        .unwrap();
+        let catalog = portcove_core::Catalog::embedded().unwrap();
+        assert!(!human::plan(&plan, &catalog).contains("Microsoft runtimes"));
+        plan.runtime_prerequisites = Some(runtime_report(serde_json::json!({
+            "inspection": "complete", "host": "checked", "requirements": [
+                {"runtime": "visual_cpp_2015_or_later", "architecture": "x64", "presence": "missing",
+                 "files": ["vcruntime140.dll"], "missing_files": ["vcruntime140.dll"],
+                 "download_page": "https://aka.ms/vc14/vc_redist.x64.exe"}]
+        })));
+        let text = human::plan(&plan, &catalog);
+        assert!(
+            text.ends_with(
+                "You can still continue. Get the listed items from Microsoft before you play."
+            ),
+            "{text}"
+        );
+        assert!(text.contains("Download from Microsoft: https://aka.ms/vc14/vc_redist.x64.exe"));
     }
 
     #[test]

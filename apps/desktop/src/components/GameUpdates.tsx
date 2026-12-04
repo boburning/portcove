@@ -22,6 +22,7 @@ import { gameUpdateAcquisitionLabel } from "../features/port-updates/acquisition
 import { ChoiceSelect } from "./ChoiceSelect";
 import { OperationCancellation } from "./OperationCancellation";
 import { UpdateReleaseNotes } from "./UpdateReleaseNotes";
+import { ReviewRuntimeNotice } from "./RuntimePrerequisiteNotice";
 import { installPlanActionLabel } from "../install-plan-presentation";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "./ui/dialog";
@@ -1179,6 +1180,7 @@ function GameUpdateReview({
           {notice}
         </p>
       ))}
+      <ReviewRuntimeNotice report={plan.plan.runtime_prerequisites} className="col-span-full" />
       {plan.acquisition && (
         <details className="col-span-full text-xs [overflow-wrap:anywhere]">
           <summary data-focusable>Download details</summary>

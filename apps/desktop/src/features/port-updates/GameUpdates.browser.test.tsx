@@ -1183,6 +1183,61 @@ it("shows the reviewed data location and compatibility unknown for a saved updat
   expect(apply).not.toHaveBeenCalled();
 });
 
+it("shows the staged update's missing Microsoft runtime with its link and keeps the update available", async () => {
+  const link = "https://aka.ms/vc14/vc_redist.x64.exe";
+  vi.spyOn(desktopApi, "planGameUpdate").mockImplementation(async (_port, activate) => ({
+    ...plan,
+    activate,
+    plan: {
+      ...plan.plan,
+      action: "use_staged",
+      download_bytes: 0,
+      runtime_prerequisites: {
+        inspection: "complete",
+        host: "checked",
+        requirements: [
+          {
+            runtime: "visual_cpp_2015_or_later",
+            architecture: "x64",
+            presence: "missing",
+            files: ["vcruntime140.dll"],
+            missing_files: ["vcruntime140.dll"],
+            download_page: link,
+          },
+        ],
+      },
+    },
+  }));
+  vi.spyOn(desktopApi, "automaticSnapshots").mockResolvedValue(true);
+  const apply = vi.spyOn(desktopApi, "applyGameUpdate");
+  await root.rerender(
+    <GameUpdateControl
+      portId="sample"
+      generation={9}
+      policy="notify"
+      busy={false}
+      perform={perform}
+      currentVersion="1.0"
+    />,
+  );
+  await click("Update now");
+  const runtimes = dialog()?.querySelector("[data-review-runtime-prerequisites]");
+  expect(runtimes?.getAttribute("data-review-runtime-prerequisites")).toBe("missing");
+  expect(runtimes?.textContent).toContain(
+    "This version most likely needs something from Microsoft that this computer doesn't have:",
+  );
+  expect(runtimes?.textContent).toContain(
+    "Microsoft Visual C++ Redistributable (2015 or later) (x64)",
+  );
+  expect(runtimes?.querySelector("a")?.getAttribute("href")).toBe(link);
+  // A missing runtime is information: the reviewed action stays available.
+  const confirm = [...(dialog()?.querySelectorAll("button") ?? [])].find(
+    (button) => button.textContent === "Use saved update",
+  );
+  expect(confirm?.disabled).toBe(false);
+  expect(apply).not.toHaveBeenCalled();
+});
+
 it("Activity refuses Apply while the same port has file work, but keeps unrelated work independent", async () => {
   const port = portDefinition();
   const status = {

@@ -151,7 +151,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { Input } from "./ui/input";
 import { SourceIdentityPanel } from "./SourceIdentity";
 import { LaunchFailureNotice } from "./LaunchFailureNotice";
-import { RuntimePrerequisiteNotice } from "./RuntimePrerequisiteNotice";
+import { ReviewRuntimeNotice, RuntimePrerequisiteNotice } from "./RuntimePrerequisiteNotice";
 import { ReportProblem } from "./ReportProblem";
 import { DetailQualificationSummary } from "./DetailQualificationSummary";
 import { installPlanActionLabel } from "../install-plan-presentation";
@@ -3250,6 +3250,7 @@ function InstallPlanSummary({ plan }: { plan: InstallPlan }) {
           {notice}
         </p>
       ))}
+      <ReviewRuntimeNotice report={plan.runtime_prerequisites} className="col-span-full" />
       {plan.shared_preferences && (
         <p className="col-span-full text-[length:var(--text-sm)]">
           ReGaiden can rewrite shared preferences at{" "}

@@ -313,13 +313,7 @@ struct CurrentProgram<'a> {
 
 fn current_program(status: &crate::PortStatus) -> Option<CurrentProgram<'_>> {
     if let Some(install) = &status.active {
-        let program = (!install.selected_executable.as_os_str().is_empty())
-            .then(|| install.path.join(&install.selected_executable));
-        return Some(CurrentProgram {
-            id: &install.id,
-            root: &install.path,
-            program,
-        });
+        return Some(install_program(install));
     }
     status
         .external_runtime
@@ -331,13 +325,30 @@ fn current_program(status: &crate::PortStatus) -> Option<CurrentProgram<'_>> {
         })
 }
 
+fn install_program(install: &crate::InstallRecord) -> CurrentProgram<'_> {
+    let program = (!install.selected_executable.as_os_str().is_empty())
+        .then(|| install.path.join(&install.selected_executable));
+    CurrentProgram {
+        id: &install.id,
+        root: &install.path,
+        program,
+    }
+}
+
 /// Assess the program Windows would start, using this host's facts.
 fn assess_program(current: &CurrentProgram<'_>) -> RuntimePrerequisiteReport {
+    assess_current_with(current, &SystemRuntimeHost)
+}
+
+fn assess_current_with(
+    current: &CurrentProgram<'_>,
+    host: &dyn RuntimeHostFacts,
+) -> RuntimePrerequisiteReport {
     match &current.program {
-        Some(program) => assess_program_with(program, Some(current.root), &SystemRuntimeHost),
+        Some(program) => assess_program_with(program, Some(current.root), host),
         None => RuntimePrerequisiteReport {
             inspection: RuntimeInspection::Unreadable,
-            host: if SystemRuntimeHost.is_windows() {
+            host: if host.is_windows() {
                 RuntimeHostCheck::Checked
             } else {
                 RuntimeHostCheck::NotWindows
@@ -345,6 +356,22 @@ fn assess_program(current: &CurrentProgram<'_>) -> RuntimePrerequisiteReport {
             requirements: Vec::new(),
         },
     }
+}
+
+/// The report for the program of a verified installation that an install or
+/// update review would activate, read from its files before activation, with
+/// `host` answering presence. `None` when `host` is not Windows or the program is
+/// not a Windows program: no Microsoft runtime question applies there. The
+/// report is advisory and never decides the review.
+pub(crate) fn reviewed_install_runtime_prerequisites(
+    install: &crate::InstallRecord,
+    host: &dyn RuntimeHostFacts,
+) -> Option<RuntimePrerequisiteReport> {
+    if !host.is_windows() {
+        return None;
+    }
+    let report = assess_current_with(&install_program(install), host);
+    (report.inspection != RuntimeInspection::NotWindowsProgram).then_some(report)
 }
 
 /// Assess `program`. `root` is the installation root: a launch's working

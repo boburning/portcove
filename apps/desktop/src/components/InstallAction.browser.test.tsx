@@ -1095,6 +1095,61 @@ it.each([
   },
 );
 
+it("shows the saved version's Microsoft runtimes before installing and keeps installing available", async () => {
+  const link = "https://aka.ms/vc14/vc_redist.x64.exe";
+  const install = vi.fn();
+  const runtime = (
+    presence: "missing" | "present" | "unknown",
+  ): NonNullable<InstallPlan["runtime_prerequisites"]>["requirements"][number] => ({
+    runtime: "visual_cpp_2015_or_later",
+    architecture: "x64",
+    presence,
+    files: ["vcruntime140.dll"],
+    ...(presence === "missing" ? { missing_files: ["vcruntime140.dll"] } : {}),
+    download_page: link,
+  });
+  const show = async (requirements: ReturnType<typeof runtime>[], inspection = "complete") => {
+    await root.rerender(
+      <InstallAction
+        ready
+        sourceReady
+        biosReady
+        plan={{
+          ...reviewedPlan("use_staged"),
+          runtime_prerequisites: {
+            inspection: inspection as "complete" | "partial",
+            host: "checked",
+            requirements,
+          },
+        }}
+        install={install}
+        review={vi.fn()}
+        dismiss={vi.fn()}
+      />,
+    );
+  };
+  const runtimes = () => document.body.querySelector("[data-review-runtime-prerequisites]");
+
+  await show([runtime("missing")]);
+  expect(runtimes()?.closest(".install-plan")).not.toBeNull();
+  expect(runtimes()?.textContent).toContain(
+    "Microsoft Visual C++ Redistributable (2015 or later) (x64)",
+  );
+  expect(runtimes()?.textContent).toContain(
+    "You can still continue. Get the listed items from Microsoft before you play.",
+  );
+  expect(runtimes()?.querySelector("a")?.getAttribute("href")).toBe(link);
+  expect(button("Use saved version").disabled).toBe(false);
+  await click("Use saved version");
+  expect(install).toHaveBeenCalledTimes(1);
+
+  await show([runtime("present")]);
+  expect(runtimes()).toBeNull();
+  await show([], "partial");
+  expect(runtimes()?.getAttribute("data-review-runtime-prerequisites")).toBe("undetermined");
+  expect(button("Use saved version").disabled).toBe(false);
+});
+
 it("describes an unchecked local copy and keeps installation blocked", async () => {
   await root.rerender(
     <InstallAction

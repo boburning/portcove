@@ -51,11 +51,11 @@ pub(crate) fn pe(machine: u16, imports: &[&str]) -> Vec<u8> {
 }
 
 #[derive(Default)]
-struct FakeHost {
-    not_windows: bool,
-    present: BTreeSet<(WindowsArchitecture, &'static str)>,
-    absent: BTreeSet<(WindowsArchitecture, &'static str)>,
-    dotnet: Option<Vec<String>>,
+pub(crate) struct FakeHost {
+    pub(crate) not_windows: bool,
+    pub(crate) present: BTreeSet<(WindowsArchitecture, &'static str)>,
+    pub(crate) absent: BTreeSet<(WindowsArchitecture, &'static str)>,
+    pub(crate) dotnet: Option<Vec<String>>,
 }
 
 impl RuntimeHostFacts for FakeHost {
