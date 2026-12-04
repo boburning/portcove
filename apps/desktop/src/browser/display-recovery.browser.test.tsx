@@ -79,9 +79,11 @@ it.each([
     const endOfDetails = /Mac/u.test(navigator.platform)
       ? "{Meta>}{ArrowDown}{/Meta}"
       : "{Control>}{End}{/Control}";
-    // Complete the user action before observing layout. Sending another keyboard chord inside
-    // expect.poll can outlive its deadline even when the first chord has already scrolled.
+    // The pinned browser route can leave the first chord without scrolling. Complete both
+    // idempotent chords before observing layout: async keyboard work inside expect.poll can
+    // outlive its deadline even when an earlier chord has already scrolled.
     expect(document.activeElement).toBe(diagnostics);
+    await userEvent.keyboard(endOfDetails);
     await userEvent.keyboard(endOfDetails);
     await expect.poll(() => diagnostics.scrollTop).toBeGreaterThan(long ? 0 : -1);
     await expect
