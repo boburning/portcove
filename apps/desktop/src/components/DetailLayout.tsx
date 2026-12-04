@@ -204,6 +204,123 @@ function DetailIdentityChips({
   );
 }
 
+function useDetailNavigation(
+  portId: Identity["id"],
+  opening: DetailOpening | undefined,
+  initialSection: DetailSection,
+) {
+  const identity = `${portId}:${opening?.token ?? "standalone"}`;
+  const [selection, setSelection] = useState({ identity, section: initialSection });
+  // Generation/refresh changes must not reset a manual selection within an opening.
+  if (selection.identity !== identity) setSelection({ identity, section: initialSection });
+  const selected = selection.identity === identity ? selection.section : initialSection;
+  const root = useRef<HTMLElement>(null);
+  const [pending, setPending] = useState<{
+    section: DetailSection;
+    targetId?: string | undefined;
+    control?: DetailRevealControl | undefined;
+    identity: string;
+  }>();
+  const focusedOpening = useRef<string | undefined>(undefined);
+  const reveal: RevealDetailSection = (section, targetId, control) => {
+    setPending({ section, targetId, control, identity });
+    setSelection({ identity, section });
+  };
+  useLayoutEffect(() => {
+    const request =
+      pending?.identity === identity && pending.section === selected ? pending : undefined;
+    const newOpening = focusedOpening.current !== identity;
+    if (!request && !newOpening) return;
+    if (!opening && !request) return;
+    const destination = request ?? (opening?.destination === "artwork" ? artworkTarget : undefined);
+    const targetId =
+      destination?.targetId ??
+      (request || opening?.destination ? `detail-section-${selected}` : "port-detail-title");
+    const element = root.current;
+    const frame = requestAnimationFrame(() => {
+      if (!element?.isConnected || element.dataset.detailOpening !== identity) return;
+      const target = focusDetailTarget(element, targetId);
+      if (!target) return;
+      focusedOpening.current = identity;
+      if (destination?.control) focusDetailControl(target, destination.control);
+      if (request) setPending(undefined);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [identity, opening, selected, pending]);
+  const selectSection = (value: unknown) => {
+    if (detailSections.includes(value as DetailSection)) {
+      setPending(undefined);
+      setSelection({ identity, section: value as DetailSection });
+    }
+  };
+  return { identity, root, selected, reveal, selectSection };
+}
+
+function DetailMoreActions({
+  name,
+  steam,
+  hasProject,
+  managementSection,
+  reveal,
+}: {
+  name: string;
+  steam: boolean | undefined;
+  hasProject: boolean;
+  managementSection: DetailSection;
+  reveal: RevealDetailSection;
+}) {
+  const { t } = useAppTranslation("detail");
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        render={
+          <Button
+            data-focusable
+            variant="outline"
+            size="icon-lg"
+            aria-label={t("actions.more", { name: name })}
+          />
+        }
+      >
+        <Icon glyph={MoreHorizontal} />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner side="bottom" align="end" sideOffset={4} className="z-(--layer-floating)">
+          <Menu.Popup
+            data-portcove-focus-scope
+            className="min-w-48 rounded-pc-md border border-pc-border bg-pc-surface p-1 text-pc-foreground shadow-(--shadow-floating)"
+          >
+            <Menu.Item
+              className={`${controlFocus} cursor-default rounded-pc-sm px-3 py-2 text-sm data-highlighted:bg-pc-selection`}
+              onClick={() =>
+                reveal(managementSection, artworkTarget.targetId, artworkTarget.control)
+              }
+            >
+              {t("actions.artwork")}
+            </Menu.Item>
+            {steam && (
+              <Menu.Item
+                className={`${controlFocus} cursor-default rounded-pc-sm px-3 py-2 text-sm data-highlighted:bg-pc-selection`}
+                onClick={() => reveal(managementSection, "detail-steam", "[data-steam-shortcut]")}
+              >
+                {t("actions.steam")}
+              </Menu.Item>
+            )}
+            {hasProject && (
+              <Menu.Item
+                className={`${controlFocus} block rounded-pc-sm px-3 py-2 text-sm data-highlighted:bg-pc-selection`}
+                onClick={() => reveal("overview", "detail-project-link", "a")}
+              >
+                {t("actions.project")}
+              </Menu.Item>
+            )}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
 export function DetailLayout({
   backLabel,
   favoriteControl,
@@ -272,54 +389,15 @@ export function DetailLayout({
   ) => Partial<Record<DetailSection, ReactNode>>;
 }) {
   const { t } = useAppTranslation("detail");
-  const identity = `${port.id}:${opening?.token ?? "standalone"}`;
-  const [selection, setSelection] = useState({ identity, section: initialSection });
-  // Generation/refresh changes must not reset a manual selection within an opening.
-  if (selection.identity !== identity) setSelection({ identity, section: initialSection });
-  const selected = selection.identity === identity ? selection.section : initialSection;
-  const root = useRef<HTMLElement>(null);
-  const [pending, setPending] = useState<{
-    section: DetailSection;
-    targetId?: string | undefined;
-    control?: DetailRevealControl | undefined;
-    identity: string;
-  }>();
-  const focusedOpening = useRef<string | undefined>(undefined);
-  const reveal: RevealDetailSection = (section, targetId, control) => {
-    setPending({ section, targetId, control, identity });
-    setSelection({ identity, section });
-  };
-  useLayoutEffect(() => {
-    const request =
-      pending?.identity === identity && pending.section === selected ? pending : undefined;
-    const newOpening = focusedOpening.current !== identity;
-    if (!request && !newOpening) return;
-    if (!opening && !request) return;
-    const destination = request ?? (opening?.destination === "artwork" ? artworkTarget : undefined);
-    const targetId =
-      destination?.targetId ??
-      (request || opening?.destination ? `detail-section-${selected}` : "port-detail-title");
-    const element = root.current;
-    const frame = requestAnimationFrame(() => {
-      if (!element?.isConnected || element.dataset.detailOpening !== identity) return;
-      const target = focusDetailTarget(element, targetId);
-      if (!target) return;
-      focusedOpening.current = identity;
-      if (destination?.control) focusDetailControl(target, destination.control);
-      if (request) setPending(undefined);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [identity, opening, selected, pending]);
+  const { identity, root, selected, reveal, selectSection } = useDetailNavigation(
+    port.id,
+    opening,
+    initialSection,
+  );
   const panels = children(reveal, selected);
   const sections = detailSections.filter((section) => panels[section] !== undefined);
   const managementSection = panels.manage !== undefined ? "manage" : "files";
   const overview = selected === "overview";
-  const selectSection = (value: unknown) => {
-    if (detailSections.includes(value as DetailSection)) {
-      setPending(undefined);
-      setSelection({ identity, section: value as DetailSection });
-    }
-  };
   return (
     <section
       ref={root}
@@ -391,60 +469,13 @@ export function DetailLayout({
           <div className="detail-header-actions mt-4 flex flex-wrap items-center gap-2">
             {action(reveal)}
             {favoriteControl}
-            <Menu.Root>
-              <Menu.Trigger
-                render={
-                  <Button
-                    data-focusable
-                    variant="outline"
-                    size="icon-lg"
-                    aria-label={t("actions.more", { name: gameIdentityLabel(port) })}
-                  />
-                }
-              >
-                <Icon glyph={MoreHorizontal} />
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Positioner
-                  side="bottom"
-                  align="end"
-                  sideOffset={4}
-                  className="z-(--layer-floating)"
-                >
-                  <Menu.Popup
-                    data-portcove-focus-scope
-                    className="min-w-48 rounded-pc-md border border-pc-border bg-pc-surface p-1 text-pc-foreground shadow-(--shadow-floating)"
-                  >
-                    <Menu.Item
-                      className={`${controlFocus} cursor-default rounded-pc-sm px-3 py-2 text-sm data-highlighted:bg-pc-selection`}
-                      onClick={() =>
-                        reveal(managementSection, artworkTarget.targetId, artworkTarget.control)
-                      }
-                    >
-                      {t("actions.artwork")}
-                    </Menu.Item>
-                    {steam && (
-                      <Menu.Item
-                        className={`${controlFocus} cursor-default rounded-pc-sm px-3 py-2 text-sm data-highlighted:bg-pc-selection`}
-                        onClick={() =>
-                          reveal(managementSection, "detail-steam", "[data-steam-shortcut]")
-                        }
-                      >
-                        {t("actions.steam")}
-                      </Menu.Item>
-                    )}
-                    {projectUrl && (
-                      <Menu.Item
-                        className={`${controlFocus} block rounded-pc-sm px-3 py-2 text-sm data-highlighted:bg-pc-selection`}
-                        onClick={() => reveal("overview", "detail-project-link", "a")}
-                      >
-                        {t("actions.project")}
-                      </Menu.Item>
-                    )}
-                  </Menu.Popup>
-                </Menu.Positioner>
-              </Menu.Portal>
-            </Menu.Root>
+            <DetailMoreActions
+              name={gameIdentityLabel(port)}
+              steam={steam}
+              hasProject={Boolean(projectUrl)}
+              managementSection={managementSection}
+              reveal={reveal}
+            />
           </div>
           {gameOptions && <div className="detail-game-options mt-4">{gameOptions}</div>}
         </div>

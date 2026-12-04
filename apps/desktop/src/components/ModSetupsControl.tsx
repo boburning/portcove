@@ -1877,6 +1877,130 @@ function browseModSetupPackages(
   };
 }
 
+function InstalledModPackageName({
+  item,
+  listing,
+  generation,
+}: {
+  item: ResolvedPackage;
+  listing: ReturnType<typeof listingFor>;
+  generation: number;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      {listing && <InstalledModArt listing={listing} generation={generation} />}
+      {item.provider ? (
+        <span>
+          <Trans
+            t={t}
+            i18nKey="mods.fromProvider"
+            components={{
+              name: <bdi>{listing?.name ?? item.native_id}</bdi>,
+              provider: <bdi>{item.provider.provider}</bdi>,
+            }}
+          />
+        </span>
+      ) : (
+        <bdi>{item.native_id}</bdi>
+      )}
+    </>
+  );
+}
+
+function InstalledModPackageFacts({
+  item,
+  listing,
+  order,
+}: {
+  item: ResolvedPackage;
+  listing: ReturnType<typeof listingFor>;
+  order: { position: number; total: number } | undefined;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      <span className="mod-package-facts">
+        {/* With the provider's name shown, the file stays identifiable. */}
+        {listing && <bdi className="mod-package-file">{item.native_id}</bdi>}
+        {listing && " · "}
+        {item.native_version && <bdi>{item.native_version}</bdi>}
+        {item.native_version && " · "}
+        {formatBytes(item.size)}
+      </span>
+      <details className="mod-package-details">
+        <summary data-focusable>
+          {t("mods.packageDetails.summary", { name: item.native_id })}
+        </summary>
+        <dl>
+          {order && (
+            <div>
+              <dt>{t("mods.packageDetails.position")}</dt>
+              <dd>
+                {t("mods.packageDetails.positionValue", {
+                  position: order.position,
+                  total: order.total,
+                })}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt>{t("mods.packageDetails.source")}</dt>
+            <dd>
+              {item.provider ? (
+                <Trans
+                  t={t}
+                  i18nKey="mods.packageDetails.sourceProvider"
+                  components={{
+                    provider: <bdi>{item.provider.provider}</bdi>,
+                    project: <bdi>{item.provider.project}</bdi>,
+                  }}
+                />
+              ) : (
+                t("mods.packageDetails.sourceLocal")
+              )}
+            </dd>
+          </div>
+          {(item.requires?.length ?? 0) > 0 && (
+            <div>
+              <dt>{t("mods.packageDetails.requires")}</dt>
+              <dd>
+                <bdi>{item.requires!.join(", ")}</bdi>
+              </dd>
+            </div>
+          )}
+        </dl>
+      </details>
+    </>
+  );
+}
+
+function ModPackageChangeStatus({
+  pending,
+  moved,
+}: {
+  pending: ModDraft["packages"][number] | undefined;
+  moved: boolean;
+}) {
+  const { t } = useAppTranslation("gameSettings");
+  return (
+    <>
+      {pending && (
+        <span role="status">
+          {t(
+            pending.enabled === null
+              ? "mods.workspace.pendingRemoval"
+              : pending.enabled
+                ? "mods.workspace.pendingEnable"
+                : "mods.workspace.pendingDisable",
+          )}
+        </span>
+      )}
+      {moved && <span>{t("mods.workspace.pendingMove")}</span>}
+    </>
+  );
+}
+
 function ModSetupPackages({
   selected,
   listings,
@@ -1899,6 +2023,7 @@ function ModSetupPackages({
   orderSupported: boolean;
 }) {
   const { t } = useAppTranslation("gameSettings");
+  const packageControlId = useId();
   const [choice, setChoice] = useState<{ nativeId: string; revision: number }>();
   const [editOrder, setEditOrder] = useState(false);
   const [query, setQuery] = useState("");
@@ -2006,94 +2131,35 @@ function ModSetupPackages({
                     </span>
                   )}
                   <div className="mod-package-main">
-                    <label className="mod-package-name flex items-center gap-3 text-sm [overflow-wrap:anywhere]">
+                    <label
+                      htmlFor={`${packageControlId}-${index}`}
+                      className="mod-package-name flex items-center gap-3 text-sm [overflow-wrap:anywhere]"
+                    >
                       <Switch
+                        id={`${packageControlId}-${index}`}
                         checked={pending?.enabled ?? item.enabled}
                         disabled={disabled || pending?.enabled === null || editOrder}
                         onCheckedChange={(value) =>
                           queueEdit(item.native_id, value === item.enabled ? undefined : value)
                         }
                       />
-                      {listing && <InstalledModArt listing={listing} generation={generation} />}
-                      {item.provider ? (
-                        <span>
-                          <Trans
-                            t={t}
-                            i18nKey="mods.fromProvider"
-                            components={{
-                              name: <bdi>{listing?.name ?? item.native_id}</bdi>,
-                              provider: <bdi>{item.provider.provider}</bdi>,
-                            }}
-                          />
-                        </span>
-                      ) : (
-                        <bdi>{item.native_id}</bdi>
-                      )}
+                      <InstalledModPackageName
+                        item={item}
+                        listing={listing}
+                        generation={generation}
+                      />
                     </label>
-                    <span className="mod-package-facts">
-                      {/* With the provider's name shown, the file stays identifiable. */}
-                      {listing && <bdi className="mod-package-file">{item.native_id}</bdi>}
-                      {listing && " · "}
-                      {item.native_version && <bdi>{item.native_version}</bdi>}
-                      {item.native_version && " · "}
-                      {formatBytes(item.size)}
-                    </span>
-                    <details className="mod-package-details">
-                      <summary data-focusable>
-                        {t("mods.packageDetails.summary", { name: item.native_id })}
-                      </summary>
-                      <dl>
-                        {orderSupported && (
-                          <div>
-                            <dt>{t("mods.packageDetails.position")}</dt>
-                            <dd>
-                              {t("mods.packageDetails.positionValue", {
-                                position: position + 1,
-                                total: ordered.length,
-                              })}
-                            </dd>
-                          </div>
-                        )}
-                        <div>
-                          <dt>{t("mods.packageDetails.source")}</dt>
-                          <dd>
-                            {item.provider ? (
-                              <Trans
-                                t={t}
-                                i18nKey="mods.packageDetails.sourceProvider"
-                                components={{
-                                  provider: <bdi>{item.provider.provider}</bdi>,
-                                  project: <bdi>{item.provider.project}</bdi>,
-                                }}
-                              />
-                            ) : (
-                              t("mods.packageDetails.sourceLocal")
-                            )}
-                          </dd>
-                        </div>
-                        {(item.requires?.length ?? 0) > 0 && (
-                          <div>
-                            <dt>{t("mods.packageDetails.requires")}</dt>
-                            <dd>
-                              <bdi>{item.requires!.join(", ")}</bdi>
-                            </dd>
-                          </div>
-                        )}
-                      </dl>
-                    </details>
+                    <InstalledModPackageFacts
+                      item={item}
+                      listing={listing}
+                      order={
+                        orderSupported
+                          ? { position: position + 1, total: ordered.length }
+                          : undefined
+                      }
+                    />
                   </div>
-                  {pending && (
-                    <span role="status">
-                      {t(
-                        pending.enabled === null
-                          ? "mods.workspace.pendingRemoval"
-                          : pending.enabled
-                            ? "mods.workspace.pendingEnable"
-                            : "mods.workspace.pendingDisable",
-                      )}
-                    </span>
-                  )}
-                  {moved && <span>{t("mods.workspace.pendingMove")}</span>}
+                  <ModPackageChangeStatus pending={pending} moved={moved} />
                   {editOrder ? (
                     <ActionRow>
                       <Button
