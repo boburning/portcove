@@ -377,7 +377,8 @@ void test("held automatic wake uses one fixed job token without a dispatch App c
     [JSON.stringify({ schema_version: 3 }), "", false],
     ["", JSON.stringify({ schema_version: 3 }), false],
     [JSON.stringify({ schema_version: 4 }), "", true],
-    [JSON.stringify({ schema_version: 5 }), "", true],
+    // Schema 5 dispatched the retired application-release workflow (#9620).
+    [JSON.stringify({ schema_version: 5 }), "", false],
     ["", JSON.stringify({ schema_version: 5 }), false],
     ["", JSON.stringify({ schema_version: 4 }), true],
     [JSON.stringify({ schema_version: 3 }), JSON.stringify({ schema_version: 4 }), false],

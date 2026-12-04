@@ -2417,7 +2417,6 @@ for (const file of [
   "scripts/application-release-build-inputs.mts",
   "scripts/application-release-io.mts",
   "scripts/application-release-feed.mts",
-  "scripts/application-release-run-title.mts",
   "scripts/application-release-source-git.mts",
   "scripts/release-hosted-native-windows-owner-mechanism.ps1",
   "scripts/native-qualification-account.cs.txt",

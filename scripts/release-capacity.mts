@@ -40,7 +40,7 @@ export const slice4CapacityResources = Object.freeze({
   input_workflow_sha256: "ae780affa5cff58dd88250b3575d6948ed6608a47b3175492cf56fff3a5d90fb",
   aggregate_job_minutes: Object.freeze([1, 12, 1, 1, 22, 5, 9, 2, 10, 2, 2, 2, 2, 2, 6, 5, 35]),
   input_job_minutes: Object.freeze([2, 2, 5, 10, 5]),
-  wake_workflow_sha256: "ec80d6a425606410828763a81fc726f739278f9918c10c13ab13246770d1c604",
+  wake_workflow_sha256: "61e46ae92bf5cc0a9d1f6cae4d8ad1da7c6e224c25f10324a6afe2bab2814ba3",
   wake_job_minutes: Object.freeze([2]),
   declared_job_minutes: 145,
   catalog_job_minutes: Object.freeze([1, 8, 1, 5, 2, 2, 2, 2, 5]),

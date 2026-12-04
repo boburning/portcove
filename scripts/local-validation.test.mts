@@ -2194,7 +2194,6 @@ void test("retained Windows application release modules and fixed owner changes 
   for (const file of [
     "scripts/application-release-build-inputs.mts",
     "scripts/application-release-io.mts",
-    "scripts/application-release-run-title.mts",
     "scripts/release-hosted-native-windows-owner-mechanism.ps1",
     "scripts/native-qualification-account.cs.txt",
   ]) {

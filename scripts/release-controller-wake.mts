@@ -1,12 +1,3 @@
-import {
-  inspectApplicationPublicationPause,
-  inspectApplicationSpendingAppointment,
-} from "./application-release-policy.mts";
-import {
-  readWindowsApplicationQualification,
-  selectWindowsApplicationQualificationRun,
-} from "./application-release-qualification.mts";
-import { applicationOpportunityFromRunTitle } from "./application-release-run-title.mts";
 import { applicationMetadataMaintenancePriority } from "./release-metadata-contract.mts";
 import { constants } from "node:fs";
 import { createHash } from "node:crypto";
@@ -17,10 +8,7 @@ import { fileURLToPath } from "node:url";
 import { createWakeProvider } from "./release-wake-provider.mts";
 import type { WakeProvider, WakeResponse, WakeWorkflow } from "./release-wake-provider.mts";
 import { isRecord, errorMessage } from "./runtime-values.mts";
-import {
-  inspectControllerExecutionPurpose,
-  semanticReviewCheckName,
-} from "./release-control-phases.mts";
+import { inspectControllerExecutionPurpose } from "./release-control-phases.mts";
 import {
   maximumProductionControllerWorkflowBytes,
   productionControllerWorkflow,
@@ -28,15 +16,11 @@ import {
 import { inspectBoundedZip } from "./bounded-zip.mts";
 import type { SigningArchiveDownload } from "./release-signing-handoff.mts";
 import { releaseCanonicalDigest as digest } from "./release-canonical.mts";
-import { validateOpportunity } from "./release-opportunity.mts";
-import { inspectSemanticReviewEvidence } from "./release-semantic-review-evidence.mts";
-import { parseVersionClassification } from "../apps/desktop/scripts/release-version-policy.mts";
 import timers from "node:timers/promises";
 
 const repository = "boburning/portcove";
 const prefix = `repos/${repository}`;
 const workflow = ".github/workflows/application-update-wake.yml";
-const nativeWorkflow = ".github/workflows/application-release.yml";
 export const jobTokenDispatchActor = "41898282";
 const manualWakeActor = "43177418";
 const manualWakeLogin = "boburning";
@@ -72,11 +56,9 @@ type DispatchRunExpectation = {
 
 function inspectDispatchRunExpectation(expected: DispatchRunExpectation) {
   if (
-    ![
-      productionControllerWorkflow,
-      nativeWorkflow,
-      ".github/workflows/job-token-dispatch-fixture.yml",
-    ].includes(expected.workflow) ||
+    ![productionControllerWorkflow, ".github/workflows/job-token-dispatch-fixture.yml"].includes(
+      expected.workflow,
+    ) ||
     !/^[a-f0-9]{40}$/u.test(expected.revision) ||
     !/^[1-9][0-9]{0,15}$/u.test(expected.run_id) ||
     typeof expected.display_title !== "string" ||
@@ -218,53 +200,27 @@ function sourceBytes(raw: unknown, filename: string) {
   return bytes;
 }
 type WakeConfiguration = ReturnType<typeof inspectControllerWakeConfiguration>;
-const destinationWorkflow = (config: WakeConfiguration) =>
-  config.schema_version === 5 ? nativeWorkflow : productionControllerWorkflow;
-const destinationWorkflowName = (config: WakeConfiguration) =>
-  config.schema_version === 5 ? "application-release.yml" : "application-update-production.yml";
-const destinationTitle = (config: WakeConfiguration, wakeRun: string, source?: string) =>
-  config.schema_version === 5
-    ? `Application ${source} wake ${wakeRun}`
-    : `Portcove ${config.publication_purpose === "catalog-publication" ? "catalog publication" : "application release"} wake ${wakeRun}`;
+const destinationWorkflow = (_config: WakeConfiguration) => productionControllerWorkflow;
+const destinationWorkflowName = (_config: WakeConfiguration): WakeWorkflow =>
+  "application-update-production.yml";
+const destinationTitle = (config: WakeConfiguration, wakeRun: string) =>
+  `Portcove ${config.publication_purpose === "catalog-publication" ? "catalog publication" : "application release"} wake ${wakeRun}`;
 
-function dispatchIntent(
-  config: WakeConfiguration,
-  wakeRun: string,
-  wakeRevision: string,
-  qualificationRun?: string,
-  qualificationAttempt?: string,
-  semanticCheck?: { id: number; sha256: string },
-) {
-  const native = config.schema_version === 5;
-  if (native && !/^[1-9][0-9]{0,15}$/u.test(qualificationRun ?? ""))
-    throw new Error("native wake requires the exact qualification run identity");
-  if (native && !/^[1-9][0-9]{0,5}$/u.test(qualificationAttempt ?? ""))
-    throw new Error("native wake requires the exact qualification attempt");
+function dispatchIntent(config: WakeConfiguration, wakeRun: string, wakeRevision: string) {
   return {
     schema_version: 1,
     controller: config,
     endpoint: `${prefix}/actions/workflows/${destinationWorkflowName(config)}/dispatches`,
     body: {
       ref: config.execution_ref.slice("refs/tags/".length),
-      inputs: native
-        ? {
-            mode: "prepare",
-            opportunity: wakeRevision,
-            qualification_run: qualificationRun,
-            qualification_attempt: qualificationAttempt,
-            wake_run_id: wakeRun,
-          }
-        : {
-            wake_run_id: wakeRun,
-            ...(config.schema_version >= 3
-              ? { publication_purpose: config.publication_purpose }
-              : {}),
-          },
+      inputs: {
+        wake_run_id: wakeRun,
+        ...(config.schema_version >= 3 ? { publication_purpose: config.publication_purpose } : {}),
+      },
       return_run_details: true,
     },
     wake_run_id: wakeRun,
     wake_revision: wakeRevision,
-    ...(native && semanticCheck ? { semantic_check: semanticCheck } : {}),
   };
 }
 
@@ -275,14 +231,13 @@ export function inspectWakeControllerRun(
   config: ReturnType<typeof inspectControllerWakeConfiguration>,
   wakeRun: string,
   expectedRun: string,
-  wakeRevision?: string,
 ) {
   if (config.schema_version >= 4)
     inspectJobTokenDispatchRun(raw, {
       run_id: expectedRun,
       revision: config.revision,
       workflow: destinationWorkflow(config),
-      display_title: destinationTitle(config, wakeRun, wakeRevision),
+      display_title: destinationTitle(config, wakeRun),
     });
   if (
     !isRecord(raw) ||
@@ -293,7 +248,7 @@ export function inspectWakeControllerRun(
     raw.path !== destinationWorkflow(config) ||
     raw.event !== "workflow_dispatch" ||
     raw.run_attempt !== 1 ||
-    raw.display_title !== destinationTitle(config, wakeRun, wakeRevision) ||
+    raw.display_title !== destinationTitle(config, wakeRun) ||
     !isRecord(raw.actor) ||
     String(raw.actor.id) !== config.dispatch_actor_id ||
     !isRecord(raw.triggering_actor) ||
@@ -388,54 +343,15 @@ async function verifyWakeIntentUpload(
       entry.method === 0
         ? Buffer.from(compressed)
         : inflateRawSync(compressed, { maxOutputLength: entry.bytes });
-  const matchedConfiguration = options.approved_configurations?.find((config) => {
-    let qualificationRun: string | undefined;
-    let qualificationAttempt: string | undefined;
-    let semanticCheck: { id: number; sha256: string } | undefined;
-    if (config.schema_version === 5) {
-      const raw: unknown = JSON.parse(bytes.toString("utf8"));
-      if (
-        !isRecord(raw) ||
-        !isRecord(raw.body) ||
-        !isRecord(raw.body.inputs) ||
-        typeof raw.body.inputs.qualification_run !== "string" ||
-        !/^[1-9][0-9]{0,15}$/u.test(raw.body.inputs.qualification_run) ||
-        typeof raw.body.inputs.qualification_attempt !== "string" ||
-        !/^[1-9][0-9]{0,5}$/u.test(raw.body.inputs.qualification_attempt)
-      )
-        return false;
-      qualificationRun = raw.body.inputs.qualification_run;
-      qualificationAttempt = raw.body.inputs.qualification_attempt;
-      if (raw.semantic_check !== undefined) {
-        const check = raw.semantic_check;
-        if (
-          !isRecord(check) ||
-          Object.keys(check).sort().join(",") !== "id,sha256" ||
-          typeof check.id !== "number" ||
-          !Number.isSafeInteger(check.id) ||
-          check.id < 1 ||
-          typeof check.sha256 !== "string" ||
-          !/^[a-f0-9]{64}$/u.test(check.sha256)
-        )
-          return false;
-        semanticCheck = { id: check.id, sha256: check.sha256 };
-      }
-    }
-    return bytes.equals(
+  const matchedConfiguration = options.approved_configurations?.find((config) =>
+    bytes.equals(
       Buffer.from(
         JSON.stringify(
-          dispatchIntent(
-            config,
-            environment.GITHUB_RUN_ID!,
-            environment.GITHUB_SHA!,
-            qualificationRun,
-            qualificationAttempt,
-            semanticCheck,
-          ),
+          dispatchIntent(config, environment.GITHUB_RUN_ID!, environment.GITHUB_SHA!),
         ) + "\n",
       ),
-    );
-  });
+    ),
+  );
   if (
     bytes.length !== entry.bytes ||
     crc32(bytes) !== entry.crc ||
@@ -655,10 +571,7 @@ export async function reconcilePreviousWakes(
     const predecessor =
       run.id === options.predecessor?.wake_run_id ? options.predecessor : undefined;
     const nativeStep =
-      manual ||
-      config.schema_version === 5 ||
-      run.conclusion === "skipped" ||
-      (manualRun && !manualApproved)
+      manual || run.conclusion === "skipped" || (manualRun && !manualApproved)
         ? await readDispatchStep()
         : undefined;
     if (predecessor && (run.conclusion !== "success" || nativeStep?.conclusion === "skipped"))
@@ -729,17 +642,15 @@ export async function reconcilePreviousWakes(
       const originalConfiguration = await verifyWakeIntentUpload(
         api,
         { ...environment, GITHUB_RUN_ID: String(run.id), GITHUB_SHA: run.head_sha },
-        config.schema_version === 5 ? null : dispatchIntent(config, String(run.id), run.head_sha),
+        dispatchIntent(config, String(run.id), run.head_sha),
         {
           artifact: { id: matches[0].id, sha256: matches[0].digest.slice(7) },
           directory: options.directory ?? process.cwd(),
           ...(predecessor
             ? { approved_configurations: [predecessor.configuration] }
-            : config.schema_version === 5
-              ? { approved_configurations: options.approved_configurations ?? [config] }
-              : options.approved_configurations === undefined
-                ? {}
-                : { approved_configurations: options.approved_configurations }),
+            : options.approved_configurations === undefined
+              ? {}
+              : { approved_configurations: options.approved_configurations }),
           ...(options.download ? { download: options.download } : {}),
           ...(options.deadline === undefined ? {} : { deadline: options.deadline }),
         },
@@ -751,7 +662,6 @@ export async function reconcilePreviousWakes(
           predecessor.configuration,
           String(run.id),
           String(predecessor.receiver_run_id),
-          run.head_sha,
         );
         if (predecessor.receiver_outcome === "held-tools-only") {
           if (
@@ -795,23 +705,17 @@ export async function reconcilePreviousWakes(
     });
     const approved = options.approved_configurations ?? [config];
     const matches = production.filter((item) =>
-      approved.some(
-        (config) =>
-          item.display_title === destinationTitle(config, String(run.id), String(run.head_sha)),
-      ),
+      approved.some((config) => item.display_title === destinationTitle(config, String(run.id))),
     );
     if (matches.length !== 1)
       throw new Error("prior wake dispatch remains missing or ambiguous; no later POST");
     const observed = inspectWakeControllerRun(
       await api.run(String(matches[0]!.id)),
       approved.find(
-        (config) =>
-          matches[0]!.display_title ===
-          destinationTitle(config, String(run.id), String(run.head_sha)),
+        (config) => matches[0]!.display_title === destinationTitle(config, String(run.id)),
       )!,
       String(run.id),
       String(matches[0]!.id),
-      run.head_sha,
     );
     await record("prior-wake-dispatch-readback", observed);
   }
@@ -917,21 +821,8 @@ export function inspectControllerWakeConfiguration(value: unknown) {
     Number(value.schema_version) >= 3
       ? inspectControllerExecutionPurpose(value.publication_purpose)
       : "application";
-  if (
-    value.schema_version === 5 &&
-    (purpose !== "application" ||
-      !value.execution_ref.startsWith("refs/tags/portcove-production-controller-windows-"))
-  )
-    throw new Error("native wake requires its fixed Windows application controller");
   return {
-    schema_version:
-      value.schema_version === 5
-        ? 5
-        : value.schema_version === 4
-          ? 4
-          : value.schema_version === 3
-            ? 3
-            : 2,
+    schema_version: value.schema_version === 4 ? 4 : value.schema_version === 3 ? 3 : 2,
     ...(Number(value.schema_version) >= 3
       ? { publication_purpose: purpose, namespace: String(value.namespace) }
       : {}),
@@ -959,77 +850,6 @@ export function requireJobTokenWakeConfiguration(raw: unknown) {
   if (value.schema_version < 4 || value.dispatch_transport !== jobTokenDispatchTransport)
     throw new Error("current wake requires the explicitly ratified job-token configuration");
   return value;
-}
-
-/** Routing only. The protected source job authenticates the complete App
- * suite inventory, review report and accumulated source before registration. */
-export function inspectApplicationWakeCheck(raw: unknown, source: string) {
-  if (
-    !isRecord(raw) ||
-    !Array.isArray(raw.check_runs) ||
-    raw.total_count !== raw.check_runs.length ||
-    raw.check_runs.length >= 100
-  )
-    throw new Error("native wake independent Check inventory is incomplete");
-  const ids = new Set<number>();
-  let latest: Record<string, unknown> | undefined;
-  for (const check of raw.check_runs) {
-    if (
-      !isRecord(check) ||
-      !isRecord(check.app) ||
-      check.app.id !== 5555053 ||
-      check.name !== semanticReviewCheckName ||
-      check.head_sha !== source ||
-      typeof check.id !== "number" ||
-      !Number.isSafeInteger(check.id) ||
-      check.id < 1 ||
-      ids.has(check.id) ||
-      typeof check.external_id !== "string"
-    )
-      throw new Error("native wake independent Check identity differs");
-    ids.add(check.id);
-    if (/^portcove-catalog-review(?:-negative)?-v1:[a-f0-9]{64}$/u.test(check.external_id))
-      continue;
-    if (!/^portcove-release-review(?:-v2|-negative-v1):[a-f0-9]{64}$/u.test(check.external_id))
-      throw new Error("native wake independent Check namespace differs");
-    if (!latest || check.id > Number(latest.id)) latest = check;
-  }
-  if (
-    !latest ||
-    latest.status !== "completed" ||
-    latest.conclusion !== "success" ||
-    !String(latest.external_id).startsWith("portcove-release-review-v2:") ||
-    typeof latest.completed_at !== "string" ||
-    !Number.isFinite(Date.parse(latest.completed_at)) ||
-    Date.parse(latest.completed_at) > Date.now() ||
-    !isRecord(latest.output) ||
-    latest.output.annotations_count !== 0 ||
-    (latest.output.text != null && latest.output.text !== "") ||
-    latest.output.title !== "Portcove independent release review v1" ||
-    typeof latest.output.summary !== "string" ||
-    Buffer.byteLength(latest.output.summary) > 65536
-  )
-    return null;
-  const report: unknown = JSON.parse(latest.output.summary);
-  if (
-    !isRecord(report) ||
-    report.schema_version !== 2 ||
-    Object.keys(report).sort().join(",") !== "opportunity,opportunity_sha256,review,schema_version"
-  )
-    throw new Error("native wake independent Check report shape differs");
-  const opportunity = validateOpportunity(report.opportunity);
-  const review = inspectSemanticReviewEvidence(report.review);
-  parseVersionClassification(opportunity.classification);
-  if (
-    opportunity.source_commit !== source ||
-    opportunity.classification.change_set_scope !== "portcove-release-net-tree-delta-v1" ||
-    review.completed_at !== latest.completed_at ||
-    digest(opportunity) !== report.opportunity_sha256 ||
-    latest.external_id !== `portcove-release-review-v2:${report.opportunity_sha256}`
-  )
-    throw new Error("native wake independent Check report differs from the source");
-  if (!opportunity.meaningful || opportunity.documentation_only) return null;
-  return { id: Number(latest.id), sha256: digest(latest) };
 }
 
 /** A wake-up schedules the existing fixed controller; it cannot accept a
@@ -1084,9 +904,6 @@ export async function wakeRatifiedController(
   };
   api = {
     repository: () => read(() => provider.repository()),
-    ...(provider.applicationChecks
-      ? { applicationChecks: (source: string) => read(() => provider.applicationChecks!(source)) }
-      : {}),
     run: (id, retain) => read(() => provider.run(id, retain), retain !== undefined),
     jobs: (id, attempt) => read(() => provider.jobs(id, attempt)),
     ref: (name) => read(() => provider.ref(name)),
@@ -1144,7 +961,7 @@ export async function wakeRatifiedController(
     throw new Error("wake-up is outside its fixed default-branch boundary");
   // Two changed-main checks can each add a comparison, workflow read and
   // closing ref read within the same original phase and job deadlines.
-  const maximumRequests = config.schema_version === 5 ? 22 : fixedCatalogWake ? 18 : 12;
+  const maximumRequests = fixedCatalogWake ? 18 : 12;
   let requests = 0;
   const started = performance.now();
   const get = async (operation: () => Promise<unknown>) => {
@@ -1256,8 +1073,7 @@ export async function wakeRatifiedController(
   };
   await readRefs();
   const target = destinationWorkflow(config);
-  const maximumWorkflowBytes =
-    config.schema_version === 5 ? 128 * 1024 : maximumProductionControllerWorkflowBytes;
+  const maximumWorkflowBytes = maximumProductionControllerWorkflowBytes;
   const source = await get(() => api.file(target, config.revision));
   if (
     !isRecord(source) ||
@@ -1288,147 +1104,8 @@ export async function wakeRatifiedController(
   )
     throw new Error("automatic wake workflow bytes differ from selected setup");
   await readRefs();
-  const nativeSelection = async () => {
-    if (environment.PORTCOVE_APPLICATION_RELEASE_ACTIVE !== "true")
-      return { decision: "activation-held" as const };
-    if (
-      environment.PORTCOVE_APPLICATION_RELEASE_REF !== config.execution_ref ||
-      environment.PORTCOVE_APPLICATION_RELEASE_REVISION !== config.revision ||
-      environment.PORTCOVE_APPLICATION_RELEASE_WORKFLOW_SHA256 !== config.workflow_sha256
-    )
-      throw new Error("native wake differs from appointed application release source");
-    inspectApplicationSpendingAppointment(environment, "read-only");
-    // Routing observation only. Source admission independently verifies the
-    // full owner-controlled Git object closure before any production write.
-    const pauseRef = async () => {
-      const ref = await get(() => api.ref("heads/portcove-release-pause"));
-      if (
-        !isRecord(ref) ||
-        ref.ref !== "refs/heads/portcove-release-pause" ||
-        !isRecord(ref.object) ||
-        ref.object.type !== "commit" ||
-        typeof ref.object.sha !== "string" ||
-        !/^[a-f0-9]{40}$/u.test(ref.object.sha)
-      )
-        throw new Error("native wake publication pause ref unavailable");
-      return ref.object.sha;
-    };
-    const pauseCommit = await pauseRef();
-    const pause = inspectApplicationPublicationPause(
-      JSON.parse(
-        sourceBytes(
-          await get(() => api.file("publication.json", pauseCommit)),
-          "publication.json",
-        ).toString("utf8"),
-      ),
-    );
-    if ((await pauseRef()) !== pauseCommit)
-      throw new Error("native wake publication pause changed during readback");
-    if (pause.paused) return { decision: "publication-paused" as const };
-
-    const source = environment.GITHUB_SHA!;
-    const selected = selectWindowsApplicationQualificationRun(
-      await get(() =>
-        api.runs(
-          "application-release.yml",
-          {
-            branch: "main",
-            head_sha: source,
-          },
-          1,
-        ),
-      ),
-      source,
-    );
-    if (selected.decision !== "candidate") return selected;
-    const previous = await get(() =>
-      api.runs(
-        "application-release.yml",
-        {
-          event: "workflow_dispatch",
-          head_sha: config.revision,
-          created: `>=${config.activation_started_at}`,
-        },
-        1,
-      ),
-    );
-    if (
-      !isRecord(previous) ||
-      !Array.isArray(previous.workflow_runs) ||
-      previous.total_count !== previous.workflow_runs.length ||
-      previous.workflow_runs.length >= 100
-    )
-      throw new Error("native production run inventory incomplete");
-    const ids = new Set<number>();
-    let existing = false;
-    for (const run of previous.workflow_runs as unknown[]) {
-      if (
-        !isRecord(run) ||
-        typeof run.id !== "number" ||
-        !Number.isSafeInteger(run.id) ||
-        run.id < 1 ||
-        ids.has(run.id) ||
-        run.head_sha !== config.revision ||
-        run.path !== nativeWorkflow ||
-        run.event !== "workflow_dispatch" ||
-        !isRecord(run.repository) ||
-        run.repository.id !== 1354613114 ||
-        !isRecord(run.head_repository) ||
-        run.head_repository.id !== 1354613114 ||
-        typeof run.created_at !== "string" ||
-        !Number.isFinite(Date.parse(run.created_at)) ||
-        Date.parse(run.created_at) < Date.parse(config.activation_started_at) ||
-        typeof run.display_title !== "string"
-      )
-        throw new Error("native production run inventory identity differs");
-      ids.add(run.id);
-      if (applicationOpportunityFromRunTitle(run.display_title) === source) existing = true;
-    }
-    if (existing) return { decision: "existing-run" as const };
-    if (!api.applicationChecks)
-      throw new Error("native wake requires the fixed independent Check reader");
-    const check = inspectApplicationWakeCheck(
-      await get(() => api.applicationChecks!(source)),
-      source,
-    );
-    if (check === null) return { decision: "semantic-review-held" as const };
-    return { ...selected, semantic_check: check };
-  };
-  const selection = config.schema_version === 5 ? await nativeSelection() : undefined;
-  if (selection && selection.decision !== "candidate") {
-    if (options.mode !== "prepare")
-      throw new Error("native wake selection changed before dispatch");
-    await reconcilePreviousWakes(config, environment, api, record, { ...options, deadline });
-    await readRefs();
-    await record("native-wake-no-intent", selection);
-    return { authority: "none", decision: "no-intent" as const };
-  }
-  const qualificationRun =
-    selection?.decision === "candidate" ? String(selection.run_id) : undefined;
-  const qualificationAttempt =
-    selection?.decision === "candidate" ? String(selection.run_attempt) : undefined;
-  const intent = dispatchIntent(
-    config,
-    environment.GITHUB_RUN_ID!,
-    environment.GITHUB_SHA!,
-    qualificationRun,
-    qualificationAttempt,
-    selection?.decision === "candidate" ? selection.semantic_check : undefined,
-  );
+  const intent = dispatchIntent(config, environment.GITHUB_RUN_ID!, environment.GITHUB_SHA!);
   const { body } = intent;
-  const verifyQualification = async () => {
-    if (selection?.decision !== "candidate") return;
-    const proof = await readWindowsApplicationQualification(
-      api,
-      selection.run_id,
-      environment.GITHUB_SHA!,
-      { deadline, ...(options.download ? { download: options.download } : {}) },
-    );
-    if (proof.workflow !== nativeWorkflow || proof.attempt !== selection.run_attempt)
-      throw new Error("native wake exact qualification proof changed");
-    await record("native-wake-qualification", proof);
-  };
-  if (options.mode === "prepare") await verifyQualification();
   await record("dispatch-intent", intent);
   if (options.mode === "prepare")
     return { authority: "none", decision: "intent-prepared-only" as const, intent };
@@ -1440,9 +1117,6 @@ export async function wakeRatifiedController(
     deadline,
   });
   await reconcilePreviousWakes(config, environment, api, record, { ...options, deadline });
-  await verifyQualification();
-  if (selection && digest(await nativeSelection()) !== digest(selection))
-    throw new Error("native wake selection changed after retained intent; no POST");
   await readRefs();
   if (manual && Date.now() >= Date.parse(config.manual_expires_at!))
     throw new Error("manual wake appointment expired before dispatch; no POST");
@@ -1484,23 +1158,13 @@ export async function wakeRatifiedController(
             run_id: runId,
             revision: config.revision,
             workflow: destinationWorkflow(config),
-            display_title: destinationTitle(
-              config,
-              environment.GITHUB_RUN_ID!,
-              environment.GITHUB_SHA,
-            ),
+            display_title: destinationTitle(config, environment.GITHUB_RUN_ID!),
           },
           record,
           deadline,
         )
       : await api.run(runId);
-  inspectWakeControllerRun(
-    observed,
-    config,
-    environment.GITHUB_RUN_ID!,
-    runId,
-    environment.GITHUB_SHA,
-  );
+  inspectWakeControllerRun(observed, config, environment.GITHUB_RUN_ID!, runId);
   const result = {
     authority: "none",
     decision: "dispatch-acknowledged-only" as const,
