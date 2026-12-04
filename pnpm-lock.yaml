@@ -233,8 +233,8 @@ importers:
         specifier: 3.53.0
         version: 3.53.0
       fallow-type-aware:
-        specifier: 3.49.0
-        version: 3.49.0
+        specifier: 3.53.0
+        version: 3.53.0
       playwright:
         specifier: 1.65.1
         version: 1.65.1
@@ -1958,8 +1958,8 @@ packages:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
 
-  fallow-type-aware@3.49.0:
-    resolution: {integrity: sha512-iH8FHmorXXYCZyOGjLmmziSrinPjVIjyGRa7nOLbcPDeja1G1BHbEm2GSuiHEx0civxEpT5gpjrOg623I/mI2w==}
+  fallow-type-aware@3.53.0:
+    resolution: {integrity: sha512-udMY3UH+tw+qKdufleGH3ceepVYzHfbhJosop/+NnI0Ks7hg/RxQtW9tB2w865WEtKLLSHCZgz+aCvcfpFQKlQ==}
     engines: {node: '>=20'}
     hasBin: true
     peerDependencies:
@@ -3855,7 +3855,7 @@ snapshots:
 
   expect-type@1.4.0: {}
 
-  fallow-type-aware@3.49.0:
+  fallow-type-aware@3.53.0:
     dependencies:
       typescript: 7.0.2
 

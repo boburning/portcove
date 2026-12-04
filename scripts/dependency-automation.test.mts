@@ -1029,3 +1029,15 @@ void test("install-action updates keep all independent contract pins with their 
   assert.equal(pins.size, 1, "all contract consumers keep the same reviewed version and digest");
   assert.equal(guards, 4, "retain every existing immutable workflow-pin refusal");
 });
+
+void test("Fallow analyzer and semantic companion share one proposal without policy overrides", () => {
+  const rules = renovateConfig.packageRules.filter((rule) => record(rule).groupName === "fallow");
+  assert.equal(rules.length, 1);
+  assert.deepEqual(rules[0], {
+    description: "Keep the Fallow analyzer and its semantic companion in one reviewed proposal",
+    matchManagers: ["npm"],
+    matchPackageNames: ["fallow", "fallow-type-aware"],
+    groupName: "fallow",
+    schedule: ["at any time"],
+  });
+});

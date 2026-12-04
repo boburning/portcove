@@ -98,6 +98,7 @@ void test("future versions and schemas require explicit compatibility review", (
   for (const value of [
     { ...report(), version: "3.38.1" },
     { ...report(), version: "3.39.1" },
+    { ...report(), version: "3.49.0" },
     { ...report(), schema_version: 14 },
     { ...report(), schema_version: 16 },
   ])

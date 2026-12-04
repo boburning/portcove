@@ -90,6 +90,13 @@
       "schedule": ["at any time"]
     },
     {
+      "description": "Keep the Fallow analyzer and its semantic companion in one reviewed proposal",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["fallow", "fallow-type-aware"],
+      "groupName": "fallow",
+      "schedule": ["at any time"]
+    },
+    {
       "description": "Update the React runtime and declarations together",
       "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
       "groupName": "react",
