@@ -170,6 +170,8 @@ jobs:
         run: |
           set -euo pipefail
           pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile --store-dir "$RUNNER_TEMP/controller-fixture-pnpm"
+      - name: Exercise the patched SDK with inert providers and no publication
+        run: node --experimental-test-module-mocks --test --test-timeout=45000 --test-reporter=./scripts/required-node-test-reporter.mts scripts/release-coordinator-checkpoint-signing.test.mts
       - name: Qualify actual fixed tools at the checked-out fixture commit and tree
         env:
           FIXTURE_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
