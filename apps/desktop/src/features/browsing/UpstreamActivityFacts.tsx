@@ -4,7 +4,7 @@ import type { PortDefinition, PortStatus, UpstreamActivity } from "../../types";
 /** Two years without a reported upstream push, measured at the observation itself. */
 const QUIET_SECONDS = 730 * 24 * 60 * 60;
 
-export type UpstreamActivityState = "archived" | "quiet" | "recent";
+type UpstreamActivityState = "archived" | "quiet" | "recent";
 
 /**
  * Classifies the provider's last repository observation. An absent observation, or

@@ -12,7 +12,7 @@ export interface SecondaryPanelProbeOptions {
   refusedMetadataPath: string;
   windowsPickerPaths?: boolean;
 }
-export interface SecondaryPanelTrace {
+interface SecondaryPanelTrace {
   command: string;
   port_id: string | null;
   generation: number | null;

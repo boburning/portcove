@@ -110,6 +110,7 @@ export const pagesPaths = [
   "scripts/listing-upstream-observation.mts",
   "scripts/maintainer-config.mts",
   "scripts/maintenance-artwork-health.mts",
+  "scripts/maintenance-daily-run.mts",
   "scripts/mod-ecosystems.mts",
   "scripts/package-player-observation.mts",
   "scripts/pages-site.mts",

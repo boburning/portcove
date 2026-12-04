@@ -1,4 +1,4 @@
-export type SubscriptionDisposer = () => void | Promise<void>;
+type SubscriptionDisposer = () => void | Promise<void>;
 
 export function startManagedSubscription<T>({
   register,

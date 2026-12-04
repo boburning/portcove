@@ -3,7 +3,7 @@ import type { PortStatus } from "../../types";
 import type { CatalogEntry } from "./catalog-entry";
 
 /** Who maintains this option's local copy, from the facts Core already reports. */
-export type GameInstallationOwnership =
+type GameInstallationOwnership =
   | { kind: "managed"; version: string; path: string }
   | { kind: "external"; version: string; path: string }
   | { kind: "downloaded-setup"; path: string }

@@ -10,7 +10,7 @@ interface LinuxPickerLaunch {
   child: Pick<ChildProcess, "pid">;
   receipt: { ready?: unknown; exit?: unknown; nonce: string; events: readonly { kind: string }[] };
 }
-export interface NativePickerContext extends EvidenceContext {
+interface NativePickerContext extends EvidenceContext {
   application: string;
   getDriverIdentity?: () => CapturedDriver | undefined;
   getLinuxLaunch?: () => LinuxPickerLaunch | undefined;

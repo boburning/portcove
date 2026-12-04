@@ -6,7 +6,7 @@ import { listingActionAssessment, type CatalogEntry } from "./catalog-entry";
 /** Core's summary of the download hold that applies on this device. */
 export type DownloadHold = NonNullable<PortListingStatus["download_hold"]>;
 
-export interface DownloadHoldCopy {
+interface DownloadHoldCopy {
   /** What is held, in the scope Core reported. */
   lead: string;
   /** Why, from the typed reason code; the authored note stays in details. */
@@ -63,7 +63,7 @@ function reason(t: TFunction<"installation">, code: DownloadHold["reason"]): str
  * installation stays as it is; otherwise Core's attach-existing assessment,
  * then the listing's own setup guide, then the project's website.
  */
-export type DownloadHoldRoute = "registered" | "existing" | "setup-guide" | "project-website";
+type DownloadHoldRoute = "registered" | "existing" | "setup-guide" | "project-website";
 
 export function downloadHoldRoute(entry: CatalogEntry): DownloadHoldRoute {
   if (entry.listingStatus?.status.external_runtime) return "registered";

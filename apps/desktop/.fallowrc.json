@@ -50,7 +50,7 @@
         },
         {
           "pattern": "scripts/desktop-scenario-outcomes.mts",
-          "exports": ["harnessFrames"]
+          "exports": ["harnessFrames", "ScenarioObservation"]
         },
         {
           "pattern": "scripts/transport-values.mts",
@@ -58,7 +58,7 @@
         },
         {
           "pattern": "test/capture-target.ts",
-          "exports": ["requireCompleteCaptureTarget"]
+          "exports": ["requireCompleteCaptureTarget", "CaptureTargetObservation"]
         },
         {
           "pattern": "scripts/native-linux-driver-http.mts",
@@ -67,6 +67,18 @@
         {
           "pattern": "scripts/native-linux-isolated-session.mts",
           "exports": ["createNativeNamespaceStreamCapture"]
+        },
+        {
+          "pattern": "scripts/desktop-owned-fixture-journeys.mts",
+          "exports": ["OwnedFixtureJourneys"]
+        },
+        {
+          "pattern": "scripts/desktop-owned-native-session.mts",
+          "exports": ["NativeQualificationInventoryOptions"]
+        },
+        {
+          "pattern": "scripts/desktop-scenario-state.mts",
+          "exports": ["FixtureSpawn"]
         }
       ],
       "usedClassMembers": [

@@ -19,7 +19,7 @@ type Deferred = {
 
 type CoalescedRequestOutcome = "completed" | "disposed";
 
-export type ActivityRefreshPriority = "progress" | "prompt";
+type ActivityRefreshPriority = "progress" | "prompt";
 
 /** Coalesces same-turn requests and permits at most one queued follow-up. */
 class CoalescedBatch {

@@ -11,7 +11,7 @@ export type ActivitySettingsTarget =
   | "application-updates"
   | "catalog-updates"
   | "diagnostics";
-export type SettingsTarget = ActivitySettingsTarget | "add-game-file-root" | "saved-source-result";
+type SettingsTarget = ActivitySettingsTarget | "add-game-file-root" | "saved-source-result";
 
 export function settingsCategoryForTarget(target: SettingsTarget): SettingsCategory {
   return target === "source-profile" ||

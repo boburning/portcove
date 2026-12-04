@@ -8,7 +8,7 @@ import type {
 } from "../../types";
 import { startManagedSubscription } from "../../shared/subscription-lifecycle";
 
-export type ApplicationUpdateAction = "check" | "save" | "install";
+type ApplicationUpdateAction = "check" | "save" | "install";
 
 type ApplicationUpdateAttempt =
   | { action: "check" | "save" }

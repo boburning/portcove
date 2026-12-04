@@ -534,6 +534,79 @@ void test("native-test export credits retain outside consumers without masking o
   );
 });
 
+void test("native type credits cover actual outside imports and retain unrelated unused types", () => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), "portcove-fallow-native-types-"));
+  const credits = [
+    [
+      "scripts/desktop-owned-fixture-journeys.mts",
+      "OwnedFixtureJourneys",
+      "scripts/desktop-execution-plan.test.mts",
+    ],
+    [
+      "scripts/desktop-owned-native-session.mts",
+      "NativeQualificationInventoryOptions",
+      "scripts/native-qualification-inventory.test.mts",
+    ],
+    [
+      "scripts/desktop-scenario-outcomes.mts",
+      "ScenarioObservation",
+      "scripts/desktop-scenarios.test.mts",
+    ],
+    ["scripts/desktop-scenario-state.mts", "FixtureSpawn", "scripts/desktop-scenarios.test.mts"],
+    ["test/capture-target.ts", "CaptureTargetObservation", "scripts/capture-target.test.mts"],
+  ] as const;
+  const put = (file: string, contents: string) => {
+    const target = path.join(directory, file);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, contents);
+  };
+  try {
+    put(".fallow-tooling.json", JSON.stringify(desktopConfig));
+    put("package.json", JSON.stringify({ type: "module", main: "src/main.ts" }));
+    put("src/main.ts", "console.log('production');");
+    put("scripts/desktop-test.mts", credits.map(([source]) => `import "../${source}";`).join("\n"));
+    for (const [source, name] of credits)
+      put(
+        source,
+        `export type ${name} = { value: string }; export type UnconsumedNativeType = { other: number };`,
+      );
+    const unused = values(record(analyze(directory, ["dead-code"])).unused_types).map(record);
+    for (const [source, name, consumer] of credits) {
+      const findings = unused.filter((item) =>
+        findingPath(item).replaceAll("\\", "/").endsWith(source),
+      );
+      assert.ok(!findings.some((item) => item.export_name === name), `${source}: ${name}`);
+      assert.ok(
+        findings.some((item) => item.export_name === "UnconsumedNativeType"),
+        source,
+      );
+      const text = readFileSync(path.join(root, consumer), "utf8");
+      assert.ok(text.includes(`apps/desktop/${source}`), `${consumer} no longer imports ${source}`);
+      assert.match(text, new RegExp(`\\b${name}\\b`), `${source} lost its outside consumer`);
+    }
+    const uncredited = structuredClone(desktopConfig);
+    for (const framework of uncredited.framework)
+      for (const credit of framework.usedExports ?? [])
+        credit.exports = credit.exports.filter(
+          (name) => !credits.some(([, used]) => used === name),
+        );
+    put(".fallow-tooling.json", JSON.stringify(uncredited));
+    const withoutCredit = values(record(analyze(directory, ["dead-code"])).unused_types).map(
+      record,
+    );
+    for (const [source, name] of credits)
+      assert.ok(
+        withoutCredit.some(
+          (item) =>
+            findingPath(item).replaceAll("\\", "/").endsWith(source) && item.export_name === name,
+        ),
+        `${source}: credit must actually change analysis`,
+      );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 void test("native process member credits preserve unrelated and unconsumed member findings", () => {
   const directory = mkdtempSync(path.join(os.tmpdir(), "portcove-fallow-process-members-"));
   const members = ["signalCode", "stdout", "stderr"];

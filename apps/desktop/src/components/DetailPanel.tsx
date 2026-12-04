@@ -693,13 +693,7 @@ function useDetailModAvailability(model: DetailBodyModel, external: boolean) {
   };
 }
 
-function DetailBody(model: DetailBodyModel) {
-  const { busy } = model;
-  const managedPreparation = needsManagedPreparation(model.port, model.installed, model.status);
-  const external = usesExternalRuntimeRoute(model.port, model.status);
-  const { t: tMods } = useAppTranslation("gameSettings");
-  const modAvailability = useDetailModAvailability(model, external);
-  const { modsKey, modsAvailable, currentModSupport, retryModSupport } = modAvailability;
+function useDetailDrafts(modsKey: string) {
   const [observedModPlay, setModPlay] = useState<{
     key: string;
     state: ModPlayState | undefined;
@@ -730,6 +724,36 @@ function DetailBody(model: DetailBodyModel) {
     [modsKey],
   );
   const settingsDrafts = [...drafts.values()].filter(({ scope }) => scope === modsKey);
+  return { modPlay, reportModPlay, modDraftCount, reportModDraft, settingsDrafts, reportDraft };
+}
+
+function DetailReadiness({ state, label }: { state: DetailBodyModel["state"]; label: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-2",
+        state.tone === "ready"
+          ? "text-pc-success-foreground"
+          : state.tone === "available" || state.tone === "unknown"
+            ? "text-pc-muted-foreground"
+            : "text-pc-warning-foreground",
+      )}
+    >
+      <Icon glyph={state.icon} />
+      {label}
+    </span>
+  );
+}
+
+function DetailBody(model: DetailBodyModel) {
+  const { busy } = model;
+  const managedPreparation = needsManagedPreparation(model.port, model.installed, model.status);
+  const external = usesExternalRuntimeRoute(model.port, model.status);
+  const { t: tMods } = useAppTranslation("gameSettings");
+  const modAvailability = useDetailModAvailability(model, external);
+  const { modsKey, modsAvailable, currentModSupport, retryModSupport } = modAvailability;
+  const { modPlay, reportModPlay, modDraftCount, reportModDraft, settingsDrafts, reportDraft } =
+    useDetailDrafts(modsKey);
   const [reviewFromPlay, requestModReview] = useState(0);
   const routePresentation = setupRoutePresentation(
     model.displayPort ?? { ...model.port, definition: model.port },
@@ -800,19 +824,10 @@ function DetailBody(model: DetailBodyModel) {
         close={model.actions.close}
         steam={!external}
         readiness={
-          <span
-            className={cn(
-              "inline-flex items-center gap-2",
-              model.state.tone === "ready"
-                ? "text-pc-success-foreground"
-                : model.state.tone === "available" || model.state.tone === "unknown"
-                  ? "text-pc-muted-foreground"
-                  : "text-pc-warning-foreground",
-            )}
-          >
-            <Icon glyph={model.state.icon} />
-            {setupRoutes.promoteAlternative ? setupRoutes.label : model.state.title}
-          </span>
+          <DetailReadiness
+            state={model.state}
+            label={setupRoutes.promoteAlternative ? setupRoutes.label : model.state.title}
+          />
         }
         installation={
           model.installReadbackRequired ? "" : detailInstallationLabel(model.status, directInstall)
@@ -933,26 +948,18 @@ function detailModsSection(
     availability;
   // Core admits this explanation only for a listing without mod websites.
   const upstreamSupport = currentUpstreamModSupport(model.displayPort?.listing);
-  if (
-    !upstreamSupport &&
-    !modsAvailable &&
-    !providerSources.length &&
-    !communitySourceUrl &&
-    !githubSource?.github_release_url &&
-    !githubSource?.mod_portal_preferences &&
-    !githubSource?.external_mod_portals?.length
-  )
-    return {};
+  const hasModChoices =
+    modsAvailable ||
+    providerSources.length > 0 ||
+    Boolean(communitySourceUrl) ||
+    Boolean(githubSource?.github_release_url) ||
+    Boolean(githubSource?.external_mod_portals?.length);
+  if (!upstreamSupport && !hasModChoices && !githubSource?.mod_portal_preferences) return {};
   const { busy } = model;
   return {
     mods: (
       <>
-        {upstreamSupport &&
-          !githubSource?.external_mod_portals?.length &&
-          !githubSource?.github_release_url &&
-          !providerSources.length &&
-          !communitySourceUrl &&
-          !modsAvailable && <UpstreamModSupportNote support={upstreamSupport} />}
+        {upstreamSupport && !hasModChoices && <UpstreamModSupportNote support={upstreamSupport} />}
         <ExternalModPortals
           view={githubSource}
           port={model.port.id}

@@ -2191,6 +2191,41 @@ it("fences an old inventory result when the workspace generation is replaced", a
   expect(host.textContent).not.toContain("Create first setup");
 });
 
+it("keeps each installed mod switch named correctly when a filtered row returns", async () => {
+  const snapshot = view();
+  const current = snapshot.inventory!.profiles[0]!;
+  const seed = current.revision.packages![0]!;
+  current.revision.packages = [
+    { ...seed, native_id: "amber.o2r", enabled: true },
+    { ...seed, native_id: "black.o2r", enabled: true },
+    { ...seed, native_id: "blue.o2r", enabled: false },
+  ];
+  current.revision.orderings = [
+    { domain: "asset-override", native_ids: ["amber.o2r", "black.o2r", "blue.o2r"] },
+  ];
+  snapshot.inventory!.profiles = [current];
+  vi.spyOn(desktopApi, "modSetups").mockResolvedValue(snapshot);
+  await render(false, undefined, 1804, "filter-switch-names");
+  const search = page.getByRole("searchbox", { name: "Search installed mods" });
+  for (const name of ["amber.o2r", "black.o2r", "blue.o2r"])
+    await expect.element(page.getByRole("switch", { name, exact: true })).toBeVisible();
+  await search.fill("black");
+  await expect.element(page.getByRole("switch", { name: "black.o2r", exact: true })).toBeVisible();
+  await expect
+    .element(page.getByRole("switch", { name: "blue.o2r", exact: true }))
+    .not.toBeInTheDocument();
+  await search.fill("bl");
+  const black = page.getByRole("switch", { name: "black.o2r", exact: true });
+  const blue = page.getByRole("switch", { name: "blue.o2r", exact: true });
+  await expect.element(black).toBeVisible();
+  await expect.element(blue).toBeVisible();
+  await expect.element(black).toBeChecked();
+  await expect.element(blue).not.toBeChecked();
+  await page.getByText("blue.o2r", { exact: true }).click();
+  await expect.element(blue).toBeChecked();
+  await expect.element(black).toBeChecked();
+});
+
 it("restores the Installed search and status after showing the full load order", async () => {
   vi.spyOn(desktopApi, "modSetups").mockResolvedValue(view());
   const host = await render();

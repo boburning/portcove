@@ -34,7 +34,7 @@ const actionLabels: Readonly<Record<string, string>> = {
 
 const nullableNativeConsent = { cancelledResult: (result: unknown) => result === null };
 
-export interface DetailActionContext {
+interface DetailActionContext {
   port: PortDefinition;
   status: PortStatus | undefined;
   sourcePath: string;

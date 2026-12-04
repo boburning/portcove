@@ -5,7 +5,7 @@ import type { PortStatus } from "../../types";
 import { directlyPlayable } from "../../view-model";
 import type { CatalogEntry } from "../browsing/catalog-entry";
 
-export type StartupPlayAction =
+type StartupPlayAction =
   | { kind: "play"; port: CatalogEntry }
   | { kind: "details"; port: CatalogEntry };
 

@@ -32,7 +32,7 @@ const noUnreadPorts: ReadonlySet<string> = new Set();
 type SetupKind = "managed" | "external" | "managed_route";
 type SetupReadback = { portId: string; kind: SetupKind; generation: number; afterRead: number };
 
-export type OperationRefresh = "workspace" | "activities" | "none";
+type OperationRefresh = "workspace" | "activities" | "none";
 export type PerformOptions<Result = unknown> = {
   /** Explicit workspace readback may propagate failures unlike an ambient retry action. */
   refresh?: OperationRefresh | ((result: Result | undefined) => Promise<unknown>);
