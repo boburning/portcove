@@ -53,6 +53,17 @@
         "https://github.com/viewizard/astromenace"
       ],
       "source_editions": []
-    }
+    },
+    "restrictions": [
+      {
+        "id": "download",
+        "effect": "hold",
+        "operations": ["download"],
+        "reason": "package-facts-unresolved",
+        "explanation": "Portcove can’t download the Windows installer because its contents haven’t been checked. Download it from the project’s release page instead.",
+        "tracking_issue": 6131,
+        "reconsider_when": ["clean-upstream-package", "owner-review"]
+      }
+    ]
   }
 }
