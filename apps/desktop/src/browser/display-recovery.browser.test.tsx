@@ -79,18 +79,11 @@ it.each([
     const endOfDetails = /Mac/u.test(navigator.platform)
       ? "{Meta>}{ArrowDown}{/Meta}"
       : "{Control>}{End}{/Control}";
-    // Under Playwright 1.65 (Chromium 158) the first end-of-text key after focus moves into the
-    // textarea can be dropped; a standalone page does not reproduce it and the cause is not
-    // established. The key is idempotent, so resend it until the scroll lands.
-    await expect
-      .poll(
-        async () => {
-          await userEvent.keyboard(endOfDetails);
-          return diagnostics.scrollTop;
-        },
-        { interval: 100 },
-      )
-      .toBeGreaterThan(long ? 0 : -1);
+    // Complete the user action before observing layout. Sending another keyboard chord inside
+    // expect.poll can outlive its deadline even when the first chord has already scrolled.
+    expect(document.activeElement).toBe(diagnostics);
+    await userEvent.keyboard(endOfDetails);
+    await expect.poll(() => diagnostics.scrollTop).toBeGreaterThan(long ? 0 : -1);
     await expect
       .poll(() => diagnostics.scrollTop + diagnostics.clientHeight)
       .toBeGreaterThanOrEqual(diagnostics.scrollHeight - 1);
