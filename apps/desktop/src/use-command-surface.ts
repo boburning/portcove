@@ -58,7 +58,7 @@ interface CommandSurfaceOptions {
   openSettingsCategory?: ((category: SettingsCategory) => void) | undefined;
 }
 
-export interface SearchableGame {
+interface SearchableGame {
   port: CatalogEntry;
   inLibrary: boolean;
 }

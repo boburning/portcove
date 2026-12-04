@@ -104,7 +104,7 @@ interface NativeDriverStopObservation {
 export type NativeStopObservation =
   | NativeDriverStopObservation
   | { method: "captured-application-survivors"; terminated_survivors: number[] };
-export interface NativeSessionCleanup {
+interface NativeSessionCleanup {
   stopped: NativeStopObservation | { method: "observed-child-exit"; exit_code: number };
   exited: NativeExitObservation;
   snapshot: string;

@@ -34,7 +34,7 @@ import { Icon } from "./ui";
 import { Button } from "./ui/button";
 import { ActionRow, Notice } from "./ui/patterns";
 
-export interface SelfServiceSetupProps {
+interface SelfServiceSetupProps {
   entry: CatalogEntry;
   devicePlatform?: PortDefinition["platforms"][number] | undefined;
   libraryRoot?: string | undefined;

@@ -15,8 +15,8 @@ import {
   navigationScope,
 } from "./focus";
 
-export type NavigationDirection = "up" | "down" | "left" | "right";
-export interface FocusRect {
+type NavigationDirection = "up" | "down" | "left" | "right";
+interface FocusRect {
   left: number;
   top: number;
   width: number;

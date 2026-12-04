@@ -206,12 +206,12 @@ export async function recordInstalledUpdateFailure(
   ).catch(() => null);
 }
 
-export interface AppImageProcessIdentity {
+interface AppImageProcessIdentity {
   pid: number;
   start_ticks: string;
   command: string;
 }
-export interface AppImageProcessMarker {
+interface AppImageProcessMarker {
   schema_version: 1;
   process_id: number;
   executable: string;
@@ -393,7 +393,7 @@ export interface WindowsUpdateProcessObservation {
   path?: string;
 }
 
-export interface WindowsUpdateExitObservation {
+interface WindowsUpdateExitObservation {
   status: "exit-observed" | "unobserved" | "timeout";
   pid: number;
   exit_code: number | null;

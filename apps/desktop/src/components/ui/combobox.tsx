@@ -4,7 +4,7 @@ import { Field } from "./field";
 import { controlFocus } from "./control-style";
 import { useAppTranslation } from "../../localization";
 
-export interface SearchChoiceOption {
+interface SearchChoiceOption {
   id: string;
   label: string;
   description?: string;

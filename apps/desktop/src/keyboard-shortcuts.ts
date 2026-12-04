@@ -10,7 +10,7 @@ import { focusAndReveal, focusRegion, navigationScope } from "./focus";
 import { scrollWorkspaceTo, workspaceScrollTop, useWorkspaceReflow } from "./workspace-scroll";
 import { recordKeyboardInput } from "./gamepad";
 
-export type KeyboardShortcutAction = "toggle-palette" | "close-palette" | "focus-search" | View;
+type KeyboardShortcutAction = "toggle-palette" | "close-palette" | "focus-search" | View;
 
 /** Keyboard key names stay literal; see docs/LOCALIZATION.md. */
 export const escapeKeyName = "Esc";

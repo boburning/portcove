@@ -15,7 +15,7 @@ export type LocalModSelection = {
   >;
 };
 
-export type ModAddition = {
+type ModAddition = {
   provider: string;
   gameId?: string;
   project: string;
@@ -23,8 +23,8 @@ export type ModAddition = {
   name: string;
   fileName: string;
 };
-export type ModEdit = { native_id: string; enabled: boolean | null; beforeRemoval?: boolean };
-export type ModDraftReceipt = { revision: number; digest: string };
+type ModEdit = { native_id: string; enabled: boolean | null; beforeRemoval?: boolean };
+type ModDraftReceipt = { revision: number; digest: string };
 export type ModDraft = {
   additions: ModAddition[];
   packages: ModEdit[];

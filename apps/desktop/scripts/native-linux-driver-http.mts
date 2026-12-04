@@ -12,7 +12,7 @@ export function privateNativeDriverAgentState(agent: Agent) {
   if (!state) throw new Error("owned private native driver agent required");
   return Object.freeze({ ...state, authority: "none" as const });
 }
-export interface PrivateNativeDriverRequest {
+interface PrivateNativeDriverRequest {
   method: "GET" | "POST" | "DELETE";
   path: string;
   body_base64: string;

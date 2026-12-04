@@ -2,7 +2,7 @@ import type { PortStatus } from "../../types";
 import type { CatalogEntry } from "./catalog-entry";
 import { originalGame, type GameGroup } from "./original-game";
 
-export type GameChoice = {
+type GameChoice = {
   port?: CatalogEntry;
   reason: "explicit" | "installed" | "single" | "ambiguous" | "unavailable" | "stale" | "filtered";
   preferredPortId?: string;

@@ -1,7 +1,7 @@
 const backupSectionSelector = '[aria-labelledby="detail-saves-and-storage"]';
 export const degradedInventorySelector = `${backupSectionSelector} .backup-history[data-backup-read-state="current"] .backup-inventory-notice.degraded`;
 
-export interface BackupInventoryObserver<Notice> {
+interface BackupInventoryObserver<Notice> {
   readNotices(): Promise<Notice[]>;
   readProblems(notice: Notice): Promise<unknown[]>;
   wait(

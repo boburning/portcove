@@ -67,7 +67,7 @@ export function activeLibraryQuickView({
   return active[0] ?? "all";
 }
 
-export type QuickViewCount = number | "unavailable";
+type QuickViewCount = number | "unavailable";
 
 export function libraryQuickViewCounts({
   base,

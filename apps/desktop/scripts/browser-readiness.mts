@@ -1,5 +1,5 @@
 /** Browser-only probes serialized verbatim by Selenium; keep bodies self-contained. */
-export interface GamepadCapabilityObservation {
+interface GamepadCapabilityObservation {
   outcome:
     | "api-absent"
     | "api-access-failed-or-restricted"

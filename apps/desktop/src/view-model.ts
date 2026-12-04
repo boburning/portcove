@@ -30,7 +30,7 @@ import { normalizeGameSearchText } from "./search-text";
 
 const unfinishedActivityAfterSeconds = 24 * 60 * 60;
 
-export type ActivityPresentationState =
+type ActivityPresentationState =
   | "succeeded"
   | "failed"
   | "cancelled"

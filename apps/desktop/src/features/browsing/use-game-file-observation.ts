@@ -10,13 +10,13 @@ import { useObservationExpired } from "./use-observation-expiry";
 import type { Route } from "./game-file-query-context";
 
 /** Informational scope only; never classifications, counts or matching-build evidence. */
-export type GameFileObservationMetadata = Readonly<{
+type GameFileObservationMetadata = Readonly<{
   observedAt: number;
   expiresAt: number;
   deadline: number;
   routes: readonly Readonly<Route>[];
 }>;
-export type GameFileObservationOutcome =
+type GameFileObservationOutcome =
   | "idle"
   | "checking"
   | "waiting"
@@ -31,7 +31,7 @@ export type GameFileObservationPresentation = {
 };
 
 /** App-owned game-file check failures; the code drives translated presentation. */
-export type GameFileCheckCode = "selection_mismatch" | "catalog_mismatch" | "catalog_too_large";
+type GameFileCheckCode = "selection_mismatch" | "catalog_mismatch" | "catalog_too_large";
 export class GameFileCheckError extends Error {
   readonly code: GameFileCheckCode;
   constructor(code: GameFileCheckCode) {

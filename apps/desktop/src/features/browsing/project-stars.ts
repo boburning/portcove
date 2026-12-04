@@ -5,7 +5,7 @@ import type { CatalogEntry } from "./catalog-entry";
  * labeled project-interest fact: it never ranks quality, readiness or a
  * recommendation, and grouped games never sum their implementations.
  */
-export type ProjectStars =
+type ProjectStars =
   | {
       state: "current" | "stale";
       count: number;

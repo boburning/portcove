@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { getCurrentWebview, type DragDropEvent } from "@tauri-apps/api/webview";
 
-export interface ExactNativeSourceDropTarget {
+interface ExactNativeSourceDropTarget {
   portId: string;
   profileId: string;
 }
 
-export type NativeSourceDropTarget = ExactNativeSourceDropTarget | { gameId: string };
+type NativeSourceDropTarget = ExactNativeSourceDropTarget | { gameId: string };
 
 export interface NativeSourceDragState {
   active: boolean;
@@ -15,7 +15,7 @@ export interface NativeSourceDragState {
   targetGameId?: string;
 }
 
-export type NativeSourceDrop = NativeSourceDropTarget & { paths: string[] };
+type NativeSourceDrop = NativeSourceDropTarget & { paths: string[] };
 export type NativeSourceGameDrop = { gameId: string; paths: string[] };
 export type ExactNativeSourceDrop = ExactNativeSourceDropTarget & { paths: string[] };
 

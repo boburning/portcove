@@ -1,27 +1,27 @@
 import type { WebDriver } from "selenium-webdriver";
 import type { OutputOperationEvent1 } from "../src/transport-types.generated.d.ts";
-export type ProbeSource = Pick<
+type ProbeSource = Pick<
   Extract<OutputOperationEvent1, { type: "source_candidate" }>,
   "profile_id" | "path" | "sha256" | "size"
 >;
-export interface UpdateProbeOptions {
+interface UpdateProbeOptions {
   portId: string;
   generation: number;
   plan: { plan_sha256: string };
   failure: unknown;
 }
-export interface ScanProbeOptions {
+interface ScanProbeOptions {
   source: ProbeSource;
 }
 type ProbeOptions = UpdateProbeOptions | ScanProbeOptions;
 type ProbeKey = `__portcoveOwnedIpcProbe_${string}`;
-export interface CleanupObservation {
+interface CleanupObservation {
   attempted: boolean;
   completed: boolean | null;
   reason?: string;
   error?: string;
 }
-export interface ChannelObservation extends CleanupObservation {
+interface ChannelObservation extends CleanupObservation {
   id: number | null;
   owned: boolean;
   index: number;
@@ -31,7 +31,7 @@ interface ResponseObservation extends CleanupObservation {
   ids: (number | null)[];
   resolve: ((response: Response) => void) | null;
 }
-export interface ProbeSnapshot {
+interface ProbeSnapshot {
   plans: number;
   applies: number;
   injected: number;

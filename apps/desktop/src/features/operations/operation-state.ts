@@ -1,6 +1,6 @@
 import type { ActivityRecord, OperationEvent } from "../../types";
 
-export type OperationEventState = ReadonlyMap<string, OperationEvent>;
+type OperationEventState = ReadonlyMap<string, OperationEvent>;
 
 export function activityIsTerminal(activity: ActivityRecord): boolean {
   return ["succeeded", "failed", "cancelled"].includes(activity.status);

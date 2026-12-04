@@ -84,9 +84,9 @@ import draftSpanishCommon from "./locales/es/common.json";
 import draftSpanishGameFiles from "./locales/es/gameFiles.json";
 
 const supportedLocales = ["en", "ar-XB"] as const;
-export type SupportedLocale = (typeof supportedLocales)[number];
-export type LocaleChoice = "system" | SupportedLocale;
-export type TextDirection = "ltr" | "rtl";
+type SupportedLocale = (typeof supportedLocales)[number];
+type LocaleChoice = "system" | SupportedLocale;
+type TextDirection = "ltr" | "rtl";
 
 export const localeOptions: readonly { value: LocaleChoice; key: string }[] = [
   { value: "system", key: "language.system" },

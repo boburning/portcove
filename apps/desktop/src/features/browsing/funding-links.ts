@@ -1,5 +1,5 @@
 /** Presentation only: Core validates the reviewed links and decides what may be opened. */
-export interface FundingLink {
+interface FundingLink {
   url: string;
   /** Platform or site name; brand names are not translated. */
   label: string;

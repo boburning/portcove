@@ -28,7 +28,7 @@ interface Dependency {
   version_scope?: string;
   note?: string;
 }
-export interface ImplementationMetadata {
+interface ImplementationMetadata {
   methods: Method[];
   dependencies: Dependency[];
 }
