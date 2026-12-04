@@ -164193,7 +164193,24 @@
           }
         ]
       },
-      "original_game_title": "X-Men: Destiny"
+      "original_game_title": "X-Men: Destiny",
+      "download_block_reason": "Portcove can’t download the Windows installer because its contents haven’t been checked. Download it from the project’s release page instead.",
+      "restrictions": [
+        {
+          "id": "download",
+          "effect": "hold",
+          "operations": [
+            "download"
+          ],
+          "reason": "package-facts-unresolved",
+          "explanation": "Portcove can’t download the Windows installer because its contents haven’t been checked. Download it from the project’s release page instead.",
+          "tracking_issue": 365,
+          "reconsider_when": [
+            "clean-upstream-package",
+            "owner-review"
+          ]
+        }
+      ]
     },
     {
       "id": "x-men-legends-ii-lucent",

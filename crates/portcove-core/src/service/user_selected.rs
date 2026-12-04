@@ -4155,7 +4155,7 @@ mod tests {
 
     #[test]
     fn x_men_destiny_xmd_recompiled_prepared_player_route_365() {
-        assert_listing_only_player_route("x-men-destiny-xmd-recompiled", Some(false));
+        assert_listing_only_player_route("x-men-destiny-xmd-recompiled", Some(true));
     }
 
     #[test]
