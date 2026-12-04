@@ -31,7 +31,7 @@ required to merge.
   The same check verifies that the CLI and its glob dependency use the same
   bounded minimatch implementation.
   [Upstream namespace fix](https://github.com/i18next/i18next-cli/blob/v1.95.3/CHANGELOG.md#1913)
-- **Signing transport.** The `@sigstore/sign@5.1.0` patch routes signing
+- **Signing transport.** The `@sigstore/sign@5.1.1` patch routes signing
   requests through the explicitly scoped Portcove transport. Published 5.1.0
   owns its HTTP client and retry loop. The existing signing tests exercise scope
   isolation, refusal outside a scope, bounded response handling and ordered

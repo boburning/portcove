@@ -185,7 +185,7 @@ overrides:
   vitest@*: 5.1.0
 
 patchedDependencies:
-  '@sigstore/sign@5.1.0': fd8ea358e3f80a2ef13d3d332afcc77740c12a4f328d39d370cefaede2f14713
+  '@sigstore/sign@5.1.1': fd8ea358e3f80a2ef13d3d332afcc77740c12a4f328d39d370cefaede2f14713
   '@tauri-apps/api@>=2.12.4 <3': a3d8fac0475d7cd95ac99b94014545bbd4a9e24155c5077fa018c6ccc5f7978a
 
 importers:
@@ -209,8 +209,8 @@ importers:
         specifier: 5.0.1
         version: 5.0.1
       '@sigstore/sign':
-        specifier: 5.1.0
-        version: 5.1.0(patch_hash=fd8ea358e3f80a2ef13d3d332afcc77740c12a4f328d39d370cefaede2f14713)(supports-color@10.2.2)
+        specifier: 5.1.1
+        version: 5.1.1(patch_hash=fd8ea358e3f80a2ef13d3d332afcc77740c12a4f328d39d370cefaede2f14713)(supports-color@10.2.2)
       '@types/node':
         specifier: 26.6.6
         version: 26.6.6
@@ -1074,8 +1074,8 @@ packages:
     resolution: {integrity: sha512-SQqvFMt4V78fdjcDdYX6HbiVSOR4QK3ZgwCa2KOsopAgPIHy1rU5UDUmzLl02r5oyyaYcYHR1hpwDRk/yUe+Mw==}
     engines: {node: ^18.17.0 || >=20.5.0}
 
-  '@sigstore/sign@5.1.0':
-    resolution: {integrity: sha512-obt7Ukh6juytRSKFsUM0keWK/eRbasdkIh7s1ZszFFvCW1eNNeVe14EvQDsmCgfHrV41gN/y2qbAz2IiwUiFjw==}
+  '@sigstore/sign@5.1.1':
+    resolution: {integrity: sha512-tgD4c5DwUf7fuqyT7lCdn0Hf+GNfspBQgYvVc4kOyuPhMWvwpq1b3ttqkE0zj1lOnJFHxrbG3b61O87RAJD6gw==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
   '@swc/core-darwin-arm64@1.16.22':
@@ -3217,7 +3217,7 @@ snapshots:
 
   '@sigstore/protobuf-specs@0.5.2': {}
 
-  '@sigstore/sign@5.1.0(patch_hash=fd8ea358e3f80a2ef13d3d332afcc77740c12a4f328d39d370cefaede2f14713)(supports-color@10.2.2)':
+  '@sigstore/sign@5.1.1(patch_hash=fd8ea358e3f80a2ef13d3d332afcc77740c12a4f328d39d370cefaede2f14713)(supports-color@10.2.2)':
     dependencies:
       '@gar/promise-retry': 1.0.3
       '@sigstore/bundle': 5.0.1
