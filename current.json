@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
-  "kind": "checkpoint",
-  "generation": "e31cbd15da3387c1a2f786e0a489ad8fbc7b4f854977461b1c8a4eec9029717b",
+  "kind": "advance",
+  "generation": "14b3698fcc4fcfdfcd81921e28d4baae634af0ff1c5c75e4b380aa04328d265a",
   "header": {
     "schema_version": 1,
     "composer_schema": 1,
-    "previous": "cf2753aa41cb1d05325a28d7e4d617ee7eacb8aee36efed4ca4cfc45396b3365",
+    "previous": "e31cbd15da3387c1a2f786e0a489ad8fbc7b4f854977461b1c8a4eec9029717b",
     "components": {
       "catalog": {
-        "inventory_sha256": "dc45a6b7cc14d2686eb95eb16f32cd9588126009c4a567394ebd314b950b05ab",
-        "producer_run": 47529926421,
+        "inventory_sha256": "c43ee32543f31a8bf99c09c7f2bd87f520e6f14ab44e96dccce9ebbac8df803e",
+        "producer_run": 47570522910,
         "source_commit": "49d7b560a3914ce6f672c5654de82f6eb0ef49fc",
         "metadata_versions": {
           "root": 1,
-          "timestamp": 175,
-          "snapshot": 175,
-          "official-definitions": 175,
-          "official-policy": 175
+          "timestamp": 176,
+          "snapshot": 176,
+          "official-definitions": 176,
+          "official-policy": 176
         }
       },
       "updates": {
@@ -33,14 +33,14 @@
         "inventory_sha256": "70c40c2908af346416c25e598964616e0548a6fc91b03d15efb19f512441f652"
       }
     },
-    "files_sha256": "9f22b252681f089774cdaff82398e95bf549ef555d34ce48ce6a924b09f98f0e"
+    "files_sha256": "434bea9729e1881a47cba3fed18c260065aac36fcaa8153fa30f0f6411740a72"
   },
   "artifacts": {
     "catalog": {
-      "run_id": 47529926421,
-      "artifact_id": 15937765979,
-      "name": "pages-catalog-47529926421-1-mxailcm1",
-      "digest": "sha256:9f4071d60e7a90676997549451d84c8de4cbe03e421aa38d41349dc72bf3cc1f"
+      "run_id": 47570522910,
+      "artifact_id": 15954057257,
+      "name": "pages-catalog-47570522910-1-mxaxg397",
+      "digest": "sha256:3e9b1de1ffc111802f0d6066090d3deecbb3cb3f4d52b50392af9bb80871045c"
     },
     "updates": {
       "run_id": 47407791532,
@@ -49,17 +49,9 @@
       "digest": "sha256:727843482a2ec2044479bc02816ab02b4b6bb683ef0755117e5bd87894cbdb58"
     }
   },
-  "component": null,
+  "component": "catalog",
   "legacy_commit": null,
   "restore_pin": null,
   "skipped": [],
-  "checkpoint": {
-    "commit": "614ca10999ae968ba0022f39db3929f5e90d05a7",
-    "receipt": {
-      "run_id": 47538958957,
-      "artifact_id": 15940786189,
-      "name": "pages-deployed-614ca10999ae968ba0022f39db3929f5e90d05a7",
-      "digest": "sha256:08aa1f02bce601bbba9145563849d19a2d80632c683b356cac60e3b57ea2fc05"
-    }
-  }
+  "checkpoint": null
 }
